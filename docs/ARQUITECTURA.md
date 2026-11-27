@@ -265,7 +265,7 @@ Responsable general: **C**. Cada parte cumple la lista en su código y C revisa.
 
 ### 9.1 Identidad y sesiones
 - Supabase Auth con verificación de correo; contraseñas de 10+ caracteres y revisión contra contraseñas filtradas.
-- Segundo factor **obligatorio** para administradores y consultores.
+- Segundo factor **obligatorio** para administradores (incluida la cuenta de HummingX).
 - Sesiones en cookies `HttpOnly`, `Secure`, `SameSite=Lax`, renovadas en el servidor; nada de tokens en `localStorage`.
 - Bloqueo temporal tras intentos fallidos; Turnstile en registro, inicio de sesión y recuperar contraseña.
 
@@ -313,6 +313,6 @@ Responsable general: **C**. Cada parte cumple la lista en su código y C revisa.
 1. ¿React Router v7 o Next.js? (ADR-001). Si es Next.js, ¿en Vercel (otro proveedor) o en Workers?
 2. ¿App en `inarimex.com` o en `app.inarimex.com`?
 3. ¿Supabase en qué región? (latencia contra México y lo que diga el aviso de privacidad).
-4. ¿Reclutadores múltiples (RF-07) desde la base de datos inicial aunque la pantalla salga después? (recomendado: sí).
+4. ¿Varias personas de una misma empresa con su propio acceso (RF-07) desde la base de datos inicial aunque la pantalla salga después? (recomendado: sí).
 5. ¿Analítica con PostHog o solo Cloudflare Web Analytics?
 6. ¿Quién de los tres es dueño de cada parte (A, B, C)?

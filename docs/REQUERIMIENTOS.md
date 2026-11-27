@@ -47,7 +47,7 @@ Candidatos y empresas de sectores de alta rotación usan herramientas sueltas: e
 Una sola plataforma donde:
 - El candidato arma un CV profesional por pasos y gratis, recibe vacantes de su sector y zona, se postula en un clic con su CV y un video corto, y ve el estado de cada postulación.
 - La empresa publica vacantes con preguntas de descarte, recibe postulantes ordenados por coincidencia, ve su video, agenda entrevistas y, con membresía, busca en toda la base de talentos.
-- Para puestos difíciles, InariMex ofrece headhunting operado por consultores (Luis y su equipo).
+- Para puestos difíciles, InariMex ofrece headhunting que atiende Luis directamente.
 
 ### 1.3 Alcance inicial
 - **Sectores:** Salud, Restaurantes, Escuelas. El catálogo de sectores es editable para sumar más sin programar (RF-55).
@@ -75,9 +75,10 @@ WhatsApp, SMS, app nativa, facturación CFDI automática (ver RN-14 y PENDIENTE 
 | Candidato (InariTalent) | Persona que busca empleo, mayor de 18 años | Registro propio |
 | Empresa: dueño de cuenta | Quien registra la empresa y paga | Registro propio |
 | Empresa: reclutador | Persona invitada por el dueño (S, v1.1 si no alcanza) | Invitación por correo |
-| Consultor de headhunting | Personal de InariMex que atiende solicitudes | Lo crea un administrador |
-| Administrador | Luis y personal autorizado | Lo crea otro administrador; requiere segundo factor |
-| Soporte técnico | HummingX | Acceso a infraestructura, no a la app como administrador salvo que Luis lo autorice |
+| Administrador | Luis (también atiende el headhunting) y personal autorizado | Lo crea otro administrador; requiere segundo factor |
+| Soporte técnico | HummingX | Acceso a infraestructura y **cuenta de administrador en la app** (decidido 27 nov 2026), con segundo factor y todas sus acciones en la bitácora |
+
+**Decisiones del 27 nov 2026:** no hay rol de consultor de headhunting (lo atiende Luis como administrador); HummingX tiene cuenta de administrador; solo mayores de 18; segundo factor obligatorio para administradores.
 
 Una persona tiene un solo rol por cuenta. Si alguien quiere ser candidato y también reclutar, usa dos correos distintos.
 
@@ -108,7 +109,7 @@ Una persona tiene un solo rol por cuenta. Si alguien quiere ser candidato y tamb
 | **RN-19** | No discriminación (LFT art. 133 y Ley Federal para Prevenir y Eliminar la Discriminación): las vacantes no pueden pedir edad, sexo, estado civil, embarazo, apariencia, religión ni condiciones de salud no relacionadas con el puesto. El formulario no tiene esos campos y el texto libre pasa por un filtro de palabras que manda la vacante a revisión. |
 | **RN-20** | Moderación: la **primera vacante** de cada empresa nueva pasa por revisión de un administrador (meta: menos de 4 horas hábiles). Las siguientes se publican al instante, salvo que el filtro de RN-19 o un reporte las marque. |
 | **RN-21** | Base de talentos: según el plan, la empresa ve un número limitado de perfiles completos al mes o todos. Lo que cambia entre planes se configura (RF-55). Luis pidió que el plan mayor tenga una experiencia de exploración continua tipo feed. |
-| **RN-22** | Headhunting es un servicio aparte, cotizado por el consultor. En v1 la plataforma recibe la solicitud, la asigna y presenta la terna; el cobro del headhunting se hace fuera de la plataforma. **PENDIENTE P-05.** |
+| **RN-22** | Headhunting es un servicio aparte, cotizado por Luis. En v1 la plataforma recibe la solicitud, la asigna y presenta la terna; el cobro del headhunting se hace fuera de la plataforma. **PENDIENTE P-05.** |
 | **RN-23** | Facturación: v1 **no emite CFDI** automáticamente. Las empresas que pidan factura la solicitan desde su cuenta (RF-47) y Luis la emite por fuera. **PENDIENTE P-07:** las empresas suelen necesitar CFDI para deducir; recomendamos integrar un servicio de facturación en v1.1. |
 | **RN-24** | Precios siempre con IVA incluido y en MXN. **PENDIENTE P-06:** validar con el contador de Luis el tratamiento fiscal. |
 | **RN-25** | Edad mínima para registrarse: 18 años (se confirma con una casilla al registrarse). |
@@ -136,7 +137,7 @@ Una persona tiene un solo rol por cuenta. Si alguien quiere ser candidato y tamb
 
 **RF-04 Recuperar contraseña (M).** Enlace por correo de un solo uso, válido 60 minutos.
 
-**RF-05 Acceso de administrador y consultor (M).** Misma pantalla de inicio de sesión; el rol lo asigna otro administrador. Segundo factor obligatorio (app autenticadora).
+**RF-05 Acceso de administrador (M).** Misma pantalla de inicio de sesión; el rol lo asigna otro administrador. Segundo factor obligatorio (app autenticadora).
 
 **RF-06 Mi cuenta (M).** Cambiar correo (con verificación), contraseña, celular, preferencias de avisos, descargar mis datos (S), borrar mi cuenta (M, por ley).
 
@@ -275,9 +276,9 @@ El catálogo completo de avisos está en la sección 6.
 
 **RF-70 Solicitud de headhunting (M).** Formulario para empresas: puesto, sector, número de plazas, urgencia (esta semana, 2 semanas, 1 mes), rango de sueldo, requisitos clave, por qué es difícil de cubrir, contacto preferido.
 
-**RF-71 Bandeja del administrador (M).** Lista de solicitudes con estado (Nueva, Asignada, Búsqueda, Entrevistas, Terna enviada, Cerrada ganada, Cerrada perdida), asignación de consultor y notas.
+**RF-71 Bandeja del administrador (M).** Lista de solicitudes con estado (Nueva, Asignada, Búsqueda, Entrevistas, Terna enviada, Cerrada ganada, Cerrada perdida), responsable (Luis por defecto) y notas.
 
-**RF-72 Presentar terna (S).** El consultor arma la terna con 3 perfiles (de la base o externos cargados a mano), calificación y propuesta de cita; la empresa la ve en su cuenta como en la landing y confirma citas.
+**RF-72 Presentar terna (S).** Luis arma la terna con 3 perfiles (de la base o externos cargados a mano), calificación y propuesta de cita; la empresa la ve en su cuenta como en la landing y confirma citas.
 
 ### Módulo I · Administración
 
@@ -345,7 +346,7 @@ El catálogo completo de avisos está en la sección 6.
 |---|---|
 | RNF-30 | Línea base OWASP ASVS nivel 2. Revisión de seguridad interna antes del lanzamiento con lista de verificación firmada. |
 | RNF-31 | **Seguridad por renglón (RLS) activada en todas las tablas** de Supabase, con pruebas automáticas que intentan leer datos ajenos con cada rol. La llave de servicio solo vive en el servidor. |
-| RNF-32 | Contraseñas: mínimo 10 caracteres, revisión contra contraseñas filtradas (Supabase Pro). Segundo factor obligatorio para administradores y consultores. |
+| RNF-32 | Contraseñas: mínimo 10 caracteres, revisión contra contraseñas filtradas (Supabase Pro). Segundo factor obligatorio para administradores. |
 | RNF-33 | Archivos (fotos, PDFs, comprobantes) en almacenamiento privado; se entregan con enlaces firmados de vida corta. Videos con enlaces firmados de Stream. |
 | RNF-34 | Límite de peticiones por usuario y por conexión en registro, inicio de sesión, postulación, mensajes y búsqueda. Turnstile en formularios públicos. |
 | RNF-35 | Encabezados de seguridad: CSP estricta con nonce, HSTS, X-Content-Type-Options, Referrer-Policy, Permissions-Policy (cámara y micrófono solo en la ruta de grabación). |
@@ -519,7 +520,7 @@ eventos_pago        (proveedor, evento_id UNIQUE, payload jsonb, procesado)
 solicitudes_factura (pago_id, datos_fiscales jsonb, estado)
 cupones / cupon_usos
 
-headhunting_solicitudes (empresa_id, puesto, urgencia, sueldo, requisitos, estado, consultor_id)
+headhunting_solicitudes (empresa_id, puesto, urgencia, sueldo, requisitos, estado, responsable_id)
 headhunting_ternas      (solicitud_id, perfil jsonb, calificacion, cita_propuesta)
 
 sectores, puestos_sugeridos, etiquetas (sector_id, tipo: habilidad|certificacion|prestacion), municipios
@@ -594,7 +595,7 @@ inarimex/
 
 **Suscripción:** prueba termina → correo 3 días antes → Elegir plan → Mercado Pago → webhook → plan activo → correo de pago confirmado.
 
-**Headhunting:** empresa llena solicitud → aviso al administrador → asigna consultor → búsqueda → terna en la cuenta de la empresa → confirma citas.
+**Headhunting:** empresa llena solicitud → aviso a Luis → búsqueda → terna en la cuenta de la empresa → confirma citas.
 
 ---
 
