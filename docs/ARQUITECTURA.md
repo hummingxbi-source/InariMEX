@@ -27,12 +27,32 @@ Todo lo de abajo está pensado para cumplir esos cinco puntos.
 | 003 | **Seguridad por renglón (RLS) como primera barrera** + API del Worker para todo lo sensible | Solo validar en la API | Si el frontend o una ruta tienen un error, la base sigue sin entregar datos ajenos | Propuesta |
 | 004 | **Monorepo pnpm** con TypeScript estricto | Repos separados | Contratos compartidos (Zod, tipos de la base) sin publicar paquetes | Propuesta |
 | 005 | **Zod como contrato único** entre front, API y base | Tipos sueltos | Un solo lugar para reglas de validación | Propuesta |
-| 006 | **Mercado Pago** (Checkout para el CV, Suscripciones `preapproval` para empresas) | Stripe | OXXO, SPEI y tarjeta en México; la cuenta queda a nombre de Luis | Propuesta |
+| 006 | **Openpay** (BBVA) para pago del CV y suscripciones; **Stripe como plan B** | Stripe, la pasarela, PayPal, Clip, Conekta | La comisión publicada más baja, depósito al banco al día siguiente, acepta persona física con actividad empresarial y tiene cobros recurrentes. Detalle en 2.1 | Propuesta (se decide en la llamada) |
 | 007 | **Resend** para correo, con plantillas en React Email | Amazon SES, Postmark | API sencilla, buen registro de entregas; SES si el volumen crece mucho | Propuesta |
 | 008 | **Cloudflare Stream** para videos de postulación | Supabase Storage + conversión propia | Convierte el formato del iPhone, reproduce en todo, enlaces firmados, cobra por minuto | Propuesta |
 | 009 | **Cloudflare Browser Rendering** para el PDF del CV | jsPDF + html2canvas (demo); react-pdf | Misma plantilla HTML que la vista previa; PDF con texto real | Propuesta |
 | 010 | **Patrón outbox** para correos y tareas lentas | Enviar directo desde la petición | Nada se pierde si el proveedor falla; reintentos; auditable | Propuesta |
 | 011 | **Contratos primero + simuladores (mocks)** de servicios externos | Integrar todo desde el día 1 | Permite que los tres trabajen en paralelo sin esperar llaves ni cuentas | Propuesta |
+
+### 2.1 Comparativa de pasarelas de pago (consultada el 27 nov 2026)
+
+Comisiones publicadas, **antes de IVA**. Ejemplos con un CV de $49 y una suscripción de $999 (precio de ejemplo; los reales los define Luis).
+
+| Pasarela | Tarjeta | Efectivo | SPEI | Suscripciones | CV $49 | Plan $999 | Fuente |
+|---|---|---|---|---|---|---|---|
+| **Openpay (BBVA)** | 2.9% + $2.50 | 2.9% + $2.50 (tiendas Paynet) | $8 | Sí (cargos recurrentes) | $3.92 | $31.47 | site.openpay.mx/en/pricing.html |
+| Mercado Pago | 3.49% + $4 al instante (2.95% + $4 a 30 días) | 3.79% + $4 | 3.49% + $4 | Sí, con OXXO, CLABE y periodo de prueba | $5.71 | $38.87 | mercadopago.com.mx/herramientas-para-vender/check-out |
+| Stripe | 3.6% + $3 | OXXO, solo pago único | Sí | Sí, Billing cobra 0.7% extra | $4.76 | $45.96 | stripe.com/en-mx/pricing, stripe.com/billing/pricing |
+| PayPal | 3.95% + $4 | No | No | Sí | $5.94 | $43.46 | paypal.com/mx/webapps/mpp/merchant-fees |
+| Clip | 3.6% | Sí | No | No lo encontramos en su información pública | $1.76 | $35.96 | Ficha de Clip en App Store |
+| Conekta | Las fuentes no coinciden (2.9% + $2.50 a 3.4% + $3) | | | | | | Sin tarifa oficial verificada |
+
+**Recomendación:** Openpay, porque cumple lo que pidió Luis (es la que menos cobra en ambos casos) y para nosotros tiene lo necesario: cobros recurrentes, SPEI, efectivo, depósito al día hábil siguiente y acepta persona física con actividad empresarial.
+- **Contras a vigilar:** comunidad y documentación más pequeñas que Stripe; confirmar si su red de tiendas incluye OXXO; confirmar tiempo de alta de la cuenta de Luis.
+- **Plan B: Stripe.** Es la más fácil y robusta para suscripciones (pruebas gratis, reintentos, portal del cliente, cambio de plan), pero la más cara en suscripciones.
+- **Mercado Pago** queda tercera: la cuota fija de $4 pesa mucho en un CV de $49 (11.7% antes de IVA) y el dinero queda primero en su cuenta.
+- Como los pagos van detrás de una interfaz propia (ADR-011), cambiar de pasarela no toca el código de A ni de B.
+- **Acción semana 0 (C, 1 día):** probar en modo de pruebas un cobro, una suscripción con prueba gratis y un webhook en Openpay. Si algo falla o la cuenta de Luis no se valida antes del 18 de diciembre, se pasa a Stripe.
 
 Para cambiar una decisión: se abre un archivo `docs/adr/NNN-titulo.md` con contexto, opciones y decisión, y se discute en el PR.
 
@@ -49,7 +69,7 @@ Para cambiar una decisión: se abre un archivo `docs/adr/NNN-titulo.md` con cont
    ▼
  Worker "inarimex-app"  ── React Router SSR (páginas)  ── /api/* (acciones sensibles)
    │        │                                          │
-   │        ├── Browser Rendering (PDF)                 ├── Mercado Pago (pagos, webhooks)
+   │        ├── Browser Rendering (PDF)                 ├── Pasarela de pago (webhooks)
    │        └── Stream (subida y reproducción de video) └── Resend (correo) vía outbox
    ▼
  Supabase Pro: Postgres + RLS + PostGIS + búsqueda de texto · Auth · Storage · pg_cron · pgmq
@@ -139,7 +159,7 @@ Regla del equipo: **a Luis siempre se le enseña algo visual que funciona en sta
 | A | Registro de candidato real, asistente de CV de 5 pasos guardando en la base, foto, vista previa de los 3 diseños, inicio del candidato con vacantes semilla |
 | B | Registro de empresa real, publicar vacante de 4 pasos guardando en la base, lista de vacantes con semáforo, bandeja con postulantes semilla |
 | C | Staging en línea con su dominio, inicio de sesión y recuperación de contraseña con correos reales, RLS en todas las tablas creadas, sistema de diseño, **PWA instalable** (Luis la instala en su teléfono durante la llamada) |
-| Preguntas para Luis | Precios y límites de planes, primera descarga gratis, duración del video, perfil visible por defecto, plan de la prueba, cuenta de Mercado Pago, correos de contacto, quién modera |
+| Preguntas para Luis | Precios y límites de planes, primera descarga gratis, duración del video, perfil visible por defecto, plan de la prueba, cuenta de la pasarela, correos de contacto, quién modera |
 
 ### 11 de enero · "El proceso completo"
 | Parte | Debe estar sí o sí |
@@ -241,9 +261,9 @@ Cada renglón de esta tabla tiene al menos una prueba pgTAP que intenta romperlo
 4. `POST /api/candidato/postulaciones/enviar` con respuestas de descarte → el Worker verifica que el video existe y es del candidato, calcula descarte y coincidencia, guarda y deja el aviso en el outbox.
 
 **Pago del CV**
-1. A pide `POST /api/pagos/cv` → C crea el pago "pendiente" y la preferencia en Mercado Pago con `external_reference` = id del pago.
-2. El usuario paga. Mercado Pago llama `POST /api/webhooks/mercadopago`.
-3. El Worker **verifica la firma**, guarda el evento en `eventos_pago` (id único: si llega dos veces, no se procesa dos veces), consulta el pago a la API de Mercado Pago (nunca confía solo en el cuerpo del webhook), marca el pago como aprobado, genera el PDF con Browser Rendering, lo guarda en Storage privado y deja el correo NT-09 en el outbox.
+1. A pide `POST /api/pagos/cv` → C crea el pago "pendiente" y el cargo en la pasarela con nuestra referencia = id del pago.
+2. El usuario paga. la pasarela llama `POST /api/webhooks/pagos`.
+3. El Worker **verifica la firma**, guarda el evento en `eventos_pago` (id único: si llega dos veces, no se procesa dos veces), consulta el pago a la API de la pasarela (nunca confía solo en el cuerpo del webhook), marca el pago como aprobado, genera el PDF con Browser Rendering, lo guarda en Storage privado y deja el correo NT-09 en el outbox.
 
 **Correos**
 Cualquier parte inserta en `correo_outbox` (función `encolar_correo`). Una tarea cada minuto toma lotes, envía con Resend, reintenta con espera creciente y registra el resultado. Los webhooks de Resend marcan rebotes y quejas.
@@ -289,7 +309,7 @@ Responsable general: **C**. Cada parte cumple la lista en su código y C revisa.
 ### 9.4 Pagos
 - Firma de webhooks verificada; evento guardado con id único; procesamiento idempotente.
 - El monto se toma del servidor, nunca del navegador.
-- Se confirma el estado consultando la API de Mercado Pago, no solo el webhook.
+- Se confirma el estado consultando la API de la pasarela, no solo el webhook.
 
 ### 9.5 Proceso
 - Dependabot y escaneo de secretos en GitHub; `pnpm audit` en CI.

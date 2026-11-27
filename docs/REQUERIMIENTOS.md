@@ -34,7 +34,7 @@
 | Agenda | No existía | Agendar entrevista desde la bandeja, con invitación por correo y archivo de calendario |
 | Planes | Básico / Pro / Empresa con precios de prueba | Planes configurables; nombres en la landing: **InariMex Plus** e **InariMex Pro**. Precios PENDIENTES |
 | Persistencia | localStorage | Supabase (Postgres) con seguridad por renglón |
-| Pagos | Simulados | Reales (Mercado Pago), con webhooks |
+| Pagos | Simulados | Reales (pasarela por decidir; recomendada Openpay), con webhooks |
 
 ---
 
@@ -159,7 +159,7 @@ Una persona tiene un solo rol por cuenta. Si alguien quiere ser candidato y tamb
 
 **RF-12 Vista previa del CV (M).** Vista A4 real del diseño elegido, con marca de agua "Vista previa · InariMex" en la versión no pagada. No se puede descargar ni imprimir sin pagar (la vista es HTML, no un PDF).
 
-**RF-13 Pagar y descargar el PDF (M).** Botón "Descargar PDF · $49". Pago con Mercado Pago (tarjeta, OXXO, SPEI). Al confirmarse el pago, el servidor genera el PDF vectorial y lo guarda.
+**RF-13 Pagar y descargar el PDF (M).** Botón "Descargar PDF · $49". Pago con la pasarela elegida (tarjeta, efectivo en tiendas, SPEI). Al confirmarse el pago, el servidor genera el PDF vectorial y lo guarda.
 - CA: el PDF tiene texto seleccionable, metadatos (título, autor) y pesa menos de 400 KB sin foto.
 - CA: con OXXO o SPEI el candidato ve "Tu pago está en proceso" y recibe correo cuando el PDF esté listo.
 - CA: el pago y la descarga quedan en "Mis compras" con su comprobante.
@@ -250,9 +250,9 @@ Las preguntas de descarte no cambian el porcentaje; se muestran aparte como "Cum
 
 **RF-51 Prueba gratis de 14 días sin tarjeta (M).** Se activa con un botón. Al terminar, la cuenta pasa a "Sin plan": las vacantes se pausan, la bandeja sigue visible en solo lectura 30 días.
 
-**RF-52 Cobro recurrente (M).** Suscripción mensual con Mercado Pago (tarjeta). Pago con OXXO o SPEI como pago de un mes sin renovación automática (S). Cambio de plan: subir aplica de inmediato con cobro proporcional; bajar aplica al siguiente periodo.
+**RF-52 Cobro recurrente (M).** Suscripción mensual con la pasarela de pago (tarjeta). Pago con OXXO o SPEI como pago de un mes sin renovación automática (S). Cambio de plan: subir aplica de inmediato con cobro proporcional; bajar aplica al siguiente periodo.
 
-**RF-53 Webhooks y estados (M).** El servidor recibe las notificaciones de Mercado Pago, verifica la firma, guarda el evento crudo y actualiza el estado de la suscripción de forma idempotente. Estados: prueba, activa, pago pendiente (3 días de gracia con reintentos), vencida, cancelada.
+**RF-53 Webhooks y estados (M).** El servidor recibe las notificaciones de la pasarela de pago, verifica la firma, guarda el evento crudo y actualiza el estado de la suscripción de forma idempotente. Estados: prueba, activa, pago pendiente (3 días de gracia con reintentos), vencida, cancelada.
 
 **RF-54 Historial de pagos (M).** Empresa y candidato ven sus pagos con comprobante descargable (no fiscal).
 
@@ -438,7 +438,7 @@ Remitente: `InariMex <avisos@inarimex.com>`. Respuesta a: correo de contacto (PE
 | Video | **Cloudflare Stream** con subidas directas desde el navegador (tus) y enlaces firmados | Convierte cualquier formato del celular (incluido el de iPhone), reproduce en todo dispositivo y cobra por minuto, no por tamaño |
 | PDF del CV | **Cloudflare Browser Rendering** genera el PDF desde la misma plantilla HTML de la vista previa | Lo que ves es lo que descargas; PDF vectorial |
 | Correo | **Resend** + plantillas en React Email | API simple, buen registro de entregas; SES como alternativa si crece mucho |
-| Pagos | **Mercado Pago**: Checkout (pago único del CV) y Suscripciones (`preapproval`) para empresas | Tarjeta, OXXO y SPEI en México; reintentos automáticos de cobro |
+| Pagos | **Pasarela por decidir; recomendada Openpay** (plan B Stripe): pago único del CV y suscripciones para empresas. Comparativa en `ARQUITECTURA.md`, sección 2.1 | Tarjeta, OXXO y SPEI en México; reintentos automáticos de cobro |
 | Anti-bots | Cloudflare Turnstile + reglas de límite de peticiones | Ya se usa en la landing |
 | Errores y rendimiento | Sentry (front y Workers) + Workers Logs | Alertas |
 | Analítica | PostHog (embudos, sin grabación de sesiones con datos personales) o Cloudflare Web Analytics | **PENDIENTE P-11** según presupuesto |
@@ -463,7 +463,7 @@ Remitente: `InariMex <avisos@inarimex.com>`. Respuesta a: correo de contacto (PE
    └───────────────┬───────────────────────────┬──────────────────┘
                    │ supabase-js (JWT del usuario)│ webhooks
                    ▼                              ▼
-   ┌──────────── Supabase Pro ───────────┐   Mercado Pago
+   ┌──────────── Supabase Pro ───────────┐   Pasarela de pago
    │ Postgres + RLS + PostGIS + FTS       │   Resend (correo)
    │ Auth · Storage · pg_cron · pgmq      │   Sentry
    │ Edge Function "outbox" (envío correo)│
@@ -475,9 +475,9 @@ Remitente: `InariMex <avisos@inarimex.com>`. Respuesta a: correo de contacto (PE
 ### 7.4 Dominios y ambientes
 | Ambiente | Dirección | Base | Pagos |
 |---|---|---|---|
-| Local | `localhost:5173` | Supabase local (Docker) | Mercado Pago pruebas |
-| Staging | `staging.inarimex.com` (protegido con Cloudflare Access) | Proyecto Supabase "staging" | Mercado Pago pruebas |
-| Producción | `inarimex.com` (app y sitio público) | Proyecto Supabase "prod" (cuenta compartida con tarjeta de Luis) | Mercado Pago real |
+| Local | `localhost:5173` | Supabase local (Docker) | Pasarela en modo prueba |
+| Staging | `staging.inarimex.com` (protegido con Cloudflare Access) | Proyecto Supabase "staging" | Pasarela en modo prueba |
+| Producción | `inarimex.com` (app y sitio público) | Proyecto Supabase "prod" (cuenta compartida con tarjeta de Luis) | Pasarela real |
 
 Hasta el 10 de febrero, inarimex.com sigue sirviendo la landing actual. El 11 de febrero el Worker de la app toma el dominio y la landing pasa a ser la página de inicio (RF-94). **PENDIENTE P-12:** confirmar si se prefiere `app.inarimex.com` para la app y dejar la landing aparte.
 
@@ -548,7 +548,7 @@ Notas:
 | Browser Rendering (PDF) | 10 horas al mes incluidas en Workers Paid, luego US$0.09 por hora | Un PDF tarda segundos: miles de PDFs caben en lo incluido | developers.cloudflare.com/browser-rendering/pricing |
 | Resend | Gratis hasta 3,000 correos al mes (100 al día); Pro US$20 por 50,000 | Para producción se necesita Pro desde el día 1 por el límite diario | resend.com/pricing |
 | Sentry, PostHog | Planes gratis al inicio | Volumen de eventos | |
-| Mercado Pago | Comisión por transacción | Ventas | PENDIENTE confirmar tarifa vigente con la cuenta de Luis |
+| Pasarela de pago | Comisión por transacción (comparativa en `ARQUITECTURA.md`, sección 2.1) | Ventas | Confirmar tarifa con la cuenta de Luis |
 
 Estimado de arranque: **entre US$60 y US$90 al mes** más comisiones de pago, con dos proyectos de Supabase (staging y producción). Según el contrato, estos costos los paga Luis desde el lanzamiento.
 
@@ -593,7 +593,7 @@ inarimex/
 
 **Empresa nueva:** Registrar mi empresa → verificar correo → activar prueba o beneficio de lanzamiento → Publicar vacante (4 pasos) → revisión (primera vez) → correo de aprobación → correos de postulantes → bandeja → ver video → Agendar → Contratado → Cerrar vacante como cubierta.
 
-**Suscripción:** prueba termina → correo 3 días antes → Elegir plan → Mercado Pago → webhook → plan activo → correo de pago confirmado.
+**Suscripción:** prueba termina → correo 3 días antes → Elegir plan → la pasarela de pago → webhook → plan activo → correo de pago confirmado.
 
 **Headhunting:** empresa llena solicitud → aviso a Luis → búsqueda → terna en la cuenta de la empresa → confirma citas.
 
@@ -646,9 +646,9 @@ Hoy es viernes 27 de noviembre de 2026; quedan 76 días. Sprints de 2 semanas co
 
 | Sprint | Fechas | Entregable |
 |---|---|---|
-| S0 Cimientos | 30 nov – 4 dic | Repo, CI/CD, staging, Supabase con esquema base y RLS, sistema de diseño (tokens, íconos, componentes base), catálogos INEGI y sectores, cuentas de Mercado Pago, Resend y Stream creadas |
+| S0 Cimientos | 30 nov – 4 dic | Repo, CI/CD, staging, Supabase con esquema base y RLS, sistema de diseño (tokens, íconos, componentes base), catálogos INEGI y sectores, cuentas de la pasarela de pago, Resend y Stream creadas |
 | S1 Cuentas y CV | 7 – 18 dic | Registro e inicio de sesión de ambos roles, asistente de CV completo, foto, vista previa de 3 diseños. **Reunión 11 dic:** demo en staging |
-| S2 Vacantes y pago CV | 21 dic – 8 ene | Publicar vacante (4 pasos), vigencias, página pública, pago y PDF del CV (Mercado Pago + Browser Rendering). Semana del 24 y 31 de diciembre a medio ritmo |
+| S2 Vacantes y pago CV | 21 dic – 8 ene | Publicar vacante (4 pasos), vigencias, página pública, pago y PDF del CV (la pasarela de pago + Browser Rendering). Semana del 24 y 31 de diciembre a medio ritmo |
 | S3 Postulación | 11 – 22 ene | Para ti + búsqueda + coincidencia, postulación con descarte y video, mis postulaciones, bandeja de la empresa, agendar, motor de correos. **Reunión 11 ene** |
 | S4 Negocio y admin | 25 ene – 5 feb | Suscripciones y prueba, base de talentos, headhunting, panel de administración, moderación, importación de pre-registros. **Beta cerrada desde 1 feb** con 5 empresas y 20 candidatos reales |
 | Estabilización | 5 – 10 feb | Congelamiento de funciones el 5; pruebas de carga y seguridad; restauración de respaldo; revisión legal; decisión de salida el martes 9 |
@@ -657,7 +657,7 @@ Hoy es viernes 27 de noviembre de 2026; quedan 76 días. Sprints de 2 semanas co
 
 La división del trabajo entre los tres socios y lo que debe estar listo en cada llamada con Luis está en `docs/ARQUITECTURA.md`, secciones 4 y 5.
 
-**Ruta crítica:** cuentas de Mercado Pago a nombre de Luis (validación puede tardar), dominio de correo calentado desde enero, decisiones PENDIENTES P-01, P-03 y P-08 antes del 18 de diciembre.
+**Ruta crítica:** cuentas de la pasarela de pago a nombre de Luis (validación puede tardar), dominio de correo calentado desde enero, decisiones PENDIENTES P-01, P-03 y P-08 antes del 18 de diciembre.
 
 ---
 
@@ -677,7 +677,7 @@ La división del trabajo entre los tres socios y lo que debe estar listo en cada
 | P-10 | Crear el correo de contacto y de soporte (por ejemplo hola@ y soporte@inarimex.com) | 18 dic |
 | P-11 | Herramienta de analítica (PostHog o Cloudflare Web Analytics) | 4 dic |
 | P-12 | App en inarimex.com o en app.inarimex.com | 4 dic |
-| P-13 | Cuenta de Mercado Pago a nombre de Luis (persona física con actividad empresarial) | 4 dic |
+| P-13 | Cuenta de la pasarela de pago a nombre de Luis (persona física con actividad empresarial) | 4 dic |
 | P-14 | Quién modera la primera vacante de cada empresa (RN-20 promete menos de 4 horas hábiles) | 18 dic |
 | P-15 | Política de reembolsos (CV que sale mal, cobro duplicado, cancelación de suscripción) | 8 ene |
 | P-16 | Costo del ambiente de staging (segundo proyecto de Supabase): confirmar que entra en los servicios que paga Luis | 4 dic |
@@ -693,7 +693,10 @@ La división del trabajo entre los tres socios y lo que debe estar listo en cada
 - Cloudflare Browser Rendering, precios: https://developers.cloudflare.com/browser-rendering/pricing/
 - React Router v7 en Cloudflare Workers: https://developers.cloudflare.com/workers/framework-guides/web-apps/react-router/
 - Resend, precios y límites: https://resend.com/pricing y https://resend.com/docs/knowledge-base/what-is-resend-pricing
-- Mercado Pago Suscripciones (México): https://www.mercadopago.com.mx/developers/es/docs/subscriptions
+- Mercado Pago, comisiones: https://www.mercadopago.com.mx/herramientas-para-vender/check-out
+- Openpay, precios: https://site.openpay.mx/en/pricing.html
+- Stripe México, precios: https://stripe.com/en-mx/pricing y Stripe Billing: https://stripe.com/en-us/billing/pricing
+- PayPal México, comisiones: https://www.paypal.com/mx/webapps/mpp/merchant-fees
 - Notificaciones push en apps web de iPhone (iOS 16.4+): https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/
 - Ley Federal del Trabajo, artículo 133 (prohibiciones a empleadores).
 - LFPDPPP publicada en el DOF el 20 de marzo de 2025 (referida en los textos legales de la landing).
