@@ -58,7 +58,7 @@ Cada decisión dice por qué conviene **hoy** y por qué conviene **después**. 
 
 | ADR | Decisión | Por qué hoy | Por qué a largo plazo | Estado |
 |---|---|---|---|---|
-| 001 | **React 19 + React Router v7 (modo framework, SSR) en Cloudflare Workers** | Soporte oficial en Workers con el plugin de Vite; el equipo ya usó React + Vite en la demo; sin React Server Components, que es menos superficie de ataque | Si se sale de Cloudflare hay adaptadores para Node y Lambda | Aceptada (ver 2.1) |
+| 001 | **React 19 + React Router v7 (modo framework, SSR) en Cloudflare Workers** | Soporte oficial en Workers con el plugin de Vite; el equipo ya usó React + Vite en la demo; sin React Server Components, que es menos superficie de ataque | Si se sale de Cloudflare hay adaptadores para Node y Lambda | Aceptada y confirmada (ver 2.1) |
 | 002 | **Supabase Pro** (Postgres, Auth, Storage) | Acordado en el contrato; todo en un lugar | Postgres estándar: se puede mover a RDS o Aurora | Aceptada (contrato) |
 | 003 | **Todo pasa por el Worker (patrón BFF).** El navegador nunca recibe llaves ni tokens de Supabase | Límites, validación, permisos y registros en un solo lugar; cookies de sesión `HttpOnly` de verdad | Migrar de proveedor no toca el frontend; se puede poner caché delante sin cambiar pantallas | Aceptada |
 | 004 | **Monorepo pnpm** con TypeScript estricto | Tipos y contratos compartidos sin publicar paquetes | Un solo lugar para auditar dependencias | Aceptada |
@@ -83,7 +83,7 @@ En la sesión del 1 de diciembre se habló de Next.js. Se mantiene React Router 
 - La calidad de UI y UX no depende de cuál de los dos se use: ambos son React, con el mismo Tailwind, Radix y Motion.
 - Menos piezas del lado del servidor significa menos superficie de ataque, que es la prioridad del proyecto.
 
-Si el equipo prefiere Next.js de todos modos, **se decide antes de escribir la primera pantalla** (semana 0): cambia la carpeta `app/routes` y la forma de los loaders, no las capas de servicios ni de repositorios.
+**Confirmado el 1 de diciembre de 2026:** el equipo se queda con React Router v7.
 
 ### 2.2 Comparativa de pasarelas de pago (consultada el 27 nov 2026)
 
@@ -427,7 +427,6 @@ Si alguien termina antes, toma requerimientos "S" de **su propia parte**. Si alg
 | # | Pendiente | Quién | Para cuándo |
 |---|---|---|---|
 | 1 | Región de Supabase (latencia contra México y lo que diga el aviso de privacidad) | C | Semana 0 |
-| 2 | Confirmar framework si el equipo quiere reabrir ADR-001 | Los tres | Semana 0, antes de la primera pantalla |
 | 3 | ¿Varios usuarios por empresa en el esquema inicial aunque la pantalla salga después? Recomendado: sí | B | Semana 0 |
 | 4 | Analítica: PostHog o solo Cloudflare Web Analytics | C | Antes del 11 de enero |
 | 5 | Cloudflare Pro para el dominio (más reglas de límite y WAF completo) | C, con Luis | Antes del 1 de febrero |
