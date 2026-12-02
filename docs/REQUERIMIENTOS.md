@@ -306,7 +306,7 @@ El catálogo completo de avisos está en la sección 6.
 
 **RF-93 Actualizaciones (M).** Cuando hay versión nueva: aviso "Hay una versión nueva · Actualizar" sin cerrar sesión ni perder borradores.
 
-**RF-94 Páginas públicas (M).** Inicio (la landing se integra como página de inicio el 11 de febrero), vacantes públicas, páginas por sector y zona ("Empleos de enfermería en Metepec"), Aviso de privacidad, Términos, Preguntas frecuentes, Contacto. Mapa del sitio y metadatos para buscadores.
+**RF-94 Páginas públicas (M).** Inicio (la landing sigue en `inarimex.com` y enlaza a la app en `app.inarimex.com`), vacantes públicas, páginas por sector y zona ("Empleos de enfermería en Metepec"), Aviso de privacidad, Términos, Preguntas frecuentes, Contacto. Mapa del sitio y metadatos para buscadores.
 
 ---
 
@@ -410,10 +410,13 @@ Remitente: `InariMex <avisos@inarimex.com>`. Respuesta a: correo de contacto (PE
 
 ## 7. Arquitectura y stack
 
+> **Actualizado el 1 de diciembre de 2026.** La arquitectura aceptada está en [`ARQUITECTURA.md`](ARQUITECTURA.md) v1.0. Esta sección es un resumen; si hay diferencia, manda `ARQUITECTURA.md`.
+
 ### 7.1 Principios
 1. **Pocos proveedores, todos conocidos por el equipo:** Cloudflare (ya tiene el dominio y la landing) y Supabase (acordado en el contrato).
 2. **La base de datos es la que protege los datos** (RLS), no solo el frontend.
 3. **Todo lo lento va a una cola** (correos, PDFs, procesamiento de video).
+6. **Una sola puerta:** el navegador solo habla con el Worker, nunca directo con la base.
 4. **Un solo repositorio, un solo lenguaje (TypeScript)** de punta a punta.
 5. **Se puede salir:** Postgres estándar, archivos exportables, sin funciones propietarias difíciles de migrar.
 
@@ -423,7 +426,7 @@ Remitente: `InariMex <avisos@inarimex.com>`. Respuesta a: correo de contacto (PE
 |---|---|---|
 | Lenguaje | TypeScript 5 (estricto) | Un lenguaje en front, server y scripts |
 | Framework web | **React 19 + React Router v7 (modo framework, SSR)** | Páginas públicas renderizadas en servidor (buscadores, vista previa al compartir), resto como app. Soporte oficial en Cloudflare Workers con su plugin de Vite. El equipo ya usó React + Vite en la demo |
-| Hosting de app y API | **Cloudflare Workers** (mismo dominio inarimex.com) | Escala sola, sin servidores, despliegue desde GitHub como la landing |
+| Hosting de app y API | **Cloudflare Workers** en `app.inarimex.com` | Escala sola, sin servidores, despliegue desde GitHub como la landing |
 | Estilos | Tailwind CSS v4 con los tokens de la landing (sección 9) | Rapidez y consistencia |
 | Componentes accesibles | Radix UI (primitivos sin estilo) + componentes propios | Accesibilidad resuelta sin imponer un look genérico |
 | Íconos | Set propio en SVG dibujado con el lenguaje del logo | La landing prohíbe íconos genéricos |
@@ -432,13 +435,13 @@ Remitente: `InariMex <avisos@inarimex.com>`. Respuesta a: correo de contacto (PE
 | Estado local | Zustand (mínimo: borradores, UI) | Ya lo conocen de la demo |
 | PWA | `vite-plugin-pwa` (Workbox): manifiesto, service worker, caché de pantallas, actualización | Estándar y probado |
 | Animación | Motion (Framer Motion) para UI; GSAP solo en páginas de marketing | Ligero en la app |
-| Base de datos | **Supabase Pro**: Postgres con RLS, extensiones `postgis` (distancias), `pg_trgm` + `unaccent` + búsqueda de texto en español (palabras clave), `pg_cron` (vencimientos y resúmenes), `pgmq` (colas) | Todo en un lugar, estándar Postgres |
+| Base de datos | **Supabase Pro**: Postgres con RLS, extensiones `postgis` (distancias), `pg_trgm` + `unaccent` + búsqueda de texto en español (palabras clave), tabla outbox para correos y tareas lentas | Todo en un lugar, estándar Postgres |
 | Autenticación | Supabase Auth (correo + contraseña, enlace mágico, Google opcional, TOTP para admin) | Integrado con RLS |
 | Archivos | Supabase Storage, buckets privados (fotos, PDFs, comprobantes) | Enlaces firmados |
 | Video | **Cloudflare Stream** con subidas directas desde el navegador (tus) y enlaces firmados | Convierte cualquier formato del celular (incluido el de iPhone), reproduce en todo dispositivo y cobra por minuto, no por tamaño |
 | PDF del CV | **Cloudflare Browser Rendering** genera el PDF desde la misma plantilla HTML de la vista previa | Lo que ves es lo que descargas; PDF vectorial |
 | Correo | **Resend** + plantillas en React Email | API simple, buen registro de entregas; SES como alternativa si crece mucho |
-| Pagos | **Pasarela por decidir; recomendada Openpay** (plan B Stripe): pago único del CV y suscripciones para empresas. Comparativa en `ARQUITECTURA.md`, sección 2.1 | Tarjeta, OXXO y SPEI en México; reintentos automáticos de cobro |
+| Pagos | **Pasarela por decidir; recomendada Openpay** (plan B Stripe): pago único del CV y suscripciones para empresas. Comparativa en `ARQUITECTURA.md`, sección 2.2 | Tarjeta, OXXO y SPEI en México; reintentos automáticos de cobro |
 | Anti-bots | Cloudflare Turnstile + reglas de límite de peticiones | Ya se usa en la landing |
 | Errores y rendimiento | Sentry (front y Workers) + Workers Logs | Alertas |
 | Analítica | PostHog (embudos, sin grabación de sesiones con datos personales) o Cloudflare Web Analytics | **PENDIENTE P-11** según presupuesto |
@@ -447,39 +450,20 @@ Remitente: `InariMex <avisos@inarimex.com>`. Respuesta a: correo de contacto (PE
 | CI/CD | GitHub Actions: lint, tipos, pruebas, migraciones de Supabase, despliegue a staging en cada merge a `main` y a producción por etiqueta | |
 | Gestor de paquetes | pnpm con monorepo (workspaces) | |
 
-### 7.3 Diagrama
+### 7.3 Diagrama y regla de acceso
 
-```
-            Navegador / PWA instalada (iPhone, Android, escritorio)
-                 │  HTML con SSR + JS por ruta + service worker
-                 ▼
-   ┌──────────────────────── Cloudflare ────────────────────────┐
-   │  DNS inarimex.com · WAF · Turnstile · límites de peticiones │
-   │                                                              │
-   │  Worker "inarimex-app"  (React Router SSR + API /api/*)      │
-   │    ├─ Browser Rendering → PDF del CV                         │
-   │    ├─ Stream → subida y reproducción de videos               │
-   │    └─ Cron Triggers / Queues (respaldo de colas)             │
-   └───────────────┬───────────────────────────┬──────────────────┘
-                   │ supabase-js (JWT del usuario)│ webhooks
-                   ▼                              ▼
-   ┌──────────── Supabase Pro ───────────┐   Pasarela de pago
-   │ Postgres + RLS + PostGIS + FTS       │   Resend (correo)
-   │ Auth · Storage · pg_cron · pgmq      │   Sentry
-   │ Edge Function "outbox" (envío correo)│
-   └──────────────────────────────────────┘
-```
+El diagrama vigente está en `ARQUITECTURA.md`, sección 1.
 
-**Regla de acceso:** el navegador habla con Supabase usando el token del usuario (lecturas simples protegidas por RLS). Todo lo que involucre dinero, otro usuario, archivos de terceros o servicios externos pasa por la API del Worker, que valida con Zod y usa la llave de servicio.
+**Regla de acceso:** el navegador solo habla con el Worker. El Worker valida con Zod, revisa permisos con una función única y consulta Supabase con el token del usuario, de modo que RLS también se aplica. La llave de servicio se usa solo en webhooks, tareas programadas y acciones de administrador. La única subida directa desde el navegador es el video a Cloudflare Stream, con una URL de un solo uso.
 
 ### 7.4 Dominios y ambientes
 | Ambiente | Dirección | Base | Pagos |
 |---|---|---|---|
 | Local | `localhost:5173` | Supabase local (Docker) | Pasarela en modo prueba |
 | Staging | `staging.inarimex.com` (protegido con Cloudflare Access) | Proyecto Supabase "staging" | Pasarela en modo prueba |
-| Producción | `inarimex.com` (app y sitio público) | Proyecto Supabase "prod" (cuenta compartida con tarjeta de Luis) | Pasarela real |
+| Producción | `app.inarimex.com` (la landing sigue en `inarimex.com`) | Proyecto Supabase "prod" (cuenta compartida con tarjeta de Luis) | Pasarela real |
 
-Hasta el 10 de febrero, inarimex.com sigue sirviendo la landing actual. El 11 de febrero el Worker de la app toma el dominio y la landing pasa a ser la página de inicio (RF-94). **PENDIENTE P-12:** confirmar si se prefiere `app.inarimex.com` para la app y dejar la landing aparte.
+**Decidido el 1 de diciembre de 2026 (P-12):** la app vive en `app.inarimex.com` y la landing se queda en `inarimex.com`. El 11 de febrero la landing cambia sus botones para llevar a la app.
 
 ### 7.5 Modelo de datos (tablas principales)
 
@@ -548,7 +532,7 @@ Notas:
 | Browser Rendering (PDF) | 10 horas al mes incluidas en Workers Paid, luego US$0.09 por hora | Un PDF tarda segundos: miles de PDFs caben en lo incluido | developers.cloudflare.com/browser-rendering/pricing |
 | Resend | Gratis hasta 3,000 correos al mes (100 al día); Pro US$20 por 50,000 | Para producción se necesita Pro desde el día 1 por el límite diario | resend.com/pricing |
 | Sentry, PostHog | Planes gratis al inicio | Volumen de eventos | |
-| Pasarela de pago | Comisión por transacción (comparativa en `ARQUITECTURA.md`, sección 2.1) | Ventas | Confirmar tarifa con la cuenta de Luis |
+| Pasarela de pago | Comisión por transacción (comparativa en `ARQUITECTURA.md`, sección 2.2) | Ventas | Confirmar tarifa con la cuenta de Luis |
 
 Estimado de arranque: **entre US$60 y US$90 al mes** más comisiones de pago, con dos proyectos de Supabase (staging y producción). Según el contrato, estos costos los paga Luis desde el lanzamiento.
 
@@ -557,33 +541,12 @@ Estimado de arranque: **entre US$60 y US$90 al mes** más comisiones de pago, co
 - Auth → Cognito o seguir usando Supabase Auth solo como servicio.
 - Storage → S3 (el código usa una interfaz `Almacenamiento` propia para no amarrarse).
 - Worker → se mantiene en Cloudflare o pasa a Lambda con el adaptador de React Router.
+- Como todas las consultas viven en la capa de repositorios, la migración no toca pantallas ni reglas de negocio.
 Disparadores para evaluarla: costo mensual de Supabase mayor a lo que costaría en AWS por 3 meses seguidos, o límites de cómputo alcanzados.
 
 ### 7.8 Estructura del repositorio
 
-```
-inarimex/
-├─ apps/
-│  └─ web/                    React Router v7 + Worker (app, API, páginas públicas)
-│     ├─ app/routes/          (publico, candidato, empresa, admin, api)
-│     ├─ app/components/      componentes de interfaz
-│     ├─ app/features/        cv, vacantes, postulaciones, pagos, avisos…
-│     ├─ app/pwa/             manifiesto, service worker
-│     └─ workers/             entrada del Worker, colas, cron
-├─ packages/
-│  ├─ ui/                     sistema de diseño (tokens, íconos, componentes)
-│  ├─ esquemas/               Zod compartido
-│  ├─ correos/                plantillas React Email
-│  └─ cv-plantillas/          Clásico, Moderno, Compacto (HTML para vista y PDF)
-├─ supabase/
-│  ├─ migrations/             SQL versionado
-│  ├─ functions/outbox/       envío de correos
-│  ├─ seed/                   catálogos (sectores, municipios INEGI, etiquetas)
-│  └─ tests/                  pgTAP (RLS)
-├─ e2e/                       Playwright
-├─ docs/                      este documento, ADR, manual de operación, pantallas
-└─ .github/workflows/
-```
+Ver `ARQUITECTURA.md`, sección 5.
 
 ---
 
@@ -676,7 +639,7 @@ La división del trabajo entre los tres socios y lo que debe estar listo en cada
 | P-09 | Revisión legal de Aviso de privacidad y Términos de la plataforma | 1 feb |
 | P-10 | Crear el correo de contacto y de soporte (por ejemplo hola@ y soporte@inarimex.com) | 18 dic |
 | P-11 | Herramienta de analítica (PostHog o Cloudflare Web Analytics) | 4 dic |
-| P-12 | App en inarimex.com o en app.inarimex.com | 4 dic |
+| P-12 | ~~App en inarimex.com o en app.inarimex.com~~ **Resuelto 1 dic 2026: `app.inarimex.com`** | Cerrado |
 | P-13 | Cuenta de la pasarela de pago a nombre de Luis (persona física con actividad empresarial) | 4 dic |
 | P-14 | Quién modera la primera vacante de cada empresa (RN-20 promete menos de 4 horas hábiles) | 18 dic |
 | P-15 | Política de reembolsos (CV que sale mal, cobro duplicado, cancelación de suscripción) | 8 ene |
