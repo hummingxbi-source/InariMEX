@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  revisar:
+    name: Lint, tipos, capas, pruebas y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Instalar dependencias (lockfile congelado)
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint y formato (Biome)
+        run: pnpm lint
+
+      - name: Tipos (TypeScript estricto)
+        run: pnpm typecheck
+
+      - name: Reglas de capas (dependency-cruiser)
+        run: pnpm capas
+
+      - name: Pruebas (Vitest)
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build
+
+      - name: Auditoría de dependencias
+        run: pnpm audit --audit-level high
