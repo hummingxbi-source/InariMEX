@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "inarimex-app",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "./workers/app.ts",
+  "observability": { "enabled": true },
+  "vars": {
+    "AMBIENTE": "local"
+  },
+  "env": {
+    "staging": {
+      "name": "inarimex-app-staging",
+      "vars": { "AMBIENTE": "staging" }
+    },
+    "produccion": {
+      "name": "inarimex-app",
+      "vars": { "AMBIENTE": "produccion" }
+    }
+  }
+}

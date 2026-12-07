@@ -3,7 +3,26 @@
 Plataforma de reclutamiento (PWA) para Ciudad de México y Estado de México: salud, restaurantes y escuelas.
 **Lanzamiento: jueves 11 de febrero de 2027.** Cliente: Luis Pichardo. Desarrollo: HummingX BI.
 
-> Estado: **arranque**. Todavía no hay código; este repo tiene los requerimientos, la arquitectura v1.0 aceptada, las reglas de trabajo y las pantallas de referencia.
+> Estado: **arranque**. Ya está el esqueleto del monorepo con CI; todavía no hay pantallas reales.
+
+## Correr en local
+
+Necesitas Node 24 y pnpm 12 (`npm i -g pnpm@12.26.0`).
+
+```
+pnpm install
+pnpm dev          # http://localhost:5173
+```
+
+| Comando | Qué hace |
+|---|---|
+| `pnpm lint` | Biome: lint y formato (`pnpm format` lo corrige) |
+| `pnpm typecheck` | Genera tipos de Wrangler y React Router, y corre TypeScript estricto |
+| `pnpm capas` | Revisa las reglas de capas de `docs/ARQUITECTURA.md`, sección 3 |
+| `pnpm test` | Pruebas con Vitest |
+| `pnpm build` | Build de producción del Worker |
+
+El CI corre todos estos en cada PR (`.github/workflows/ci.yml`).
 
 ## Empieza aquí
 
