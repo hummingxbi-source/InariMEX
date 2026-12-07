@@ -576,14 +576,17 @@ Ver `ARQUITECTURA.md`, sección 5.
 | `--sky-300` | `#A9C1E2` | Bordes activos |
 | `--sky-200` / `--sky-100` | `#CFDDF0` / `#E6EEF8` | Campos, chips, fondos de vista previa |
 | `--orange` | `#F3842E` | **Acción principal** (un solo botón por pantalla), acentos del zorro |
-| `--orange-700` | `#C9621A` | Texto naranja sobre claro (contraste AA) |
+| `--orange-700` | `#C9621A` | Texto naranja **grande** sobre claro (3.6:1: no llega a AA en texto normal) |
+| `--orange-texto` | `#A95216` | Texto naranja normal sobre claro (4.8:1, AA). Agregado el 7 dic 2026 |
 | `--orange-300/200/100` | `#F9B985` / `#FCD3B0` / `#FDEBDB` | Avisos, contadores, insignias |
 | `--paper` | `#F6F1E8` | Fondo general de la app |
 | `--paper-2` | `#FBF8F2` | Tarjetas y paneles |
 | `--ink-soft` / `--ink-muted` | `#3A4B6B` / `#55627C` | Texto de apoyo |
 | `--mist` | `#C9D2E1` | Bordes y divisores |
 
-Colores de estado (nuevos, derivados para la app): verde "Cumple" `#2F7D5B` sobre `#E3F1EA`; rojo "No cumple" `#B3412E` sobre `#F8E4DF`. Sectores: Salud `--sky-600`, Restaurantes `--orange-700`, Escuelas `#2F7D5B`.
+Colores de estado (nuevos, derivados para la app): verde "Cumple" `#2D7756` sobre `#E3F1EA`; rojo "No cumple" `#B3412E` sobre `#F8E4DF`. Sectores: Salud `--sky-600`, Restaurantes `--orange-texto`, Escuelas `#2D7756`.
+
+> **Ajuste del 7 dic 2026 (C):** la prueba automática de contraste de `packages/ui` mostró que `#C9621A` sobre papel (3.6:1) y `#2F7D5B` sobre su fondo (4.3:1) no llegan a 4.5:1 (RNF-06). Se agregó `--orange-texto` y se oscureció apenas el verde. La fuente de verdad de los valores es `packages/ui/src/estilos/tokens.css`.
 
 ### 9.2 Tipografía
 DM Sans (400, 500, 600) para títulos y texto, como en la landing. Cifras tabulares en contadores y tablas. Escala: 12 / 14 / 16 / 18 / 22 / 28 / 40 / 64.
