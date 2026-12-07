@@ -1,0 +1,47 @@
+import type { ReactNode } from "react";
+import {
+  isRouteErrorResponse,
+  Links,
+  Meta,
+  Outlet,
+  Scripts,
+  ScrollRestoration,
+} from "react-router";
+import type { Route } from "./+types/root";
+
+export function Layout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="es-MX">
+      <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content="#1C3561" />
+        <Meta />
+        <Links />
+      </head>
+      <body>
+        {children}
+        <ScrollRestoration />
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+
+export default function App() {
+  return <Outlet />;
+}
+
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  const noExiste = isRouteErrorResponse(error) && error.status === 404;
+  return (
+    <main>
+      <h1>{noExiste ? "No encontramos esta página" : "Algo salió mal"}</h1>
+      <p>
+        {noExiste
+          ? "Revisa la dirección o regresa al inicio."
+          : "Intenta de nuevo en un momento. Si sigue pasando, escríbenos."}
+      </p>
+    </main>
+  );
+}
