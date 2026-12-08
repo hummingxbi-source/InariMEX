@@ -20,6 +20,6 @@ Antes de proponer o escribir código en este repo:
    - Nunca escribas secretos ni datos de personas reales en el repo.
 5. Pruebas: todo cambio trae las suyas (tabla en `CONTRIBUTING.md`, sección 6). No uses `.skip` para pasar el CI.
 6. Textos de la interfaz en español de México, trato de "tú", sin tecnicismos. Un solo botón principal por pantalla.
-7. Identidad visual: tokens de `REQUERIMIENTOS.md` sección 9. Respeta la lista de cosas a evitar (RNF-04).
+7. Identidad visual: tokens de `REQUERIMIENTOS.md` sección 9 y la guía del zorro en `docs/IDENTIDAD.md` (el zorro habla en primera persona, la colita marca las esperas y solo se usa la paleta). Respeta la lista de cosas a evitar (RNF-04).
 8. Los avisos van por **correo** (outbox), no por WhatsApp.
 9. Trabaja en ramas `a/…`, `b/…` o `c/…` y abre PR; no subas ni fusiones a `main`.

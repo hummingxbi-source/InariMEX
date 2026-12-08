@@ -27,6 +27,7 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-014 | 8 dic | Emmanuel (A); **Curiel y Juan Pablo opinan** | **Identidad del zorro en toda la app** (`docs/IDENTIDAD.md`). Tres reglas:<br>1. El zorro habla en primera persona.<br>2. La colita es el símbolo de "algo está pasando".<br>3. Con medida: nada de zorro en formularios largos ni errores graves.<br>Las esperas van en tres niveles (barrita → la "a" se dibuja con su colita → el zorro te habla). La guía trae sugerencias para B (más formal) y para C | #22 |
 | D-013 | 8 dic | Emmanuel (A); **falta el visto bueno de Curiel** en `packages/ui` | **Solo colores de la paleta en avisos y estados.** Fuera el verde, el rojo y el naranja pálido en mensajes: Emmanuel siente que se ven hechos con IA. Así queda:<br>• Éxito: azul marino con palomita naranja.<br>• Atención y error: sobre papel, con borde naranja (error en `orange-texto`, AA).<br>• Info: azul cielo.<br>• Listo / Falta: insignias azul marino y naranja.<br>• Textos de ejemplo de los campos: cursiva azul con "Ej.".<br>Los tokens `cumple` y `no-cumple` siguen existiendo para B ("Cumple / No cumple"), pero la app ya no los usa en mensajes. Contradice en parte REQUERIMIENTOS 9.1 (colores de estado): si se acepta, se actualiza ahí | #21 |
 | D-012 | 8 dic | Emmanuel (A) | **Al abrir la app sale la pantalla de carga de inarimex.com** (misma animación de la landing, unos 3 s) y luego el contenido entra suave. Cambia REQUERIMIENTOS 9.4, que pedía una versión corta de menos de 1 s: Emmanuel prefirió la animación completa. Hoy vive en el marco del candidato (`features/recorrido/PantallaDeCarga.tsx`) | #20 |
 | D-011 | 8 dic | Emmanuel (A); **falta el visto bueno de Curiel** (los íconos son suyos) | **Ícono de la app:** la "a" con la punta de la colita blanca, sobre el azul marino actual. Y en iPhone, "Ver cómo instalarla" abre una guía de 6 pasos con capturas de Safari (sin datos de nadie) | #18 (ícono), #19 (guía) |
@@ -57,6 +58,7 @@
 
 ### Para Curiel (C)
 
+- [ ] **Lee `docs/IDENTIDAD.md`, sección 6 (D-014):** ideas para la bienvenida, "revisa tu correo", 404, el aviso de sin conexión, los correos, el `Boton` cargando y mover `Zorro`/`Esperas` a `packages/ui`. Opina qué te late. (Emmanuel, 8 dic)
 - [ ] **Opina sobre X-04** (notificaciones en el celular): es solo una propuesta de Emmanuel, no se hace por ahora. Revisa qué te tocaría y si te parece. (Emmanuel, 8 dic)
 - [ ] **Falta `TURNSTILE_SECRETO` en `apps/web/.dev.vars.example`.** Sin esa variable el Worker no arranca en local (`leerEntorno` la exige). En local va la llave de prueba de Cloudflare `1x0000000000000000000000000000000AA`. (Emmanuel, 8 dic)
 - [ ] Revisar #10 y #13: tocan RLS, migraciones y Storage. (Emmanuel, 8 dic)
@@ -78,6 +80,7 @@
 
 ### Para Juan Pablo (B)
 
+- [ ] **Lee `docs/IDENTIDAD.md`, sección 5 (D-014):** cómo meter la identidad del zorro en la parte de empresas con un tono más formal (esperas, pantallas vacías, video para empresas). Opina qué te late. (Emmanuel, 8 dic)
 - [ ] **D-013:** los avisos de `packages/ui` ya no usan verde ni rojo. Para "Cumple / No cumple" los tokens siguen ahí; si los usas, revisa que combinen con la paleta. (Emmanuel, 8 dic)
 - [ ] **Opina sobre X-04** (notificaciones en el celular): es solo una propuesta de Emmanuel, no se hace por ahora. Revisa qué te tocaría (avisos que salen de la empresa) y si te parece. (Emmanuel, 8 dic)
 - [ ] **No uses `style={{…}}` en tus pantallas:** la CSP de C lo bloquea y la pantalla sale desarmada. Usa clases de Tailwind; para valores que cambian, aplícalos con una ref (`elemento.style.x = …`). (Emmanuel, 8 dic)
