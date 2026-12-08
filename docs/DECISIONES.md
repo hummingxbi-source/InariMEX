@@ -27,6 +27,7 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-009 | 8 dic | Emmanuel (A), **pendiente visto bueno de Curiel** | **Recorrido del candidato** (prospecto `docs/pantallas/m1-pwa-candidato.png`): bienvenida en `/` (ruta de C, la hizo A), primer inicio guiado por el zorro cuando el CV está en 0%, pantalla "¡Tu CV está listo!" con invitación a instalar (RF-91) y barra de pestañas abajo (Inicio, Vacantes, Postulaciones, Mi CV). El asistente de CV no muestra la barra: solo el paso y su botón | #16 |
 | D-008 | 8 dic | Emmanuel (A) | **Borrador sin conexión del CV en `localStorage`** del dispositivo (RF-10): solo datos del formulario, nunca tokens. La clave sale de un hash de la cuenta (otra persona en el mismo celular no lo ve) y se borra al salir. El service worker de C sigue sin guardar HTML ni datos | #15 |
 | D-007 | 8 dic | Emmanuel (A), por acordar con B y C | **Rama de muestra:** `muestra-11-diciembre` junta lo que se enseña a Luis el 11 (lo de C y lo de A). Se congela: solo se le meten arreglos para la demo. Cada quien sigue desarrollando en sus ramas `a/…`, `b/…` y `c/…` hacia `main`. Curiel: si `main` no tiene todo fusionado a tiempo, staging puede salir de esta rama | `muestra-11-diciembre` |
 | D-006 | 8 dic | Emmanuel (A) | **Verificación de correo obligatoria para entrar** (antes era X-01). Se corrigió el texto de RF-01 en REQUERIMIENTOS | #14 |
@@ -59,6 +60,7 @@
 - [ ] Accesos directos de la PWA: "Mi CV" en `/candidato/cv/datos`. "Vacantes para ti" y "Mis postulaciones" serán `/candidato/vacantes` y `/candidato/postulaciones`; A avisa aquí cuando existan. (Emmanuel, 8 dic)
 
 - [ ] Tu CSP (`style-src 'self'`) bloquea los atributos `style=""` que llegan en el HTML, y React los usa con `style={{…}}`. A ya no usa ninguno y tiene una prueba que lo vigila (`app/features/cv/csp.test.ts`). Avisa a B o haz esa prueba general. Lo bueno: la CSP funciona. (Emmanuel, 8 dic)
+- [ ] **Revisa #16:** la bienvenida en `/` reemplaza tu página provisional (D-009). El zorro (copiado del SVG de la landing) y los íconos de la barra viven en `app/features/recorrido/`; si los quieres en `packages/ui`, se mueven sin tocar pantallas. (Emmanuel, 8 dic)
 - [ ] `Permissions-Policy` incluye `bluetooth`, que Chrome no reconoce y marca en consola. Es inofensivo. (Emmanuel, 8 dic)
 - [ ] `supabase/config.jsonc` ahora declara el bucket `fotos-candidatos` con sus fotos de prueba (#13). Se suben solas con `supabase start` y `db reset`; no hace falta `seed buckets` (en local falla con "Direct IP access is not allowed"). (Emmanuel, 8 dic)
 
@@ -87,7 +89,9 @@
 | `/candidato` | A | #11 |
 | `/candidato/cv/datos`, `/experiencia`, `/formacion`, `/puesto`, `/diseno` | A | #11, #12 |
 | `/candidato/cv/foto` (GET sirve la foto, POST la guarda o la quita) | A | #13 |
-| `/candidato/vacantes`, `/candidato/postulaciones` | A | Por hacer |
+| `/` (bienvenida) | C, hecha por A (D-009) | #16 |
+| `/candidato/cv` (Mi CV), `/candidato/cv/listo` | A | #16 |
+| `/candidato/vacantes`, `/candidato/postulaciones` | A | Pantalla "muy pronto" (#16); el contenido llega con B y en enero |
 | `/empresa/…` | B | Por hacer |
 
 ---
@@ -112,5 +116,6 @@ Contraseña de todas: `prueba-inarimex-local` (solo existen en la base local, `s
 | `carlos@prueba.test` | candidato | Cocinero, CV completo |
 | `lucia@prueba.test` | candidato | Maestra de primaria, CV completo |
 | `diego@prueba.test` | candidato | Mesero, primer empleo, CV completo |
+| `nueva@prueba.test` | candidato | Sofía, cuenta nueva sin CV: para enseñar la bienvenida guiada |
 | `empresa@prueba.test` | empresa | — |
 | `admin@prueba.test` | admin | Sin segundo factor, así que no actúa como admin |
