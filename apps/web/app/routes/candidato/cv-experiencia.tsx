@@ -1,9 +1,10 @@
 import { esquemaExperiencia } from "@inarimex/esquemas";
 import { Aviso, Boton, Campo, Casilla, clasesBoton, Tarjeta } from "@inarimex/ui";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { calcularProgreso, servicioDeCv } from "../../../server/dominios/candidato";
 import { validar, verificarOrigen } from "../../../server/nucleo";
+import { tieneDatos, useAgregado } from "../../features/cv/agregados";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PasoCv, rutaSiguiente } from "../../features/cv/PasoCv";
 import { mesCorto } from "../../features/cv/textos";
@@ -61,6 +62,12 @@ export default function CvExperiencia({ loaderData, actionData }: Route.Componen
   const campos = actionData?.campos ?? {};
   const [formularioAbierto, setFormularioAbierto] = useState(experiencias.length === 0);
   const [actual, setActual] = useState(false);
+  const [pendiente, setPendiente] = useState(false);
+  const formulario = useRef<HTMLFormElement>(null);
+  const agregado = useAgregado(
+    experiencias,
+    useCallback((e: (typeof experiencias)[number]) => `${e.puesto} en ${e.empresa}`, []),
+  );
 
   return (
     <MarcoCandidato>
@@ -74,7 +81,10 @@ export default function CvExperiencia({ loaderData, actionData }: Route.Componen
         {experiencias.length > 0 && (
           <ul className="flex flex-col gap-3">
             {experiencias.map((e) => (
-              <li key={e.id}>
+              <li
+                key={e.id}
+                className="transition duration-300 ease-out starting:-translate-y-2 starting:opacity-0 motion-reduce:transition-none"
+              >
                 <Tarjeta className="flex items-start justify-between gap-3 p-4 sm:p-4">
                   <div className="flex min-w-0 flex-col">
                     <p className="font-semibold text-navy">{e.puesto}</p>
@@ -83,7 +93,7 @@ export default function CvExperiencia({ loaderData, actionData }: Route.Componen
                       {mesCorto(e.inicio)} – {mesCorto(e.fin)}
                     </p>
                   </div>
-                  <Form method="post">
+                  <Form method="post" preventScrollReset>
                     <input type="hidden" name="intencion" value="borrar" />
                     <input type="hidden" name="tipo" value="experiencias" />
                     <input type="hidden" name="id" value={e.id} />
@@ -98,7 +108,7 @@ export default function CvExperiencia({ loaderData, actionData }: Route.Componen
         )}
 
         {experiencias.length === 0 && (
-          <Form method="post">
+          <Form method="post" preventScrollReset>
             <input type="hidden" name="intencion" value="sin_experiencia" />
             <Casilla
               etiqueta="Aún no tengo experiencia"
@@ -112,8 +122,23 @@ export default function CvExperiencia({ loaderData, actionData }: Route.Componen
         {!sinExperiencia &&
           (formularioAbierto ? (
             <Tarjeta>
-              <Form method="post" noValidate className="flex flex-col gap-4">
-                <h2 className="text-lg font-semibold text-navy">Agregar experiencia</h2>
+              <Form
+                key={experiencias.length}
+                ref={formulario}
+                method="post"
+                noValidate
+                preventScrollReset
+                onInput={() => setPendiente(false)}
+                className="flex flex-col gap-4"
+              >
+                {agregado && (
+                  <Aviso tono="exito">
+                    Agregamos <strong>{agregado}</strong>. ¿Tuviste otro trabajo? Escríbelo aquí.
+                  </Aviso>
+                )}
+                <h2 className="text-lg font-semibold text-navy">
+                  {experiencias.length > 0 ? "Agregar otro trabajo" : "Agregar experiencia"}
+                </h2>
                 <input type="hidden" name="intencion" value="agregar" />
                 <input type="hidden" name="tipo" value="experiencias" />
                 <Campo
@@ -145,7 +170,7 @@ export default function CvExperiencia({ loaderData, actionData }: Route.Componen
                 <Casilla
                   etiqueta="Trabajo aquí actualmente"
                   name="actual"
-                  checked={actual}
+                  defaultChecked={actual}
                   onChange={(evento) => setActual(evento.currentTarget.checked)}
                 />
                 <label className="flex flex-col gap-1.5">
@@ -168,7 +193,24 @@ export default function CvExperiencia({ loaderData, actionData }: Route.Componen
             </Boton>
           ))}
 
-        <Link to={rutaSiguiente("experiencia")} className={clasesBoton("principal", true)}>
+        {pendiente && (
+          <Aviso tono="atencion">
+            Escribiste un trabajo pero no lo agregaste. Toca <strong>Agregar</strong> para
+            guardarlo, o borra lo que escribiste para seguir.
+          </Aviso>
+        )}
+        <Link
+          to={rutaSiguiente("experiencia")}
+          className={clasesBoton("principal", true)}
+          onClick={(evento) => {
+            // Que no se pierda lo que escribió en "Agregar" sin guardarlo.
+            if (tieneDatos(formulario.current)) {
+              evento.preventDefault();
+              setPendiente(true);
+              formulario.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+          }}
+        >
           Seguir
         </Link>
       </PasoCv>

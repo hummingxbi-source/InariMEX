@@ -102,14 +102,14 @@ export function Lista({ lineas }: { lineas: string[] }) {
   );
 }
 
-const FILAS_MARCA = ["f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9"];
+const FILAS_MARCA = ["f1", "f2", "f3", "f4", "f5", "f6"];
 
 /** Marca de agua de la vista previa no pagada (RF-12). Se repite en diagonal sobre toda la hoja. */
 export function MarcaDeAgua() {
   return (
     <div aria-hidden="true" data-marca-de-agua="" className="cv-marca">
       {FILAS_MARCA.map((fila) => (
-        <div key={fila}>{"Vista previa · InariMex    ".repeat(5)}</div>
+        <div key={fila}>{"Vista previa · InariMex            ".repeat(4)}</div>
       ))}
     </div>
   );
