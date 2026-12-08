@@ -1,2 +1,4 @@
 @import "tailwindcss";
 @import "@inarimex/ui/estilos.css";
+/* Parte A: estilos de las plantillas del CV (vista previa y PDF). */
+@import "@inarimex/cv-plantillas/plantillas.css";
