@@ -1,0 +1,131 @@
+import { leerEntorno, type TokensDeSupabase } from "../../../nucleo";
+import { clienteDeAuth } from "../../../nucleo/supabase/usuario";
+
+/**
+ * Conversación con Supabase Auth para el acceso. Única capa que conoce Supabase en este flujo.
+ * Devuelve motivos propios, nunca los errores crudos de Supabase.
+ */
+export type ResultadoConTokens<M extends string> =
+  | { ok: true; tokens: TokensDeSupabase }
+  | { ok: false; motivo: M };
+
+export type RepositorioAuth = {
+  entrarConContrasena(
+    correo: string,
+    contrasena: string,
+  ): Promise<ResultadoConTokens<"credenciales" | "correo_sin_confirmar" | "limite" | "otro">>;
+  pedirRecuperacion(correo: string, urlDeRegreso: string): Promise<void>;
+  restablecerContrasena(
+    tokenHash: string,
+    contrasena: string,
+  ): Promise<
+    ResultadoConTokens<"enlace_invalido" | "contrasena_debil" | "misma_contrasena" | "otro">
+  >;
+  /**
+   * Crea la cuenta con signUp. El rol pedido y los consentimientos viajan en user_metadata y la
+   * base los pasa a app_metadata y a `consentimientos` (migración 20261208120000).
+   * Si el correo ya existe, Supabase responde igual que con uno nuevo: no se revela nada.
+   */
+  registrarCuenta(
+    cuenta: CuentaNueva,
+  ): Promise<{ ok: true } | { ok: false; motivo: "contrasena_debil" | "limite" | "otro" }>;
+  confirmarCorreo(tokenHash: string): Promise<ResultadoConTokens<"enlace_invalido">>;
+  cerrarSesion(tokenAcceso: string): Promise<void>;
+};
+
+export type CuentaNueva = {
+  correo: string;
+  contrasena: string;
+  rol: "candidato" | "empresa";
+  nombre: string;
+  /** Documento → versión aceptada (AAAA-MM-DD). */
+  consentimientos: Record<"aviso_privacidad" | "terminos" | "mayoria_de_edad", string>;
+  urlDeRegreso: string;
+};
+
+export function crearRepositorioAuth(env: object): RepositorioAuth {
+  return {
+    async entrarConContrasena(correo, contrasena) {
+      const { data, error } = await clienteDeAuth(env).auth.signInWithPassword({
+        email: correo,
+        password: contrasena,
+      });
+      if (!error && data.session) return { ok: true, tokens: data.session };
+      if (error?.code === "email_not_confirmed")
+        return { ok: false, motivo: "correo_sin_confirmar" };
+      if (error?.code === "invalid_credentials") return { ok: false, motivo: "credenciales" };
+      if (error?.status === 429) return { ok: false, motivo: "limite" };
+      console.error("auth_entrar_fallo", { codigo: error?.code, estado: error?.status });
+      return { ok: false, motivo: "otro" };
+    },
+
+    async pedirRecuperacion(correo, urlDeRegreso) {
+      const { error } = await clienteDeAuth(env).auth.resetPasswordForEmail(correo, {
+        redirectTo: urlDeRegreso,
+      });
+      // No se le dice a nadie si el correo existe; solo se registra el código para depurar.
+      if (error) console.warn("auth_recuperar_fallo", { codigo: error.code, estado: error.status });
+    },
+
+    async restablecerContrasena(tokenHash, contrasena) {
+      const cliente = clienteDeAuth(env);
+      const verificado = await cliente.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" });
+      if (verificado.error || !verificado.data.session) {
+        return { ok: false, motivo: "enlace_invalido" };
+      }
+
+      const cambio = await cliente.auth.updateUser({ password: contrasena });
+      if (cambio.error) {
+        if (cambio.error.code === "weak_password") return { ok: false, motivo: "contrasena_debil" };
+        if (cambio.error.code === "same_password") return { ok: false, motivo: "misma_contrasena" };
+        console.error("auth_restablecer_fallo", { codigo: cambio.error.code });
+        return { ok: false, motivo: "otro" };
+      }
+
+      // Si alguien más tenía la cuenta abierta, se le cierra la sesión.
+      await cliente.auth.signOut({ scope: "others" });
+      return { ok: true, tokens: verificado.data.session };
+    },
+
+    async registrarCuenta(cuenta) {
+      const { error } = await clienteDeAuth(env).auth.signUp({
+        email: cuenta.correo,
+        password: cuenta.contrasena,
+        options: {
+          emailRedirectTo: cuenta.urlDeRegreso,
+          data: {
+            rol_solicitado: cuenta.rol,
+            nombre: cuenta.nombre,
+            consentimientos: cuenta.consentimientos,
+          },
+        },
+      });
+      if (!error || error.code === "user_already_exists") return { ok: true };
+      if (error.code === "weak_password") return { ok: false, motivo: "contrasena_debil" };
+      if (error.status === 429) return { ok: false, motivo: "limite" };
+      console.error("auth_registro_fallo", { codigo: error.code, estado: error.status });
+      return { ok: false, motivo: "otro" };
+    },
+
+    async confirmarCorreo(tokenHash) {
+      const { data, error } = await clienteDeAuth(env).auth.verifyOtp({
+        token_hash: tokenHash,
+        type: "email",
+      });
+      if (error || !data.session) return { ok: false, motivo: "enlace_invalido" };
+      return { ok: true, tokens: data.session };
+    },
+
+    async cerrarSesion(tokenAcceso) {
+      const { SUPABASE_URL, SUPABASE_LLAVE_PUBLICA } = leerEntorno(env);
+      try {
+        await fetch(`${SUPABASE_URL}/auth/v1/logout?scope=local`, {
+          method: "POST",
+          headers: { apikey: SUPABASE_LLAVE_PUBLICA, Authorization: `Bearer ${tokenAcceso}` },
+        });
+      } catch {
+        // La cookie se borra de todos modos; el token vence solo.
+      }
+    },
+  };
+}

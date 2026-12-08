@@ -1,0 +1,37 @@
+/* Punto de entrada de estilos: la app lo importa después de "tailwindcss". */
+@import "@fontsource/dm-sans/400.css";
+@import "@fontsource/dm-sans/500.css";
+@import "@fontsource/dm-sans/600.css";
+@import "./tokens.css";
+
+/* Las clases de los componentes viven en este paquete: Tailwind debe leerlas. */
+@source "../";
+
+@layer base {
+  html {
+    background-color: var(--color-paper);
+    color: var(--color-navy);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-sky-500);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      /* biome-ignore lint/complexity/noImportantStyles: reducir movimiento le gana a todo */
+      animation-duration: 0.01ms !important;
+      /* biome-ignore lint/complexity/noImportantStyles: reducir movimiento le gana a todo */
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
