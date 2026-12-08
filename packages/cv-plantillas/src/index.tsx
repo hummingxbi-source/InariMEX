@@ -1,10 +1,10 @@
 import type { ComponentType } from "react";
 import { Clasico, Compacto, Moderno } from "./disenos";
-import { ALTO_A4, ANCHO_A4 } from "./estilos";
 import { MarcaDeAgua } from "./piezas";
 import type { DatosPlantilla, DisenoCv } from "./tipos";
 
 // Plantillas del CV (Parte A). Las usa la vista previa (RF-12) y, más adelante, el PDF (RF-13).
+// Necesitan plantillas.css: la app la importa en app.css y el PDF la incrusta en su HTML.
 
 export { ALTO_A4, ANCHO_A4 } from "./estilos";
 export { iniciales } from "./piezas";
@@ -31,7 +31,7 @@ export function PlantillaCv({
 }) {
   const Plantilla = PLANTILLAS[diseno];
   return (
-    <div data-diseno={diseno} style={{ position: "relative", width: ANCHO_A4, minHeight: ALTO_A4 }}>
+    <div data-diseno={diseno} className="cv-marco">
       <Plantilla datos={datos} />
       {marcaDeAgua && <MarcaDeAgua />}
     </div>

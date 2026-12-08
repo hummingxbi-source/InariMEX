@@ -69,3 +69,10 @@ describe("PlantillaCv", () => {
     expect(html).toContain("Busco mi primer empleo.");
   });
 });
+
+it("no usa estilos en línea (la CSP de la app los bloquea)", () => {
+  for (const diseno of ["clasico", "moderno", "compacto"] as const) {
+    const html = renderToStaticMarkup(<PlantillaCv datos={datos} diseno={diseno} marcaDeAgua />);
+    expect(html).not.toContain("style=");
+  }
+});
