@@ -38,6 +38,7 @@ const pares: Array<[string, string]> = [
   ["paper-2", "navy-700"],
   ["paper", "navy-900"],
   ["navy", "sky-100"],
+  ["sky-600", "paper-2"],
   ["navy", "orange-100"],
   ["cumple", "cumple-fondo"],
   ["no-cumple", "no-cumple-fondo"],

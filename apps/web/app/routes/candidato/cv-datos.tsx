@@ -95,7 +95,7 @@ export default function CvDatos({ loaderData, actionData }: Route.ComponentProps
             inputMode="numeric"
             autoComplete="tel-national"
             required
-            placeholder="55 1234 5678"
+            placeholder="Ej. 55 1234 5678"
             defaultValue={valores.celular}
             ayuda="A 10 dígitos. Solo lo ven las empresas a las que te postules."
             error={campos.celular}
@@ -106,7 +106,7 @@ export default function CvDatos({ loaderData, actionData }: Route.ComponentProps
             autoComplete="address-level2"
             required
             maxLength={120}
-            placeholder="Por ejemplo: Metepec"
+            placeholder="Ej. Metepec"
             defaultValue={valores.municipio}
             error={campos.municipio}
           />
@@ -123,7 +123,7 @@ export default function CvDatos({ loaderData, actionData }: Route.ComponentProps
             name="puestoDeseado"
             required
             maxLength={120}
-            placeholder="Por ejemplo: Enfermera general"
+            placeholder="Ej. Enfermera general"
             defaultValue={valores.puestoDeseado}
             error={campos.puestoDeseado}
           />

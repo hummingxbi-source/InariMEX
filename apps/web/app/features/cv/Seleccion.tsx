@@ -28,7 +28,7 @@ export function Seleccion({
         className={unir(
           "min-h-12 w-full rounded-campo border bg-paper-2 px-4 text-base text-navy",
           "focus:border-navy focus:outline-none focus:ring-3 focus:ring-sky-200",
-          error ? "border-no-cumple" : "border-mist hover:border-sky-300",
+          error ? "border-orange-texto" : "border-mist hover:border-sky-300",
         )}
         {...props}
       >
@@ -40,7 +40,10 @@ export function Seleccion({
         ))}
       </select>
       {error && (
-        <p id={`${id}-error`} className="flex items-center gap-1.5 text-sm text-no-cumple">
+        <p
+          id={`${id}-error`}
+          className="flex items-center gap-1.5 text-sm font-semibold text-orange-texto"
+        >
           <IconoAlerta tamano={16} />
           {error}
         </p>
@@ -87,7 +90,10 @@ export function Chips({
         ))}
       </div>
       {error && (
-        <p id={`${id}-error`} className="flex items-center gap-1.5 text-sm text-no-cumple">
+        <p
+          id={`${id}-error`}
+          className="flex items-center gap-1.5 text-sm font-semibold text-orange-texto"
+        >
           <IconoAlerta tamano={16} />
           {error}
         </p>

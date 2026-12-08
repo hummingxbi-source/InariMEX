@@ -85,7 +85,7 @@ export default function CvPuesto({ loaderData, actionData }: Route.ComponentProp
                 etiqueta="Desde"
                 name="sueldoMin"
                 inputMode="numeric"
-                placeholder="$9,000"
+                placeholder="Ej. 9,000"
                 defaultValue={valores.sueldoMin}
                 error={campos.sueldoMin}
               />
@@ -93,7 +93,7 @@ export default function CvPuesto({ loaderData, actionData }: Route.ComponentProp
                 etiqueta="Hasta"
                 name="sueldoMax"
                 inputMode="numeric"
-                placeholder="$12,000"
+                placeholder="Ej. 12,000"
                 defaultValue={valores.sueldoMax}
                 error={campos.sueldoMax}
               />
@@ -129,7 +129,7 @@ export default function CvPuesto({ loaderData, actionData }: Route.ComponentProp
             etiqueta="Habilidades (opcional)"
             name="habilidades"
             defaultValue={valores.habilidades}
-            placeholder="Curaciones, toma de signos vitales"
+            placeholder="Ej. curaciones, toma de signos vitales"
             ayuda="Sepáralas con comas. Hasta 20."
             error={campos.habilidades}
           />
@@ -137,7 +137,7 @@ export default function CvPuesto({ loaderData, actionData }: Route.ComponentProp
             etiqueta="Idiomas (opcional)"
             name="idiomas"
             defaultValue={valores.idiomas}
-            placeholder="Inglés básico"
+            placeholder="Ej. inglés básico"
             ayuda="Sepáralos con comas."
             error={campos.idiomas}
           />
@@ -150,14 +150,16 @@ export default function CvPuesto({ loaderData, actionData }: Route.ComponentProp
               maxLength={400}
               value={resumen}
               onChange={(evento) => setResumen(evento.currentTarget.value)}
-              placeholder="Por ejemplo: Enfermera con 3 años en urgencias. Me gusta el trato con pacientes y trabajo bien en equipo."
+              placeholder="Ej. Enfermera con 3 años en urgencias. Me gusta el trato con pacientes y trabajo bien en equipo."
               aria-describedby="resumen-cuenta"
-              className="rounded-campo border border-mist bg-paper-2 px-4 py-3 text-base text-navy placeholder:text-ink-muted focus:border-navy focus:outline-none focus:ring-3 focus:ring-sky-200"
+              className="rounded-campo border border-mist bg-paper-2 px-4 py-3 text-base text-navy placeholder:text-sky-600 placeholder:italic focus:border-navy focus:outline-none focus:ring-3 focus:ring-sky-200"
             />
             <span id="resumen-cuenta" className="self-end text-sm text-ink-muted tabular-nums">
               {resumen.length}/400
             </span>
-            {campos.resumen && <span className="text-sm text-no-cumple">{campos.resumen}</span>}
+            {campos.resumen && (
+              <span className="text-sm font-semibold text-orange-texto">{campos.resumen}</span>
+            )}
           </label>
 
           <Boton type="submit" anchoCompleto cargando={enviando}>
