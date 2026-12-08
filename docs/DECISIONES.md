@@ -1,0 +1,94 @@
+# Decisiones y avisos del equipo
+
+**Léelo antes de empezar a trabajar, seas persona o agente de IA.** Aquí queda lo que se decidió, lo que falta decidir y lo que una parte le pide a otra, para no depender de mensajes en el grupo.
+
+- `ARQUITECTURA.md` manda en lo técnico y `REQUERIMIENTOS.md` en lo funcional. Este archivo registra los cambios y acuerdos del día a día. Si algo de aquí contradice a esos documentos, lo vigente es lo de aquí hasta que el documento se corrija en un PR.
+- **Cómo se actualiza:** en el mismo PR que toma la decisión o que pide algo. Lo más nuevo va arriba en cada sección, con fecha, quién y el PR.
+- **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
+- **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
+
+Última actualización: 8 dic 2026 (Emmanuel, PR #10 a #14).
+
+---
+
+## 1. Estado de cada parte
+
+| Parte | Hecho (PR) | Sigue |
+|---|---|---|
+| **A · Candidato** (Emmanuel) | Tablas del CV con RLS (#10). Inicio del candidato y asistente de CV de 5 pasos (#11). Vista previa A4 de los 3 diseños (#12). Foto del CV (#13). Todos en borrador, en cadena sobre #8 y con CI en verde | Guardar al salir de cada campo y borrador sin conexión (RF-10). Vacantes para ti cuando exista la tabla de B |
+| **B · Empresa** (Juan Pablo) | — | Registro de empresa, publicar vacante, bandeja |
+| **C · Plataforma** (Curiel) | Monorepo y CI (#2), sistema de diseño (#3), esquema base (#4), núcleo de sesión (#5), acceso (#6), PWA (#7), registro (#8), encabezados (#9) | Staging con correos reales para el 11 de diciembre |
+
+**Orden de fusión:** #2 → #9, después #10 → #13. Van en cadena: cada PR se revisa solo en su último commit.
+
+---
+
+## 2. Decisiones tomadas
+
+| ID | Fecha | Quién | Decisión | Dónde |
+|---|---|---|---|---|
+| D-005 | 8 dic | Emmanuel (A) | El celular y el municipio del candidato (RF-01) se piden en el **paso 1 del CV**, no en `/registro`. `/registro` se queda con lo común de los dos roles | #11 |
+| D-004 | 8 dic | Emmanuel (A) | Mientras C publica los catálogos, `candidatos.sector` es texto con los 3 sectores de lanzamiento y `candidatos.municipio` es texto libre. Se migran a `sector_id` y `municipio_id` en dos pasos | #10 |
+| D-003 | 8 dic | Emmanuel (A) | La foto del CV se recorta y se comprime en el celular (600 × 600 WebP, o JPEG si el navegador no sabe hacer WebP) y se guarda en el bucket privado `fotos-candidatos`. La sirve el Worker en `GET /candidato/cv/foto`; el navegador nunca la pide a Supabase | #13 |
+| D-002 | 8 dic | Emmanuel (A) | El perfil del candidato es **visible por defecto** (`visible = true`), según la recomendación de P-02. Se confirma con Luis el 11 | #10 |
+| D-001 | 8 dic | Emmanuel (A) | Las plantillas del CV (`packages/cv-plantillas`) usan estilos en línea y no Tailwind, para que la misma plantilla sirva para la vista previa y para el PDF (ADR-009) | #12 |
+
+---
+
+## 3. Por decidir
+
+| ID | Qué | Quién decide | Propuesta | Para cuándo |
+|---|---|---|---|---|
+| X-03 | Al fusionar PR en cadena: ¿merge normal o squash? CONTRIBUTING dice squash, pero con squash las ramas que van encima chocan al hacer rebase | Los tres | Merge normal para las cadenas de esta semana; squash para PR sueltos | Antes de fusionar #2 |
+| X-02 | ¿La foto del CV se queda en A o pasa al servicio de **almacenamiento** de C? | Curiel | Dejarla en A para el 11. Si C la mueve a `plataforma/almacenamiento`, A solo cambia su repositorio | 18 dic |
+| X-01 | RF-01 dice que el candidato puede armar su CV sin verificar su correo; ARQUITECTURA pide verificarlo antes de entrar. Hoy hay que confirmar el correo para entrar | Emmanuel, con Curiel | Dejar obligatoria la verificación para el lanzamiento: en Supabase esa opción aplica a todas las cuentas, y abrirla deja entrar a empresas y bots sin correo confirmado. Si se acepta, corregir RF-01 | Llamada del 11 dic |
+
+---
+
+## 4. Pedidos entre partes
+
+### Para Curiel (C)
+
+- [ ] **Falta `TURNSTILE_SECRETO` en `apps/web/.dev.vars.example`.** Sin esa variable el Worker no arranca en local (`leerEntorno` la exige). En local va la llave de prueba de Cloudflare `1x0000000000000000000000000000000AA`. (Emmanuel, 8 dic)
+- [ ] Revisar #10 y #13: tocan RLS, migraciones y Storage. (Emmanuel, 8 dic)
+- [ ] ¿Para cuándo los catálogos de `sectores`, `municipios` (INEGI) y `etiquetas`? A los usa para el sector, el municipio, las habilidades y las certificaciones. (Emmanuel, 8 dic)
+- [ ] Re-codificar la foto en el **servidor** para quitar metadatos (ARQUITECTURA 9.4). Hoy la re-dibuja el navegador, y el servidor solo revisa que sea WebP o JPEG. (Emmanuel, 8 dic)
+- [ ] Considerar mover a `server/nucleo` los ayudantes que mandan la cookie renovada también en errores y redirecciones (`app/routes/candidato/acceso.server.ts`), para que B los use igual. (Emmanuel, 8 dic)
+- [ ] Accesos directos de la PWA: "Mi CV" en `/candidato/cv/datos`. "Vacantes para ti" y "Mis postulaciones" serán `/candidato/vacantes` y `/candidato/postulaciones`; A avisa aquí cuando existan. (Emmanuel, 8 dic)
+
+### Para Juan Pablo (B)
+
+- [ ] Revisar #10 y #13 (RLS). (Emmanuel, 8 dic)
+- [ ] El inicio del candidato tiene listo el lugar de "Vacantes para ti". En cuanto suban la tabla `vacantes` y su semilla, A las conecta. (Emmanuel, 8 dic)
+- [ ] Datos de empresa para `/registro`: Curiel pregunta si nombre comercial, sector, tipo y puesto se piden en el registro o al entrar por primera vez. Como referencia, A lo resolvió en el primer paso de su asistente (D-005). (Curiel, 8 dic)
+- [ ] Para la bandeja: hoy RLS no deja que una empresa lea `candidatos`, `experiencias` ni `formaciones`. El acceso llega con `puede_ver_perfil` de C, más una política nueva en las tablas de A que A agrega. Pídanlo aquí cuando lo necesiten. (Emmanuel, 8 dic)
+
+### Para Emmanuel (A)
+
+- [ ] Decidir X-01 (verificación de correo) en la llamada del 11. (Curiel, 8 dic)
+- [ ] Pasar a C las rutas de "Vacantes para ti" y "Mis postulaciones" cuando existan. (Curiel, 8 dic)
+
+---
+
+## 5. Rutas de la app acordadas
+
+| Ruta | Parte | Estado |
+|---|---|---|
+| `/registro`, `/entrar`, `/confirmar`, `/recuperar`, `/restablecer`, `/salir` | C | #6, #8 |
+| `/candidato` | A | #11 |
+| `/candidato/cv/datos`, `/experiencia`, `/formacion`, `/puesto`, `/diseno` | A | #11, #12 |
+| `/candidato/cv/foto` (GET sirve la foto, POST la guarda o la quita) | A | #13 |
+| `/candidato/vacantes`, `/candidato/postulaciones` | A | Por hacer |
+| `/empresa/…` | B | Por hacer |
+
+---
+
+## 6. Cuentas de prueba en local
+
+Contraseña de todas: `prueba-inarimex-local` (solo existen en la base local, `supabase/seed`).
+
+| Correo | Rol | Trae |
+|---|---|---|
+| `candidata@prueba.test` | candidato | CV al 50%: datos y 2 experiencias (#10) |
+| `empresa@prueba.test` | empresa | — |
+| `admin@prueba.test` | admin | Sin segundo factor, así que no actúa como admin |
