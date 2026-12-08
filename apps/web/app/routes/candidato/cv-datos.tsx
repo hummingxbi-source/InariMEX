@@ -82,6 +82,7 @@ export default function CvDatos({ loaderData, actionData }: Route.ComponentProps
             type="email"
             value={valores.correo}
             readOnly
+            className="[&_input]:border-transparent [&_input]:bg-sky-100 [&_input]:text-ink-soft"
             ayuda="Es el correo de tu cuenta."
           />
           <Campo
