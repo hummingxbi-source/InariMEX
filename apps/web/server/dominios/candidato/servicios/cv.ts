@@ -6,9 +6,9 @@ import type {
   DatosFormacion,
   Diseno,
 } from "@inarimex/esquemas";
-import { EntradaInvalida, NoEncontrado } from "../../../nucleo";
+import { EntradaInvalida, NoAutenticado, NoEncontrado } from "../../../nucleo";
 import type { RenglonSinId, RepositorioCv } from "../repositorios/cv";
-import type { Cv, TipoRenglon } from "../tipos";
+import { type Cv, SinPerfilDeCandidato, type TipoRenglon } from "../tipos";
 
 /**
  * Reglas del CV del candidato (RF-10, RN-14). Recibe el id del candidato ya autorizado (sale de la
@@ -68,7 +68,13 @@ export function crearServicioCv({ repo }: DependenciasCv) {
     async obtener(candidatoId: string): Promise<Cv> {
       const cv = await repo.obtener(candidatoId);
       if (cv) return cv;
-      await repo.crear(candidatoId);
+      try {
+        await repo.crear(candidatoId);
+      } catch (error) {
+        // La sesión es de una cuenta que la base ya no reconoce como candidato: hay que volver a entrar.
+        if (error instanceof SinPerfilDeCandidato) throw new NoAutenticado();
+        throw error;
+      }
       const nuevo = await repo.obtener(candidatoId);
       if (!nuevo) throw new NoEncontrado();
       return nuevo;

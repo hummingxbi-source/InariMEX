@@ -9,6 +9,7 @@ import type {
   Formacion,
   TipoRenglon,
 } from "../tipos";
+import { SinPerfilDeCandidato } from "../tipos";
 
 /**
  * Consultas del CV con el token del candidato: RLS aplica (ARQUITECTURA 3.1).
@@ -194,6 +195,8 @@ export function crearRepositorioCv(
       const { error } = await cliente
         .from("candidatos")
         .upsert({ perfil_id: candidatoId }, { onConflict: "perfil_id", ignoreDuplicates: true });
+      // 23514: el disparador candidatos_rol_correcto no encontró un perfil con rol candidato.
+      if (error?.code === "23514") throw new SinPerfilDeCandidato();
       if (error) fallo("crear_candidato", error);
     },
 

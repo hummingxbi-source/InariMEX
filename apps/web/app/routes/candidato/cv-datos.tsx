@@ -9,7 +9,12 @@ import { PasoCv, rutaSiguiente } from "../../features/cv/PasoCv";
 import { Seleccion } from "../../features/cv/Seleccion";
 import { iniciales, NOMBRE_SECTOR } from "../../features/cv/textos";
 import type { Route } from "./+types/cv-datos";
-import { encabezadosPrivados, entrarComoCandidato, errorConEncabezados } from "./acceso.server";
+import {
+  cvDelCandidato,
+  encabezadosPrivados,
+  entrarComoCandidato,
+  errorConEncabezados,
+} from "./acceso.server";
 
 // RF-10, paso 1 · Datos y foto (RF-11). Aquí se piden el celular y el municipio del candidato (RF-01).
 
@@ -22,7 +27,7 @@ export const headers = encabezadosPrivados;
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const { usuario, sesion, encabezados } = await entrarComoCandidato(request, env);
-  const cv = await servicioDeCv(sesion, env).obtener(usuario.id);
+  const cv = await cvDelCandidato(request, env, { usuario, sesion, encabezados });
   return data(
     {
       porcentaje: calcularProgreso(cv).porcentaje,

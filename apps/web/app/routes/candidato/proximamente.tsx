@@ -1,10 +1,10 @@
 import { clasesBoton } from "@inarimex/ui";
 import { data, Link } from "react-router";
-import { calcularProgreso, servicioDeCv } from "../../../server/dominios/candidato";
+import { calcularProgreso } from "../../../server/dominios/candidato";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { Zorro } from "../../features/recorrido/Zorro";
 import type { Route } from "./+types/proximamente";
-import { encabezadosPrivados, entrarComoCandidato } from "./acceso.server";
+import { cvDelCandidato, encabezadosPrivados, entrarComoCandidato } from "./acceso.server";
 
 // Pestañas que llegan después del 11 de diciembre: "Vacantes" (RF-30, cuando B publique la tabla
 // de vacantes) y "Postulaciones" (RF-36, enero). Estado vacío con el zorro (REQUERIMIENTOS 9.4).
@@ -37,7 +37,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const seccion: Seccion = new URL(request.url).pathname.endsWith("/postulaciones")
     ? "postulaciones"
     : "vacantes";
-  const cv = await servicioDeCv(sesion, env).obtener(usuario.id);
+  const cv = await cvDelCandidato(request, env, { usuario, sesion, encabezados });
   return data({ seccion, cvCompleto: calcularProgreso(cv).completo }, { headers: encabezados });
 }
 

@@ -10,7 +10,12 @@ import { PasoCv, rutaSiguiente } from "../../features/cv/PasoCv";
 import { Seleccion } from "../../features/cv/Seleccion";
 import { CERTIFICACIONES_SUGERIDAS, NOMBRE_GRADO } from "../../features/cv/textos";
 import type { Route } from "./+types/cv-formacion";
-import { encabezadosPrivados, entrarComoCandidato, errorConEncabezados } from "./acceso.server";
+import {
+  cvDelCandidato,
+  encabezadosPrivados,
+  entrarComoCandidato,
+  errorConEncabezados,
+} from "./acceso.server";
 import { procesarRenglon } from "./renglones.server";
 
 // RF-10, paso 3 · Formación: estudios, cursos y certificaciones sugeridas por sector.
@@ -24,7 +29,7 @@ export const headers = encabezadosPrivados;
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const { usuario, sesion, encabezados } = await entrarComoCandidato(request, env);
-  const cv = await servicioDeCv(sesion, env).obtener(usuario.id);
+  const cv = await cvDelCandidato(request, env, { usuario, sesion, encabezados });
   return data(
     {
       porcentaje: calcularProgreso(cv).porcentaje,
