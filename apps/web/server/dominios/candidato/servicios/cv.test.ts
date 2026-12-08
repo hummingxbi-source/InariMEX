@@ -16,6 +16,7 @@ function cvVacio(id = ANA): Cv {
     sector: null,
     puestoDeseado: null,
     tieneFoto: false,
+    fotoRuta: null,
     sinExperiencia: false,
     sueldoMin: null,
     sueldoMax: null,

@@ -24,6 +24,8 @@ export type Cv = {
   sector: Sector | null;
   puestoDeseado: string | null;
   tieneFoto: boolean;
+  /** Ruta interna de la foto en el bucket. Nunca se manda al navegador. */
+  fotoRuta: string | null;
   sinExperiencia: boolean;
   sueldoMin: number | null;
   sueldoMax: number | null;

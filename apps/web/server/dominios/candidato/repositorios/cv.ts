@@ -115,6 +115,7 @@ function aCv(fila: Fila, correo: string | null): Cv {
     sector: (fila.sector as Cv["sector"]) ?? null,
     puestoDeseado: (fila.puesto_deseado as string | null) ?? null,
     tieneFoto: Boolean(fila.foto_path),
+    fotoRuta: (fila.foto_path as string | null) ?? null,
     sinExperiencia: Boolean(fila.sin_experiencia),
     sueldoMin: (fila.sueldo_min as number | null) ?? null,
     sueldoMax: (fila.sueldo_max as number | null) ?? null,

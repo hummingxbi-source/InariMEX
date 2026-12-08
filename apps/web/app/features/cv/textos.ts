@@ -75,3 +75,6 @@ export function mesCorto(fecha: string | null): string {
   ];
   return `${meses[Number(mes) - 1] ?? ""} ${anio}`;
 }
+
+/** Iniciales para cuando no hay foto (RN-04). */
+export { iniciales } from "@inarimex/cv-plantillas";

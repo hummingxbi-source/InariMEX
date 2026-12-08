@@ -32,7 +32,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       porcentaje: calcularProgreso(cv).porcentaje,
       diseno: cv.diseno,
       visible: cv.visible,
-      plantilla: aDatosPlantilla(cv),
+      plantilla: aDatosPlantilla(cv, cv.tieneFoto ? `/candidato/cv/foto?v=${Date.now()}` : null),
     },
     { headers: encabezados },
   );
