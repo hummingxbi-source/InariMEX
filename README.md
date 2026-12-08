@@ -28,6 +28,7 @@ El CI corre todos estos en cada PR (`.github/workflows/ci.yml`).
 
 | Documento | Para qué |
 |---|---|
+| [`docs/DECISIONES.md`](docs/DECISIONES.md) | **Léelo primero.** Decisiones del día a día, lo que falta decidir y pedidos entre partes |
 | [`docs/REQUERIMIENTOS.md`](docs/REQUERIMIENTOS.md) | Qué se construye: reglas de negocio, requerimientos funcionales y no funcionales, avisos por correo, identidad visual, pendientes con Luis |
 | [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) | Cómo se construye y quién: diagrama, decisiones (ADR), capas, división en tres partes, escala por etapas, seguridad, hitos de cada día 11. **v1.0 aceptada; manda en lo técnico** |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Reglas de trabajo: ramas, PR, quién revisa qué, pruebas, seguridad por PR, base de datos, agentes de IA |

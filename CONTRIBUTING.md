@@ -110,7 +110,8 @@ Detalle completo: `docs/ARQUITECTURA.md`, sección 9.
 
 ## 9. Trabajo con agentes de IA
 
-- El agente lee `AGENTS.md` antes de escribir. Dile en qué parte trabajas.
+- El agente lee `AGENTS.md` y `docs/DECISIONES.md` antes de escribir. Dile en qué parte trabajas.
+- Toda decisión nueva o pedido a otra parte se anota en `docs/DECISIONES.md` en el mismo PR, en lugar de solo avisar por el grupo.
 - El agente trabaja en tu rama y abre PR. No fusiona ni sube a `main`.
 - Lee el código que generó antes de pedir revisión: quien abre el PR lo firma.
 - No le pegues secretos ni datos de usuarios reales.
