@@ -1,25 +1,61 @@
 import { clasesBoton, Logo } from "@inarimex/ui";
-import { Link } from "react-router";
+import { Link, redirect } from "react-router";
+import { destinoTrasEntrar } from "../../server/dominios/plataforma";
+import { obtenerSesion } from "../../server/nucleo";
+import { Zorro } from "../features/recorrido/Zorro";
 import type { Route } from "./+types/inicio";
 
+// Bienvenida: primera pantalla de la app instalada (prospecto docs/pantallas/m1-pwa-candidato.png).
+// Sin sesión: crear cuenta o entrar. Con sesión: directo a su inicio.
+// Ruta de C (D-009 en docs/DECISIONES.md): la hizo A con el visto bueno de C.
+
 export function meta(_: Route.MetaArgs) {
-  return [{ title: "InariMex" }, { name: "description", content: "Cada talento tiene su lugar." }];
+  return [
+    { title: "InariMex · Cada talento tiene su lugar" },
+    {
+      name: "description",
+      content: "Arma tu CV gratis y recibe vacantes de tu zona. O publica las tuyas y contrata.",
+    },
+  ];
 }
 
-// Provisional: la entrada real (inicio de sesión) llega con la Parte C de auth.
-export default function Inicio() {
+export async function loader({ request, context }: Route.LoaderArgs) {
+  const { sesion } = await obtenerSesion(request, context.cloudflare.env);
+  if (sesion) throw redirect(destinoTrasEntrar(sesion.rol));
+  return null;
+}
+
+export default function Bienvenida() {
   return (
-    <main className="flex min-h-dvh flex-col justify-center gap-6 bg-navy-900 px-6 sm:px-16">
-      <Logo fondo="oscuro" className="text-3xl" />
-      <h1 className="max-w-xl text-3xl font-semibold text-paper sm:text-4xl">
-        Cada talento tiene <span className="text-orange">su lugar.</span>
-      </h1>
-      <p className="max-w-lg text-lg text-sky-200">
-        Muy pronto: tu CV, las vacantes, los avisos y la entrevista en un solo lugar.
-      </p>
-      <Link to="/entrar" className={`${clasesBoton("principal")} self-start`}>
-        Entrar
-      </Link>
+    <main className="flex min-h-dvh flex-col bg-navy-900 px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-16">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
+        <Logo fondo="oscuro" className="text-3xl" />
+
+        <div className="flex flex-1 items-center justify-center py-6">
+          <Zorro className="w-32 sm:w-44" />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h1 className="text-3xl leading-tight font-semibold text-paper">
+            Cada talento tiene <span className="text-orange">su lugar.</span>
+          </h1>
+          <p className="text-lg text-sky-200">
+            Arma tu CV gratis y recibe vacantes de tu zona. O publica las tuyas y contrata.
+          </p>
+        </div>
+
+        <div className="mt-8 flex flex-col gap-3">
+          <Link to="/registro" className={clasesBoton("principal", true)}>
+            Crear mi cuenta gratis
+          </Link>
+          <Link
+            to="/entrar"
+            className="inline-flex min-h-11 items-center justify-center rounded-campo border border-navy-700 px-5 font-semibold text-paper hover:bg-navy-deep"
+          >
+            Ya tengo cuenta
+          </Link>
+        </div>
+      </div>
     </main>
   );
 }

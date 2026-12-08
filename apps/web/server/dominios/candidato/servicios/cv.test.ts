@@ -208,3 +208,33 @@ describe("servicio de CV", () => {
     expect(f.renglones.experiencias).toHaveLength(0);
   });
 });
+
+describe("guardado automático", () => {
+  it("paso 1: guarda solo lo que llegó, nombre incluido", async () => {
+    const f = repoFalso(cvVacio());
+    await crearServicioCv(f).guardarDatosParcial(ANA, { nombre: "Ana López", municipio: "Toluca" });
+    expect(f.cv()).toMatchObject({ nombre: "Ana López", municipio: "Toluca", celular: null });
+  });
+
+  it("paso 1: sin nombre no toca el nombre", async () => {
+    const f = repoFalso(cvVacio());
+    await crearServicioCv(f).guardarDatosParcial(ANA, { celular: "5512345678" });
+    expect(f.cv()).toMatchObject({ nombre: "Ana", celular: "5512345678" });
+  });
+
+  it("paso 4: no guarda un rango de sueldo al revés, pero sí lo demás", async () => {
+    const f = repoFalso(cvVacio());
+    await crearServicioCv(f).guardarPuestoParcial(ANA, {
+      sueldoMin: 15000,
+      sueldoMax: 9000,
+      turnos: ["mixto"],
+    });
+    expect(f.cv()).toMatchObject({ sueldoMin: null, sueldoMax: null, turnos: ["mixto"] });
+  });
+
+  it("paso 4: guarda un sueldo suelto", async () => {
+    const f = repoFalso(cvVacio());
+    await crearServicioCv(f).guardarPuestoParcial(ANA, { sueldoMin: 9000 });
+    expect(f.cv()?.sueldoMin).toBe(9000);
+  });
+});

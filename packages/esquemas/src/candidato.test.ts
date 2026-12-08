@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  camposValidos,
   esquemaCertificacion,
   esquemaCvDatos,
   esquemaCvPuesto,
+  esquemaCvPuestoBase,
   esquemaExperiencia,
   esquemaFormacion,
 } from "./candidato";
@@ -148,5 +150,23 @@ describe("esquemaCvPuesto", () => {
   it("limita a 20 habilidades", () => {
     const muchas = Array.from({ length: 21 }, (_, i) => `h${i}`).join(",");
     expect(esquemaCvPuesto.safeParse({ ...base, habilidades: muchas }).success).toBe(false);
+  });
+});
+
+describe("camposValidos", () => {
+  it("guarda solo lo que llegó y es válido", () => {
+    expect(
+      camposValidos(esquemaCvDatos, { nombre: " Ana ", celular: "123", municipio: "", otro: "x" }),
+    ).toEqual({ nombre: "Ana" });
+  });
+
+  it("convierte igual que el esquema completo", () => {
+    expect(
+      camposValidos(esquemaCvPuestoBase, { sueldoMin: "$9,000", turnos: ["mixto", "mixto"] }),
+    ).toEqual({ sueldoMin: 9000, turnos: ["mixto"] });
+  });
+
+  it("no inventa campos que no llegaron", () => {
+    expect(camposValidos(esquemaCvPuestoBase, {})).toEqual({});
   });
 });

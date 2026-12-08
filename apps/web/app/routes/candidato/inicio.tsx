@@ -4,11 +4,15 @@ import { calcularProgreso, servicioDeCv } from "../../../server/dominios/candida
 import { BarraAvance } from "../../features/cv/BarraAvance";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PASOS } from "../../features/cv/textos";
+import { CarruselBienvenida } from "../../features/recorrido/CarruselBienvenida";
+import { InvitacionInstalar } from "../../features/recorrido/InvitacionInstalar";
+import { ZorroDice } from "../../features/recorrido/Zorro";
 import type { Route } from "./+types/inicio";
 import { encabezadosPrivados, entrarComoCandidato } from "./acceso.server";
 
-// Inicio del candidato (Parte A). Avance del CV y, cuando B publique la tabla de vacantes,
-// las vacantes para ti (RF-30).
+// Inicio del candidato (Parte A).
+// - Primera vez (CV en 0%): carrusel de bienvenida con el zorro; al final, "Empezar mi CV".
+// - Después: avance del CV y, cuando B publique la tabla de vacantes, las vacantes para ti (RF-30).
 
 export function meta(_: Route.MetaArgs) {
   return [{ title: "Mi inicio · InariMex" }];
@@ -31,8 +35,16 @@ export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
   const primerNombre = nombre?.split(" ")[0];
   const siguiente = PASOS.find((p) => p.clave === progreso.siguiente) ?? PASOS[0];
 
+  if (progreso.porcentaje === 0) {
+    return (
+      <MarcoCandidato pestana="inicio">
+        <CarruselBienvenida primerNombre={primerNombre} />
+      </MarcoCandidato>
+    );
+  }
+
   return (
-    <MarcoCandidato>
+    <MarcoCandidato pestana="inicio">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold text-navy sm:text-3xl">
           {primerNombre ? `Hola, ${primerNombre}` : "Hola"}
@@ -44,7 +56,33 @@ export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
         </p>
       </header>
 
-      <Tarjeta className="flex flex-col gap-5">
+      {progreso.completo ? (
+        <ZorroDice>
+          Muy pronto te mostraré aquí las vacantes de tu sector y tu zona. Te avisamos por correo.
+        </ZorroDice>
+      ) : (
+        <Tarjeta className="flex flex-col gap-5 border-navy bg-navy-900">
+          <div className="flex flex-col gap-1">
+            <p className="text-sm font-semibold tracking-wide text-orange uppercase">
+              Tu CV · {progreso.porcentaje}%
+            </p>
+            <h2 className="text-xl font-semibold text-paper">
+              Te falta: {siguiente?.titulo.toLowerCase()}
+            </h2>
+            <p className="text-paper">
+              Con el CV completo te postulas en un clic, sin volver a llenar nada.
+            </p>
+          </div>
+          <Link
+            to={siguiente?.ruta ?? "/candidato/cv/datos"}
+            className={clasesBoton("principal", true)}
+          >
+            Continuar mi CV
+          </Link>
+        </Tarjeta>
+      )}
+
+      <Tarjeta className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <h2 className="text-lg font-semibold text-navy">Tu CV</h2>
           <BarraAvance porcentaje={progreso.porcentaje} />
@@ -72,24 +110,19 @@ export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
             );
           })}
         </ol>
-        <Link
-          to={siguiente?.ruta ?? "/candidato/cv/datos"}
-          className={clasesBoton("principal", true)}
-        >
-          {progreso.completo
-            ? "Ver mi CV"
-            : progreso.porcentaje === 0
-              ? "Armar mi CV"
-              : "Continuar mi CV"}
-        </Link>
       </Tarjeta>
 
-      <Tarjeta className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold text-navy">Vacantes para ti</h2>
-        <p className="text-ink-soft">
-          Muy pronto verás aquí las vacantes de tu sector y tu zona. Te avisamos por correo.
-        </p>
-      </Tarjeta>
+      {!progreso.completo && (
+        <Tarjeta className="flex flex-col gap-2">
+          <h2 className="text-lg font-semibold text-navy">Vacantes para ti</h2>
+          <p className="text-ink-soft">
+            Muy pronto verás aquí las vacantes de tu sector y tu zona. Te avisamos por correo.
+          </p>
+        </Tarjeta>
+      )}
+
+      {/* RF-91: siempre disponible aquí mientras no esté instalada, aunque antes dijera "Ahora no". */}
+      <InvitacionInstalar modo="siempre" />
     </MarcoCandidato>
   );
 }

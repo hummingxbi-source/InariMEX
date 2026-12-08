@@ -3,36 +3,44 @@
 -- `supabase start` y `supabase db reset` (solas, no hace falta otro comando).
 --
 -- Contraseña de todas las cuentas: prueba-inarimex-local
---   candidata@prueba.test   Ana, enfermera, CV a medias (pasos 1 y 2) y con foto: para probar el asistente
+--   candidata@prueba.test   Ana, enfermera, CV completo y bien lleno, con foto: para enseñar un CV final
 --   carlos@prueba.test      Carlos, cocinero, CV completo y con foto
 --   lucia@prueba.test       Lucía, maestra de primaria, CV completo y con foto
 --   diego@prueba.test       Diego, primer empleo (sin experiencia), CV completo y con foto
+--   nueva@prueba.test       Sofía, cuenta recién creada sin CV: para ver la bienvenida guiada
 -- Los tres completos sirven a la Parte B como postulantes y base de talentos.
 
 ---------------------------------------------------------------------------------------------------
--- Ana (cuenta creada en 00_plataforma.sql)
+-- Ana (cuenta creada en 00_plataforma.sql): CV completo y bien lleno, para enseñar a Luis cómo
+-- queda un CV de verdad (demo del 11 de diciembre).
 ---------------------------------------------------------------------------------------------------
 update public.perfiles
    set nombre = 'Ana Prueba López'
  where id = '11111111-1111-4111-8111-111111111111';
 
 insert into public.candidatos (
-  perfil_id, celular, municipio, sector, puesto_deseado, sin_experiencia
+  perfil_id, celular, municipio, sector, puesto_deseado, sin_experiencia, sueldo_min, sueldo_max,
+  turnos, disponibilidad, traslado_min, habilidades, idiomas, resumen, diseno, foto_path
 ) values (
-  '11111111-1111-4111-8111-111111111111', '5500000001', 'Metepec', 'salud',
-  'Enfermera general', false
+  '11111111-1111-4111-8111-111111111111', '5500000001', 'Metepec', 'salud', 'Enfermera general',
+  false, 14000, 17000, '{matutino,mixto}', '15_dias', 30,
+  '{"Toma de signos vitales","Curaciones","Administración de medicamentos","Manejo de expediente clínico","Atención a pacientes pediátricos","Trabajo en equipo"}',
+  '{"Inglés intermedio"}',
+  'Enfermera general con 6 años de experiencia en hospital y clínica. Me especializo en urgencias y atención pediátrica. Trato cálido con pacientes y familias, y orden en el expediente clínico.',
+  'moderno', '11111111-1111-4111-8111-111111111111/foto.webp'
 );
-
-update public.candidatos
-   set foto_path = '11111111-1111-4111-8111-111111111111/foto.webp'
- where perfil_id = '11111111-1111-4111-8111-111111111111';
 
 insert into public.experiencias (candidato_id, puesto, empresa, inicio, fin, actividades)
 values
-  ('11111111-1111-4111-8111-111111111111', 'Auxiliar de enfermería', 'Clínica Ficticia del Valle',
-   date '2022-03-01', null, 'Toma de signos vitales, apoyo en curaciones y registro de pacientes.'),
-  ('11111111-1111-4111-8111-111111111111', 'Recepcionista', 'Consultorio Ejemplo',
-   date '2020-01-15', date '2022-02-28', 'Agenda de citas y atención a pacientes.');
+  ('11111111-1111-4111-8111-111111111111', 'Enfermera de urgencias', 'Hospital Ficticio del Valle',
+   date '2022-03-01', null,
+   'Triage y atención de pacientes en urgencias, administración de medicamentos, curaciones y apoyo en procedimientos. Turnos de 12 horas en un área de 20 camas.'),
+  ('11111111-1111-4111-8111-111111111111', 'Enfermera general', 'Clínica Ejemplo Metepec',
+   date '2019-06-01', date '2022-02-28',
+   'Atención en consulta externa y hospitalización, toma de signos vitales, vacunación y registro en expediente clínico.'),
+  ('11111111-1111-4111-8111-111111111111', 'Pasante de enfermería', 'Centro de Salud Ficticio de Toluca',
+   date '2018-08-01', date '2019-05-31',
+   'Servicio social en atención primaria: control de niño sano, campañas de vacunación y pláticas de salud.');
 
 ---------------------------------------------------------------------------------------------------
 -- Candidatos con CV completo
@@ -111,7 +119,7 @@ insert into public.experiencias (candidato_id, puesto, empresa, inicio, fin, act
 
 insert into public.formaciones (candidato_id, grado, escuela, carrera, inicio, fin, en_curso, cedula) values
   ('11111111-1111-4111-8111-111111111111', 'licenciatura', 'Universidad Ejemplo del Estado', 'Enfermería',
-   2015, 2019, false, null),
+   2014, 2018, false, '1234567'),
   ('44444444-4444-4444-8444-444444444444', 'tecnico', 'Instituto Gastronómico Ficticio', 'Cocina',
    2016, 2018, false, null),
   ('55555555-5555-4555-8555-555555555555', 'licenciatura', 'Escuela Normal Ejemplo', 'Educación Primaria',
@@ -120,5 +128,34 @@ insert into public.formaciones (candidato_id, grado, escuela, carrera, inicio, f
    2021, 2024, false, null);
 
 insert into public.certificaciones (candidato_id, nombre, emisor, anio) values
+  ('11111111-1111-4111-8111-111111111111', 'Soporte vital básico (BLS)', 'Asociación Ficticia de Cardiología', 2024),
+  ('11111111-1111-4111-8111-111111111111', 'Manejo de RPBI', 'Instituto Ficticio de Salud', 2023),
+  ('11111111-1111-4111-8111-111111111111', 'Primeros auxilios pediátricos', 'Cruz Ficticia', 2022),
   ('44444444-4444-4444-8444-444444444444', 'Manejo higiénico de alimentos', null, 2022),
   ('55555555-5555-4555-8555-555555555555', 'Certificación docente', null, 2019);
+
+---------------------------------------------------------------------------------------------------
+-- Cuenta nueva, sin CV: para enseñar la bienvenida del primer inicio (nueva@prueba.test).
+---------------------------------------------------------------------------------------------------
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change
+) values (
+  '00000000-0000-0000-0000-000000000000', '77777777-7777-4777-8777-777777777777', 'authenticated',
+  'authenticated', 'nueva@prueba.test',
+  extensions.crypt('prueba-inarimex-local', extensions.gen_salt('bf')), now(),
+  jsonb_build_object('provider', 'email', 'providers', jsonb_build_array('email'), 'rol', 'candidato'),
+  jsonb_build_object('nombre', 'Sofía Prueba Nava'), now(), now(), '', '', '', ''
+);
+
+insert into auth.identities (
+  id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at
+) values (
+  gen_random_uuid(), '77777777-7777-4777-8777-777777777777', '77777777-7777-4777-8777-777777777777',
+  'email',
+  jsonb_build_object('sub', '77777777-7777-4777-8777-777777777777', 'email', 'nueva@prueba.test', 'email_verified', true),
+  now(), now(), now()
+);
+
+update public.perfiles set nombre = 'Sofía Prueba Nava' where id = '77777777-7777-4777-8777-777777777777';

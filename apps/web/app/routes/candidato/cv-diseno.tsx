@@ -51,7 +51,9 @@ export async function action({ request, context }: Route.ActionArgs) {
     const servicio = servicioDeCv(acceso.sesion, env);
     await servicio.guardarDiseno(acceso.usuario.id, diseno);
     await servicio.cambiarVisibilidad(acceso.usuario.id, visible);
-    return redirect("/candidato", { headers: encabezados });
+    // Con el CV completo, a festejar; si falta algo, al inicio, que dice qué falta.
+    const completo = calcularProgreso(await servicio.obtener(acceso.usuario.id)).completo;
+    return redirect(completo ? "/candidato/cv/listo" : "/candidato", { headers: encabezados });
   } catch (error) {
     return errorConEncabezados(error, encabezados);
   }

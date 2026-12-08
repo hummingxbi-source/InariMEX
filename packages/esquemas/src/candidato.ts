@@ -162,26 +162,27 @@ export const esquemaCertificacion = z.object({
 // ------------------------------------------------------------------------------------------------
 // Paso 4 · Puesto
 // ------------------------------------------------------------------------------------------------
-export const esquemaCvPuesto = z
-  .object({
-    sueldoMin: enteroOpcional(0, 1_000_000, "Escribe una cantidad en pesos"),
-    sueldoMax: enteroOpcional(0, 1_000_000, "Escribe una cantidad en pesos"),
-    turnos: z
-      .array(z.enum(TURNOS, { error: "Elige un turno de la lista" }))
-      .min(1, "Elige al menos un turno")
-      .transform((t) => [...new Set(t)]),
-    disponibilidad: z.enum(DISPONIBILIDADES, { error: "Elige cuándo puedes empezar" }),
-    trasladoMin: z.coerce
-      .number({ error: "Elige cuánto tiempo puedes trasladarte" })
-      .refine((v) => (TRASLADOS as readonly number[]).includes(v), "Elige un tiempo de la lista"),
-    habilidades: listaDeTextos(20, 40, "habilidades"),
-    idiomas: listaDeTextos(6, 40, "idiomas"),
-    resumen: textoOpcional(400),
-  })
-  .refine((d) => d.sueldoMin === null || d.sueldoMax === null || d.sueldoMin <= d.sueldoMax, {
-    path: ["sueldoMax"],
-    message: "El máximo debe ser mayor o igual al mínimo",
-  });
+/** Campos del paso 4 sin la regla entre campos (sirve para guardar campo por campo). */
+export const esquemaCvPuestoBase = z.object({
+  sueldoMin: enteroOpcional(0, 1_000_000, "Escribe una cantidad en pesos"),
+  sueldoMax: enteroOpcional(0, 1_000_000, "Escribe una cantidad en pesos"),
+  turnos: z
+    .array(z.enum(TURNOS, { error: "Elige un turno de la lista" }))
+    .min(1, "Elige al menos un turno")
+    .transform((t) => [...new Set(t)]),
+  disponibilidad: z.enum(DISPONIBILIDADES, { error: "Elige cuándo puedes empezar" }),
+  trasladoMin: z.coerce
+    .number({ error: "Elige cuánto tiempo puedes trasladarte" })
+    .refine((v) => (TRASLADOS as readonly number[]).includes(v), "Elige un tiempo de la lista"),
+  habilidades: listaDeTextos(20, 40, "habilidades"),
+  idiomas: listaDeTextos(6, 40, "idiomas"),
+  resumen: textoOpcional(400),
+});
+
+export const esquemaCvPuesto = esquemaCvPuestoBase.refine(
+  (d) => d.sueldoMin === null || d.sueldoMax === null || d.sueldoMin <= d.sueldoMax,
+  { path: ["sueldoMax"], message: "El máximo debe ser mayor o igual al mínimo" },
+);
 
 // ------------------------------------------------------------------------------------------------
 // Paso 5 · Diseño y visibilidad
@@ -202,3 +203,21 @@ export type DatosExperiencia = z.output<typeof esquemaExperiencia>;
 export type DatosFormacion = z.output<typeof esquemaFormacion>;
 export type DatosCertificacion = z.output<typeof esquemaCertificacion>;
 export type DatosCvPuesto = z.output<typeof esquemaCvPuesto>;
+
+/**
+ * Guardado campo por campo (RF-10: "se guarda solo al salir de cada campo"). Devuelve solo los
+ * campos que llegaron y son válidos; los demás se ignoran sin error hasta que la persona pulse
+ * "Guardar y seguir", que valida todo.
+ */
+export function camposValidos<S extends z.ZodRawShape>(
+  esquema: z.ZodObject<S>,
+  datos: Record<string, unknown>,
+): Partial<z.output<z.ZodObject<S>>> {
+  const validos: Record<string, unknown> = {};
+  for (const [campo, regla] of Object.entries(esquema.shape)) {
+    if (!(campo in datos)) continue;
+    const resultado = (regla as z.ZodType).safeParse(datos[campo]);
+    if (resultado.success) validos[campo] = resultado.data;
+  }
+  return validos as Partial<z.output<z.ZodObject<S>>>;
+}
