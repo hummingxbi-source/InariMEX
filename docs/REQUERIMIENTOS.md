@@ -122,7 +122,7 @@ Una persona tiene un solo rol por cuenta. Si alguien quiere ser candidato y tamb
 ### Módulo A · Cuentas y acceso
 
 **RF-01 Registro de candidato (M).** Nombre, correo, celular (10 dígitos), contraseña, municipio o alcaldía, aceptación de Aviso de privacidad y Términos, y casilla de mayoría de edad.
-- CA: el correo se verifica con un enlace antes de poder postularse. Sin verificar puede armar su CV.
+- CA: el correo se verifica con un enlace **antes de poder entrar** (decidido el 8 dic 2026, D-006 en `docs/DECISIONES.md`). Celular y municipio se piden en el paso 1 del CV (D-005).
 - CA: si el correo o celular ya existe se muestra "Ya tienes cuenta, inicia sesión" sin revelar datos de otra persona.
 - CA: Turnstile (anti-bots de Cloudflare) protege el formulario.
 - CA: si el correo coincide con un pre-registro de candidato, la cuenta hereda su número de pre-registro y su beneficio (RN-12).

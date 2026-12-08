@@ -7,7 +7,7 @@
 - **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
 - **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
 
-Última actualización: 8 dic 2026 (Emmanuel, PR #10 a #14).
+Última actualización: 8 dic 2026, 11:00 (Emmanuel, PR #10 a #14).
 
 ---
 
@@ -27,6 +27,8 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-007 | 8 dic | Emmanuel (A), por acordar con B y C | **Rama de muestra:** `muestra-11-diciembre` junta lo que se enseña a Luis el 11 (lo de C y lo de A). Se congela: solo se le meten arreglos para la demo. Cada quien sigue desarrollando en sus ramas `a/…`, `b/…` y `c/…` hacia `main`. Curiel: si `main` no tiene todo fusionado a tiempo, staging puede salir de esta rama | `muestra-11-diciembre` |
+| D-006 | 8 dic | Emmanuel (A) | **Verificación de correo obligatoria para entrar** (antes era X-01). Se corrigió el texto de RF-01 en REQUERIMIENTOS | #14 |
 | D-005 | 8 dic | Emmanuel (A) | El celular y el municipio del candidato (RF-01) se piden en el **paso 1 del CV**, no en `/registro`. `/registro` se queda con lo común de los dos roles | #11 |
 | D-004 | 8 dic | Emmanuel (A) | Mientras C publica los catálogos, `candidatos.sector` es texto con los 3 sectores de lanzamiento y `candidatos.municipio` es texto libre. Se migran a `sector_id` y `municipio_id` en dos pasos | #10 |
 | D-003 | 8 dic | Emmanuel (A) | La foto del CV se recorta y se comprime en el celular (600 × 600 WebP, o JPEG si el navegador no sabe hacer WebP) y se guarda en el bucket privado `fotos-candidatos`. La sirve el Worker en `GET /candidato/cv/foto`; el navegador nunca la pide a Supabase | #13 |
@@ -41,7 +43,6 @@
 |---|---|---|---|---|
 | X-03 | Al fusionar PR en cadena: ¿merge normal o squash? CONTRIBUTING dice squash, pero con squash las ramas que van encima chocan al hacer rebase | Los tres | Merge normal para las cadenas de esta semana; squash para PR sueltos | Antes de fusionar #2 |
 | X-02 | ¿La foto del CV se queda en A o pasa al servicio de **almacenamiento** de C? | Curiel | Dejarla en A para el 11. Si C la mueve a `plataforma/almacenamiento`, A solo cambia su repositorio | 18 dic |
-| X-01 | RF-01 dice que el candidato puede armar su CV sin verificar su correo; ARQUITECTURA pide verificarlo antes de entrar. Hoy hay que confirmar el correo para entrar | Emmanuel, con Curiel | Dejar obligatoria la verificación para el lanzamiento: en Supabase esa opción aplica a todas las cuentas, y abrirla deja entrar a empresas y bots sin correo confirmado. Si se acepta, corregir RF-01 | Llamada del 11 dic |
 
 ---
 
@@ -65,7 +66,7 @@
 
 ### Para Emmanuel (A)
 
-- [ ] Decidir X-01 (verificación de correo) en la llamada del 11. (Curiel, 8 dic)
+- [x] ✅ Decidir X-01 (verificación de correo): obligatoria, D-006. (Emmanuel, 8 dic, #14)
 - [ ] Pasar a C las rutas de "Vacantes para ti" y "Mis postulaciones" cuando existan. (Curiel, 8 dic)
 
 ---
