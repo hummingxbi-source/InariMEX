@@ -136,7 +136,7 @@
     // The maximum file size allowed (e.g. "5MB", "500KB").
     "file_size_limit": "50MiB",
 
-    // Buckets locales con archivos de prueba. Se suben con `pnpm exec supabase seed buckets`.
+    // Buckets locales con archivos de prueba. Se suben solas con `supabase start` y `supabase db reset`.
     // Parte A: fotos de candidatos ficticios (caras generadas con IA, no son personas reales).
     "buckets": {
       "fotos-candidatos": {

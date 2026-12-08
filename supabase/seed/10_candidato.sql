@@ -1,6 +1,6 @@
 -- Datos semilla de la Parte A. Solo datos ficticios y solo para local (`supabase db reset`).
 -- Las fotos son caras generadas con IA (supabase/seed/LEEME-fotos-candidatos.md); se suben con
--- `pnpm exec supabase seed buckets`.
+-- `supabase start` y `supabase db reset` (solas, no hace falta otro comando).
 --
 -- Contraseña de todas las cuentas: prueba-inarimex-local
 --   candidata@prueba.test   Ana, enfermera, CV a medias (pasos 1 y 2) y con foto: para probar el asistente
