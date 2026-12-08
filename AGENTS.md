@@ -2,6 +2,7 @@
 
 Antes de proponer o escribir código en este repo:
 
+0. **Lee primero `docs/DECISIONES.md`**: decisiones recientes, lo que falta decidir y lo que cada parte le pide a otra. Si tu tarea toca algo de ahí, síguelo. Si tomas una decisión o necesitas algo de otra parte, anótalo ahí en el mismo PR (instrucciones al inicio del archivo).
 1. Lee `docs/ARQUITECTURA.md` (cómo se construye; manda en lo técnico), `CONTRIBUTING.md` (reglas de trabajo) y `docs/REQUERIMIENTOS.md` (qué se construye). Si un cambio contradice alguno, dilo antes de hacerlo.
 2. Pregunta o deduce en qué **parte** trabaja la persona y **no edites carpetas ni tablas de otra parte** sin avisarle:
    - **A · Candidato:** Emmanuel, ramas `a/…`
