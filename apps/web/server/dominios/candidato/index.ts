@@ -12,6 +12,7 @@ export {
   type ProgresoCv,
   type ServicioCv,
 } from "./servicios/cv";
+export { aDatosPlantilla } from "./servicios/plantilla";
 export type { Certificacion, Cv, Experiencia, Formacion, TipoRenglon } from "./tipos";
 
 /** Arma el servicio del CV con el cliente del usuario (RLS aplica). */

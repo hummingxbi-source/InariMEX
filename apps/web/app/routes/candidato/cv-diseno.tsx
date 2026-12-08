@@ -1,16 +1,21 @@
 import { DISENOS, esquemaCvDiseno, esquemaVisibilidad } from "@inarimex/esquemas";
 import { Aviso, Boton, Casilla } from "@inarimex/ui";
+import { useState } from "react";
 import { data, Form, redirect, useNavigation } from "react-router";
-import { calcularProgreso, servicioDeCv } from "../../../server/dominios/candidato";
+import {
+  aDatosPlantilla,
+  calcularProgreso,
+  servicioDeCv,
+} from "../../../server/dominios/candidato";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PasoCv } from "../../features/cv/PasoCv";
 import { NOMBRE_DISENO } from "../../features/cv/textos";
+import { VistaPreviaCv } from "../../features/cv/VistaPreviaCv";
 import type { Route } from "./+types/cv-diseno";
 import { encabezadosPrivados, entrarComoCandidato, errorConEncabezados } from "./acceso.server";
 
-// RF-10, paso 5 · Diseño y RF-14 · visibilidad. La vista previa A4 (RF-12) llega en el
-// siguiente PR con packages/cv-plantillas.
+// RF-10, paso 5 · Diseño con vista previa A4 al instante (RF-12) y RF-14 · visibilidad.
 
 export function meta(_: Route.MetaArgs) {
   return [{ title: "Diseño · Mi CV · InariMex" }];
@@ -23,7 +28,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const { usuario, sesion, encabezados } = await entrarComoCandidato(request, env);
   const cv = await servicioDeCv(sesion, env).obtener(usuario.id);
   return data(
-    { porcentaje: calcularProgreso(cv).porcentaje, diseno: cv.diseno, visible: cv.visible },
+    {
+      porcentaje: calcularProgreso(cv).porcentaje,
+      diseno: cv.diseno,
+      visible: cv.visible,
+      plantilla: aDatosPlantilla(cv),
+    },
     { headers: encabezados },
   );
 }
@@ -49,6 +59,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export default function CvDiseno({ loaderData, actionData }: Route.ComponentProps) {
   const enviando = useNavigation().state === "submitting";
+  const [diseno, setDiseno] = useState(loaderData.diseno);
 
   return (
     <MarcoCandidato>
@@ -59,27 +70,32 @@ export default function CvDiseno({ loaderData, actionData }: Route.ComponentProp
       >
         <Form method="post" noValidate className="flex flex-col gap-6">
           {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
-          <fieldset className="flex flex-col gap-3">
+          <fieldset className="flex flex-col gap-2">
             <legend className="sr-only">Diseño del CV</legend>
-            {DISENOS.map((d) => (
-              <label
-                key={d}
-                className="flex cursor-pointer gap-3 rounded-campo border border-mist bg-paper-2 p-4 has-checked:border-navy has-checked:bg-sky-100 has-focus-visible:outline-3 has-focus-visible:outline-sky-500"
-              >
-                <input
-                  type="radio"
-                  name="diseno"
-                  value={d}
-                  defaultChecked={loaderData.diseno === d}
-                  className="mt-1 size-5 shrink-0 accent-navy focus-visible:outline-none"
-                />
-                <span className="flex flex-col gap-1">
-                  <span className="font-semibold text-navy">{NOMBRE_DISENO[d].titulo}</span>
-                  <span className="text-sm text-ink-soft">{NOMBRE_DISENO[d].texto}</span>
-                </span>
-              </label>
-            ))}
+            <div className="grid grid-cols-3 gap-2">
+              {DISENOS.map((d) => (
+                <label
+                  key={d}
+                  className="flex min-h-11 cursor-pointer items-center justify-center rounded-campo border border-mist bg-paper-2 px-2 text-center font-semibold text-navy has-checked:border-navy has-checked:bg-sky-100 has-focus-visible:outline-3 has-focus-visible:outline-sky-500"
+                >
+                  <input
+                    type="radio"
+                    name="diseno"
+                    value={d}
+                    checked={diseno === d}
+                    onChange={() => setDiseno(d)}
+                    className="sr-only"
+                  />
+                  {NOMBRE_DISENO[d].titulo}
+                </label>
+              ))}
+            </div>
+            <p className="text-sm text-ink-soft" aria-live="polite">
+              {NOMBRE_DISENO[diseno].texto}
+            </p>
           </fieldset>
+
+          <VistaPreviaCv datos={loaderData.plantilla} diseno={diseno} />
 
           <div className="flex flex-col gap-1">
             <Casilla
