@@ -1,5 +1,5 @@
 import { Aviso, Boton } from "@inarimex/ui";
-import { type PointerEvent, useEffect, useRef, useState } from "react";
+import { type PointerEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useFetcher } from "react-router";
 
 // RF-11 · foto: se elige de la galería o la cámara, se recorta en círculo y se comprime en el
@@ -7,6 +7,7 @@ import { useFetcher } from "react-router";
 // Re-dibujarla en un canvas también quita los metadatos de la foto original (ubicación GPS).
 
 const LADO = 600;
+/** Lado del visor en px; coincide con la clase size-60 de Tailwind. */
 const VISOR = 240;
 const MAXIMO_ORIGEN = 8 * 1024 * 1024;
 
@@ -54,6 +55,7 @@ export function FotoCv({
   const fetcher = useFetcher<{ ok?: true; error?: string; campos?: Record<string, string> }>();
   const entrada = useRef<HTMLInputElement>(null);
   const arrastre = useRef<{ x: number; y: number } | null>(null);
+  const imagenRecorte = useRef<HTMLImageElement>(null);
   const [recorte, setRecorte] = useState<Recorte | null>(null);
   const [errorLocal, setErrorLocal] = useState<string | null>(null);
   const enviando = fetcher.state !== "idle";
@@ -66,6 +68,18 @@ export function FotoCv({
       });
     }
   }, [fetcher.state, fetcher.data]);
+
+  // Posición de la imagen en el visor. Se aplica sobre el elemento (CSSOM) y no con style="":
+  // la CSP de la app (style-src 'self') bloquea los estilos en línea.
+  useLayoutEffect(() => {
+    const img = imagenRecorte.current;
+    if (!recorte || !img) return;
+    const lado = ladoFuente(recorte.imagen, recorte.zoom);
+    const escala = VISOR / lado;
+    img.style.width = `${recorte.imagen.naturalWidth * escala}px`;
+    img.style.left = `${-((recorte.imagen.naturalWidth - lado) / 2 + recorte.x) * escala}px`;
+    img.style.top = `${-((recorte.imagen.naturalHeight - lado) / 2 + recorte.y) * escala}px`;
+  }, [recorte]);
 
   function elegir(archivo: File | undefined) {
     setErrorLocal(null);
@@ -111,14 +125,11 @@ export function FotoCv({
   const error = errorLocal ?? fetcher.data?.campos?.foto ?? fetcher.data?.error ?? errorServidor;
 
   if (recorte) {
-    const lado = ladoFuente(recorte.imagen, recorte.zoom);
-    const escala = VISOR / lado;
     return (
       <div className="flex flex-col items-center gap-4 rounded-tarjeta border border-mist bg-paper-2 p-4">
         <p className="text-sm text-ink-soft">Arrastra para acomodar tu foto.</p>
         <div
-          className="relative touch-none overflow-hidden rounded-full bg-sky-100 ring-4 ring-sky-200"
-          style={{ width: VISOR, height: VISOR }}
+          className="relative size-60 touch-none overflow-hidden rounded-full bg-sky-100 ring-4 ring-sky-200"
           onPointerDown={(e) => {
             e.currentTarget.setPointerCapture(e.pointerId);
             arrastre.current = { x: e.clientX, y: e.clientY };
@@ -129,15 +140,11 @@ export function FotoCv({
           }}
         >
           <img
+            ref={imagenRecorte}
             src={recorte.url}
             alt="Tu foto, recortada"
             draggable={false}
             className="pointer-events-none absolute max-w-none select-none"
-            style={{
-              width: recorte.imagen.naturalWidth * escala,
-              left: -((recorte.imagen.naturalWidth - lado) / 2 + recorte.x) * escala,
-              top: -((recorte.imagen.naturalHeight - lado) / 2 + recorte.y) * escala,
-            }}
           />
         </div>
         <label className="flex w-full max-w-60 flex-col gap-1 text-sm text-ink-soft">

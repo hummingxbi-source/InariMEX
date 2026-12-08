@@ -1,0 +1,274 @@
+/*
+ * Estilos de las plantillas del CV (Parte A). Una sola fuente para la vista previa en la app y
+ * para el PDF (ADR-009): la app la carga como hoja de estilos (cumple la CSP: style-src 'self') y
+ * el PDF la incrusta en su HTML. Colores de la marca fijos (REQUERIMIENTOS 9.1): la plantilla
+ * también se imprime fuera de la app, así que no depende de las variables de packages/ui.
+ * Todas las clases llevan el prefijo "cv-" para no chocar con Tailwind.
+ */
+.cv-marco {
+  position: relative;
+  width: 794px;
+  min-height: 1123px;
+  overflow: hidden;
+}
+
+.cv-hoja {
+  --cv-navy: #1c3561;
+  --cv-navy-900: #0f1f3d;
+  --cv-sky-100: #e6eef8;
+  --cv-orange: #f3842e;
+  --cv-orange-texto: #a95216;
+  --cv-tinta: #1f2a3f;
+  --cv-tinta-suave: #3a4b6b;
+  --cv-tinta-tenue: #55627c;
+  --cv-linea: #c9d2e1;
+  position: relative;
+  box-sizing: border-box;
+  width: 794px;
+  min-height: 1123px;
+  overflow: hidden;
+  background: #fff;
+  color: var(--cv-tinta);
+  font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+}
+.cv-hoja *,
+.cv-hoja *::before,
+.cv-hoja *::after {
+  box-sizing: border-box;
+}
+/* Sin especificidad: cualquier clase de abajo le gana. */
+:where(.cv-hoja) :where(h1, h2, p, ul) {
+  margin: 0;
+  padding: 0;
+}
+
+/* Piezas comunes */
+.cv-nombre {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--cv-navy);
+}
+.cv-puesto {
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--cv-orange-texto);
+}
+.cv-foto {
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.cv-iniciales {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  background: var(--cv-sky-100);
+  color: var(--cv-navy);
+}
+.cv-seccion {
+  margin-top: 18px;
+}
+.cv-seccion > h2 {
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--cv-linea);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cv-navy);
+}
+.cv-seccion > div {
+  margin-top: 8px;
+}
+.cv-renglon + .cv-renglon {
+  margin-top: 12px;
+}
+.cv-cert {
+  margin-top: 8px;
+}
+.cv-cabeza {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cv-cabeza strong,
+.cv-cert strong {
+  color: var(--cv-navy);
+}
+.cv-cert strong {
+  font-weight: 500;
+}
+.cv-fecha {
+  white-space: nowrap;
+  color: var(--cv-tinta-tenue);
+}
+.cv-suave {
+  color: var(--cv-tinta-suave);
+}
+.cv-tenue {
+  color: var(--cv-tinta-tenue);
+}
+.cv-actividades {
+  margin-top: 4px;
+}
+.cv-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cv-etiquetas span {
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  background: var(--cv-sky-100);
+  color: var(--cv-navy);
+}
+.cv-lista {
+  list-style: none;
+  color: var(--cv-tinta-suave);
+}
+.cv-lista li + li {
+  margin-top: 2px;
+}
+.cv-columnas {
+  display: flex;
+  gap: 32px;
+}
+.cv-columnas > * {
+  flex: 1;
+}
+
+/* Clásico */
+.cv-clasico {
+  padding: 56px 64px;
+}
+.cv-clasico .cv-encabezado {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+.cv-clasico .cv-foto {
+  width: 96px;
+  height: 96px;
+  font-size: 34px;
+}
+.cv-clasico .cv-contacto {
+  margin-top: 8px;
+  color: var(--cv-tinta-suave);
+}
+.cv-clasico .cv-encabezado + .cv-seccion {
+  margin-top: 0;
+}
+
+/* Moderno */
+.cv-moderno {
+  display: flex;
+}
+.cv-moderno .cv-lateral {
+  width: 250px;
+  flex-shrink: 0;
+  padding: 56px 28px;
+  background: var(--cv-navy);
+  color: var(--cv-sky-100);
+}
+.cv-moderno .cv-lateral .cv-foto {
+  width: 120px;
+  height: 120px;
+  font-size: 43px;
+}
+.cv-moderno .cv-lateral .cv-iniciales {
+  background: var(--cv-orange);
+  color: var(--cv-navy-900);
+}
+.cv-moderno .cv-lateral .cv-seccion > h2 {
+  border-bottom: 0;
+  color: var(--cv-orange);
+}
+.cv-moderno .cv-lateral .cv-seccion:first-of-type {
+  margin-top: 32px;
+}
+.cv-moderno .cv-lateral .cv-lista {
+  color: var(--cv-sky-100);
+}
+.cv-moderno .cv-principal {
+  flex: 1;
+  padding: 56px 44px;
+}
+.cv-moderno .cv-raya {
+  width: 48px;
+  height: 4px;
+  margin: 14px 0 24px;
+  border-radius: 2px;
+  background: var(--cv-orange);
+}
+.cv-moderno .cv-raya + .cv-seccion {
+  margin-top: 0;
+}
+
+/* Compacto */
+.cv-compacto {
+  padding: 40px 48px;
+  font-size: 12px;
+}
+.cv-compacto .cv-encabezado {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--cv-navy);
+}
+.cv-compacto .cv-encabezado > div:nth-child(2) {
+  flex: 1;
+}
+.cv-compacto .cv-foto {
+  width: 64px;
+  height: 64px;
+  font-size: 23px;
+}
+.cv-compacto .cv-contacto {
+  text-align: right;
+  color: var(--cv-tinta-suave);
+}
+.cv-compacto .cv-resumen {
+  margin-top: 12px;
+}
+.cv-compacto .cv-seccion {
+  margin-top: 14px;
+}
+.cv-compacto .cv-renglon + .cv-renglon {
+  margin-top: 8px;
+}
+.cv-compacto .cv-columnas > :first-child {
+  flex: 3;
+}
+.cv-compacto .cv-columnas > :last-child {
+  flex: 2;
+}
+
+/* Marca de agua de la vista previa no pagada (RF-12) */
+.cv-marca {
+  position: absolute;
+  inset: -200px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  transform: rotate(-30deg);
+  opacity: 0.13;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  font-family: "DM Sans", system-ui, sans-serif;
+  font-size: 30px;
+  font-weight: 600;
+  color: #1c3561;
+}
+.cv-marca > div:nth-child(even) {
+  margin-left: -160px;
+}
