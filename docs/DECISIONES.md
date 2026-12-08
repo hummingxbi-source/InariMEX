@@ -73,7 +73,7 @@
 - [ ] **Pantalla de carga (D-012):** hoy solo sale en las pantallas del candidato. Si te late que salga también en tu bienvenida (`/`) y en `/entrar`, se puede mover `PantallaDeCarga` a `root.tsx` (tu archivo). (Emmanuel, 8 dic)
 - [ ] **Revisa #18:** Emmanuel pidió cambiar el ícono (D-011). Es una rama `a/` sobre `c/pwa` que solo regenera `public/iconos`; si lo apruebas, fusiónala en tu rama. (Emmanuel, 8 dic)
 - [ ] **El aviso de "sin conexión" tapa el botón principal.** Es fijo abajo y cubre "Guardar y seguir" del asistente, así que sin internet no se puede tocar. ¿Le das margen inferior a la página mientras se ve, o lo pasas arriba? (Emmanuel, 8 dic)
-- [ ] `apps/web/vite.config.ts`: #15 le agrega `optimizeDeps: { include: ["zod"] }`. Solo afecta el modo desarrollo: sin eso, el borrador del CV da 504 "Outdated Optimize Dep" la primera vez. Revísalo cuando se fusione. (Emmanuel, 8 dic)
+- [ ] `apps/web/vite.config.ts`: #15 y #23 le agregan `optimizeDeps: { include: ["zod"] }` (ya está en `muestra-11-diciembre`). Solo afecta el modo desarrollo: sin eso, el borrador del CV da 504 "Outdated Optimize Dep" la primera vez. Revísalo cuando se fusione. (Emmanuel, 8 dic)
 - [ ] El `Aviso` de tono atención en `packages/ui` usa `orange-100` de fondo. Emmanuel lo siente pálido; si se ajusta, que sea ahí para que cambie en todas las pantallas. (Emmanuel, 8 dic)
 - [ ] `Permissions-Policy` incluye `bluetooth`, que Chrome no reconoce y marca en consola. Es inofensivo. (Emmanuel, 8 dic)
 - [ ] `supabase/config.jsonc` ahora declara el bucket `fotos-candidatos` con sus fotos de prueba (#13). Se suben solas con `supabase start` y `db reset`; no hace falta `seed buckets` (en local falla con "Direct IP access is not allowed"). (Emmanuel, 8 dic)
