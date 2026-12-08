@@ -1,5 +1,5 @@
 -- Datos semilla de la Parte A. Solo datos ficticios y solo para local (`supabase db reset`).
--- Las fotos son caras generadas con IA (supabase/seed/fotos-candidatos/LEEME.md); se suben con
+-- Las fotos son caras generadas con IA (supabase/seed/LEEME-fotos-candidatos.md); se suben con
 -- `pnpm exec supabase seed buckets`.
 --
 -- Contraseña de todas las cuentas: prueba-inarimex-local
