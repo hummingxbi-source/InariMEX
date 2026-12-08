@@ -17,6 +17,9 @@
 
   body {
     min-height: 100dvh;
+    /* Área segura del iPhone (muesca e indicador de inicio) con viewport-fit=cover. */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
   }
 
   :focus-visible {

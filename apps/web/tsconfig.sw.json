@@ -1,0 +1,9 @@
+{
+  // El service worker corre en otro entorno (sin DOM): se revisa con su propia configuración.
+  "extends": "../../tsconfig.base.json",
+  "include": ["app/pwa/sw.ts", "app/pwa/manifiesto.ts", "app/pwa/reglas.ts"],
+  "compilerOptions": {
+    "lib": ["ES2023", "WebWorker"],
+    "types": []
+  }
+}
