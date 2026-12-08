@@ -1,9 +1,10 @@
 import { esquemaCertificacion, esquemaFormacion, GRADOS } from "@inarimex/esquemas";
 import { Aviso, Boton, Campo, Casilla, clasesBoton, Tarjeta } from "@inarimex/ui";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { calcularProgreso, servicioDeCv } from "../../../server/dominios/candidato";
 import { validar, verificarOrigen } from "../../../server/nucleo";
+import { tieneDatos, useAgregado } from "../../features/cv/agregados";
 import { EstadoBorrador } from "../../features/cv/EstadoBorrador";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PasoCv, rutaSiguiente } from "../../features/cv/PasoCv";
@@ -73,7 +74,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 function BotonBorrar({ tipo, id, nombre }: { tipo: string; id: string; nombre: string }) {
   return (
-    <Form method="post">
+    <Form method="post" preventScrollReset>
       <input type="hidden" name="intencion" value="borrar" />
       <input type="hidden" name="tipo" value={tipo} />
       <input type="hidden" name="id" value={id} />
@@ -110,6 +111,25 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
     },
   });
   const yaTiene = new Set(certificaciones.map((c) => c.nombre.toLowerCase()));
+  const [pendiente, setPendiente] = useState(false);
+  const formEstudios = useRef<HTMLFormElement>(null);
+  const formCursos = useRef<HTMLFormElement>(null);
+  const estudioAgregado = useAgregado(
+    formaciones,
+    useCallback(
+      (f: (typeof formaciones)[number]) => `${NOMBRE_GRADO[f.grado]} en ${f.escuela}`,
+      [],
+    ),
+  );
+  const cursoAgregado = useAgregado(
+    certificaciones,
+    useCallback((c: (typeof certificaciones)[number]) => c.nombre, []),
+  );
+  // Al agregar, los formularios se vacían (se montan de nuevo); también su estado.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: se reinicia cuando cambia el conteo
+  useEffect(() => setEnCurso(false), [formaciones.length]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: se reinicia cuando cambia el conteo
+  useEffect(() => setNombreCert(""), [certificaciones.length]);
 
   return (
     <MarcoCandidato>
@@ -125,7 +145,10 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
             Estudios
           </h2>
           {formaciones.map((f) => (
-            <Tarjeta key={f.id} className="flex items-start justify-between gap-3 p-4 sm:p-4">
+            <Tarjeta
+              key={f.id}
+              className="flex items-start justify-between gap-3 p-4 transition duration-300 ease-out sm:p-4 starting:-translate-y-2 starting:opacity-0 motion-reduce:transition-none"
+            >
               <div className="flex min-w-0 flex-col">
                 <p className="font-semibold text-navy">
                   {NOMBRE_GRADO[f.grado]}
@@ -141,11 +164,27 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
           ))}
           <Tarjeta>
             <Form
+              key={formaciones.length}
+              {...borradorEstudios.props}
+              ref={(f: HTMLFormElement | null) => {
+                formEstudios.current = f;
+                borradorEstudios.props.ref(f);
+              }}
               method="post"
               noValidate
+              preventScrollReset
+              onInput={() => {
+                setPendiente(false);
+                borradorEstudios.props.onInput();
+              }}
               className="flex flex-col gap-4"
-              {...borradorEstudios.props}
             >
+              {estudioAgregado && (
+                <Aviso tono="exito">
+                  Agregamos <strong>{estudioAgregado}</strong>. ¿Tienes otros estudios? Agrégalos
+                  aquí.
+                </Aviso>
+              )}
               <input type="hidden" name="intencion" value="agregar" />
               <input type="hidden" name="tipo" value="formaciones" />
               <Seleccion
@@ -216,7 +255,10 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
             Cursos y certificaciones <span className="font-normal text-ink-muted">(opcional)</span>
           </h2>
           {certificaciones.map((c) => (
-            <Tarjeta key={c.id} className="flex items-start justify-between gap-3 p-4 sm:p-4">
+            <Tarjeta
+              key={c.id}
+              className="flex items-start justify-between gap-3 p-4 transition duration-300 ease-out sm:p-4 starting:-translate-y-2 starting:opacity-0 motion-reduce:transition-none"
+            >
               <div className="flex min-w-0 flex-col">
                 <p className="font-semibold text-navy">{c.nombre}</p>
                 <p className="text-sm text-ink-muted">
@@ -228,11 +270,26 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
           ))}
           <Tarjeta>
             <Form
+              key={certificaciones.length}
+              {...borradorCursos.props}
+              ref={(f: HTMLFormElement | null) => {
+                formCursos.current = f;
+                borradorCursos.props.ref(f);
+              }}
               method="post"
               noValidate
+              preventScrollReset
+              onInput={() => {
+                setPendiente(false);
+                borradorCursos.props.onInput();
+              }}
               className="flex flex-col gap-4"
-              {...borradorCursos.props}
             >
+              {cursoAgregado && (
+                <Aviso tono="exito">
+                  Agregamos <strong>{cursoAgregado}</strong>. ¿Tienes otro curso? Agrégalo aquí.
+                </Aviso>
+              )}
               <input type="hidden" name="intencion" value="agregar" />
               <input type="hidden" name="tipo" value="certificaciones" />
               {sugeridas.some((s) => !yaTiene.has(s.toLowerCase())) && (
@@ -286,7 +343,25 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
           </Tarjeta>
         </section>
 
-        <Link to={rutaSiguiente("formacion")} className={clasesBoton("principal", true)}>
+        {pendiente && (
+          <Aviso tono="atencion">
+            Escribiste algo pero no lo agregaste. Toca <strong>Agregar</strong> para guardarlo, o
+            borra lo que escribiste para seguir.
+          </Aviso>
+        )}
+        <Link
+          to={rutaSiguiente("formacion")}
+          className={clasesBoton("principal", true)}
+          onClick={(evento) => {
+            // Que no se pierda lo que escribió sin tocar "Agregar".
+            const conDatos = [formEstudios.current, formCursos.current].find((f) => tieneDatos(f));
+            if (conDatos) {
+              evento.preventDefault();
+              setPendiente(true);
+              conDatos.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+          }}
+        >
           Seguir
         </Link>
       </PasoCv>
