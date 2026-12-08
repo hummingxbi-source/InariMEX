@@ -9,10 +9,12 @@ import {
 } from "react-router";
 import type { Route } from "./+types/root";
 import estilos from "./app.css?url";
+import { useNonce } from "./nonce";
 
 export const links: Route.LinksFunction = () => [{ rel: "stylesheet", href: estilos }];
 
 export function Layout({ children }: { children: ReactNode }) {
+  const nonce = useNonce();
   return (
     <html lang="es-MX">
       <head>
@@ -20,12 +22,14 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content="#1C3561" />
         <Meta />
-        <Links />
+        {/* Los estilos no llevan nonce (los permite style-src 'self'); "" evita que tomen el de
+            ServerRouter y no coincidan al hidratar. */}
+        <Links nonce="" />
       </head>
       <body>
         {children}
-        <ScrollRestoration />
-        <Scripts />
+        <ScrollRestoration nonce={nonce} />
+        <Scripts nonce={nonce} />
       </body>
     </html>
   );
