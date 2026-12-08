@@ -260,12 +260,13 @@
   flex-direction: column;
   justify-content: space-around;
   transform: rotate(-30deg);
-  opacity: 0.13;
+  /* Discreta para que el CV se lea bien; sigue sin poder usarse como CV final (RF-12). */
+  opacity: 0.06;
   pointer-events: none;
   user-select: none;
   white-space: nowrap;
   font-family: "DM Sans", system-ui, sans-serif;
-  font-size: 30px;
+  font-size: 26px;
   font-weight: 600;
   color: #1c3561;
 }
