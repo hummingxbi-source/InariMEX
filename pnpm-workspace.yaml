@@ -11,3 +11,4 @@ allowBuilds:
   esbuild: true
   workerd: true
   sharp: false
+  supabase: true

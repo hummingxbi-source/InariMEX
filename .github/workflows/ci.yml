@@ -47,3 +47,23 @@ jobs:
 
       - name: Auditoría de dependencias
         run: pnpm audit --audit-level high
+
+  base-de-datos:
+    name: Migraciones y RLS (pgTAP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.5.0
+
+      - name: Levantar Postgres local con las migraciones
+        run: supabase db start
+
+      - name: Pruebas de RLS y funciones (pgTAP)
+        run: supabase test db
+
+      - name: Lint de la base
+        run: supabase db lint --level warning --fail-on warning

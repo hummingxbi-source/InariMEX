@@ -1,0 +1,2 @@
+-- Datos semilla de la Parte C. Solo datos ficticios (CONTRIBUTING, sección 7).
+-- Cada parte agrega su archivo: 10_candidato.sql (A), 20_empresa.sql (B).
