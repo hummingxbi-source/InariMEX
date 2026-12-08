@@ -7,7 +7,7 @@
 - **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
 - **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
 
-Última actualización: 8 dic 2026, 11:00 (Emmanuel, PR #10 a #14).
+Última actualización: 8 dic 2026, 14:00 (Emmanuel, PR #10 a #17).
 
 ---
 
@@ -27,6 +27,7 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-010 | 8 dic | Emmanuel (A) | **Ajustes tras probar en el celular:** el primer Inicio es un carrusel con el zorro (flechas, puntos y deslizar). Los círculos e íconos van en naranja fuerte con azul marino, no en naranja pálido; no se usa blanco sobre naranja porque no llega al contraste de RNF-06. Al agregar un trabajo, estudio o curso, el formulario se limpia, confirma qué se agregó y la página no brinca. "Seguir" avisa si quedó algo escrito sin agregar | #17 |
 | D-009 | 8 dic | Emmanuel (A) lo aprueba; **falta el visto bueno de Curiel** (la ruta `/` es suya) | **Recorrido del candidato** (prospecto `docs/pantallas/m1-pwa-candidato.png`): bienvenida en `/` (ruta de C, la hizo A), primer inicio guiado por el zorro cuando el CV está en 0%, pantalla "¡Tu CV está listo!" con invitación a instalar (RF-91) y barra de pestañas abajo (Inicio, Vacantes, Postulaciones, Mi CV). Instalar: botón propio en Android con Chrome; pasos a mano en iPhone y en otros navegadores de Android; si dice "Ahora no", queda siempre disponible al final del Inicio. El asistente de CV no muestra la barra: solo el paso y su botón | #16 |
 | D-008 | 8 dic | Emmanuel (A) | **Borrador sin conexión del CV en `localStorage`** del dispositivo (RF-10): solo datos del formulario, nunca tokens. La clave sale de un hash de la cuenta (otra persona en el mismo celular no lo ve) y se borra al salir. El service worker de C sigue sin guardar HTML ni datos | #15 |
 | D-007 | 8 dic | Emmanuel (A), por acordar con B y C | **Rama de muestra:** `muestra-11-diciembre` junta lo que se enseña a Luis el 11 (lo de C y lo de A). Se congela: solo se le meten arreglos para la demo. Cada quien sigue desarrollando en sus ramas `a/…`, `b/…` y `c/…` hacia `main`. Curiel: si `main` no tiene todo fusionado a tiempo, staging puede salir de esta rama | `muestra-11-diciembre` |
@@ -61,6 +62,9 @@
 
 - [ ] Tu CSP (`style-src 'self'`) bloquea los atributos `style=""` que llegan en el HTML, y React los usa con `style={{…}}`. A ya no usa ninguno y tiene una prueba que lo vigila (`app/features/cv/csp.test.ts`). Avisa a B o haz esa prueba general. Lo bueno: la CSP funciona. (Emmanuel, 8 dic)
 - [ ] **Revisa #16:** la bienvenida en `/` reemplaza tu página provisional (D-009). El zorro (copiado del SVG de la landing) y los íconos de la barra viven en `app/features/recorrido/`; si los quieres en `packages/ui`, se mueven sin tocar pantallas. (Emmanuel, 8 dic)
+- [ ] **El aviso de "sin conexión" tapa el botón principal.** Es fijo abajo y cubre "Guardar y seguir" del asistente, así que sin internet no se puede tocar. ¿Le das margen inferior a la página mientras se ve, o lo pasas arriba? (Emmanuel, 8 dic)
+- [ ] `apps/web/vite.config.ts`: #15 le agrega `optimizeDeps: { include: ["zod"] }`. Solo afecta el modo desarrollo: sin eso, el borrador del CV da 504 "Outdated Optimize Dep" la primera vez. Revísalo cuando se fusione. (Emmanuel, 8 dic)
+- [ ] El `Aviso` de tono atención en `packages/ui` usa `orange-100` de fondo. Emmanuel lo siente pálido; si se ajusta, que sea ahí para que cambie en todas las pantallas. (Emmanuel, 8 dic)
 - [ ] `Permissions-Policy` incluye `bluetooth`, que Chrome no reconoce y marca en consola. Es inofensivo. (Emmanuel, 8 dic)
 - [ ] `supabase/config.jsonc` ahora declara el bucket `fotos-candidatos` con sus fotos de prueba (#13). Se suben solas con `supabase start` y `db reset`; no hace falta `seed buckets` (en local falla con "Direct IP access is not allowed"). (Emmanuel, 8 dic)
 
@@ -112,7 +116,7 @@ Contraseña de todas: `prueba-inarimex-local` (solo existen en la base local, `s
 
 | Correo | Rol | Trae |
 |---|---|---|
-| `candidata@prueba.test` | candidato | Ana, enfermera, con foto. CV al 75%: le falta "Lo que buscas", para probar el asistente |
+| `candidata@prueba.test` | candidato | Ana, enfermera, con foto. **CV completo para la demo** (D-010): diseño moderno, 3 trabajos, licenciatura con cédula, 3 cursos, habilidades, idioma y lo que busca |
 | `carlos@prueba.test` | candidato | Cocinero, CV completo |
 | `lucia@prueba.test` | candidato | Maestra de primaria, CV completo |
 | `diego@prueba.test` | candidato | Mesero, primer empleo, CV completo |
