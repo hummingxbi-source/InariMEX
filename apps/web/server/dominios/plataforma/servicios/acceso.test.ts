@@ -1,0 +1,171 @@
+import { describe, expect, it, vi } from "vitest";
+import { DemasiadasPeticiones, EntradaInvalida } from "../../../nucleo";
+import { ID_ANA, tokensDe } from "../../../nucleo/pruebas/apoyo";
+import type { RepositorioAuth } from "../repositorios/auth";
+import { crearServicioAcceso, destinoTrasEntrar, MENSAJES_ACCESO } from "./acceso";
+
+const EXP = Math.floor(Date.now() / 1000) + 3600;
+
+function preparar(cambios: Partial<RepositorioAuth> = {}, humano = true) {
+  const auth: RepositorioAuth = {
+    entrarConContrasena: vi.fn(async () => ({
+      ok: true as const,
+      tokens: tokensDe({ rol: "candidato", exp: EXP }),
+    })),
+    pedirRecuperacion: vi.fn(async () => undefined),
+    restablecerContrasena: vi.fn(async () => ({
+      ok: true as const,
+      tokens: tokensDe({ rol: "empresa", exp: EXP }),
+    })),
+    cerrarSesion: vi.fn(async () => undefined),
+    ...cambios,
+  };
+  const limitar = vi.fn(async (_clave: string) => undefined);
+  const servicio = crearServicioAcceso({
+    auth,
+    limitar,
+    verificarHumano: async () => humano,
+    urlBase: "https://app.inarimex.test",
+  });
+  return { auth, limitar, servicio };
+}
+
+const entrada = {
+  correo: "ana@correo.test",
+  contrasena: "una-clave",
+  recordar: true,
+  tokenHumano: "t",
+};
+
+async function mensajeDe(promesa: Promise<unknown>) {
+  try {
+    await promesa;
+  } catch (error) {
+    if (error instanceof EntradaInvalida) return error.campos;
+    throw error;
+  }
+  throw new Error("se esperaba un error");
+}
+
+describe("entrar", () => {
+  it("devuelve la sesión con el rol de la cuenta", async () => {
+    const { servicio } = preparar();
+    const sesion = await servicio.entrar(entrada, "1.2.3.4");
+    expect(sesion).toMatchObject({ usuarioId: ID_ANA, rol: "candidato", recordar: true });
+  });
+
+  it("limita por IP y por correo sin guardar el correo en la clave", async () => {
+    const { servicio, limitar } = preparar();
+    await servicio.entrar(entrada, "1.2.3.4");
+    const claves = limitar.mock.calls.map(([clave]) => clave);
+    expect(claves[0]).toBe("ip:1.2.3.4");
+    expect(claves[1]).toMatch(/^correo:[0-9a-f]{64}$/);
+    expect(claves.join()).not.toContain("ana@correo.test");
+  });
+
+  it("sin verificación de persona no llega a Supabase", async () => {
+    const { servicio, auth } = preparar({}, false);
+    expect(await mensajeDe(servicio.entrar(entrada, null))).toEqual({
+      formulario: MENSAJES_ACCESO.humano,
+    });
+    expect(auth.entrarConContrasena).not.toHaveBeenCalled();
+  });
+
+  it("si se pasó del límite, no llega a Supabase", async () => {
+    const { servicio, auth, limitar } = preparar();
+    limitar.mockRejectedValueOnce(new DemasiadasPeticiones(60));
+    await expect(servicio.entrar(entrada, null)).rejects.toBeInstanceOf(DemasiadasPeticiones);
+    expect(auth.entrarConContrasena).not.toHaveBeenCalled();
+  });
+
+  it("con contraseña equivocada da un mensaje que no revela si el correo existe", async () => {
+    const { servicio } = preparar({
+      entrarConContrasena: async () => ({ ok: false, motivo: "credenciales" }),
+    });
+    expect(await mensajeDe(servicio.entrar(entrada, null))).toEqual({
+      formulario: MENSAJES_ACCESO.credenciales,
+    });
+  });
+
+  it("una cuenta sin rol se trata igual que una contraseña equivocada", async () => {
+    const { servicio } = preparar({
+      entrarConContrasena: async () => ({ ok: true, tokens: tokensDe({ exp: EXP }) }),
+    });
+    expect(await mensajeDe(servicio.entrar(entrada, null))).toEqual({
+      formulario: MENSAJES_ACCESO.credenciales,
+    });
+  });
+
+  it("si Supabase limita, responde 429", async () => {
+    const { servicio } = preparar({
+      entrarConContrasena: async () => ({ ok: false, motivo: "limite" }),
+    });
+    await expect(servicio.entrar(entrada, null)).rejects.toBeInstanceOf(DemasiadasPeticiones);
+  });
+});
+
+describe("pedirRecuperacion", () => {
+  it("manda el enlace de regreso a /restablecer", async () => {
+    const { servicio, auth } = preparar();
+    await servicio.pedirRecuperacion({ correo: "ana@correo.test", tokenHumano: "t" }, null);
+    expect(auth.pedirRecuperacion).toHaveBeenCalledWith(
+      "ana@correo.test",
+      "https://app.inarimex.test/restablecer",
+    );
+  });
+});
+
+describe("restablecer", () => {
+  const datos = {
+    tokenHash: "hash-de-prueba",
+    contrasena: "nueva-clave-1",
+    confirmacion: "nueva-clave-1",
+  };
+
+  it("deja la sesión abierta con la cuenta del enlace", async () => {
+    const { servicio } = preparar();
+    expect((await servicio.restablecer(datos, null)).rol).toBe("empresa");
+  });
+
+  it("con enlace usado o vencido pide uno nuevo", async () => {
+    const { servicio } = preparar({
+      restablecerContrasena: async () => ({ ok: false, motivo: "enlace_invalido" }),
+    });
+    expect(await mensajeDe(servicio.restablecer(datos, null))).toEqual({
+      formulario: MENSAJES_ACCESO.enlaceInvalido,
+    });
+  });
+
+  it("marca el campo de contraseña si es débil", async () => {
+    const { servicio } = preparar({
+      restablecerContrasena: async () => ({ ok: false, motivo: "contrasena_debil" }),
+    });
+    expect(await mensajeDe(servicio.restablecer(datos, null))).toEqual({
+      contrasena: MENSAJES_ACCESO.contrasenaDebil,
+    });
+  });
+});
+
+describe("destinoTrasEntrar", () => {
+  it("manda a cada rol a su inicio", () => {
+    expect(destinoTrasEntrar("candidato")).toBe("/candidato");
+    expect(destinoTrasEntrar("empresa")).toBe("/empresa");
+    expect(destinoTrasEntrar("admin")).toBe("/admin");
+  });
+
+  it("respeta una ruta interna", () => {
+    expect(destinoTrasEntrar("candidato", "/candidato/cv?paso=2")).toBe("/candidato/cv?paso=2");
+  });
+
+  it("ignora destinos externos o raros", () => {
+    for (const malo of [
+      "https://malo.example",
+      "//malo.example",
+      "/\\malo.example",
+      "javascript:x",
+      "/a\nb",
+    ]) {
+      expect(destinoTrasEntrar("empresa", malo)).toBe("/empresa");
+    }
+  });
+});

@@ -1,0 +1,22 @@
+{
+  "name": "inarimex",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @inarimex/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "capas": "pnpm --filter @inarimex/web capas"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "supabase": "3.5.0",
+    "typescript": "6.0.3"
+  }
+}
