@@ -1,6 +1,6 @@
 import { Aviso, Boton, Tarjeta, unir } from "@inarimex/ui";
 import { type ReactNode, useEffect, useState } from "react";
-import { IconoCompartir, IconoMas } from "./iconos";
+import { GuiaIphone } from "./GuiaIphone";
 import {
   alCambiar,
   descartada,
@@ -14,11 +14,22 @@ import { Zorro } from "./Zorro";
 function Paso({ numero, children }: { numero: number; children: ReactNode }) {
   return (
     <li className="flex items-center gap-3">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-paper-2 font-semibold">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-orange font-semibold text-navy-900">
         {numero}
       </span>
       <span className="flex flex-wrap items-center gap-1">{children}</span>
     </li>
+  );
+}
+
+/** En iPhone no hay botón de instalar: al aceptar, se abre la guía con capturas. */
+function GuiaConBoton() {
+  const [abierta, setAbierta] = useState(false);
+  if (abierta) return <GuiaIphone />;
+  return (
+    <Boton variante="secundario" onClick={() => setAbierta(true)}>
+      Ver cómo instalarla
+    </Boton>
   );
 }
 
@@ -31,29 +42,15 @@ function ComoInstalar({ forma }: { forma: FormaDeInstalar }) {
       </Boton>
     );
   }
+  if (forma === "iphone") return <GuiaConBoton />;
   return (
     <ol className="flex flex-col gap-3 rounded-campo bg-sky-100 p-4 text-navy">
-      {forma === "iphone" ? (
-        <>
-          <Paso numero={1}>
-            Toca <IconoCompartir width={20} height={20} className="inline" />
-            <strong>Compartir</strong> en Safari
-          </Paso>
-          <Paso numero={2}>
-            Elige <IconoMas width={20} height={20} className="inline" />
-            <strong>Agregar a inicio</strong>
-          </Paso>
-        </>
-      ) : (
-        <>
-          <Paso numero={1}>
-            Toca el menú <strong>⋮</strong> de tu navegador
-          </Paso>
-          <Paso numero={2}>
-            Elige <strong>Instalar app</strong> o <strong>Agregar a pantalla principal</strong>
-          </Paso>
-        </>
-      )}
+      <Paso numero={1}>
+        Toca el menú <strong>⋮</strong> de tu navegador
+      </Paso>
+      <Paso numero={2}>
+        Elige <strong>Instalar app</strong> o <strong>Agregar a pantalla principal</strong>
+      </Paso>
     </ol>
   );
 }
