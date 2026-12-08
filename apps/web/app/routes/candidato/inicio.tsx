@@ -58,7 +58,7 @@ export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
 
       {progreso.completo ? (
         <ZorroDice>
-          Muy pronto te mostraré aquí las vacantes de tu sector y tu zona. Te avisamos por correo.
+          Muy pronto te mostraré aquí las vacantes de tu sector y tu zona. Te aviso por correo.
         </ZorroDice>
       ) : (
         <Tarjeta className="flex flex-col gap-5 border-navy bg-navy-900">
@@ -118,7 +118,7 @@ export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
         <Tarjeta className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold text-navy">Vacantes para ti</h2>
           <p className="text-ink-soft">
-            Muy pronto verás aquí las vacantes de tu sector y tu zona. Te avisamos por correo.
+            Muy pronto te mostraré aquí las vacantes de tu sector y tu zona. Te aviso por correo.
           </p>
         </Tarjeta>
       )}
