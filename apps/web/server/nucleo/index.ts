@@ -1,6 +1,12 @@
 // Núcleo del servidor (Parte C). Lo que A y B pueden usar desde rutas y servicios.
 // Los clientes de Supabase no se exportan aquí: solo los repositorios los importan directo.
 export { autorizar, definirRegla, type Regla, reglasBase, type Usuario } from "./autorizar";
+export {
+  conEncabezadosDeSeguridad,
+  generarNonce,
+  PERMISOS_POR_DEFECTO,
+  politicaDeContenido,
+} from "./encabezados";
 export { leerEntorno } from "./entorno";
 export {
   aRespuesta,

@@ -1,0 +1,14 @@
+# Encabezados de los archivos estáticos (los sirve Cloudflare sin pasar por el Worker).
+# Los de las páginas los pone el Worker: server/nucleo/encabezados.ts.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+
+# Archivos con huella en el nombre: no cambian nunca.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Página sin conexión de la PWA (PR #7): sin scripts.
+/sin-conexion.html
+  Content-Security-Policy: default-src 'self'; script-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'

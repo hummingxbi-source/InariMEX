@@ -1,4 +1,5 @@
 import { createRequestHandler } from "react-router";
+import { conEncabezadosDeSeguridad, generarNonce } from "../server/nucleo/encabezados";
 
 declare module "react-router" {
   export interface AppLoadContext {
@@ -6,6 +7,8 @@ declare module "react-router" {
       env: Env;
       ctx: ExecutionContext;
     };
+    /** Nonce de la CSP de esta respuesta (server/nucleo/encabezados.ts). */
+    nonce: string;
   }
 }
 
@@ -16,6 +19,8 @@ const manejador = createRequestHandler(
 
 export default {
   async fetch(request, env, ctx) {
-    return manejador(request, { cloudflare: { env, ctx } });
+    const nonce = generarNonce();
+    const respuesta = await manejador(request, { cloudflare: { env, ctx }, nonce });
+    return conEncabezadosDeSeguridad(respuesta, { nonce, ambiente: env.AMBIENTE });
   },
 } satisfies ExportedHandler<Env>;

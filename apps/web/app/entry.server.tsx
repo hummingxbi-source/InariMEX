@@ -2,18 +2,23 @@ import { isbot } from "isbot";
 import { renderToReadableStream } from "react-dom/server";
 import type { AppLoadContext, EntryContext } from "react-router";
 import { ServerRouter } from "react-router";
+import { ContextoNonce } from "./nonce";
 
 export default async function handleRequest(
   request: Request,
   responseStatusCode: number,
   responseHeaders: Headers,
   routerContext: EntryContext,
-  _loadContext: AppLoadContext,
+  loadContext: AppLoadContext,
 ) {
   let estado = responseStatusCode;
   const cuerpo = await renderToReadableStream(
-    <ServerRouter context={routerContext} url={request.url} />,
+    <ContextoNonce.Provider value={loadContext.nonce}>
+      {/* ServerRouter usa el nonce en los scripts del streaming de datos. */}
+      <ServerRouter context={routerContext} url={request.url} nonce={loadContext.nonce} />
+    </ContextoNonce.Provider>,
     {
+      nonce: loadContext.nonce,
       signal: request.signal,
       onError(error: unknown) {
         estado = 500;
