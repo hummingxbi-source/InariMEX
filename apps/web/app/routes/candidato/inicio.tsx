@@ -1,6 +1,6 @@
 import { clasesBoton, IconoListo, Tarjeta } from "@inarimex/ui";
 import { data, Link } from "react-router";
-import { calcularProgreso, servicioDeCv } from "../../../server/dominios/candidato";
+import { calcularProgreso } from "../../../server/dominios/candidato";
 import { BarraAvance } from "../../features/cv/BarraAvance";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PASOS } from "../../features/cv/textos";
@@ -8,7 +8,7 @@ import { CarruselBienvenida } from "../../features/recorrido/CarruselBienvenida"
 import { InvitacionInstalar } from "../../features/recorrido/InvitacionInstalar";
 import { ZorroDice } from "../../features/recorrido/Zorro";
 import type { Route } from "./+types/inicio";
-import { encabezadosPrivados, entrarComoCandidato } from "./acceso.server";
+import { cvDelCandidato, encabezadosPrivados, entrarComoCandidato } from "./acceso.server";
 
 // Inicio del candidato (Parte A).
 // - Primera vez (CV en 0%): carrusel de bienvenida con el zorro; al final, "Empezar mi CV".
@@ -23,7 +23,7 @@ export const headers = encabezadosPrivados;
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const { usuario, sesion, encabezados } = await entrarComoCandidato(request, env);
-  const cv = await servicioDeCv(sesion, env).obtener(usuario.id);
+  const cv = await cvDelCandidato(request, env, { usuario, sesion, encabezados });
   return data(
     { nombre: cv.nombre, progreso: calcularProgreso(cv), visible: cv.visible },
     { headers: encabezados },

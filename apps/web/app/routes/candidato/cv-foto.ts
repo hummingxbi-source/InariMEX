@@ -1,12 +1,8 @@
 import { data } from "react-router";
-import {
-  servicioDeCv,
-  servicioDeFoto,
-  TAMANO_MAXIMO_FOTO,
-} from "../../../server/dominios/candidato";
+import { servicioDeFoto, TAMANO_MAXIMO_FOTO } from "../../../server/dominios/candidato";
 import { aRespuesta, EntradaInvalida, verificarOrigen } from "../../../server/nucleo";
 import type { Route } from "./+types/cv-foto";
-import { entrarComoCandidato, errorConEncabezados } from "./acceso.server";
+import { cvDelCandidato, entrarComoCandidato, errorConEncabezados } from "./acceso.server";
 
 // RF-11 · foto del CV. GET sirve la foto del propio candidato (el navegador nunca la pide a
 // Supabase); POST la guarda o la quita. Siempre la del candidato de la sesión: no recibe ids.
@@ -15,7 +11,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   try {
     const { usuario, sesion, encabezados } = await entrarComoCandidato(request, env);
-    const cv = await servicioDeCv(sesion, env).obtener(usuario.id);
+    const cv = await cvDelCandidato(request, env, { usuario, sesion, encabezados });
     const foto = await servicioDeFoto(sesion, env).leer(cv.fotoRuta);
     encabezados.set("Content-Type", foto.tipoMime === "image/jpeg" ? "image/jpeg" : "image/webp");
     encabezados.set("X-Content-Type-Options", "nosniff");
