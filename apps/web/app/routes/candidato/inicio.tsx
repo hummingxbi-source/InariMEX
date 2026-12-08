@@ -4,6 +4,7 @@ import { calcularProgreso, servicioDeCv } from "../../../server/dominios/candida
 import { BarraAvance } from "../../features/cv/BarraAvance";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PASOS } from "../../features/cv/textos";
+import { InvitacionInstalar } from "../../features/recorrido/InvitacionInstalar";
 import { Zorro, ZorroDice } from "../../features/recorrido/Zorro";
 import type { Route } from "./+types/inicio";
 import { encabezadosPrivados, entrarComoCandidato } from "./acceso.server";
@@ -162,6 +163,9 @@ export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
           </p>
         </Tarjeta>
       )}
+
+      {/* RF-91: siempre disponible aquí mientras no esté instalada, aunque antes dijera "Ahora no". */}
+      <InvitacionInstalar modo="siempre" />
     </MarcoCandidato>
   );
 }
