@@ -7,6 +7,10 @@ import { manifiesto } from "./app/pwa/manifiesto";
 import { ARCHIVOS_DE_LA_VERSION } from "./app/pwa/reglas";
 
 export default defineConfig({
+  // Las pantallas del CV usan @inarimex/esquemas en el navegador, y eso trae zod. Se pre-empaqueta
+  // para que el modo desarrollo no responda 504 "Outdated Optimize Dep" y recargue la página la
+  // primera vez que entras al CV. Solo afecta el modo desarrollo.
+  optimizeDeps: { include: ["zod"] },
   plugins: [
     cloudflare({ viteEnvironment: { name: "ssr" } }),
     tailwindcss(),
