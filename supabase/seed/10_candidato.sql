@@ -7,6 +7,7 @@
 --   carlos@prueba.test      Carlos, cocinero, CV completo y con foto
 --   lucia@prueba.test       Lucía, maestra de primaria, CV completo y con foto
 --   diego@prueba.test       Diego, primer empleo (sin experiencia), CV completo y con foto
+--   nueva@prueba.test       Sofía, cuenta recién creada sin CV: para ver la bienvenida guiada
 -- Los tres completos sirven a la Parte B como postulantes y base de talentos.
 
 ---------------------------------------------------------------------------------------------------
@@ -122,3 +123,29 @@ insert into public.formaciones (candidato_id, grado, escuela, carrera, inicio, f
 insert into public.certificaciones (candidato_id, nombre, emisor, anio) values
   ('44444444-4444-4444-8444-444444444444', 'Manejo higiénico de alimentos', null, 2022),
   ('55555555-5555-4555-8555-555555555555', 'Certificación docente', null, 2019);
+
+---------------------------------------------------------------------------------------------------
+-- Cuenta nueva, sin CV: para enseñar la bienvenida del primer inicio (nueva@prueba.test).
+---------------------------------------------------------------------------------------------------
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change
+) values (
+  '00000000-0000-0000-0000-000000000000', '77777777-7777-4777-8777-777777777777', 'authenticated',
+  'authenticated', 'nueva@prueba.test',
+  extensions.crypt('prueba-inarimex-local', extensions.gen_salt('bf')), now(),
+  jsonb_build_object('provider', 'email', 'providers', jsonb_build_array('email'), 'rol', 'candidato'),
+  jsonb_build_object('nombre', 'Sofía Prueba Nava'), now(), now(), '', '', '', ''
+);
+
+insert into auth.identities (
+  id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at
+) values (
+  gen_random_uuid(), '77777777-7777-4777-8777-777777777777', '77777777-7777-4777-8777-777777777777',
+  'email',
+  jsonb_build_object('sub', '77777777-7777-4777-8777-777777777777', 'email', 'nueva@prueba.test', 'email_verified', true),
+  now(), now(), now()
+);
+
+update public.perfiles set nombre = 'Sofía Prueba Nava' where id = '77777777-7777-4777-8777-777777777777';

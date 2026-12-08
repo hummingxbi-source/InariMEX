@@ -15,6 +15,10 @@ export default [
   // Parte A · candidato
   ...prefix("candidato", [
     index("routes/candidato/inicio.tsx"),
+    route("cv", "routes/candidato/mi-cv.tsx"),
+    route("cv/listo", "routes/candidato/cv-listo.tsx"),
+    route("vacantes", "routes/candidato/proximamente.tsx", { id: "candidato-vacantes" }),
+    route("postulaciones", "routes/candidato/proximamente.tsx", { id: "candidato-postulaciones" }),
     route("cv/datos", "routes/candidato/cv-datos.tsx"),
     route("cv/experiencia", "routes/candidato/cv-experiencia.tsx"),
     route("cv/formacion", "routes/candidato/cv-formacion.tsx"),
