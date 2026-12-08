@@ -16,6 +16,7 @@ function archivos(carpeta: string): string[] {
 
 const CARPETAS_A = [
   join(__dirname),
+  join(__dirname, "../recorrido"),
   join(__dirname, "../../routes/candidato"),
   join(__dirname, "../../../../../packages/cv-plantillas/src"),
 ];

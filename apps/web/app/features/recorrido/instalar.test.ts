@@ -52,3 +52,24 @@ describe("formaDeInstalar", () => {
     expect(modulo.formaDeInstalar()).toBe("instalada");
   });
 });
+
+describe("iPhone: ya la agregó a su pantalla de inicio", () => {
+  it("se recuerda en este navegador", async () => {
+    vi.resetModules();
+    const guardado: Record<string, string> = {};
+    vi.stubGlobal("window", {
+      addEventListener: () => {},
+      localStorage: {
+        getItem: (k: string) => guardado[k] ?? null,
+        setItem: (k: string, v: string) => {
+          guardado[k] = v;
+        },
+      },
+    });
+    const m = await import("./instalar");
+    expect(m.yaAgregada()).toBe(false);
+    m.marcarAgregada();
+    expect(m.yaAgregada()).toBe(true);
+    vi.unstubAllGlobals();
+  });
+});

@@ -66,6 +66,24 @@ export function descartada(): boolean {
   }
 }
 
+// En iPhone, Safari no se entera de que la app ya se agregó a la pantalla de inicio: la persona
+// lo confirma con "Ya la agregué" al terminar la guía y dejamos de ofrecerla en el navegador.
+export const LLAVE_AGREGADA = "inarimex:instalar-agregada";
+
+export function marcarAgregada(): void {
+  try {
+    window.localStorage.setItem(LLAVE_AGREGADA, "1");
+  } catch {}
+}
+
+export function yaAgregada(): boolean {
+  try {
+    return window.localStorage.getItem(LLAVE_AGREGADA) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function descartar(): void {
   try {
     window.localStorage.setItem(LLAVE_DESCARTADA, "1");

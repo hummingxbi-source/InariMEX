@@ -1,0 +1,134 @@
+/* Pantalla de carga al abrir la app: la misma de inarimex.com (Landing-InariMex, tools/loader.css).
+   Línea de tiempo (s): 0.15-0.85 aparece la "a" en medio; 1.0-1.8 se recorre a su lugar mientras salen
+   las letras; 1.9 la frase; a los 3.1 la pantalla se va y entra el contenido. Solo CSS: no hay estilos
+   en línea (la CSP de C los bloquea). */
+.pantalla-carga {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #f6f1e8;
+  overflow: hidden;
+  animation: pc-salir 0.45s 3.1s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+@keyframes pc-salir {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+.pantalla-carga .ld-svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(min(560px, 80vw) * 775 / 735);
+  translate: -50% -50%;
+  overflow: visible;
+}
+.pantalla-carga .ld-a {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+  animation: ld-a 0.7s 0.15s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+@keyframes ld-a {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pantalla-carga .ld-logo {
+  animation: ld-centro 0.8s 1s cubic-bezier(0.77, 0, 0.175, 1) forwards;
+}
+@keyframes ld-centro {
+  to {
+    transform: translate(-177.5px, 0);
+  }
+}
+.pantalla-carga .ld-l {
+  opacity: 0;
+  transform: translateY(14px);
+  animation: ld-in 0.6s 1.15s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+.pantalla-carga .ld-i1 {
+  animation-delay: 1.21s;
+}
+.pantalla-carga .ld-i2 {
+  animation-delay: 1.27s;
+}
+.pantalla-carga .ld-i3 {
+  animation-delay: 1.33s;
+}
+.pantalla-carga .ld-i4 {
+  animation-delay: 1.39s;
+}
+@keyframes ld-in {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pantalla-carga .ld-tag {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + clamp(54px, 9vw, 78px));
+  margin: 0;
+  text-align: center;
+  font:
+    500 clamp(15px, 1.4vw, 19px) / 1.3 "DM Sans",
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.02em;
+  color: #3a4b6b;
+  opacity: 0;
+  animation: ld-in 0.6s 1.9s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+
+/* Después, el contenido entra suave y en cascada: primero el zorro, luego lo demás. */
+.entrada-tras-carga > * {
+  animation: pc-entrar 0.6s 3.2s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.entrada-tras-carga > :nth-child(2) {
+  animation-delay: 3.3s;
+}
+.entrada-tras-carga > :nth-child(3) {
+  animation-delay: 3.4s;
+}
+.entrada-tras-carga > :nth-child(n + 4) {
+  animation-delay: 3.5s;
+}
+@keyframes pc-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pantalla-carga {
+    animation-delay: 0.6s;
+  }
+  .pantalla-carga .ld-logo {
+    animation: none;
+    transform: translate(-177.5px, 0);
+  }
+  .pantalla-carga .ld-a,
+  .pantalla-carga .ld-l,
+  .pantalla-carga .ld-tag {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .entrada-tras-carga > * {
+    animation: none;
+  }
+}
