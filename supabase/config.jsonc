@@ -271,7 +271,7 @@
       // Number of characters used in the email OTP.
       "otp_length": 6,
       // Number of seconds before the email OTP expires (defaults to 1 hour).
-      "otp_expiry": 3600
+      "otp_expiry": 3600,
 
       // Use a production-ready SMTP server
       // "smtp": {
@@ -284,13 +284,14 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Plantillas de InariMex (NT-02). El enlace lleva token_hash: lo valida el Worker con un POST,
+      // así los escáneres de correo que abren enlaces no gastan el token.
+      "template": {
+        "recovery": {
+          "subject": "Cambia tu contraseña de InariMex",
+          "content_path": "./supabase/templates/recuperar.html"
+        }
+      }
 
       // Uncomment to customize notification email template
       // "notification": {

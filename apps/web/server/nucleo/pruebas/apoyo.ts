@@ -12,6 +12,8 @@ export const entornoDePrueba = {
   SUPABASE_LLAVE_PUBLICA: "llave-publica-de-prueba-123456",
   SUPABASE_LLAVE_SERVICIO: "llave-servicio-de-prueba-123456",
   SESION_SECRETO: SECRETO,
+  TURNSTILE_LLAVE_SITIO: "1x00000000000000000000AA",
+  TURNSTILE_SECRETO: "1x0000000000000000000000000000000AA",
 };
 
 /** JWT sin firma válida, con la forma del que entrega Supabase Auth. */

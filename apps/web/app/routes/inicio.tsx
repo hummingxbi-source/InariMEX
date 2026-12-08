@@ -1,4 +1,5 @@
-import { Logo } from "@inarimex/ui";
+import { clasesBoton, Logo } from "@inarimex/ui";
+import { Link } from "react-router";
 import type { Route } from "./+types/inicio";
 
 export function meta(_: Route.MetaArgs) {
@@ -16,6 +17,9 @@ export default function Inicio() {
       <p className="max-w-lg text-lg text-sky-200">
         Muy pronto: tu CV, las vacantes, los avisos y la entrevista en un solo lugar.
       </p>
+      <Link to="/entrar" className={`${clasesBoton("principal")} self-start`}>
+        Entrar
+      </Link>
     </main>
   );
 }

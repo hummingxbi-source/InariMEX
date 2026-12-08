@@ -13,6 +13,7 @@
     "capas": "depcruise app server workers --config .dependency-cruiser.cjs"
   },
   "dependencies": {
+    "@inarimex/esquemas": "workspace:*",
     "@inarimex/ui": "workspace:*",
     "@supabase/supabase-js": "2.120.0",
     "isbot": "5.2.5",

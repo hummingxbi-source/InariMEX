@@ -2,10 +2,10 @@ begin;
 \ir _apoyo.psql
 select plan(11);
 
-select pruebas.crear_usuario('ana@prueba.test', 'candidato') as ana \gset
-select pruebas.crear_usuario('beto@prueba.test', 'empresa') as beto \gset
-select pruebas.crear_usuario('admin@prueba.test', 'admin') as admin \gset
-select pruebas.crear_usuario('sin.rol@prueba.test', null) as sinrol \gset
+select pruebas.crear_usuario('ana@pgtap.test', 'candidato') as ana \gset
+select pruebas.crear_usuario('beto@pgtap.test', 'empresa') as beto \gset
+select pruebas.crear_usuario('admin@pgtap.test', 'admin') as admin \gset
+select pruebas.crear_usuario('sin.rol@pgtap.test', null) as sinrol \gset
 
 -- El perfil se crea con el rol que fijó el servidor.
 select is((select rol::text from public.perfiles where id = :'ana'), 'candidato', 'perfil creado con su rol');

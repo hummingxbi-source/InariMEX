@@ -2,8 +2,8 @@ begin;
 \ir _apoyo.psql
 select plan(8);
 
-select pruebas.crear_usuario('ana@prueba.test', 'candidato') as ana \gset
-select pruebas.crear_usuario('admin@prueba.test', 'admin') as admin \gset
+select pruebas.crear_usuario('ana@pgtap.test', 'candidato') as ana \gset
+select pruebas.crear_usuario('admin@pgtap.test', 'admin') as admin \gset
 
 -- El servidor registra una acción (la función existe solo para service_role y funciones internas).
 select privado.registrar_auditoria('prueba.accion', 'perfil', :'ana', '{"motivo":"prueba"}');

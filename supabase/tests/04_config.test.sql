@@ -2,8 +2,8 @@ begin;
 \ir _apoyo.psql
 select plan(7);
 
-select pruebas.crear_usuario('beto@prueba.test', 'empresa') as beto \gset
-select pruebas.crear_usuario('admin@prueba.test', 'admin') as admin \gset
+select pruebas.crear_usuario('beto@pgtap.test', 'empresa') as beto \gset
+select pruebas.crear_usuario('admin@pgtap.test', 'admin') as admin \gset
 
 -- Admin con segundo factor crea y edita; cada cambio queda en la bitácora con su autor.
 select pruebas.entrar_como(:'admin', 'admin', 'aal2');

@@ -17,6 +17,9 @@ const esquemaEntorno = z.object({
       return false;
     }
   }, "Debe ser de 32 bytes en base64"),
+  /** Llave pública de Turnstile (va al navegador). */
+  TURNSTILE_LLAVE_SITIO: z.string().min(10),
+  TURNSTILE_SECRETO: z.string().min(10),
 });
 
 export type Entorno = z.infer<typeof esquemaEntorno>;
