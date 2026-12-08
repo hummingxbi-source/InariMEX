@@ -25,7 +25,7 @@ if (typeof window !== "undefined") {
 
 export const LLAVE_DESCARTADA = "inarimex:instalar-descartado";
 
-export type FormaDeInstalar = "boton" | "iphone" | "instalada" | "ninguna";
+export type FormaDeInstalar = "boton" | "iphone" | "android" | "instalada" | "ninguna";
 
 /** Cómo se puede instalar en este dispositivo. */
 export function formaDeInstalar(): FormaDeInstalar {
@@ -39,7 +39,9 @@ export function formaDeInstalar(): FormaDeInstalar {
   const esIos =
     /iphone|ipad|ipod/i.test(navigator.userAgent) ||
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  return esIos ? "iphone" : "ninguna";
+  if (esIos) return "iphone";
+  // Android sin el aviso de Chrome (otro navegador, o ya lo rechazó antes): pasos a mano.
+  return /android/i.test(navigator.userAgent) ? "android" : "ninguna";
 }
 
 export async function instalar(): Promise<boolean> {
