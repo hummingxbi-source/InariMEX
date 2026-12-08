@@ -57,7 +57,14 @@
 - [ ] Considerar mover a `server/nucleo` los ayudantes que mandan la cookie renovada también en errores y redirecciones (`app/routes/candidato/acceso.server.ts`), para que B los use igual. (Emmanuel, 8 dic)
 - [ ] Accesos directos de la PWA: "Mi CV" en `/candidato/cv/datos`. "Vacantes para ti" y "Mis postulaciones" serán `/candidato/vacantes` y `/candidato/postulaciones`; A avisa aquí cuando existan. (Emmanuel, 8 dic)
 
+- [ ] Tu CSP (`style-src 'self'`) bloquea los atributos `style=""` que llegan en el HTML, y React los usa con `style={{…}}`. A ya no usa ninguno y tiene una prueba que lo vigila (`app/features/cv/csp.test.ts`). Avisa a B o haz esa prueba general. Lo bueno: la CSP funciona. (Emmanuel, 8 dic)
+- [ ] `Permissions-Policy` incluye `bluetooth`, que Chrome no reconoce y marca en consola. Es inofensivo. (Emmanuel, 8 dic)
+- [ ] `supabase/config.jsonc` ahora declara el bucket `fotos-candidatos` con sus fotos de prueba (#13). Después de `db reset` hay que correr `pnpm exec supabase seed buckets`. (Emmanuel, 8 dic)
+
 ### Para Juan Pablo (B)
+
+- [ ] **No uses `style={{…}}` en tus pantallas:** la CSP de C lo bloquea y la pantalla sale desarmada. Usa clases de Tailwind; para valores que cambian, aplícalos con una ref (`elemento.style.x = …`). (Emmanuel, 8 dic)
+- [ ] Para la bandeja ya hay 3 candidatos con CV completo en la semilla: Carlos (cocinero), Lucía (maestra) y Diego (primer empleo, mesero). (Emmanuel, 8 dic)
 
 - [ ] Revisar #10 y #13 (RLS). (Emmanuel, 8 dic)
 - [ ] El inicio del candidato tiene listo el lugar de "Vacantes para ti". En cuanto suban la tabla `vacantes` y su semilla, A las conecta. (Emmanuel, 8 dic)
@@ -90,6 +97,9 @@ Contraseña de todas: `prueba-inarimex-local` (solo existen en la base local, `s
 
 | Correo | Rol | Trae |
 |---|---|---|
-| `candidata@prueba.test` | candidato | CV al 50%: datos y 2 experiencias (#10) |
+| `candidata@prueba.test` | candidato | Ana, enfermera, con foto. CV al 75%: le falta "Lo que buscas", para probar el asistente |
+| `carlos@prueba.test` | candidato | Cocinero, CV completo |
+| `lucia@prueba.test` | candidato | Maestra de primaria, CV completo |
+| `diego@prueba.test` | candidato | Mesero, primer empleo, CV completo |
 | `empresa@prueba.test` | empresa | — |
 | `admin@prueba.test` | admin | Sin segundo factor, así que no actúa como admin |
