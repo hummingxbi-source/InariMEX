@@ -7,7 +7,7 @@
 - **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
 - **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
 
-Última actualización: 8 dic 2026, 14:30 (Emmanuel, PR #10 a #19).
+Última actualización: 8 dic 2026, 14:45 (Emmanuel, PR #10 a #19 y propuesta X-04).
 
 ---
 
@@ -45,6 +45,7 @@
 
 | ID | Qué | Quién decide | Propuesta | Para cuándo |
 |---|---|---|---|---|
+| X-04 | **Propuesta de Emmanuel (no se hace por ahora): notificaciones en el celular.** Como InariMex ya se instala como app (PWA), puede mandar notificaciones como cualquier app: en Android siempre, y en iPhone (iOS 16.4 o más) si la persona la agregó a su pantalla de inicio y aceptó el permiso tocando un botón. **Ejemplos:** vacante nueva que te queda; una empresa vio tu CV; cambió el estado de tu postulación. **El correo sigue siendo el aviso base**, y la notificación sería un extra. **Costo:** sin pagar servicios (Apple y Google las entregan gratis, y se mandan desde el mismo Worker). **Trabajo:** unos 2 a 3 días, repartidos así:<br>• **C:** llaves del servidor como secreto, que el service worker muestre la notificación y abra la pantalla correcta, y un link fijo (staging) para probar en iPhone.<br>• **A:** tabla de suscripciones con RLS y pgTAP, botón "Avísame en mi celular" y avisos al candidato.<br>• **B:** avisos que salen de la empresa (vio tu CV, cambió tu postulación).<br>Si en iPhone dicen "No permitir", ya no se puede volver a pedir, así que el botón va con buena explicación | Los tres, y se le propone a Luis | **Curiel y Juan Pablo:** revisen qué tan difícil sería en su parte y opinen aquí (sí, no o cambios). Si les late, se platica con Luis el 11 como "lo que sigue", para después del lanzamiento de la demo | Opinión antes del 11 dic |
 | X-03 | Al fusionar PR en cadena: ¿merge normal o squash? CONTRIBUTING dice squash, pero con squash las ramas que van encima chocan al hacer rebase | Los tres | Merge normal para las cadenas de esta semana; squash para PR sueltos | Antes de fusionar #2 |
 | X-02 | ¿La foto del CV se queda en A o pasa al servicio de **almacenamiento** de C? | Curiel | Dejarla en A para el 11. Si C la mueve a `plataforma/almacenamiento`, A solo cambia su repositorio | 18 dic |
 
@@ -54,6 +55,7 @@
 
 ### Para Curiel (C)
 
+- [ ] **Opina sobre X-04** (notificaciones en el celular): es solo una propuesta de Emmanuel, no se hace por ahora. Revisa qué te tocaría y si te parece. (Emmanuel, 8 dic)
 - [ ] **Falta `TURNSTILE_SECRETO` en `apps/web/.dev.vars.example`.** Sin esa variable el Worker no arranca en local (`leerEntorno` la exige). En local va la llave de prueba de Cloudflare `1x0000000000000000000000000000000AA`. (Emmanuel, 8 dic)
 - [ ] Revisar #10 y #13: tocan RLS, migraciones y Storage. (Emmanuel, 8 dic)
 - [ ] ¿Para cuándo los catálogos de `sectores`, `municipios` (INEGI) y `etiquetas`? A los usa para el sector, el municipio, las habilidades y las certificaciones. (Emmanuel, 8 dic)
@@ -72,6 +74,7 @@
 
 ### Para Juan Pablo (B)
 
+- [ ] **Opina sobre X-04** (notificaciones en el celular): es solo una propuesta de Emmanuel, no se hace por ahora. Revisa qué te tocaría (avisos que salen de la empresa) y si te parece. (Emmanuel, 8 dic)
 - [ ] **No uses `style={{…}}` en tus pantallas:** la CSP de C lo bloquea y la pantalla sale desarmada. Usa clases de Tailwind; para valores que cambian, aplícalos con una ref (`elemento.style.x = …`). (Emmanuel, 8 dic)
 - [ ] Para la bandeja ya hay 3 candidatos con CV completo en la semilla: Carlos (cocinero), Lucía (maestra) y Diego (primer empleo, mesero). (Emmanuel, 8 dic)
 
