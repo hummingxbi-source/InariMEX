@@ -17,8 +17,10 @@ describe("cifrado de la sesión", () => {
 
   it("rechaza un token alterado", async () => {
     const token = await cifrar("hola", SECRETO, "ctx");
-    const ultimo = token.at(-1) === "A" ? "B" : "A";
-    expect(await descifrar(token.slice(0, -1) + ultimo, SECRETO, "ctx")).toBeNull();
+    // Se cambia un carácter de en medio: el último puede llevar solo bits de relleno.
+    const i = token.length - 6;
+    const alterado = token.slice(0, i) + (token[i] === "A" ? "B" : "A") + token.slice(i + 1);
+    expect(await descifrar(alterado, SECRETO, "ctx")).toBeNull();
   });
 
   it("rechaza con otro secreto o en otro contexto", async () => {
