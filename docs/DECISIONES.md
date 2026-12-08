@@ -60,7 +60,7 @@
 
 - [ ] Tu CSP (`style-src 'self'`) bloquea los atributos `style=""` que llegan en el HTML, y React los usa con `style={{…}}`. A ya no usa ninguno y tiene una prueba que lo vigila (`app/features/cv/csp.test.ts`). Avisa a B o haz esa prueba general. Lo bueno: la CSP funciona. (Emmanuel, 8 dic)
 - [ ] `Permissions-Policy` incluye `bluetooth`, que Chrome no reconoce y marca en consola. Es inofensivo. (Emmanuel, 8 dic)
-- [ ] `supabase/config.jsonc` ahora declara el bucket `fotos-candidatos` con sus fotos de prueba (#13). Después de `db reset` hay que correr `pnpm exec supabase seed buckets`. (Emmanuel, 8 dic)
+- [ ] `supabase/config.jsonc` ahora declara el bucket `fotos-candidatos` con sus fotos de prueba (#13). Se suben solas con `supabase start` y `db reset`; no hace falta `seed buckets` (en local falla con "Direct IP access is not allowed"). (Emmanuel, 8 dic)
 
 ### Para Juan Pablo (B)
 
