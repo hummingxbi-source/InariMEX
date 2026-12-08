@@ -39,7 +39,7 @@ export function PuntaColita({ className }: { className?: string }) {
 export function EsperaColita({ texto = "Un momento…" }: { texto?: ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-3" role="status">
-      <ColitaA className="w-16" />
+      <ColitaA className="w-20" />
       <p className="text-navy">{texto}</p>
     </div>
   );
