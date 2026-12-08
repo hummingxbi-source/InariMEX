@@ -29,7 +29,8 @@ select is_empty(
   format($$ select 1 from storage.objects where name like '%s/%%' $$, :'luis'),
   'no ve la foto de otro'
 );
-delete from storage.objects where name = :'luis' || '/foto.webp';
+-- Supabase no deja borrar directo en storage.objects; se intenta reemplazarla (afecta 0 renglones).
+update storage.objects set owner = :'ana' where name = :'luis' || '/foto.webp';
 select lives_ok(
   format($$ update public.candidatos set foto_path = '%s/foto.webp' $$, :'ana'),
   'guarda la ruta de su foto'
@@ -40,8 +41,8 @@ select throws_ok(
 );
 select pruebas.salir();
 
-select is((select count(*)::int from storage.objects where name = :'luis' || '/foto.webp'), 1,
-  'no borra la foto de otro');
+select is((select owner from storage.objects where name = :'luis' || '/foto.webp'), null,
+  'no reemplaza la foto de otro');
 
 select pruebas.entrar_como(:'beto', 'empresa');
 select is_empty($$ select 1 from storage.objects where bucket_id = 'fotos-candidatos' $$,
