@@ -1,0 +1,95 @@
+import { clasesBoton, IconoListo, Tarjeta } from "@inarimex/ui";
+import { data, Link } from "react-router";
+import { calcularProgreso, servicioDeCv } from "../../../server/dominios/candidato";
+import { BarraAvance } from "../../features/cv/BarraAvance";
+import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
+import { PASOS } from "../../features/cv/textos";
+import type { Route } from "./+types/inicio";
+import { encabezadosPrivados, entrarComoCandidato } from "./acceso.server";
+
+// Inicio del candidato (Parte A). Avance del CV y, cuando B publique la tabla de vacantes,
+// las vacantes para ti (RF-30).
+
+export function meta(_: Route.MetaArgs) {
+  return [{ title: "Mi inicio · InariMex" }];
+}
+
+export const headers = encabezadosPrivados;
+
+export async function loader({ request, context }: Route.LoaderArgs) {
+  const env = context.cloudflare.env;
+  const { usuario, sesion, encabezados } = await entrarComoCandidato(request, env);
+  const cv = await servicioDeCv(sesion, env).obtener(usuario.id);
+  return data(
+    { nombre: cv.nombre, progreso: calcularProgreso(cv), visible: cv.visible },
+    { headers: encabezados },
+  );
+}
+
+export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
+  const { nombre, progreso } = loaderData;
+  const primerNombre = nombre?.split(" ")[0];
+  const siguiente = PASOS.find((p) => p.clave === progreso.siguiente) ?? PASOS[0];
+
+  return (
+    <MarcoCandidato>
+      <header className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold text-navy sm:text-3xl">
+          {primerNombre ? `Hola, ${primerNombre}` : "Hola"}
+        </h1>
+        <p className="text-ink-soft">
+          {progreso.completo
+            ? "Tu CV está listo. Ya puedes postularte en un clic."
+            : "Termina tu CV para postularte en un clic."}
+        </p>
+      </header>
+
+      <Tarjeta className="flex flex-col gap-5">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg font-semibold text-navy">Tu CV</h2>
+          <BarraAvance porcentaje={progreso.porcentaje} />
+        </div>
+        <ol className="flex flex-col gap-1">
+          {PASOS.map((paso) => {
+            const hecho = progreso.pasos[paso.clave];
+            return (
+              <li key={paso.clave}>
+                <Link
+                  to={paso.ruta}
+                  className="flex min-h-11 items-center justify-between gap-3 rounded-campo px-2 hover:bg-sky-100"
+                >
+                  <span className="text-navy">{paso.titulo}</span>
+                  {hecho ? (
+                    <span className="inline-flex items-center gap-1 text-sm text-cumple">
+                      <IconoListo tamano={16} />
+                      Listo
+                    </span>
+                  ) : (
+                    <span className="text-sm text-ink-muted">Falta</span>
+                  )}
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+        <Link
+          to={siguiente?.ruta ?? "/candidato/cv/datos"}
+          className={clasesBoton("principal", true)}
+        >
+          {progreso.completo
+            ? "Ver mi CV"
+            : progreso.porcentaje === 0
+              ? "Armar mi CV"
+              : "Continuar mi CV"}
+        </Link>
+      </Tarjeta>
+
+      <Tarjeta className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold text-navy">Vacantes para ti</h2>
+        <p className="text-ink-soft">
+          Muy pronto verás aquí las vacantes de tu sector y tu zona. Te avisamos por correo.
+        </p>
+      </Tarjeta>
+    </MarcoCandidato>
+  );
+}

@@ -1,0 +1,178 @@
+import { describe, expect, it } from "vitest";
+import { cookieDeSesion, sesionDesdeTokens } from "../../../server/nucleo";
+import { entornoDePrueba, ID_ANA, tokensDe } from "../../../server/nucleo/pruebas/apoyo";
+import { action as accionDatos, loader as cargarDatos } from "./cv-datos";
+import { action as accionExperiencia } from "./cv-experiencia";
+import { action as accionPuesto } from "./cv-puesto";
+import { loader as cargarInicio } from "./inicio";
+
+// Las rutas del candidato rechazan sin sesión, con rol equivocado, desde otro origen y con
+// entrada inválida, antes de llegar a la base (CONTRIBUTING 6).
+
+const ORIGEN = "https://app.inarimex.test";
+const UNA_HORA = Math.floor(Date.now() / 1000) + 3600;
+
+async function cookieDe(rol: "candidato" | "empresa") {
+  const sesion = sesionDesdeTokens(tokensDe({ id: ID_ANA, rol, exp: UNA_HORA }), {
+    recordar: false,
+  });
+  if (!sesion) throw new Error("sesión de prueba inválida");
+  const [par] = (await cookieDeSesion(sesion, entornoDePrueba.SESION_SECRETO)).split(";");
+  return par ?? "";
+}
+
+function argumentos(
+  ruta: string,
+  opciones: { cookie?: string; cuerpo?: FormData; origen?: string },
+) {
+  const encabezados = new Headers();
+  if (opciones.cookie) encabezados.set("Cookie", opciones.cookie);
+  if (opciones.cuerpo) encabezados.set("Origin", opciones.origen ?? ORIGEN);
+  return {
+    request: new Request(`${ORIGEN}${ruta}`, {
+      method: opciones.cuerpo ? "POST" : "GET",
+      headers: encabezados,
+      ...(opciones.cuerpo ? { body: opciones.cuerpo } : {}),
+    }),
+    params: {},
+    context: { cloudflare: { env: entornoDePrueba } },
+    // biome-ignore lint/suspicious/noExplicitAny: argumentos mínimos de una ruta en pruebas
+  } as any;
+}
+
+/** Ejecuta la ruta y devuelve la respuesta, sea que la regrese o la lance. */
+async function correr(fn: () => Promise<unknown>) {
+  try {
+    return await fn();
+  } catch (lanzado) {
+    return lanzado;
+  }
+}
+
+function formulario(datos: Record<string, string | string[]>) {
+  const f = new FormData();
+  for (const [clave, valor] of Object.entries(datos)) {
+    for (const v of Array.isArray(valor) ? valor : [valor]) f.append(clave, v);
+  }
+  return f;
+}
+
+describe("rutas del candidato sin sesión", () => {
+  it("el inicio manda a /entrar y recuerda a dónde iba", async () => {
+    const r = (await correr(() => cargarInicio(argumentos("/candidato", {})))) as Response;
+    expect(r.status).toBe(302);
+    expect(r.headers.get("Location")).toBe("/entrar?siguiente=%2Fcandidato");
+  });
+
+  it("un paso del CV manda a /entrar", async () => {
+    const r = (await correr(() => cargarDatos(argumentos("/candidato/cv/datos", {})))) as Response;
+    expect(r.headers.get("Location")).toContain("/entrar");
+  });
+
+  it("guardar sin sesión manda a /entrar", async () => {
+    const r = (await correr(() =>
+      accionDatos(argumentos("/candidato/cv/datos", { cuerpo: formulario({ nombre: "x" }) })),
+    )) as Response;
+    expect(r.status).toBe(302);
+    expect(r.headers.get("Location")).toContain("/entrar");
+  });
+});
+
+describe("rutas del candidato con rol de empresa", () => {
+  it("el inicio manda a la empresa a su propio inicio", async () => {
+    const cookie = await cookieDe("empresa");
+    const r = (await correr(() => cargarInicio(argumentos("/candidato", { cookie })))) as Response;
+    expect(r.headers.get("Location")).toBe("/empresa");
+  });
+
+  it("una empresa no puede guardar un CV", async () => {
+    const cookie = await cookieDe("empresa");
+    const r = (await correr(() =>
+      accionPuesto(
+        argumentos("/candidato/cv/puesto", { cookie, cuerpo: formulario({ turnos: "mixto" }) }),
+      ),
+    )) as Response;
+    expect(r.headers.get("Location")).toBe("/empresa");
+  });
+});
+
+describe("acciones del candidato", () => {
+  it("rechaza peticiones de otro origen (CSRF)", async () => {
+    const cookie = await cookieDe("candidato");
+    const r = (await correr(() =>
+      accionDatos(
+        argumentos("/candidato/cv/datos", {
+          cookie,
+          cuerpo: formulario({ nombre: "Ana" }),
+          origen: "https://malicioso.test",
+        }),
+      ),
+    )) as { data: { error: string }; init: ResponseInit };
+    expect(r.init.status).toBe(403);
+  });
+
+  it("paso 1: entrada inválida devuelve 400 con el campo marcado", async () => {
+    const cookie = await cookieDe("candidato");
+    const r = (await accionDatos(
+      argumentos("/candidato/cv/datos", {
+        cookie,
+        cuerpo: formulario({
+          nombre: "Ana",
+          celular: "123",
+          municipio: "Metepec",
+          sector: "salud",
+          puestoDeseado: "Enfermera",
+        }),
+      }),
+    )) as { data: { campos: Record<string, string> }; init: ResponseInit };
+    expect(r.init.status).toBe(400);
+    expect(Object.keys(r.data.campos)).toEqual(["celular"]);
+    expect(new Headers(r.init.headers).get("Cache-Control")).toContain("no-store");
+  });
+
+  it("paso 4: pide al menos un turno", async () => {
+    const cookie = await cookieDe("candidato");
+    const r = (await accionPuesto(
+      argumentos("/candidato/cv/puesto", {
+        cookie,
+        cuerpo: formulario({ disponibilidad: "inmediata", trasladoMin: "30" }),
+      }),
+    )) as { data: { campos: Record<string, string> }; init: ResponseInit };
+    expect(r.init.status).toBe(400);
+    expect(r.data.campos.turnos).toBeDefined();
+  });
+
+  it("experiencia: rechaza una acción desconocida", async () => {
+    const cookie = await cookieDe("candidato");
+    const r = (await accionExperiencia(
+      argumentos("/candidato/cv/experiencia", { cookie, cuerpo: formulario({ intencion: "x" }) }),
+    )) as { init: ResponseInit };
+    expect(r.init.status).toBe(400);
+  });
+
+  it("experiencia: no deja borrar formaciones desde esta pantalla", async () => {
+    const cookie = await cookieDe("candidato");
+    const r = (await accionExperiencia(
+      argumentos("/candidato/cv/experiencia", {
+        cookie,
+        cuerpo: formulario({
+          intencion: "borrar",
+          tipo: "formaciones",
+          id: "6f1c2a52-6a5e-4d4c-9b7e-1f2a3b4c5d6e",
+        }),
+      }),
+    )) as { init: ResponseInit };
+    expect(r.init.status).toBe(400);
+  });
+
+  it("experiencia: borrar exige un id válido", async () => {
+    const cookie = await cookieDe("candidato");
+    const r = (await accionExperiencia(
+      argumentos("/candidato/cv/experiencia", {
+        cookie,
+        cuerpo: formulario({ intencion: "borrar", tipo: "experiencias", id: "1 or 1=1" }),
+      }),
+    )) as { init: ResponseInit };
+    expect(r.init.status).toBe(400);
+  });
+});

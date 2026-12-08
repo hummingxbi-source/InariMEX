@@ -1,4 +1,4 @@
-import { index, type RouteConfig, route } from "@react-router/dev/routes";
+import { index, prefix, type RouteConfig, route } from "@react-router/dev/routes";
 
 // Mapa de rutas de toda la app. Cada parte agrega aquí las suyas (ver CONTRIBUTING.md).
 export default [
@@ -11,6 +11,16 @@ export default [
   route("recuperar", "routes/(publico)/recuperar.tsx"),
   route("restablecer", "routes/(publico)/restablecer.tsx"),
   route("salir", "routes/(publico)/salir.ts"),
+
+  // Parte A · candidato
+  ...prefix("candidato", [
+    index("routes/candidato/inicio.tsx"),
+    route("cv/datos", "routes/candidato/cv-datos.tsx"),
+    route("cv/experiencia", "routes/candidato/cv-experiencia.tsx"),
+    route("cv/formacion", "routes/candidato/cv-formacion.tsx"),
+    route("cv/puesto", "routes/candidato/cv-puesto.tsx"),
+    route("cv/diseno", "routes/candidato/cv-diseno.tsx"),
+  ]),
 
   route("api/salud", "routes/api/salud.ts"),
   route("dev/ui", "routes/dev/ui.tsx"),
