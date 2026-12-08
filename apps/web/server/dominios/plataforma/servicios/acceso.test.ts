@@ -2,7 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 import { DemasiadasPeticiones, EntradaInvalida } from "../../../nucleo";
 import { ID_ANA, tokensDe } from "../../../nucleo/pruebas/apoyo";
 import type { RepositorioAuth } from "../repositorios/auth";
-import { crearServicioAcceso, destinoTrasEntrar, MENSAJES_ACCESO } from "./acceso";
+import {
+  crearServicioAcceso,
+  destinoTrasEntrar,
+  MENSAJES_ACCESO,
+  VERSIONES_LEGALES,
+} from "./acceso";
 
 const EXP = Math.floor(Date.now() / 1000) + 3600;
 
@@ -14,6 +19,11 @@ function preparar(cambios: Partial<RepositorioAuth> = {}, humano = true) {
     })),
     pedirRecuperacion: vi.fn(async () => undefined),
     restablecerContrasena: vi.fn(async () => ({
+      ok: true as const,
+      tokens: tokensDe({ rol: "empresa", exp: EXP }),
+    })),
+    registrarCuenta: vi.fn(async () => ({ ok: true as const })),
+    confirmarCorreo: vi.fn(async () => ({
       ok: true as const,
       tokens: tokensDe({ rol: "empresa", exp: EXP }),
     })),
@@ -167,5 +177,90 @@ describe("destinoTrasEntrar", () => {
     ]) {
       expect(destinoTrasEntrar("empresa", malo)).toBe("/empresa");
     }
+  });
+});
+
+describe("registrar", () => {
+  const registro = {
+    rol: "empresa" as const,
+    nombre: "Beto Prueba",
+    correo: "beto@correo.test",
+    contrasena: "una-clave-larga",
+    aceptaLegales: true,
+    mayorDeEdad: true,
+    tokenHumano: "t",
+  };
+
+  it("crea la cuenta con su rol, nombre, consentimientos y enlace a /confirmar", async () => {
+    const { servicio, auth } = preparar();
+    await servicio.registrar(registro, "1.2.3.4");
+    expect(auth.registrarCuenta).toHaveBeenCalledWith({
+      correo: "beto@correo.test",
+      contrasena: "una-clave-larga",
+      rol: "empresa",
+      nombre: "Beto Prueba",
+      consentimientos: VERSIONES_LEGALES,
+      urlDeRegreso: "https://app.inarimex.test/confirmar",
+    });
+  });
+
+  it("limita por IP y por huella del correo", async () => {
+    const { servicio, limitar } = preparar();
+    await servicio.registrar(registro, "1.2.3.4");
+    const claves = limitar.mock.calls.map(([clave]) => clave);
+    expect(claves[0]).toBe("ip:1.2.3.4");
+    expect(claves[1]).toMatch(/^correo:[0-9a-f]{64}$/);
+  });
+
+  it("no crea nada si no pasa la verificación de persona", async () => {
+    const { servicio, auth } = preparar({}, false);
+    expect(await mensajeDe(servicio.registrar(registro, null))).toEqual({
+      formulario: MENSAJES_ACCESO.humano,
+    });
+    expect(auth.registrarCuenta).not.toHaveBeenCalled();
+  });
+
+  it("avisa en el campo si la contraseña es débil o filtrada", async () => {
+    const { servicio } = preparar({
+      registrarCuenta: async () => ({ ok: false, motivo: "contrasena_debil" }),
+    });
+    expect(await mensajeDe(servicio.registrar(registro, null))).toEqual({
+      contrasena: MENSAJES_ACCESO.contrasenaDebil,
+    });
+  });
+
+  it("pide esperar si Supabase limita los correos", async () => {
+    const { servicio } = preparar({
+      registrarCuenta: async () => ({ ok: false, motivo: "limite" }),
+    });
+    expect(await mensajeDe(servicio.registrar(registro, null))).toEqual({
+      formulario: MENSAJES_ACCESO.muchosRegistros,
+    });
+  });
+});
+
+describe("confirmar", () => {
+  it("abre la sesión con el rol de la cuenta nueva", async () => {
+    const { servicio } = preparar();
+    const sesion = await servicio.confirmar({ tokenHash: "token-de-prueba" }, null);
+    expect(sesion).toMatchObject({ rol: "empresa", recordar: false });
+  });
+
+  it("rechaza un enlace usado o vencido", async () => {
+    const { servicio } = preparar({
+      confirmarCorreo: async () => ({ ok: false, motivo: "enlace_invalido" }),
+    });
+    expect(await mensajeDe(servicio.confirmar({ tokenHash: "token-de-prueba" }, null))).toEqual({
+      formulario: MENSAJES_ACCESO.confirmacionInvalida,
+    });
+  });
+
+  it("no abre sesión a una cuenta sin rol", async () => {
+    const { servicio } = preparar({
+      confirmarCorreo: async () => ({ ok: true, tokens: tokensDe({ exp: EXP }) }),
+    });
+    expect(await mensajeDe(servicio.confirmar({ tokenHash: "token-de-prueba" }, null))).toEqual({
+      formulario: MENSAJES_ACCESO.confirmacionInvalida,
+    });
   });
 });

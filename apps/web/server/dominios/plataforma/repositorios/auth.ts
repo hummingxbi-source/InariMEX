@@ -21,7 +21,26 @@ export type RepositorioAuth = {
   ): Promise<
     ResultadoConTokens<"enlace_invalido" | "contrasena_debil" | "misma_contrasena" | "otro">
   >;
+  /**
+   * Crea la cuenta con signUp. El rol pedido y los consentimientos viajan en user_metadata y la
+   * base los pasa a app_metadata y a `consentimientos` (migración 20261208120000).
+   * Si el correo ya existe, Supabase responde igual que con uno nuevo: no se revela nada.
+   */
+  registrarCuenta(
+    cuenta: CuentaNueva,
+  ): Promise<{ ok: true } | { ok: false; motivo: "contrasena_debil" | "limite" | "otro" }>;
+  confirmarCorreo(tokenHash: string): Promise<ResultadoConTokens<"enlace_invalido">>;
   cerrarSesion(tokenAcceso: string): Promise<void>;
+};
+
+export type CuentaNueva = {
+  correo: string;
+  contrasena: string;
+  rol: "candidato" | "empresa";
+  nombre: string;
+  /** Documento → versión aceptada (AAAA-MM-DD). */
+  consentimientos: Record<"aviso_privacidad" | "terminos" | "mayoria_de_edad", string>;
+  urlDeRegreso: string;
 };
 
 export function crearRepositorioAuth(env: object): RepositorioAuth {
@@ -66,6 +85,35 @@ export function crearRepositorioAuth(env: object): RepositorioAuth {
       // Si alguien más tenía la cuenta abierta, se le cierra la sesión.
       await cliente.auth.signOut({ scope: "others" });
       return { ok: true, tokens: verificado.data.session };
+    },
+
+    async registrarCuenta(cuenta) {
+      const { error } = await clienteDeAuth(env).auth.signUp({
+        email: cuenta.correo,
+        password: cuenta.contrasena,
+        options: {
+          emailRedirectTo: cuenta.urlDeRegreso,
+          data: {
+            rol_solicitado: cuenta.rol,
+            nombre: cuenta.nombre,
+            consentimientos: cuenta.consentimientos,
+          },
+        },
+      });
+      if (!error || error.code === "user_already_exists") return { ok: true };
+      if (error.code === "weak_password") return { ok: false, motivo: "contrasena_debil" };
+      if (error.status === 429) return { ok: false, motivo: "limite" };
+      console.error("auth_registro_fallo", { codigo: error.code, estado: error.status });
+      return { ok: false, motivo: "otro" };
+    },
+
+    async confirmarCorreo(tokenHash) {
+      const { data, error } = await clienteDeAuth(env).auth.verifyOtp({
+        token_hash: tokenHash,
+        type: "email",
+      });
+      if (error || !data.session) return { ok: false, motivo: "enlace_invalido" };
+      return { ok: true, tokens: data.session };
     },
 
     async cerrarSesion(tokenAcceso) {

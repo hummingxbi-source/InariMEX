@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esquemaEntrar, esquemaRestablecer } from "./acceso";
+import { esquemaEntrar, esquemaRegistro, esquemaRestablecer } from "./acceso";
 
 describe("esquemaEntrar", () => {
   const base = { correo: "  Ana@Correo.COM ", contrasena: "x", tokenHumano: "t" };
@@ -41,5 +41,36 @@ describe("esquemaRestablecer", () => {
   it("marca la confirmación cuando no coincide", () => {
     const r = esquemaRestablecer.safeParse({ ...base, confirmacion: "otra-clave-larga" });
     expect(r.error?.issues[0]?.path).toEqual(["confirmacion"]);
+  });
+});
+
+describe("esquemaRegistro", () => {
+  const base = {
+    rol: "candidato",
+    nombre: "  Ana Prueba ",
+    correo: "Ana@Correo.test",
+    contrasena: "una-clave-larga",
+    aceptaLegales: "on",
+    mayorDeEdad: "on",
+    tokenHumano: "t",
+  };
+
+  it("acepta un registro completo y limpia nombre y correo", () => {
+    const r = esquemaRegistro.parse(base);
+    expect(r).toMatchObject({
+      nombre: "Ana Prueba",
+      correo: "ana@correo.test",
+      aceptaLegales: true,
+    });
+  });
+
+  it("no deja registrarse como admin", () => {
+    expect(esquemaRegistro.safeParse({ ...base, rol: "admin" }).success).toBe(false);
+  });
+
+  it("exige aceptar el aviso y ser mayor de edad", () => {
+    const { aceptaLegales: _a, mayorDeEdad: _m, ...sinCasillas } = base;
+    const r = esquemaRegistro.safeParse(sinCasillas);
+    expect(r.error?.issues.map((i) => i.path[0])).toEqual(["aceptaLegales", "mayorDeEdad"]);
   });
 });

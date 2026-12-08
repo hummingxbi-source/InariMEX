@@ -7,6 +7,7 @@ export {
   destinoTrasEntrar,
   MENSAJES_ACCESO,
   type ServicioAcceso,
+  VERSIONES_LEGALES,
 } from "./servicios/acceso";
 
 /** Arma el servicio de acceso con sus piezas reales. */

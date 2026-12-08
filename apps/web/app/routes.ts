@@ -5,6 +5,8 @@ export default [
   index("routes/inicio.tsx"),
 
   // Parte C · acceso
+  route("registro", "routes/(publico)/registro.tsx"),
+  route("confirmar", "routes/(publico)/confirmar.tsx"),
   route("entrar", "routes/(publico)/entrar.tsx"),
   route("recuperar", "routes/(publico)/recuperar.tsx"),
   route("restablecer", "routes/(publico)/restablecer.tsx"),

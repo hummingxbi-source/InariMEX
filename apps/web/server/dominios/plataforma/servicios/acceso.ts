@@ -1,4 +1,10 @@
-import type { DatosEntrar, DatosRecuperar, DatosRestablecer } from "@inarimex/esquemas";
+import type {
+  DatosConfirmar,
+  DatosEntrar,
+  DatosRecuperar,
+  DatosRegistro,
+  DatosRestablecer,
+} from "@inarimex/esquemas";
 import {
   DemasiadasPeticiones,
   EntradaInvalida,
@@ -10,7 +16,8 @@ import {
 import type { RepositorioAuth } from "../repositorios/auth";
 
 /**
- * Reglas del acceso: entrar, recuperar y restablecer contraseña, salir.
+ * Reglas del acceso: registrarse, confirmar el correo, entrar, recuperar y restablecer
+ * contraseña, salir.
  * No lee cookies ni encabezados: recibe datos ya validados y devuelve la sesión.
  */
 export type DependenciasAcceso = {
@@ -26,8 +33,22 @@ export const MENSAJES_ACCESO = {
   correoSinConfirmar: "Primero confirma tu correo: te enviamos un enlace cuando creaste tu cuenta.",
   humano: "No pudimos confirmar que eres una persona. Intenta de nuevo.",
   enlaceInvalido: "Este enlace ya se usó o venció. Pide uno nuevo.",
+  confirmacionInvalida:
+    "Este enlace ya se usó o venció. Si ya confirmaste tu correo, inicia sesión.",
   contrasenaDebil: "Esa contraseña es muy fácil de adivinar. Usa una más larga o distinta.",
   mismaContrasena: "Usa una contraseña distinta a la anterior.",
+  muchosRegistros: "Ya enviamos varios correos hace poco. Espera unos minutos e intenta de nuevo.",
+} as const;
+
+/**
+ * Versión de cada documento que la persona acepta al registrarse (RNF-40).
+ * PENDIENTE: cambiar la fecha cada vez que se publique una versión nueva del Aviso de privacidad
+ * o de los Términos (todavía no están publicados en la app).
+ */
+export const VERSIONES_LEGALES = {
+  aviso_privacidad: "2026-12-08",
+  terminos: "2026-12-08",
+  mayoria_de_edad: "2026-12-08",
 } as const;
 
 const DESTINO_POR_ROL: Record<Rol, string> = {
@@ -57,6 +78,43 @@ export function crearServicioAcceso(deps: DependenciasAcceso) {
   }
 
   return {
+    /**
+     * Crea la cuenta y manda el correo de confirmación (NT-01). Responde lo mismo si el correo
+     * ya tenía cuenta: la pantalla dice "si ya tenías cuenta, inicia sesión" sin confirmarlo.
+     */
+    async registrar(datos: DatosRegistro, ip: string | null): Promise<void> {
+      await deps.limitar(`ip:${ip ?? "sin-ip"}`);
+      await deps.limitar(`correo:${await huella(datos.correo)}`);
+      await exigirHumano(datos.tokenHumano, ip);
+
+      const resultado = await deps.auth.registrarCuenta({
+        correo: datos.correo,
+        contrasena: datos.contrasena,
+        rol: datos.rol,
+        nombre: datos.nombre,
+        consentimientos: VERSIONES_LEGALES,
+        urlDeRegreso: `${deps.urlBase}/confirmar`,
+      });
+      if (resultado.ok) return;
+      switch (resultado.motivo) {
+        case "contrasena_debil":
+          throw new EntradaInvalida({ contrasena: MENSAJES_ACCESO.contrasenaDebil });
+        case "limite":
+          throw new EntradaInvalida({ formulario: MENSAJES_ACCESO.muchosRegistros });
+        default:
+          throw new Error("No se pudo crear la cuenta en Supabase Auth");
+      }
+    },
+
+    /** El enlace del correo de confirmación abre la sesión. */
+    async confirmar(datos: DatosConfirmar, ip: string | null): Promise<Sesion> {
+      await deps.limitar(`ip:${ip ?? "sin-ip"}`);
+      const resultado = await deps.auth.confirmarCorreo(datos.tokenHash);
+      const sesion = resultado.ok ? sesionDesdeTokens(resultado.tokens, { recordar: false }) : null;
+      if (!sesion) throw new EntradaInvalida({ formulario: MENSAJES_ACCESO.confirmacionInvalida });
+      return sesion;
+    },
+
     async entrar(datos: DatosEntrar, ip: string | null): Promise<Sesion> {
       await deps.limitar(`ip:${ip ?? "sin-ip"}`);
       await deps.limitar(`correo:${await huella(datos.correo)}`);

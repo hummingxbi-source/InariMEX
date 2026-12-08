@@ -290,6 +290,11 @@
         "recovery": {
           "subject": "Cambia tu contraseña de InariMex",
           "content_path": "./supabase/templates/recuperar.html"
+        },
+        // NT-01: el enlace abre /confirmar, que confirma solo al tocar el botón (mismo motivo).
+        "confirmation": {
+          "subject": "Confirma tu correo de InariMex",
+          "content_path": "./supabase/templates/confirmar.html"
         }
       }
 
