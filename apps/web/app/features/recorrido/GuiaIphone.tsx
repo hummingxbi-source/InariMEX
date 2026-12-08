@@ -1,4 +1,4 @@
-import { unir } from "@inarimex/ui";
+import { Boton, unir } from "@inarimex/ui";
 import { type ReactNode, useState } from "react";
 
 type PasoGuia = { texto: ReactNode; imagen: string; ancho: number; alto: number; alt: string };
@@ -71,7 +71,7 @@ export const PASOS_IPHONE: PasoGuia[] = [
 ];
 
 /** Guía con capturas, un paso a la vez, para agregar InariMex a la pantalla de inicio. */
-export function GuiaIphone() {
+export function GuiaIphone({ alTerminar }: { alTerminar?: () => void }) {
   const [actual, setActual] = useState(0);
   const total = PASOS_IPHONE.length;
   const paso = PASOS_IPHONE[actual] ?? PASOS_IPHONE[0];
@@ -122,6 +122,11 @@ export function GuiaIphone() {
           Siguiente →
         </button>
       </div>
+      {actual === total - 1 && alTerminar && (
+        <Boton variante="secundario" onClick={alTerminar}>
+          Ya la agregué
+        </Boton>
+      )}
       <p className="text-sm text-ink-muted">
         ¿Tu Safari tiene el botón <strong>Compartir</strong> abajo? Tócalo y empieza en el paso 4.
       </p>

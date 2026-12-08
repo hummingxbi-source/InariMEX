@@ -8,6 +8,8 @@ import {
   type FormaDeInstalar,
   formaDeInstalar,
   instalar,
+  marcarAgregada,
+  yaAgregada,
 } from "./instalar";
 import { Zorro } from "./Zorro";
 
@@ -23,9 +25,9 @@ function Paso({ numero, children }: { numero: number; children: ReactNode }) {
 }
 
 /** En iPhone no hay botón de instalar: al aceptar, se abre la guía con capturas. */
-function GuiaConBoton() {
+function GuiaConBoton({ alTerminar }: { alTerminar: () => void }) {
   const [abierta, setAbierta] = useState(false);
-  if (abierta) return <GuiaIphone />;
+  if (abierta) return <GuiaIphone alTerminar={alTerminar} />;
   return (
     <Boton variante="secundario" onClick={() => setAbierta(true)}>
       Ver cómo instalarla
@@ -34,7 +36,7 @@ function GuiaConBoton() {
 }
 
 /** Lo que hay que hacer para instalar, según el dispositivo. */
-function ComoInstalar({ forma }: { forma: FormaDeInstalar }) {
+function ComoInstalar({ forma, alAgregar }: { forma: FormaDeInstalar; alAgregar: () => void }) {
   if (forma === "boton") {
     return (
       <Boton variante="secundario" onClick={() => void instalar()}>
@@ -42,7 +44,7 @@ function ComoInstalar({ forma }: { forma: FormaDeInstalar }) {
       </Boton>
     );
   }
-  if (forma === "iphone") return <GuiaConBoton />;
+  if (forma === "iphone") return <GuiaConBoton alTerminar={alAgregar} />;
   return (
     <ol className="flex flex-col gap-3 rounded-campo bg-sky-100 p-4 text-navy">
       <Paso numero={1}>
@@ -65,16 +67,24 @@ function ComoInstalar({ forma }: { forma: FormaDeInstalar }) {
  */
 export function InvitacionInstalar({ modo = "logro" }: { modo?: "logro" | "siempre" }) {
   const [forma, setForma] = useState<FormaDeInstalar>("ninguna");
-  const [estado, setEstado] = useState<"oculta" | "visible" | "pospuesta">("oculta");
+  const [estado, setEstado] = useState<"oculta" | "visible" | "pospuesta" | "agregada">("oculta");
 
   useEffect(() => {
     const revisar = () => setForma(formaDeInstalar());
     revisar();
-    setEstado(modo === "logro" && descartada() ? "oculta" : "visible");
+    setEstado(yaAgregada() || (modo === "logro" && descartada()) ? "oculta" : "visible");
     return alCambiar(revisar);
   }, [modo]);
 
   if (forma === "ninguna" || forma === "instalada" || estado === "oculta") return null;
+
+  if (estado === "agregada") {
+    return (
+      <Aviso tono="exito">
+        ¡Listo! Desde ahora abre InariMex con su ícono en tu pantalla de inicio.
+      </Aviso>
+    );
+  }
 
   if (estado === "pospuesta") {
     return (
@@ -100,7 +110,13 @@ export function InvitacionInstalar({ modo = "logro" }: { modo?: "logro" | "siemp
         </div>
       </div>
 
-      <ComoInstalar forma={forma} />
+      <ComoInstalar
+        forma={forma}
+        alAgregar={() => {
+          marcarAgregada();
+          setEstado("agregada");
+        }}
+      />
 
       {modo === "logro" && (
         <Boton
