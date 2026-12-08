@@ -3,6 +3,7 @@ import { cookieDeSesion, sesionDesdeTokens } from "../../../server/nucleo";
 import { entornoDePrueba, ID_ANA, tokensDe } from "../../../server/nucleo/pruebas/apoyo";
 import { action as accionDatos, loader as cargarDatos } from "./cv-datos";
 import { action as accionExperiencia } from "./cv-experiencia";
+import { action as accionFoto, loader as cargarFoto } from "./cv-foto";
 import { action as accionPuesto } from "./cv-puesto";
 import { loader as cargarInicio } from "./inicio";
 
@@ -174,5 +175,54 @@ describe("acciones del candidato", () => {
       }),
     )) as { init: ResponseInit };
     expect(r.init.status).toBe(400);
+  });
+});
+
+describe("foto del CV", () => {
+  it("sin sesión no sirve ninguna foto", async () => {
+    const r = (await correr(() => cargarFoto(argumentos("/candidato/cv/foto", {})))) as Response;
+    expect(r.headers.get("Location")).toContain("/entrar");
+  });
+
+  it("una empresa no sube fotos de candidato", async () => {
+    const cookie = await cookieDe("empresa");
+    const f = formulario({});
+    f.append("foto", new Blob([new Uint8Array([0xff, 0xd8, 0xff])]), "foto.jpg");
+    const r = (await correr(() =>
+      accionFoto(argumentos("/candidato/cv/foto", { cookie, cuerpo: f })),
+    )) as Response;
+    expect(r.headers.get("Location")).toBe("/empresa");
+  });
+
+  it("rechaza un archivo que no es imagen aunque diga .webp", async () => {
+    const cookie = await cookieDe("candidato");
+    const f = formulario({});
+    f.append("foto", new Blob(['<svg onload="alert(1)"/>'], { type: "image/webp" }), "foto.webp");
+    const r = (await accionFoto(argumentos("/candidato/cv/foto", { cookie, cuerpo: f }))) as {
+      data: { campos: Record<string, string> };
+      init: ResponseInit;
+    };
+    expect(r.init.status).toBe(400);
+    expect(r.data.campos.foto).toBeDefined();
+  });
+
+  it("rechaza si no viene archivo", async () => {
+    const cookie = await cookieDe("candidato");
+    const r = (await accionFoto(
+      argumentos("/candidato/cv/foto", { cookie, cuerpo: formulario({ foto: "texto" }) }),
+    )) as { init: ResponseInit };
+    expect(r.init.status).toBe(400);
+  });
+
+  it("rechaza desde otro origen", async () => {
+    const cookie = await cookieDe("candidato");
+    const r = (await accionFoto(
+      argumentos("/candidato/cv/foto", {
+        cookie,
+        cuerpo: formulario({ intencion: "quitar" }),
+        origen: "https://malicioso.test",
+      }),
+    )) as { init: ResponseInit };
+    expect(r.init.status).toBe(403);
   });
 });

@@ -3,14 +3,15 @@ import { Aviso, Boton, Campo } from "@inarimex/ui";
 import { data, Form, redirect, useNavigation } from "react-router";
 import { calcularProgreso, servicioDeCv } from "../../../server/dominios/candidato";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
+import { FotoCv } from "../../features/cv/FotoCv";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PasoCv, rutaSiguiente } from "../../features/cv/PasoCv";
 import { Seleccion } from "../../features/cv/Seleccion";
-import { NOMBRE_SECTOR } from "../../features/cv/textos";
+import { iniciales, NOMBRE_SECTOR } from "../../features/cv/textos";
 import type { Route } from "./+types/cv-datos";
 import { encabezadosPrivados, entrarComoCandidato, errorConEncabezados } from "./acceso.server";
 
-// RF-10, paso 1 · Datos. Aquí se piden el celular y el municipio del candidato (RF-01).
+// RF-10, paso 1 · Datos y foto (RF-11). Aquí se piden el celular y el municipio del candidato (RF-01).
 
 export function meta(_: Route.MetaArgs) {
   return [{ title: "Tus datos · Mi CV · InariMex" }];
@@ -25,6 +26,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   return data(
     {
       porcentaje: calcularProgreso(cv).porcentaje,
+      fotoUrl: cv.tieneFoto ? `/candidato/cv/foto?v=${Date.now()}` : null,
       valores: {
         nombre: cv.nombre ?? "",
         correo: cv.correo ?? "",
@@ -65,6 +67,7 @@ export default function CvDatos({ loaderData, actionData }: Route.ComponentProps
         porcentaje={loaderData.porcentaje}
         descripcion="Así te van a contactar las empresas a las que te postules."
       >
+        <FotoCv fotoUrl={loaderData.fotoUrl} iniciales={iniciales(valores.nombre)} />
         <Form method="post" noValidate className="flex flex-col gap-5">
           {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
           <Campo

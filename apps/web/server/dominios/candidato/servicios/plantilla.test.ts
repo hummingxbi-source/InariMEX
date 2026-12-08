@@ -11,6 +11,7 @@ const cv: Cv = {
   sector: "salud",
   puestoDeseado: "Enfermera",
   tieneFoto: false,
+  fotoRuta: null,
   sinExperiencia: false,
   sueldoMin: 9000,
   sueldoMax: 12000,

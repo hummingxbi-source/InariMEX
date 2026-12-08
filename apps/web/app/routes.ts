@@ -20,6 +20,7 @@ export default [
     route("cv/formacion", "routes/candidato/cv-formacion.tsx"),
     route("cv/puesto", "routes/candidato/cv-puesto.tsx"),
     route("cv/diseno", "routes/candidato/cv-diseno.tsx"),
+    route("cv/foto", "routes/candidato/cv-foto.ts"),
   ]),
 
   route("api/salud", "routes/api/salud.ts"),

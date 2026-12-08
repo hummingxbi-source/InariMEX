@@ -41,7 +41,7 @@ select lives_ok(
 );
 select throws_ok(
   $$ update public.candidatos set foto_path = 'otra/persona.webp' $$,
-  '42501', null, 'no escribe foto_path directo (es del servicio de almacenamiento)'
+  '23514', null, 'foto_path solo puede apuntar a su propia carpeta'
 );
 select throws_ok(
   $$ update public.candidatos set celular = '123' $$,
