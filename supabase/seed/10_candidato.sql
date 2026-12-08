@@ -4,9 +4,9 @@
 --
 -- Contraseña de todas las cuentas: prueba-inarimex-local
 --   candidata@prueba.test   Ana, enfermera, CV a medias (pasos 1 y 2) y con foto: para probar el asistente
---   carlos@prueba.test      Carlos, cocinero, CV completo
---   lucia@prueba.test       Lucía, maestra de primaria, CV completo
---   diego@prueba.test       Diego, primer empleo (sin experiencia), CV completo
+--   carlos@prueba.test      Carlos, cocinero, CV completo y con foto
+--   lucia@prueba.test       Lucía, maestra de primaria, CV completo y con foto
+--   diego@prueba.test       Diego, primer empleo (sin experiencia), CV completo y con foto
 -- Los tres completos sirven a la Parte B como postulantes y base de talentos.
 
 ---------------------------------------------------------------------------------------------------
@@ -91,6 +91,15 @@ insert into public.candidatos (
    true, 8000, 10000, '{vespertino,nocturno,fines_de_semana}', 'inmediata', 30,
    '{"Atención al cliente","Trabajo en equipo"}', '{}',
    'Busco mi primer empleo. Soy puntual y aprendo rápido.', 'compacto');
+
+-- Fotos generadas con IA (supabase/seed/fotos-candidatos/<id>/foto.webp).
+update public.candidatos
+   set foto_path = perfil_id::text || '/foto.webp'
+ where perfil_id in (
+   '44444444-4444-4444-8444-444444444444',
+   '55555555-5555-4555-8555-555555555555',
+   '66666666-6666-4666-8666-666666666666'
+ );
 
 insert into public.experiencias (candidato_id, puesto, empresa, inicio, fin, actividades) values
   ('44444444-4444-4444-8444-444444444444', 'Cocinero de línea', 'Restaurante Ficticio La Hacienda',
