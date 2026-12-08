@@ -76,12 +76,14 @@ export default function MiCv({ loaderData }: Route.ComponentProps) {
               >
                 <span className="text-navy">{paso.titulo}</span>
                 {progreso.pasos[paso.clave] ? (
-                  <span className="inline-flex items-center gap-1 text-sm text-cumple">
-                    <IconoListo tamano={16} />
+                  <span className="inline-flex items-center gap-1 rounded-full bg-navy py-0.5 pr-2.5 pl-1.5 text-sm font-semibold text-paper-2">
+                    <IconoListo tamano={16} className="text-orange" />
                     Listo
                   </span>
                 ) : (
-                  <span className="text-sm text-ink-muted">Falta</span>
+                  <span className="rounded-full border border-orange px-2.5 py-0.5 text-sm font-semibold text-orange-texto">
+                    Falta
+                  </span>
                 )}
               </Link>
             </li>

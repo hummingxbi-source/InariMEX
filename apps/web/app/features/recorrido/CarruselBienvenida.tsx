@@ -20,17 +20,17 @@ export function CarruselBienvenida({ primerNombre }: { primerNombre: string | un
     {
       titulo: "Primero, arma tu CV",
       texto: "Son 5 pasos cortos, unos 5 minutos. Todo se guarda solo, aunque se te vaya la señal.",
-      icono: <IconoCv width={30} height={30} />,
+      icono: <IconoCv width={36} height={36} />,
     },
     {
       titulo: "Te muestro vacantes para ti",
       texto: "De tu sector y cerca de donde vives, ordenadas por qué tan bien van contigo.",
-      icono: <IconoMaletin width={30} height={30} />,
+      icono: <IconoMaletin width={36} height={36} />,
     },
     {
       titulo: "Te postulas en un clic",
       texto: "Con tu CV listo, sin volver a llenar nada. Y te aviso por correo cómo va tu proceso.",
-      icono: <IconoLista width={30} height={30} />,
+      icono: <IconoLista width={36} height={36} />,
     },
   ];
 
@@ -55,7 +55,7 @@ export function CarruselBienvenida({ primerNombre }: { primerNombre: string | un
       className="flex flex-col gap-5"
     >
       <div
-        className="flex min-h-[26rem] touch-pan-y flex-col items-center justify-between gap-6 rounded-tarjeta bg-navy-900 px-6 pt-8 pb-6 text-center select-none"
+        className="flex min-h-[max(26rem,calc(100dvh_-_16.5rem))] touch-pan-y flex-col items-center justify-between gap-6 rounded-tarjeta bg-navy-900 px-6 pt-8 pb-6 text-center select-none"
         onPointerDown={(e) => {
           inicioDedo.current = e.clientX;
         }}
@@ -71,11 +71,11 @@ export function CarruselBienvenida({ primerNombre }: { primerNombre: string | un
           className="flex flex-1 flex-col items-center justify-center gap-5 transition duration-300 ease-out starting:translate-x-6 starting:opacity-0 motion-reduce:transition-none"
         >
           {actual === 0 ? (
-            <Zorro className="w-32" />
+            <Zorro className="w-40" />
           ) : (
             <div className="flex items-end gap-2">
-              <Zorro className="w-16" />
-              <span className="mb-2 flex size-16 items-center justify-center rounded-full bg-orange text-navy-900">
+              <Zorro className="w-20" />
+              <span className="mb-2 flex size-20 items-center justify-center rounded-full bg-orange text-navy-900">
                 {tarjeta.icono}
               </span>
             </div>
@@ -86,8 +86,8 @@ export function CarruselBienvenida({ primerNombre }: { primerNombre: string | un
               aria-hidden="true"
               className="absolute -top-2 left-1/2 size-4 -translate-x-1/2 rotate-45 rounded-[3px] bg-paper-2"
             />
-            <p className="relative text-xl font-semibold text-navy">{tarjeta.titulo}</p>
-            <p className="relative mt-1 text-ink-soft">{tarjeta.texto}</p>
+            <p className="relative text-2xl font-semibold text-navy">{tarjeta.titulo}</p>
+            <p className="relative mt-2 text-lg text-ink-soft">{tarjeta.texto}</p>
           </div>
         </div>
 
