@@ -9,7 +9,12 @@ import { PasoCv, rutaSiguiente } from "../../features/cv/PasoCv";
 import { Chips } from "../../features/cv/Seleccion";
 import { NOMBRE_DISPONIBILIDAD, NOMBRE_TURNO } from "../../features/cv/textos";
 import type { Route } from "./+types/cv-puesto";
-import { encabezadosPrivados, entrarComoCandidato, errorConEncabezados } from "./acceso.server";
+import {
+  cvDelCandidato,
+  encabezadosPrivados,
+  entrarComoCandidato,
+  errorConEncabezados,
+} from "./acceso.server";
 
 // RF-10, paso 4 · Lo que buscas: sueldo, turno, disponibilidad, traslado, habilidades y resumen.
 
@@ -22,7 +27,7 @@ export const headers = encabezadosPrivados;
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const { usuario, sesion, encabezados } = await entrarComoCandidato(request, env);
-  const cv = await servicioDeCv(sesion, env).obtener(usuario.id);
+  const cv = await cvDelCandidato(request, env, { usuario, sesion, encabezados });
   return data(
     {
       porcentaje: calcularProgreso(cv).porcentaje,

@@ -1,8 +1,9 @@
 import { data, redirect } from "react-router";
-import { reglasCandidato } from "../../../server/dominios/candidato";
+import { reglasCandidato, servicioDeCv } from "../../../server/dominios/candidato";
 import { destinoTrasEntrar } from "../../../server/dominios/plataforma";
 import {
   autorizar,
+  cookieDeCierre,
   errorDeFormulario,
   NoAutenticado,
   obtenerSesion,
@@ -40,6 +41,30 @@ export async function entrarComoCandidato(
     }
     if (error instanceof Prohibido && sesion) {
       throw redirect(destinoTrasEntrar(sesion.rol), { headers: encabezados });
+    }
+    throw error;
+  }
+}
+
+/**
+ * El CV del candidato para un loader. Si la sesión ya no corresponde a una cuenta de candidato
+ * (por ejemplo, la cuenta se borró al reiniciar la base local), cierra la sesión y manda a /entrar
+ * en vez de fallar con un error 500.
+ */
+export async function cvDelCandidato(
+  request: Request,
+  env: object,
+  acceso: { usuario: Usuario; sesion: Sesion; encabezados: Headers },
+) {
+  try {
+    return await servicioDeCv(acceso.sesion, env).obtener(acceso.usuario.id);
+  } catch (error) {
+    if (error instanceof NoAutenticado) {
+      const { pathname } = new URL(request.url);
+      const encabezados = new Headers(acceso.encabezados);
+      encabezados.delete("Set-Cookie");
+      encabezados.append("Set-Cookie", cookieDeCierre());
+      throw redirect(`/entrar?siguiente=${encodeURIComponent(pathname)}`, { headers: encabezados });
     }
     throw error;
   }

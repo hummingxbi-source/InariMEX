@@ -13,7 +13,12 @@ import { PasoCv } from "../../features/cv/PasoCv";
 import { NOMBRE_DISENO } from "../../features/cv/textos";
 import { VistaPreviaCv } from "../../features/cv/VistaPreviaCv";
 import type { Route } from "./+types/cv-diseno";
-import { encabezadosPrivados, entrarComoCandidato, errorConEncabezados } from "./acceso.server";
+import {
+  cvDelCandidato,
+  encabezadosPrivados,
+  entrarComoCandidato,
+  errorConEncabezados,
+} from "./acceso.server";
 
 // RF-10, paso 5 · Diseño con vista previa A4 al instante (RF-12) y RF-14 · visibilidad.
 
@@ -26,7 +31,7 @@ export const headers = encabezadosPrivados;
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const { usuario, sesion, encabezados } = await entrarComoCandidato(request, env);
-  const cv = await servicioDeCv(sesion, env).obtener(usuario.id);
+  const cv = await cvDelCandidato(request, env, { usuario, sesion, encabezados });
   return data(
     {
       porcentaje: calcularProgreso(cv).porcentaje,

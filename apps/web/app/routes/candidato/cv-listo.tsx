@@ -1,16 +1,12 @@
 import { clasesBoton } from "@inarimex/ui";
 import { data, Link, redirect } from "react-router";
-import {
-  aDatosPlantilla,
-  calcularProgreso,
-  servicioDeCv,
-} from "../../../server/dominios/candidato";
+import { aDatosPlantilla, calcularProgreso } from "../../../server/dominios/candidato";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { VistaPreviaCv } from "../../features/cv/VistaPreviaCv";
 import { InvitacionInstalar } from "../../features/recorrido/InvitacionInstalar";
 import { Zorro } from "../../features/recorrido/Zorro";
 import type { Route } from "./+types/cv-listo";
-import { encabezadosPrivados, entrarComoCandidato } from "./acceso.server";
+import { cvDelCandidato, encabezadosPrivados, entrarComoCandidato } from "./acceso.server";
 
 // "¡Tu CV está listo!" (RF-10 + RF-91): se llega al guardar el paso 5 con el CV completo.
 // Es el logro después del cual se invita a instalar la app.
@@ -24,7 +20,7 @@ export const headers = encabezadosPrivados;
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const { usuario, sesion, encabezados } = await entrarComoCandidato(request, env);
-  const cv = await servicioDeCv(sesion, env).obtener(usuario.id);
+  const cv = await cvDelCandidato(request, env, { usuario, sesion, encabezados });
   const progreso = calcularProgreso(cv);
   // Si todavía falta algo, no hay nada que festejar: al paso que falta.
   if (!progreso.completo)

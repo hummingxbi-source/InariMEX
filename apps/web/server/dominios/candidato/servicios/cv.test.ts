@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { EntradaInvalida, NoEncontrado } from "../../../nucleo";
+import { EntradaInvalida, NoAutenticado, NoEncontrado } from "../../../nucleo";
 import type { RenglonSinId, RepositorioCv } from "../repositorios/cv";
-import type { Cv, TipoRenglon } from "../tipos";
+import { type Cv, SinPerfilDeCandidato, type TipoRenglon } from "../tipos";
 import { calcularProgreso, crearServicioCv, LIMITE_RENGLONES } from "./cv";
 
 const ANA = "6f1c2a52-6a5e-4d4c-9b7e-1f2a3b4c5d6e";
@@ -140,6 +140,14 @@ describe("servicio de CV", () => {
     const cv = await crearServicioCv(f).obtener(ANA);
     expect(cv.candidatoId).toBe(ANA);
     expect(f.llamadas).toContain("crear");
+  });
+
+  it("si la base ya no reconoce la cuenta como candidato, pide volver a entrar", async () => {
+    const f = repoFalso();
+    f.repo.crear = async () => {
+      throw new SinPerfilDeCandidato();
+    };
+    await expect(crearServicioCv(f).obtener(ANA)).rejects.toBeInstanceOf(NoAutenticado);
   });
 
   it("si ya existe no lo vuelve a crear", async () => {

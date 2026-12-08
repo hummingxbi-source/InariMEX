@@ -1,16 +1,12 @@
 import { clasesBoton, IconoListo, Tarjeta } from "@inarimex/ui";
 import { data, Link } from "react-router";
-import {
-  aDatosPlantilla,
-  calcularProgreso,
-  servicioDeCv,
-} from "../../../server/dominios/candidato";
+import { aDatosPlantilla, calcularProgreso } from "../../../server/dominios/candidato";
 import { BarraAvance } from "../../features/cv/BarraAvance";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { NOMBRE_DISENO, PASOS } from "../../features/cv/textos";
 import { VistaPreviaCv } from "../../features/cv/VistaPreviaCv";
 import type { Route } from "./+types/mi-cv";
-import { encabezadosPrivados, entrarComoCandidato } from "./acceso.server";
+import { cvDelCandidato, encabezadosPrivados, entrarComoCandidato } from "./acceso.server";
 
 // Pestaña "Mi CV": cómo se ve el CV y desde dónde se edita cada parte.
 
@@ -23,7 +19,7 @@ export const headers = encabezadosPrivados;
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const { usuario, sesion, encabezados } = await entrarComoCandidato(request, env);
-  const cv = await servicioDeCv(sesion, env).obtener(usuario.id);
+  const cv = await cvDelCandidato(request, env, { usuario, sesion, encabezados });
   return data(
     {
       progreso: calcularProgreso(cv),

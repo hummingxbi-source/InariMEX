@@ -9,7 +9,12 @@ import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PasoCv, rutaSiguiente } from "../../features/cv/PasoCv";
 import { mesCorto } from "../../features/cv/textos";
 import type { Route } from "./+types/cv-experiencia";
-import { encabezadosPrivados, entrarComoCandidato, errorConEncabezados } from "./acceso.server";
+import {
+  cvDelCandidato,
+  encabezadosPrivados,
+  entrarComoCandidato,
+  errorConEncabezados,
+} from "./acceso.server";
 import { procesarRenglon } from "./renglones.server";
 
 // RF-10, paso 2 · Experiencia: puestos anteriores o "Aún no tengo experiencia".
@@ -23,7 +28,7 @@ export const headers = encabezadosPrivados;
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const { usuario, sesion, encabezados } = await entrarComoCandidato(request, env);
-  const cv = await servicioDeCv(sesion, env).obtener(usuario.id);
+  const cv = await cvDelCandidato(request, env, { usuario, sesion, encabezados });
   return data(
     {
       porcentaje: calcularProgreso(cv).porcentaje,
