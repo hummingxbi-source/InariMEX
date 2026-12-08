@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { cookieDeSesion, sesionDesdeTokens } from "../../../server/nucleo";
 import { entornoDePrueba, ID_ANA, tokensDe } from "../../../server/nucleo/pruebas/apoyo";
+import { loader as cargarBienvenida } from "../inicio";
 import { action as accionDatos, loader as cargarDatos } from "./cv-datos";
 import { action as accionExperiencia } from "./cv-experiencia";
 import { action as accionFoto, loader as cargarFoto } from "./cv-foto";
+import { loader as cargarListo } from "./cv-listo";
 import { action as accionPuesto } from "./cv-puesto";
 import { loader as cargarInicio } from "./inicio";
+import { loader as cargarMiCv } from "./mi-cv";
+import { loader as cargarProximamente } from "./proximamente";
 
 // Las rutas del candidato rechazan sin sesión, con rol equivocado, desde otro origen y con
 // entrada inválida, antes de llegar a la base (CONTRIBUTING 6).
@@ -224,5 +228,45 @@ describe("foto del CV", () => {
       }),
     )) as { init: ResponseInit };
     expect(r.init.status).toBe(403);
+  });
+});
+
+describe("recorrido del candidato", () => {
+  it.each([
+    ["/candidato/cv", cargarMiCv],
+    ["/candidato/cv/listo", cargarListo],
+    ["/candidato/vacantes", cargarProximamente],
+    ["/candidato/postulaciones", cargarProximamente],
+  ] as const)("%s sin sesión manda a /entrar", async (ruta, cargar) => {
+    const r = (await correr(() => cargar(argumentos(ruta, {})))) as Response;
+    expect(r.status).toBe(302);
+    expect(r.headers.get("Location")).toBe(`/entrar?siguiente=${encodeURIComponent(ruta)}`);
+  });
+
+  it.each([
+    ["/candidato/cv", cargarMiCv],
+    ["/candidato/cv/listo", cargarListo],
+    ["/candidato/vacantes", cargarProximamente],
+  ] as const)("%s con rol de empresa manda a /empresa", async (ruta, cargar) => {
+    const cookie = await cookieDe("empresa");
+    const r = (await correr(() => cargar(argumentos(ruta, { cookie })))) as Response;
+    expect(r.headers.get("Location")).toBe("/empresa");
+  });
+
+  it("la bienvenida sin sesión se muestra", async () => {
+    expect(await cargarBienvenida(argumentos("/", {}))).toBeNull();
+  });
+
+  it("la bienvenida con sesión manda a su inicio", async () => {
+    const candidata = await cookieDe("candidato");
+    const r1 = (await correr(() =>
+      cargarBienvenida(argumentos("/", { cookie: candidata })),
+    )) as Response;
+    expect(r1.headers.get("Location")).toBe("/candidato");
+    const empresa = await cookieDe("empresa");
+    const r2 = (await correr(() =>
+      cargarBienvenida(argumentos("/", { cookie: empresa })),
+    )) as Response;
+    expect(r2.headers.get("Location")).toBe("/empresa");
   });
 });
