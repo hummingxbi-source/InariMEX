@@ -1,6 +1,8 @@
-import type { CSSProperties, ReactNode } from "react";
-import { COLOR } from "./estilos";
+import type { ReactNode } from "react";
 import type { DatosPlantilla } from "./tipos";
+
+// Piezas de las plantillas. Solo clases de plantillas.css: nada de estilos en línea, que la CSP
+// de la app bloquea.
 
 /** Iniciales para cuando no hay foto (RN-04). */
 export function iniciales(nombre: string): string {
@@ -10,101 +12,47 @@ export function iniciales(nombre: string): string {
   return (primera + ultima).toUpperCase() || "?";
 }
 
-export function Foto({
-  datos,
-  tamano,
-  fondo = COLOR.sky100,
-  color = COLOR.navy,
-}: {
-  datos: DatosPlantilla;
-  tamano: number;
-  fondo?: string;
-  color?: string;
-}) {
-  const estilo: CSSProperties = {
-    width: tamano,
-    height: tamano,
-    borderRadius: "50%",
-    flexShrink: 0,
-    objectFit: "cover",
-  };
-  if (datos.fotoUrl) return <img src={datos.fotoUrl} alt="" style={estilo} />;
+export function Foto({ datos }: { datos: DatosPlantilla }) {
+  if (datos.fotoUrl) return <img src={datos.fotoUrl} alt="" className="cv-foto" />;
   return (
-    <div
-      aria-hidden="true"
-      style={{
-        ...estilo,
-        background: fondo,
-        color,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        fontWeight: 600,
-        fontSize: tamano * 0.36,
-      }}
-    >
+    <div aria-hidden="true" className="cv-foto cv-iniciales">
       {iniciales(datos.nombre)}
     </div>
   );
 }
 
-export function Seccion({
-  titulo,
-  children,
-  color = COLOR.navy,
-  linea = true,
-  espacio = 18,
-}: {
-  titulo: string;
-  children: ReactNode;
-  color?: string;
-  linea?: boolean;
-  espacio?: number;
-}) {
+export function Titulo({ datos }: { datos: DatosPlantilla }) {
   return (
-    <section style={{ marginTop: espacio }}>
-      <h2
-        style={{
-          margin: 0,
-          fontSize: 12,
-          fontWeight: 600,
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
-          color,
-          paddingBottom: 4,
-          borderBottom: linea ? `1px solid ${COLOR.linea}` : "none",
-        }}
-      >
-        {titulo}
-      </h2>
-      <div style={{ marginTop: 8 }}>{children}</div>
+    <>
+      <h1 className="cv-nombre">{datos.nombre}</h1>
+      {datos.puesto && <p className="cv-puesto">{datos.puesto}</p>}
+    </>
+  );
+}
+
+export function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <section className="cv-seccion">
+      <h2>{titulo}</h2>
+      <div>{children}</div>
     </section>
   );
 }
 
-export function Experiencias({
-  datos,
-  compacto = false,
-}: {
-  datos: DatosPlantilla;
-  compacto?: boolean;
-}) {
+export function Experiencias({ datos }: { datos: DatosPlantilla }) {
   if (datos.experiencias.length === 0) {
-    return <p style={{ margin: 0, color: COLOR.tintaTenue }}>Busco mi primer empleo.</p>;
+    return <p className="cv-tenue">Busco mi primer empleo.</p>;
   }
   return (
     <>
-      {datos.experiencias.map((e, i) => (
-        <div
-          key={`${e.puesto}-${e.empresa}-${e.periodo}`}
-          style={{ marginTop: i === 0 ? 0 : compacto ? 8 : 12 }}
-        >
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-            <strong style={{ color: COLOR.navy }}>{e.puesto}</strong>
-            <span style={{ color: COLOR.tintaTenue, whiteSpace: "nowrap" }}>{e.periodo}</span>
+      {datos.experiencias.map((e) => (
+        <div key={`${e.puesto}-${e.empresa}-${e.periodo}`} className="cv-renglon">
+          <div className="cv-cabeza">
+            <strong>{e.puesto}</strong>
+            <span className="cv-fecha">{e.periodo}</span>
           </div>
-          <div style={{ color: COLOR.tintaSuave }}>{e.empresa}</div>
-          {e.actividades && <p style={{ margin: "4px 0 0" }}>{e.actividades}</p>}
+          <div className="cv-suave">{e.empresa}</div>
+          {e.actividades && <p className="cv-actividades">{e.actividades}</p>}
         </div>
       ))}
     </>
@@ -114,88 +62,54 @@ export function Experiencias({
 export function Formaciones({ datos }: { datos: DatosPlantilla }) {
   return (
     <>
-      {datos.formaciones.map((f, i) => (
-        <div key={`${f.titulo}-${f.escuela}-${f.periodo}`} style={{ marginTop: i === 0 ? 0 : 10 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-            <strong style={{ color: COLOR.navy }}>{f.titulo}</strong>
-            <span style={{ color: COLOR.tintaTenue, whiteSpace: "nowrap" }}>{f.periodo}</span>
+      {datos.formaciones.map((f) => (
+        <div key={`${f.titulo}-${f.escuela}-${f.periodo}`} className="cv-renglon">
+          <div className="cv-cabeza">
+            <strong>{f.titulo}</strong>
+            <span className="cv-fecha">{f.periodo}</span>
           </div>
-          <div style={{ color: COLOR.tintaSuave }}>{f.escuela}</div>
-          {f.detalle && <div style={{ color: COLOR.tintaTenue }}>{f.detalle}</div>}
+          <div className="cv-suave">{f.escuela}</div>
+          {f.detalle && <div className="cv-tenue">{f.detalle}</div>}
         </div>
       ))}
       {datos.certificaciones.map((c) => (
-        <div key={`${c.nombre}-${c.detalle ?? ""}`} style={{ marginTop: 8 }}>
-          <strong style={{ color: COLOR.navy, fontWeight: 500 }}>{c.nombre}</strong>
-          {c.detalle && <span style={{ color: COLOR.tintaTenue }}> · {c.detalle}</span>}
+        <div key={`${c.nombre}-${c.detalle ?? ""}`} className="cv-cert">
+          <strong>{c.nombre}</strong>
+          {c.detalle && <span className="cv-tenue"> · {c.detalle}</span>}
         </div>
       ))}
     </>
   );
 }
 
-export function Etiquetas({
-  textos,
-  fondo,
-  color,
-}: {
-  textos: string[];
-  fondo: string;
-  color: string;
-}) {
+export function Etiquetas({ textos }: { textos: string[] }) {
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+    <div className="cv-etiquetas">
       {textos.map((t) => (
-        <span
-          key={t}
-          style={{ background: fondo, color, borderRadius: 999, padding: "2px 10px", fontSize: 12 }}
-        >
-          {t}
-        </span>
+        <span key={t}>{t}</span>
       ))}
     </div>
   );
 }
 
-export function Lista({ lineas, color = COLOR.tintaSuave }: { lineas: string[]; color?: string }) {
+export function Lista({ lineas }: { lineas: string[] }) {
   return (
-    <ul style={{ margin: 0, padding: 0, listStyle: "none", color }}>
+    <ul className="cv-lista">
       {lineas.map((l) => (
-        <li key={l} style={{ marginTop: 2 }}>
-          {l}
-        </li>
+        <li key={l}>{l}</li>
       ))}
     </ul>
   );
 }
 
+const FILAS_MARCA = ["f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9"];
+
 /** Marca de agua de la vista previa no pagada (RF-12). Se repite en diagonal sobre toda la hoja. */
 export function MarcaDeAgua() {
-  const filas = Array.from({ length: 9 }, (_, i) => i);
   return (
-    <div
-      aria-hidden="true"
-      data-marca-de-agua=""
-      style={{
-        position: "absolute",
-        inset: -200,
-        pointerEvents: "none",
-        userSelect: "none",
-        transform: "rotate(-30deg)",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-around",
-        opacity: 0.13,
-        color: COLOR.navy,
-        fontSize: 30,
-        fontWeight: 600,
-        whiteSpace: "nowrap",
-      }}
-    >
-      {filas.map((f) => (
-        <div key={f} style={{ marginLeft: f % 2 === 0 ? 0 : -160 }}>
-          {"Vista previa · InariMex    ".repeat(5)}
-        </div>
+    <div aria-hidden="true" data-marca-de-agua="" className="cv-marca">
+      {FILAS_MARCA.map((fila) => (
+        <div key={fila}>{"Vista previa · InariMex    ".repeat(5)}</div>
       ))}
     </div>
   );
