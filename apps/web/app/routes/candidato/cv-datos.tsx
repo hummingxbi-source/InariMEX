@@ -1,15 +1,22 @@
-import { esquemaCvDatos, SECTORES } from "@inarimex/esquemas";
+import { camposValidos, esquemaCvDatos, SECTORES } from "@inarimex/esquemas";
 import { Aviso, Boton, Campo } from "@inarimex/ui";
 import { data, Form, redirect, useNavigation } from "react-router";
 import { calcularProgreso, servicioDeCv } from "../../../server/dominios/candidato";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
+import { EstadoBorrador } from "../../features/cv/EstadoBorrador";
 import { FotoCv } from "../../features/cv/FotoCv";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PasoCv, rutaSiguiente } from "../../features/cv/PasoCv";
 import { Seleccion } from "../../features/cv/Seleccion";
 import { iniciales, NOMBRE_SECTOR } from "../../features/cv/textos";
+import { useBorrador } from "../../features/cv/useBorrador";
 import type { Route } from "./+types/cv-datos";
-import { encabezadosPrivados, entrarComoCandidato, errorConEncabezados } from "./acceso.server";
+import {
+  claveDeBorrador,
+  encabezadosPrivados,
+  entrarComoCandidato,
+  errorConEncabezados,
+} from "./acceso.server";
 
 // RF-10, paso 1 · Datos y foto (RF-11). Aquí se piden el celular y el municipio del candidato (RF-01).
 
@@ -26,6 +33,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   return data(
     {
       porcentaje: calcularProgreso(cv).porcentaje,
+      claveBorrador: await claveDeBorrador(usuario.id, "datos"),
       fotoUrl: cv.tieneFoto ? `/candidato/cv/foto?v=${Date.now()}` : null,
       valores: {
         nombre: cv.nombre ?? "",
@@ -47,8 +55,18 @@ export async function action({ request, context }: Route.ActionArgs) {
     verificarOrigen(request);
     const acceso = await entrarComoCandidato(request, env);
     encabezados = acceso.encabezados;
-    const datos = validar(esquemaCvDatos, datosDeFormulario(await request.formData()));
-    await servicioDeCv(acceso.sesion, env).guardarDatos(acceso.usuario.id, datos);
+    const formulario = datosDeFormulario(await request.formData());
+    const servicio = servicioDeCv(acceso.sesion, env);
+    if (formulario.intencion === "autoguardar") {
+      // RF-10: al salir de cada campo se guardan solo los campos válidos.
+      await servicio.guardarDatosParcial(
+        acceso.usuario.id,
+        camposValidos(esquemaCvDatos, formulario),
+      );
+      return data({ ok: true as const }, { headers: encabezados });
+    }
+    const datos = validar(esquemaCvDatos, formulario);
+    await servicio.guardarDatos(acceso.usuario.id, datos);
     return redirect(rutaSiguiente("datos"), { headers: encabezados });
   } catch (error) {
     return errorConEncabezados(error, encabezados);
@@ -58,7 +76,9 @@ export async function action({ request, context }: Route.ActionArgs) {
 export default function CvDatos({ loaderData, actionData }: Route.ComponentProps) {
   const enviando = useNavigation().state === "submitting";
   const { valores } = loaderData;
-  const campos = actionData?.campos ?? {};
+  const campos = (actionData && "campos" in actionData && actionData.campos) || {};
+  const error = actionData && "error" in actionData ? actionData.error : undefined;
+  const borrador = useBorrador({ clave: loaderData.claveBorrador, modo: "autoguardar" });
 
   return (
     <MarcoCandidato>
@@ -68,8 +88,8 @@ export default function CvDatos({ loaderData, actionData }: Route.ComponentProps
         descripcion="Así te van a contactar las empresas a las que te postules."
       >
         <FotoCv fotoUrl={loaderData.fotoUrl} iniciales={iniciales(valores.nombre)} />
-        <Form method="post" noValidate className="flex flex-col gap-5">
-          {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
+        <Form method="post" noValidate className="flex flex-col gap-5" {...borrador.props}>
+          {error && <Aviso tono="error">{error}</Aviso>}
           <Campo
             etiqueta="Nombre completo"
             name="nombre"
@@ -127,9 +147,12 @@ export default function CvDatos({ loaderData, actionData }: Route.ComponentProps
             defaultValue={valores.puestoDeseado}
             error={campos.puestoDeseado}
           />
-          <Boton type="submit" anchoCompleto cargando={enviando}>
-            Guardar y seguir
-          </Boton>
+          <div className="flex flex-col gap-2">
+            <EstadoBorrador estado={borrador.estado} />
+            <Boton type="submit" anchoCompleto cargando={enviando}>
+              Guardar y seguir
+            </Boton>
+          </div>
         </Form>
       </PasoCv>
     </MarcoCandidato>

@@ -4,12 +4,20 @@ import { useState } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { calcularProgreso, servicioDeCv } from "../../../server/dominios/candidato";
 import { validar, verificarOrigen } from "../../../server/nucleo";
+import { EstadoBorrador } from "../../features/cv/EstadoBorrador";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PasoCv, rutaSiguiente } from "../../features/cv/PasoCv";
 import { Seleccion } from "../../features/cv/Seleccion";
 import { CERTIFICACIONES_SUGERIDAS, NOMBRE_GRADO } from "../../features/cv/textos";
+import { useBorrador } from "../../features/cv/useBorrador";
 import type { Route } from "./+types/cv-formacion";
-import { encabezadosPrivados, entrarComoCandidato, errorConEncabezados } from "./acceso.server";
+import {
+  claveDeBorrador,
+  encabezadosPrivados,
+  entrarComoCandidato,
+  errorConEncabezados,
+  quiereDatos,
+} from "./acceso.server";
 import { procesarRenglon } from "./renglones.server";
 
 // RF-10, paso 3 · Formación: estudios, cursos y certificaciones sugeridas por sector.
@@ -27,6 +35,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   return data(
     {
       porcentaje: calcularProgreso(cv).porcentaje,
+      claveBorrador: await claveDeBorrador(usuario.id, "formacion"),
       formaciones: cv.formaciones,
       certificaciones: cv.certificaciones,
       sugeridas: cv.sector ? CERTIFICACIONES_SUGERIDAS[cv.sector] : [],
@@ -44,8 +53,9 @@ export async function action({ request, context }: Route.ActionArgs) {
     encabezados = acceso.encabezados;
     const servicio = servicioDeCv(acceso.sesion, env);
     const id = acceso.usuario.id;
+    const formulario = await request.formData();
     await procesarRenglon(
-      await request.formData(),
+      formulario,
       id,
       servicio,
       (datos, tipo) =>
@@ -54,6 +64,7 @@ export async function action({ request, context }: Route.ActionArgs) {
           : servicio.agregarFormacion(id, validar(esquemaFormacion, datos)),
       ["formaciones", "certificaciones"],
     );
+    if (quiereDatos(formulario)) return data({ ok: true as const }, { headers: encabezados });
     return redirect(new URL(request.url).pathname, { headers: encabezados });
   } catch (error) {
     return errorConEncabezados(error, encabezados);
@@ -78,9 +89,26 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
   const enviando = navegacion.state === "submitting";
   const tipoEnviado = navegacion.formData?.get("tipo");
   const { formaciones, certificaciones, sugeridas } = loaderData;
-  const campos = actionData?.campos ?? {};
+  const campos = (actionData && "campos" in actionData && actionData.campos) || {};
+  const error = actionData && "error" in actionData ? actionData.error : undefined;
   const [enCurso, setEnCurso] = useState(false);
   const [nombreCert, setNombreCert] = useState("");
+  const borradorEstudios = useBorrador({
+    clave: `${loaderData.claveBorrador}:estudios`,
+    modo: "cola",
+    alRestaurar: (form) => {
+      const casilla = form.elements.namedItem("enCurso");
+      if (casilla instanceof HTMLInputElement) setEnCurso(casilla.checked);
+    },
+  });
+  const borradorCursos = useBorrador({
+    clave: `${loaderData.claveBorrador}:cursos`,
+    modo: "cola",
+    alRestaurar: (form) => {
+      const nombre = form.elements.namedItem("nombre");
+      if (nombre instanceof HTMLInputElement) setNombreCert(nombre.value);
+    },
+  });
   const yaTiene = new Set(certificaciones.map((c) => c.nombre.toLowerCase()));
 
   return (
@@ -90,7 +118,7 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
         porcentaje={loaderData.porcentaje}
         descripcion="Tu último grado de estudios y los cursos que te ayuden en el puesto."
       >
-        {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
+        {error && <Aviso tono="error">{error}</Aviso>}
 
         <section className="flex flex-col gap-3" aria-labelledby="titulo-estudios">
           <h2 id="titulo-estudios" className="text-lg font-semibold text-navy">
@@ -112,7 +140,12 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
             </Tarjeta>
           ))}
           <Tarjeta>
-            <Form method="post" noValidate className="flex flex-col gap-4">
+            <Form
+              method="post"
+              noValidate
+              className="flex flex-col gap-4"
+              {...borradorEstudios.props}
+            >
               <input type="hidden" name="intencion" value="agregar" />
               <input type="hidden" name="tipo" value="formaciones" />
               <Seleccion
@@ -156,7 +189,7 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
               <Casilla
                 etiqueta="Estoy estudiando"
                 name="enCurso"
-                checked={enCurso}
+                defaultChecked={enCurso}
                 onChange={(evento) => setEnCurso(evento.currentTarget.checked)}
               />
               <Campo
@@ -166,6 +199,7 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
                 maxLength={8}
                 error={campos.cedula}
               />
+              <EstadoBorrador estado={borradorEstudios.estado} />
               <Boton
                 type="submit"
                 variante="secundario"
@@ -193,7 +227,12 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
             </Tarjeta>
           ))}
           <Tarjeta>
-            <Form method="post" noValidate className="flex flex-col gap-4">
+            <Form
+              method="post"
+              noValidate
+              className="flex flex-col gap-4"
+              {...borradorCursos.props}
+            >
               <input type="hidden" name="intencion" value="agregar" />
               <input type="hidden" name="tipo" value="certificaciones" />
               {sugeridas.some((s) => !yaTiene.has(s.toLowerCase())) && (
@@ -235,6 +274,7 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
                   error={campos.anio}
                 />
               </div>
+              <EstadoBorrador estado={borradorCursos.estado} />
               <Boton
                 type="submit"
                 variante="secundario"

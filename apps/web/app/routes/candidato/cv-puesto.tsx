@@ -1,15 +1,29 @@
-import { DISPONIBILIDADES, esquemaCvPuesto, TRASLADOS, TURNOS } from "@inarimex/esquemas";
+import {
+  camposValidos,
+  DISPONIBILIDADES,
+  esquemaCvPuesto,
+  esquemaCvPuestoBase,
+  TRASLADOS,
+  TURNOS,
+} from "@inarimex/esquemas";
 import { Aviso, Boton, Campo } from "@inarimex/ui";
 import { useState } from "react";
 import { data, Form, redirect, useNavigation } from "react-router";
 import { calcularProgreso, servicioDeCv } from "../../../server/dominios/candidato";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
+import { EstadoBorrador } from "../../features/cv/EstadoBorrador";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PasoCv, rutaSiguiente } from "../../features/cv/PasoCv";
 import { Chips } from "../../features/cv/Seleccion";
 import { NOMBRE_DISPONIBILIDAD, NOMBRE_TURNO } from "../../features/cv/textos";
+import { useBorrador } from "../../features/cv/useBorrador";
 import type { Route } from "./+types/cv-puesto";
-import { encabezadosPrivados, entrarComoCandidato, errorConEncabezados } from "./acceso.server";
+import {
+  claveDeBorrador,
+  encabezadosPrivados,
+  entrarComoCandidato,
+  errorConEncabezados,
+} from "./acceso.server";
 
 // RF-10, paso 4 · Lo que buscas: sueldo, turno, disponibilidad, traslado, habilidades y resumen.
 
@@ -26,6 +40,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   return data(
     {
       porcentaje: calcularProgreso(cv).porcentaje,
+      claveBorrador: await claveDeBorrador(usuario.id, "puesto"),
       valores: {
         sueldoMin: cv.sueldoMin?.toString() ?? "",
         sueldoMax: cv.sueldoMax?.toString() ?? "",
@@ -49,11 +64,18 @@ export async function action({ request, context }: Route.ActionArgs) {
     const acceso = await entrarComoCandidato(request, env);
     encabezados = acceso.encabezados;
     const formulario = await request.formData();
-    const datos = validar(esquemaCvPuesto, {
-      ...datosDeFormulario(formulario),
-      turnos: formulario.getAll("turnos"),
-    });
-    await servicioDeCv(acceso.sesion, env).guardarPuesto(acceso.usuario.id, datos);
+    const entrada = { ...datosDeFormulario(formulario), turnos: formulario.getAll("turnos") };
+    const servicio = servicioDeCv(acceso.sesion, env);
+    if (formulario.get("intencion") === "autoguardar") {
+      // RF-10: al salir de cada campo se guardan solo los campos válidos.
+      await servicio.guardarPuestoParcial(
+        acceso.usuario.id,
+        camposValidos(esquemaCvPuestoBase, entrada),
+      );
+      return data({ ok: true as const }, { headers: encabezados });
+    }
+    const datos = validar(esquemaCvPuesto, entrada);
+    await servicio.guardarPuesto(acceso.usuario.id, datos);
     return redirect(rutaSiguiente("puesto"), { headers: encabezados });
   } catch (error) {
     return errorConEncabezados(error, encabezados);
@@ -63,8 +85,17 @@ export async function action({ request, context }: Route.ActionArgs) {
 export default function CvPuesto({ loaderData, actionData }: Route.ComponentProps) {
   const enviando = useNavigation().state === "submitting";
   const { valores } = loaderData;
-  const campos = actionData?.campos ?? {};
-  const [resumen, setResumen] = useState(valores.resumen);
+  const campos = (actionData && "campos" in actionData && actionData.campos) || {};
+  const error = actionData && "error" in actionData ? actionData.error : undefined;
+  const [largoResumen, setLargoResumen] = useState(valores.resumen.length);
+  const borrador = useBorrador({
+    clave: loaderData.claveBorrador,
+    modo: "autoguardar",
+    alRestaurar: (form) => {
+      const resumen = form.elements.namedItem("resumen");
+      if (resumen instanceof HTMLTextAreaElement) setLargoResumen(resumen.value.length);
+    },
+  });
 
   return (
     <MarcoCandidato>
@@ -73,8 +104,8 @@ export default function CvPuesto({ loaderData, actionData }: Route.ComponentProp
         porcentaje={loaderData.porcentaje}
         descripcion="Con esto te mostramos las vacantes que más te convienen."
       >
-        <Form method="post" noValidate className="flex flex-col gap-6">
-          {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
+        <Form method="post" noValidate className="flex flex-col gap-6" {...borrador.props}>
+          {error && <Aviso tono="error">{error}</Aviso>}
 
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm font-medium text-ink-soft">
@@ -148,21 +179,24 @@ export default function CvPuesto({ loaderData, actionData }: Route.ComponentProp
               name="resumen"
               rows={4}
               maxLength={400}
-              value={resumen}
-              onChange={(evento) => setResumen(evento.currentTarget.value)}
+              defaultValue={valores.resumen}
+              onChange={(evento) => setLargoResumen(evento.currentTarget.value.length)}
               placeholder="Por ejemplo: Enfermera con 3 años en urgencias. Me gusta el trato con pacientes y trabajo bien en equipo."
               aria-describedby="resumen-cuenta"
               className="rounded-campo border border-mist bg-paper-2 px-4 py-3 text-base text-navy placeholder:text-ink-muted focus:border-navy focus:outline-none focus:ring-3 focus:ring-sky-200"
             />
             <span id="resumen-cuenta" className="self-end text-sm text-ink-muted tabular-nums">
-              {resumen.length}/400
+              {largoResumen}/400
             </span>
             {campos.resumen && <span className="text-sm text-no-cumple">{campos.resumen}</span>}
           </label>
 
-          <Boton type="submit" anchoCompleto cargando={enviando}>
-            Guardar y seguir
-          </Boton>
+          <div className="flex flex-col gap-2">
+            <EstadoBorrador estado={borrador.estado} />
+            <Boton type="submit" anchoCompleto cargando={enviando}>
+              Guardar y seguir
+            </Boton>
+          </div>
         </Form>
       </PasoCv>
     </MarcoCandidato>

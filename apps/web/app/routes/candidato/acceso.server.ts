@@ -71,3 +71,21 @@ export function encabezadosPrivados({
   }
   return unidos;
 }
+
+/**
+ * Clave del borrador local de un paso (RF-10). Sale de la cuenta, sin exponer su id: así otra
+ * persona que entre en el mismo dispositivo no ve el borrador de la anterior.
+ */
+export async function claveDeBorrador(usuarioId: string, paso: string): Promise<string> {
+  const huella = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(`borrador:${usuarioId}`),
+  );
+  const hex = Array.from(new Uint8Array(huella).slice(0, 8), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+  return `${hex}:${paso}`;
+}
+
+/** El formulario pidió respuesta con datos (envío en segundo plano) y no una redirección. */
+export const quiereDatos = (formulario: FormData) => formulario.get("respuesta") === "datos";

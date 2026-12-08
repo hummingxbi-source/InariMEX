@@ -85,6 +85,35 @@ export function crearServicioCv({ repo }: DependenciasCv) {
       });
     },
 
+    /** Guardado automático del paso 1: solo los campos válidos que llegaron (RF-10). */
+    async guardarDatosParcial(candidatoId: string, datos: Partial<DatosCvDatos>) {
+      await repo.crear(candidatoId);
+      const { nombre, ...resto } = datos;
+      if (nombre) await repo.actualizarNombre(candidatoId, nombre);
+      await repo.actualizar(candidatoId, resto);
+    },
+
+    /**
+     * Guardado automático del paso 4. Si el rango de sueldo queda al revés, no se guarda el
+     * sueldo: la persona todavía está escribiendo y "Guardar y seguir" le dirá qué corregir.
+     */
+    async guardarPuestoParcial(candidatoId: string, datos: Partial<DatosCvPuesto>) {
+      const { sueldoMin, sueldoMax, ...resto } = datos;
+      const cambios: Partial<DatosCvPuesto> = { ...resto };
+      const alReves =
+        sueldoMin !== undefined &&
+        sueldoMax !== undefined &&
+        sueldoMin !== null &&
+        sueldoMax !== null &&
+        sueldoMin > sueldoMax;
+      if (!alReves) {
+        if (sueldoMin !== undefined) cambios.sueldoMin = sueldoMin;
+        if (sueldoMax !== undefined) cambios.sueldoMax = sueldoMax;
+      }
+      await repo.crear(candidatoId);
+      await repo.actualizar(candidatoId, cambios);
+    },
+
     async agregarExperiencia(candidatoId: string, datos: DatosExperiencia) {
       await agregarRenglon(candidatoId, "experiencias", datos);
       // Si agrega una experiencia, ya no aplica "Aún no tengo experiencia".
