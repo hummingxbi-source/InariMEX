@@ -7,7 +7,7 @@
 - **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
 - **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
 
-Última actualización: 8 dic 2026, 14:00 (Emmanuel, PR #10 a #17).
+Última actualización: 8 dic 2026, 14:30 (Emmanuel, PR #10 a #19).
 
 ---
 
@@ -27,6 +27,7 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-011 | 8 dic | Emmanuel (A); **falta el visto bueno de Curiel** (los íconos son suyos) | **Ícono de la app:** la "a" con la punta de la colita blanca, sobre el azul marino actual. Y en iPhone, "Ver cómo instalarla" abre una guía de 6 pasos con capturas de Safari (sin datos de nadie) | #18 (ícono), #19 (guía) |
 | D-010 | 8 dic | Emmanuel (A) | **Ajustes tras probar en el celular:** el primer Inicio es un carrusel con el zorro (flechas, puntos y deslizar). Los círculos e íconos van en naranja fuerte con azul marino, no en naranja pálido; no se usa blanco sobre naranja porque no llega al contraste de RNF-06. Al agregar un trabajo, estudio o curso, el formulario se limpia, confirma qué se agregó y la página no brinca. "Seguir" avisa si quedó algo escrito sin agregar | #17 |
 | D-009 | 8 dic | Emmanuel (A) lo aprueba; **falta el visto bueno de Curiel** (la ruta `/` es suya) | **Recorrido del candidato** (prospecto `docs/pantallas/m1-pwa-candidato.png`): bienvenida en `/` (ruta de C, la hizo A), primer inicio guiado por el zorro cuando el CV está en 0%, pantalla "¡Tu CV está listo!" con invitación a instalar (RF-91) y barra de pestañas abajo (Inicio, Vacantes, Postulaciones, Mi CV). Instalar: botón propio en Android con Chrome; pasos a mano en iPhone y en otros navegadores de Android; si dice "Ahora no", queda siempre disponible al final del Inicio. El asistente de CV no muestra la barra: solo el paso y su botón | #16 |
 | D-008 | 8 dic | Emmanuel (A) | **Borrador sin conexión del CV en `localStorage`** del dispositivo (RF-10): solo datos del formulario, nunca tokens. La clave sale de un hash de la cuenta (otra persona en el mismo celular no lo ve) y se borra al salir. El service worker de C sigue sin guardar HTML ni datos | #15 |
@@ -62,6 +63,7 @@
 
 - [ ] Tu CSP (`style-src 'self'`) bloquea los atributos `style=""` que llegan en el HTML, y React los usa con `style={{…}}`. A ya no usa ninguno y tiene una prueba que lo vigila (`app/features/cv/csp.test.ts`). Avisa a B o haz esa prueba general. Lo bueno: la CSP funciona. (Emmanuel, 8 dic)
 - [ ] **Revisa #16:** la bienvenida en `/` reemplaza tu página provisional (D-009). El zorro (copiado del SVG de la landing) y los íconos de la barra viven en `app/features/recorrido/`; si los quieres en `packages/ui`, se mueven sin tocar pantallas. (Emmanuel, 8 dic)
+- [ ] **Revisa #18:** Emmanuel pidió cambiar el ícono (D-011). Es una rama `a/` sobre `c/pwa` que solo regenera `public/iconos`; si lo apruebas, fusiónala en tu rama. (Emmanuel, 8 dic)
 - [ ] **El aviso de "sin conexión" tapa el botón principal.** Es fijo abajo y cubre "Guardar y seguir" del asistente, así que sin internet no se puede tocar. ¿Le das margen inferior a la página mientras se ve, o lo pasas arriba? (Emmanuel, 8 dic)
 - [ ] `apps/web/vite.config.ts`: #15 le agrega `optimizeDeps: { include: ["zod"] }`. Solo afecta el modo desarrollo: sin eso, el borrador del CV da 504 "Outdated Optimize Dep" la primera vez. Revísalo cuando se fusione. (Emmanuel, 8 dic)
 - [ ] El `Aviso` de tono atención en `packages/ui` usa `orange-100` de fondo. Emmanuel lo siente pálido; si se ajusta, que sea ahí para que cambie en todas las pantallas. (Emmanuel, 8 dic)
