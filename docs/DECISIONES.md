@@ -15,7 +15,7 @@
 
 | Parte | Hecho (PR) | Sigue |
 |---|---|---|
-| **A · Candidato** (Emmanuel) | Tablas del CV con RLS (#10). Inicio del candidato y asistente de CV de 5 pasos (#11). Vista previa A4 de los 3 diseños (#12). Foto del CV (#13). Todos en borrador, en cadena sobre #8 y con CI en verde | Guardar al salir de cada campo y borrador sin conexión (RF-10). Vacantes para ti cuando exista la tabla de B |
+| **A · Candidato** (Emmanuel) | Tablas del CV con RLS (#10). Inicio y asistente de CV de 5 pasos (#11). Vista previa A4 de los 3 diseños (#12). Foto del CV y semilla con fotos (#13). Guardado automático y sin conexión (#15, fuera de la muestra). En cadena sobre #8 | Vacantes para ti cuando exista la tabla de B. Pago y PDF del CV |
 | **B · Empresa** (Juan Pablo) | — | Registro de empresa, publicar vacante, bandeja |
 | **C · Plataforma** (Curiel) | Monorepo y CI (#2), sistema de diseño (#3), esquema base (#4), núcleo de sesión (#5), acceso (#6), PWA (#7), registro (#8), encabezados (#9) | Staging con correos reales para el 11 de diciembre |
 
@@ -27,6 +27,7 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-008 | 8 dic | Emmanuel (A) | **Borrador sin conexión del CV en `localStorage`** del dispositivo (RF-10): solo datos del formulario, nunca tokens. La clave sale de un hash de la cuenta (otra persona en el mismo celular no lo ve) y se borra al salir. El service worker de C sigue sin guardar HTML ni datos | #15 |
 | D-007 | 8 dic | Emmanuel (A), por acordar con B y C | **Rama de muestra:** `muestra-11-diciembre` junta lo que se enseña a Luis el 11 (lo de C y lo de A). Se congela: solo se le meten arreglos para la demo. Cada quien sigue desarrollando en sus ramas `a/…`, `b/…` y `c/…` hacia `main`. Curiel: si `main` no tiene todo fusionado a tiempo, staging puede salir de esta rama | `muestra-11-diciembre` |
 | D-006 | 8 dic | Emmanuel (A) | **Verificación de correo obligatoria para entrar** (antes era X-01). Se corrigió el texto de RF-01 en REQUERIMIENTOS | #14 |
 | D-005 | 8 dic | Emmanuel (A) | El celular y el municipio del candidato (RF-01) se piden en el **paso 1 del CV**, no en `/registro`. `/registro` se queda con lo común de los dos roles | #11 |
@@ -91,7 +92,17 @@
 
 ---
 
-## 6. Cuentas de prueba en local
+## 6. Ver la app desde el celular (local)
+
+La cookie de sesión es `__Host-` y `Secure`: solo funciona en `localhost` o con https. Por la IP del wifi (http) no se puede entrar. Usa un túnel https de Cloudflare:
+
+1. `brew install cloudflared` (una sola vez).
+2. Levanta la app aceptando los dominios del túnel: `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=.trycloudflare.com pnpm dev`
+3. En otra terminal: `cloudflared tunnel --url http://localhost:5173` y abre en el celular la dirección `https://….trycloudflare.com` que imprime.
+
+La dirección es pública mientras el túnel esté abierto. Ciérralo (Ctrl+C) al terminar y usa solo datos de prueba. Los correos de confirmación apuntan a `localhost`: ábrelos en la compu.
+
+## 7. Cuentas de prueba en local
 
 Contraseña de todas: `prueba-inarimex-local` (solo existen en la base local, `supabase/seed`).
 
