@@ -1,7 +1,17 @@
 -- Datos semilla de la Parte A. Solo datos ficticios y solo para local (`supabase db reset`).
--- La candidata de prueba (candidata@prueba.test) trae su CV a medias: pasos 1 y 2 completos,
--- para poder probar el asistente desde el paso 3 y ver el avance en el inicio.
+-- Las fotos son caras generadas con IA (supabase/seed/fotos-candidatos/LEEME.md); se suben con
+-- `pnpm exec supabase seed buckets`.
+--
+-- Contraseña de todas las cuentas: prueba-inarimex-local
+--   candidata@prueba.test   Ana, enfermera, CV a medias (pasos 1 y 2) y con foto: para probar el asistente
+--   carlos@prueba.test      Carlos, cocinero, CV completo
+--   lucia@prueba.test       Lucía, maestra de primaria, CV completo
+--   diego@prueba.test       Diego, primer empleo (sin experiencia), CV completo
+-- Los tres completos sirven a la Parte B como postulantes y base de talentos.
 
+---------------------------------------------------------------------------------------------------
+-- Ana (cuenta creada en 00_plataforma.sql)
+---------------------------------------------------------------------------------------------------
 update public.perfiles
    set nombre = 'Ana Prueba López'
  where id = '11111111-1111-4111-8111-111111111111';
@@ -13,9 +23,93 @@ insert into public.candidatos (
   'Enfermera general', false
 );
 
+update public.candidatos
+   set foto_path = '11111111-1111-4111-8111-111111111111/foto.webp'
+ where perfil_id = '11111111-1111-4111-8111-111111111111';
+
 insert into public.experiencias (candidato_id, puesto, empresa, inicio, fin, actividades)
 values
   ('11111111-1111-4111-8111-111111111111', 'Auxiliar de enfermería', 'Clínica Ficticia del Valle',
    date '2022-03-01', null, 'Toma de signos vitales, apoyo en curaciones y registro de pacientes.'),
   ('11111111-1111-4111-8111-111111111111', 'Recepcionista', 'Consultorio Ejemplo',
    date '2020-01-15', date '2022-02-28', 'Agenda de citas y atención a pacientes.');
+
+---------------------------------------------------------------------------------------------------
+-- Candidatos con CV completo
+---------------------------------------------------------------------------------------------------
+do $$
+declare
+  cuenta record;
+begin
+  for cuenta in
+    select * from (values
+      ('44444444-4444-4444-8444-444444444444'::uuid, 'carlos@prueba.test', 'Carlos Prueba Méndez'),
+      ('55555555-5555-4555-8555-555555555555'::uuid, 'lucia@prueba.test', 'Lucía Prueba Ramírez'),
+      ('66666666-6666-4666-8666-666666666666'::uuid, 'diego@prueba.test', 'Diego Prueba Torres')
+    ) as c (id, correo, nombre)
+  loop
+    insert into auth.users (
+      instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+      raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+      confirmation_token, recovery_token, email_change_token_new, email_change
+    ) values (
+      '00000000-0000-0000-0000-000000000000', cuenta.id, 'authenticated', 'authenticated',
+      cuenta.correo, extensions.crypt('prueba-inarimex-local', extensions.gen_salt('bf')), now(),
+      jsonb_build_object('provider', 'email', 'providers', jsonb_build_array('email'), 'rol', 'candidato'),
+      jsonb_build_object('nombre', cuenta.nombre), now(), now(), '', '', '', ''
+    );
+
+    insert into auth.identities (
+      id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at
+    ) values (
+      gen_random_uuid(), cuenta.id, cuenta.id::text, 'email',
+      jsonb_build_object('sub', cuenta.id::text, 'email', cuenta.correo, 'email_verified', true),
+      now(), now(), now()
+    );
+  end loop;
+end;
+$$;
+
+-- El perfil lo crea el disparador de C con el nombre de user_metadata; se asegura por si acaso.
+update public.perfiles set nombre = 'Carlos Prueba Méndez' where id = '44444444-4444-4444-8444-444444444444';
+update public.perfiles set nombre = 'Lucía Prueba Ramírez' where id = '55555555-5555-4555-8555-555555555555';
+update public.perfiles set nombre = 'Diego Prueba Torres' where id = '66666666-6666-4666-8666-666666666666';
+
+insert into public.candidatos (
+  perfil_id, celular, municipio, sector, puesto_deseado, sin_experiencia, sueldo_min, sueldo_max,
+  turnos, disponibilidad, traslado_min, habilidades, idiomas, resumen, diseno
+) values
+  ('44444444-4444-4444-8444-444444444444', '5500000004', 'Toluca', 'restaurantes', 'Cocinero de línea',
+   false, 11000, 14000, '{vespertino,fines_de_semana}', 'inmediata', 30,
+   '{Parrilla,"Manejo de inventario","Cocina mexicana"}', '{}',
+   'Cocinero con 6 años en cocina de línea. Rápido en hora pico y ordenado con el inventario.', 'moderno'),
+  ('55555555-5555-4555-8555-555555555555', '5500000005', 'Coyoacán', 'escuelas', 'Maestra de primaria',
+   false, 13000, 16000, '{matutino}', '15_dias', 45,
+   '{"Planeación didáctica","Manejo de grupo","Google Classroom"}', '{"Inglés intermedio"}',
+   'Maestra de primaria con 8 años frente a grupo. Me gusta trabajar por proyectos.', 'clasico'),
+  ('66666666-6666-4666-8666-666666666666', '5500000006', 'Iztapalapa', 'restaurantes', 'Mesero',
+   true, 8000, 10000, '{vespertino,nocturno,fines_de_semana}', 'inmediata', 30,
+   '{"Atención al cliente","Trabajo en equipo"}', '{}',
+   'Busco mi primer empleo. Soy puntual y aprendo rápido.', 'compacto');
+
+insert into public.experiencias (candidato_id, puesto, empresa, inicio, fin, actividades) values
+  ('44444444-4444-4444-8444-444444444444', 'Cocinero de línea', 'Restaurante Ficticio La Hacienda',
+   date '2021-06-01', null, 'Estación de parrilla y preparación de salsas para 200 cubiertos diarios.'),
+  ('44444444-4444-4444-8444-444444444444', 'Ayudante de cocina', 'Fonda Ejemplo',
+   date '2018-02-01', date '2021-05-31', 'Preparación de insumos y limpieza de estación.'),
+  ('55555555-5555-4555-8555-555555555555', 'Maestra de 4.º grado', 'Escuela Primaria Ficticia',
+   date '2017-08-01', null, 'Grupo de 32 alumnos, planeación por proyectos y juntas con padres.');
+
+insert into public.formaciones (candidato_id, grado, escuela, carrera, inicio, fin, en_curso, cedula) values
+  ('11111111-1111-4111-8111-111111111111', 'licenciatura', 'Universidad Ejemplo del Estado', 'Enfermería',
+   2015, 2019, false, null),
+  ('44444444-4444-4444-8444-444444444444', 'tecnico', 'Instituto Gastronómico Ficticio', 'Cocina',
+   2016, 2018, false, null),
+  ('55555555-5555-4555-8555-555555555555', 'licenciatura', 'Escuela Normal Ejemplo', 'Educación Primaria',
+   2012, 2016, false, null),
+  ('66666666-6666-4666-8666-666666666666', 'preparatoria', 'Preparatoria Ficticia 5', null,
+   2021, 2024, false, null);
+
+insert into public.certificaciones (candidato_id, nombre, emisor, anio) values
+  ('44444444-4444-4444-8444-444444444444', 'Manejo higiénico de alimentos', null, 2022),
+  ('55555555-5555-4555-8555-555555555555', 'Certificación docente', null, 2019);
