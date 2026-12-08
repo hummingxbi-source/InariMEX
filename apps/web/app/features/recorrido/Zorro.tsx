@@ -6,14 +6,20 @@ import type { ReactNode } from "react";
  * index.html). Colores fijos de la marca en atributos `fill`: no usa estilos en línea (CSP).
  * PENDIENTE (C): moverlo a packages/ui junto con el logo de la landing.
  */
-export function Zorro({ className }: { className?: string }) {
+export function Zorro({
+  className,
+  moverCola = false,
+}: {
+  className?: string;
+  moverCola?: boolean;
+}) {
   return (
     <svg
       viewBox="80 20 345 445"
       aria-hidden="true"
       className={unir("h-auto overflow-visible", className)}
     >
-      <g>
+      <g className={moverCola ? "zorro-cola" : undefined}>
         <path
           d="M258 356 C 356 300, 428 372, 392 426 C 366 462, 270 458, 186 452 C 148 449, 130 436, 146 424 C 210 430, 300 432, 326 402 C 348 376, 320 352, 258 356 Z"
           fill="#1C3561"

@@ -133,7 +133,8 @@ export default function CvExperiencia({ loaderData, actionData }: Route.Componen
               >
                 {agregado && (
                   <Aviso tono="exito">
-                    Agregamos <strong>{agregado}</strong>. ¿Tuviste otro trabajo? Escríbelo aquí.
+                    ¡Listo! Ya agregué <strong>{agregado}</strong>. ¿Tuviste otro trabajo? Escríbelo
+                    aquí.
                   </Aviso>
                 )}
                 <h2 className="text-lg font-semibold text-navy">

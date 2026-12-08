@@ -2,7 +2,8 @@ import { Logo } from "@inarimex/ui";
 import { type ReactNode, useState } from "react";
 import { BarraCandidato, type Pestana } from "../recorrido/BarraCandidato";
 import "../recorrido/instalar";
-import { Form, Link, useNavigation } from "react-router";
+import { Form, Link } from "react-router";
+import { EsperaNavegacion } from "../recorrido/Esperas";
 import { PantallaDeCarga, seMuestraPantallaDeCarga } from "../recorrido/PantallaDeCarga";
 
 /**
@@ -13,11 +14,10 @@ import { PantallaDeCarga, seMuestraPantallaDeCarga } from "../recorrido/Pantalla
 export function MarcoCandidato({ children, pestana }: { children: ReactNode; pestana?: Pestana }) {
   // Al abrir la app sale la pantalla de carga de inarimex.com y luego el contenido entra suave.
   const [conCarga] = useState(seMuestraPantallaDeCarga);
-  // Mientras llega la siguiente pantalla, una barrita arriba avisa que sí está cargando.
-  const cargando = useNavigation().state !== "idle";
   return (
     <div className="min-h-dvh bg-paper">
-      {cargando && <div className="barra-cargando" role="progressbar" aria-label="Cargando" />}
+      {/* Mientras llega la siguiente pantalla: barrita, luego la "a" y luego el zorro. */}
+      <EsperaNavegacion />
       {conCarga && <PantallaDeCarga />}
       <header className="border-b border-mist bg-paper-2">
         <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">

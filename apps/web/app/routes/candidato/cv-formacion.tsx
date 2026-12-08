@@ -146,8 +146,8 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
             >
               {estudioAgregado && (
                 <Aviso tono="exito">
-                  Agregamos <strong>{estudioAgregado}</strong>. ¿Tienes otros estudios? Agrégalos
-                  aquí.
+                  ¡Listo! Ya agregué <strong>{estudioAgregado}</strong>. ¿Tienes otros estudios?
+                  Agrégalos aquí.
                 </Aviso>
               )}
               <input type="hidden" name="intencion" value="agregar" />
@@ -244,7 +244,8 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
             >
               {cursoAgregado && (
                 <Aviso tono="exito">
-                  Agregamos <strong>{cursoAgregado}</strong>. ¿Tienes otro curso? Agrégalo aquí.
+                  ¡Listo! Ya agregué <strong>{cursoAgregado}</strong>. ¿Tienes otro curso? Agrégalo
+                  aquí.
                 </Aviso>
               )}
               <input type="hidden" name="intencion" value="agregar" />
