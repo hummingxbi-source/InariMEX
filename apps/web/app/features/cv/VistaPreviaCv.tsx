@@ -26,7 +26,7 @@ export function VistaPreviaCv({ datos, diseno }: { datos: DatosPlantilla; diseno
       if (!marco.current || !hoja.current) return;
       const escala = Math.min(1, marco.current.clientWidth / ANCHO_A4);
       const alto = Math.max(ALTO_A4, hoja.current.offsetHeight);
-      hoja.current.style.transform = `scale(${escala})`;
+      hoja.current.style.scale = String(escala);
       marco.current.style.height = `${alto * escala}px`;
       setPaginas(Math.ceil(alto / ALTO_A4 - 0.02));
     };
