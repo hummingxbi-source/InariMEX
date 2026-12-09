@@ -36,6 +36,29 @@ export function diasRestantes(v: Pick<Vacante, "venceEn">, ahora: Date): number 
   return restante <= 0 ? 0 : Math.ceil(restante / 86_400_000);
 }
 
+export type Semaforo = "vigente" | "por_vencer" | "vencida";
+
+/**
+ * Semáforo de vigencia (RF-21): más de 5 días, de 1 a 5, o vencida. Solo aplica a vacantes
+ * publicadas o pausadas; las demás no tienen vigencia que cuidar.
+ */
+export function semaforo(v: Pick<Vacante, "estado" | "venceEn">, ahora: Date): Semaforo | null {
+  if (v.estado === "vencida") return "vencida";
+  if (v.estado !== "publicada" && v.estado !== "pausada") return null;
+  const dias = diasRestantes(v, ahora);
+  if (dias === null) return null;
+  if (dias === 0) return "vencida";
+  return dias <= 5 ? "por_vencer" : "vigente";
+}
+
+/** El estado que ve la empresa: una publicada cuyo plazo ya pasó se ve como vencida. */
+export function estadoVisible(
+  v: Pick<Vacante, "estado" | "venceEn">,
+  ahora: Date,
+): Vacante["estado"] {
+  return semaforo(v, ahora) === "vencida" ? "vencida" : v.estado;
+}
+
 const DE_ACCION: Record<AccionVacante, { desde: Vacante["estado"][]; a: Vacante["estado"] }> = {
   publicar: { desde: ["borrador"], a: "publicada" },
   pausar: { desde: ["publicada"], a: "pausada" },

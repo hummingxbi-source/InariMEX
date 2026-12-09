@@ -9,7 +9,13 @@ import {
   repoVacantesFalso,
   vacanteDe,
 } from "./apoyo-pruebas";
-import { crearServicioVacantes, diasRestantes, pasosCompletos } from "./vacantes";
+import {
+  crearServicioVacantes,
+  diasRestantes,
+  estadoVisible,
+  pasosCompletos,
+  semaforo,
+} from "./vacantes";
 
 const NUEVA = "44444444-0000-4000-8000-000000000001";
 const AHORA = new Date("2026-12-11T12:00:00Z");
@@ -148,5 +154,27 @@ describe("ayudantes", () => {
     expect(diasRestantes({ venceEn: "2026-12-14T11:00:00Z" }, AHORA)).toBe(3);
     expect(diasRestantes({ venceEn: "2026-12-10T00:00:00Z" }, AHORA)).toBe(0);
     expect(diasRestantes({ venceEn: null }, AHORA)).toBeNull();
+  });
+});
+
+describe("semáforo de vigencia (RF-21)", () => {
+  const en = (dias: number) => new Date(AHORA.getTime() + dias * 86_400_000).toISOString();
+
+  it("más de 5 días es vigente; de 1 a 5, por vencer; 0, vencida", () => {
+    expect(semaforo({ estado: "publicada", venceEn: en(6) }, AHORA)).toBe("vigente");
+    expect(semaforo({ estado: "publicada", venceEn: en(5) }, AHORA)).toBe("por_vencer");
+    expect(semaforo({ estado: "pausada", venceEn: en(1) }, AHORA)).toBe("por_vencer");
+    expect(semaforo({ estado: "publicada", venceEn: en(-1) }, AHORA)).toBe("vencida");
+  });
+
+  it("borradores, revisión y cerradas no tienen semáforo", () => {
+    for (const estado of ["borrador", "en_revision", "cerrada"] as const) {
+      expect(semaforo({ estado, venceEn: en(3) }, AHORA)).toBeNull();
+    }
+  });
+
+  it("una publicada con el plazo vencido se ve como vencida aunque la tarea diaria no haya corrido", () => {
+    expect(estadoVisible({ estado: "publicada", venceEn: en(-2) }, AHORA)).toBe("vencida");
+    expect(estadoVisible({ estado: "publicada", venceEn: en(2) }, AHORA)).toBe("publicada");
   });
 });
