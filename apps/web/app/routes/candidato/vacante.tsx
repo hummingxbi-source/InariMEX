@@ -1,6 +1,5 @@
 import { Tarjeta } from "@inarimex/ui";
 import { data, Link } from "react-router";
-import { NoEncontrado } from "../../../server/nucleo";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { NOMBRE_GRADO, NOMBRE_TURNO } from "../../features/cv/textos";
 import { ZorroDice } from "../../features/recorrido/Zorro";
@@ -18,7 +17,7 @@ import { encabezadosPrivados, entrarComoCandidato, vacantesParaTi } from "./acce
 // PENDIENTE: "Postularme en un clic" (RF-33) llega cuando C publique la tabla `postulaciones`.
 
 export function meta({ loaderData }: Route.MetaArgs) {
-  return [{ title: `${loaderData?.vacante.titulo ?? "Vacante"} · InariMex` }];
+  return [{ title: `${loaderData?.vacante?.titulo ?? "Vacante"} · InariMex` }];
 }
 
 export const headers = encabezadosPrivados;
@@ -28,7 +27,12 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   const acceso = await entrarComoCandidato(request, env);
   const { vacantes } = await vacantesParaTi(request, env, acceso);
   const v = vacantes.find((x) => x.id === params.id);
-  if (!v) throw new NoEncontrado();
+  // Ya cerró, venció o no es de tu sector: se explica en vez de mostrar un error.
+  if (!v)
+    return data(
+      { vacante: null, coincidencia: null },
+      { status: 404, headers: acceso.encabezados },
+    );
   return data(
     {
       vacante: {
@@ -65,6 +69,22 @@ function Dato({ etiqueta, valor }: { etiqueta: string; valor: string | null }) {
 
 export default function Vacante({ loaderData }: Route.ComponentProps) {
   const { vacante: v, coincidencia } = loaderData;
+  if (!v || !coincidencia) {
+    return (
+      <MarcoCandidato pestana="vacantes">
+        <ZorroDice>
+          Esta vacante ya no está disponible: la cerraron o ya venció. Te muestro otras que te
+          quedan.
+        </ZorroDice>
+        <Link
+          to="/candidato/vacantes"
+          className="self-start font-semibold text-sky-600 hover:underline"
+        >
+          Ver vacantes para ti
+        </Link>
+      </MarcoCandidato>
+    );
+  }
   return (
     <MarcoCandidato pestana="vacantes">
       <Link to="/candidato/vacantes" className="self-start text-sky-600 hover:underline">

@@ -36,7 +36,7 @@ function ana(cambios: Partial<Cv> = {}): Cv {
         actividades: null,
         actual: true,
       },
-    ] as Cv["experiencias"],
+    ] as unknown as Cv["experiencias"],
     formaciones: [{ id: "f1", grado: "licenciatura" } as Cv["formaciones"][number]],
     certificaciones: [{ id: "c1", nombre: "Manejo de RPBI", emisor: null, anio: 2022 }],
     ...cambios,

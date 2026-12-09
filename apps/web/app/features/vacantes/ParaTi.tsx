@@ -29,7 +29,7 @@ export function esNueva(publicadaEn: string | null, ahora = Date.now()): boolean
 /** "85 % para ti": qué tanto te queda la vacante. */
 export function InsigniaCoincidencia({ porcentaje }: { porcentaje: number }) {
   return (
-    <span className="inline-flex items-center rounded-full bg-navy px-2.5 py-0.5 text-sm font-semibold text-paper-2 tabular-nums">
+    <span className="inline-flex items-center self-start rounded-full bg-navy px-2.5 py-0.5 text-sm font-semibold text-paper-2 tabular-nums">
       {porcentaje}% para ti
     </span>
   );
