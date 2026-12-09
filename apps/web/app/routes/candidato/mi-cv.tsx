@@ -61,7 +61,7 @@ export default function MiCv({ loaderData }: Route.ComponentProps) {
       <Tarjeta className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
           <h2 className="text-lg font-semibold text-navy">Editar</h2>
-          <BarraAvance porcentaje={progreso.porcentaje} />
+          <BarraAvance porcentaje={progreso.porcentaje} pasosHechos={progreso.pasos} />
         </div>
         <ol className="flex flex-col gap-1">
           {PASOS.map((paso) => (

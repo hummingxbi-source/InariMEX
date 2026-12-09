@@ -8,11 +8,13 @@ import { type ClavePaso, PASOS } from "./textos";
 export function PasoCv({
   paso,
   porcentaje,
+  pasosHechos,
   descripcion,
   children,
 }: {
   paso: ClavePaso;
   porcentaje: number;
+  pasosHechos: Record<ClavePaso, boolean>;
   descripcion: ReactNode;
   children: ReactNode;
 }) {
@@ -29,7 +31,7 @@ export function PasoCv({
           <IconoRegresar tamano={18} />
           {anterior ? anterior.titulo : "Mi inicio"}
         </Link>
-        <BarraAvance porcentaje={porcentaje} />
+        <BarraAvance porcentaje={porcentaje} pasosHechos={pasosHechos} actual={paso} />
       </nav>
       <header className="flex flex-col gap-1">
         <p className="text-sm font-medium text-orange-texto">
