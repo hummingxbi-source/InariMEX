@@ -7,7 +7,12 @@ import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nuc
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PasoCv, rutaSiguiente } from "../../features/cv/PasoCv";
 import { Chips } from "../../features/cv/Seleccion";
-import { NOMBRE_DISPONIBILIDAD, NOMBRE_TURNO } from "../../features/cv/textos";
+import {
+  conComasDeMiles,
+  ejemplosDe,
+  NOMBRE_DISPONIBILIDAD,
+  NOMBRE_TURNO,
+} from "../../features/cv/textos";
 import type { Route } from "./+types/cv-puesto";
 import {
   cvDelCandidato,
@@ -31,9 +36,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   return data(
     {
       porcentaje: calcularProgreso(cv).porcentaje,
+      sector: cv.sector,
       valores: {
-        sueldoMin: cv.sueldoMin?.toString() ?? "",
-        sueldoMax: cv.sueldoMax?.toString() ?? "",
+        sueldoMin: conComasDeMiles(cv.sueldoMin?.toString() ?? ""),
+        sueldoMax: conComasDeMiles(cv.sueldoMax?.toString() ?? ""),
         turnos: cv.turnos as string[],
         disponibilidad: cv.disponibilidad ?? "",
         trasladoMin: cv.trasladoMin?.toString() ?? "",
@@ -70,6 +76,12 @@ export default function CvPuesto({ loaderData, actionData }: Route.ComponentProp
   const { valores } = loaderData;
   const campos = actionData?.campos ?? {};
   const [resumen, setResumen] = useState(valores.resumen);
+  const ejemplos = ejemplosDe(loaderData.sector);
+  // Mientras escribes el sueldo, se ponen las comas de miles (9,000). El servidor las quita.
+  const ponerComas = (evento: React.FormEvent<HTMLInputElement>) => {
+    const campo = evento.currentTarget;
+    campo.value = conComasDeMiles(campo.value);
+  };
 
   return (
     <MarcoCandidato>
@@ -91,6 +103,7 @@ export default function CvPuesto({ loaderData, actionData }: Route.ComponentProp
                 name="sueldoMin"
                 inputMode="numeric"
                 placeholder="Ej. 9,000"
+                onInput={ponerComas}
                 defaultValue={valores.sueldoMin}
                 error={campos.sueldoMin}
               />
@@ -99,6 +112,7 @@ export default function CvPuesto({ loaderData, actionData }: Route.ComponentProp
                 name="sueldoMax"
                 inputMode="numeric"
                 placeholder="Ej. 12,000"
+                onInput={ponerComas}
                 defaultValue={valores.sueldoMax}
                 error={campos.sueldoMax}
               />
@@ -134,7 +148,7 @@ export default function CvPuesto({ loaderData, actionData }: Route.ComponentProp
             etiqueta="Habilidades (opcional)"
             name="habilidades"
             defaultValue={valores.habilidades}
-            placeholder="Ej. curaciones, toma de signos vitales"
+            placeholder={ejemplos.habilidades}
             ayuda="Sepáralas con comas. Hasta 20."
             error={campos.habilidades}
           />
@@ -155,7 +169,7 @@ export default function CvPuesto({ loaderData, actionData }: Route.ComponentProp
               maxLength={400}
               value={resumen}
               onChange={(evento) => setResumen(evento.currentTarget.value)}
-              placeholder="Ej. Enfermera con 3 años en urgencias. Me gusta el trato con pacientes y trabajo bien en equipo."
+              placeholder={ejemplos.resumen}
               aria-describedby="resumen-cuenta"
               className="rounded-campo border border-mist bg-paper-2 px-4 py-3 text-base text-navy placeholder:text-sky-600 placeholder:italic focus:border-navy focus:outline-none focus:ring-3 focus:ring-sky-200"
             />

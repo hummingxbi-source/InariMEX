@@ -4,6 +4,7 @@ import { BarraCandidato, type Pestana } from "../recorrido/BarraCandidato";
 import "../recorrido/instalar";
 import { Form, Link } from "react-router";
 import { EsperaNavegacion } from "../recorrido/Esperas";
+import { IconoSalir } from "../recorrido/iconos";
 import { PantallaDeCarga, seMuestraPantallaDeCarga } from "../recorrido/PantallaDeCarga";
 
 /**
@@ -25,8 +26,13 @@ export function MarcoCandidato({ children, pestana }: { children: ReactNode; pes
             <Logo />
           </Link>
           <Form method="post" action="/salir">
-            <button type="submit" className="min-h-11 px-2 text-sm text-sky-600 hover:underline">
-              Salir
+            <button
+              type="submit"
+              aria-label="Salir"
+              title="Salir"
+              className="flex size-11 items-center justify-center rounded-full text-sky-600 hover:bg-sky-100 hover:text-navy"
+            >
+              <IconoSalir />
             </button>
           </Form>
         </div>

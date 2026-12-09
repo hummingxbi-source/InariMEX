@@ -1,5 +1,6 @@
-import { esquemaCvDatos, SECTORES } from "@inarimex/esquemas";
+import { esquemaCvDatos, SECTORES, type Sector } from "@inarimex/esquemas";
 import { Aviso, Boton, Campo } from "@inarimex/ui";
+import { useState } from "react";
 import { data, Form, redirect, useNavigation } from "react-router";
 import { calcularProgreso, servicioDeCv } from "../../../server/dominios/candidato";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
@@ -7,7 +8,7 @@ import { FotoCv } from "../../features/cv/FotoCv";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PasoCv, rutaSiguiente } from "../../features/cv/PasoCv";
 import { Seleccion } from "../../features/cv/Seleccion";
-import { iniciales, NOMBRE_SECTOR } from "../../features/cv/textos";
+import { ejemplosDe, iniciales, NOMBRE_SECTOR } from "../../features/cv/textos";
 import type { Route } from "./+types/cv-datos";
 import {
   cvDelCandidato,
@@ -64,6 +65,9 @@ export default function CvDatos({ loaderData, actionData }: Route.ComponentProps
   const enviando = useNavigation().state === "submitting";
   const { valores } = loaderData;
   const campos = actionData?.campos ?? {};
+  // El ejemplo del puesto cambia según el sector que elijas.
+  const [sector, setSector] = useState<string>(valores.sector ?? "");
+  const ejemplos = ejemplosDe(SECTORES.includes(sector as Sector) ? (sector as Sector) : null);
 
   return (
     <MarcoCandidato>
@@ -120,6 +124,7 @@ export default function CvDatos({ loaderData, actionData }: Route.ComponentProps
             name="sector"
             required
             defaultValue={valores.sector}
+            onChange={(evento) => setSector(evento.currentTarget.value)}
             opciones={SECTORES.map((s) => ({ valor: s, texto: NOMBRE_SECTOR[s] }))}
             error={campos.sector}
           />
@@ -128,7 +133,7 @@ export default function CvDatos({ loaderData, actionData }: Route.ComponentProps
             name="puestoDeseado"
             required
             maxLength={120}
-            placeholder="Ej. Enfermera general"
+            placeholder={ejemplos.puesto}
             defaultValue={valores.puestoDeseado}
             error={campos.puestoDeseado}
           />
