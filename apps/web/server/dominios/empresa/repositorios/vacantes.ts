@@ -1,0 +1,169 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Sesion } from "../../../nucleo";
+import { clienteDeUsuario } from "../../../nucleo/supabase/usuario";
+import type { CamposVacante, Vacante } from "../tipos";
+
+/**
+ * Consultas de vacantes con el token del usuario: RLS aplica (ARQUITECTURA 3.1).
+ * Estado, fechas y slug los pone la base (privado.reglas_vacante); aquí solo se piden.
+ */
+export type RepositorioVacantes = {
+  /** La vacante si RLS deja verla; null si no existe o no es de quien pide. */
+  obtener(id: string): Promise<Vacante | null>;
+  /** Vacantes de una empresa, más nuevas primero. Con límite (CONTRIBUTING 8). */
+  listarDeEmpresa(empresaId: string, limite: number): Promise<Vacante[]>;
+  crear(id: string, empresaId: string, campos: CamposVacante): Promise<void>;
+  actualizar(id: string, campos: CamposVacante): Promise<void>;
+  /** Pide un cambio de estado y devuelve el estado con el que quedó (la base puede ajustarlo). */
+  cambiarEstado(id: string, estado: Vacante["estado"]): Promise<Vacante["estado"]>;
+  /** Vacantes publicadas y vigentes con el nombre de su empresa (solo las ve un candidato). */
+  listarPublicadas(limite: number): Promise<(Vacante & { empresaNombre: string })[]>;
+};
+
+/** La base rechazó el cambio por una regla (check_violation): estado o datos incompletos. */
+export class CambioRechazado extends Error {
+  constructor() {
+    super("La base rechazó el cambio de la vacante");
+    this.name = "CambioRechazado";
+  }
+}
+
+type Fila = Record<string, unknown>;
+
+function fallo(operacion: string, error: { code?: string }): never {
+  if (error.code === "23514") throw new CambioRechazado();
+  console.error("vacantes_repositorio_fallo", { operacion, codigo: error.code });
+  throw new Error(`Falló ${operacion}`);
+}
+
+const COLUMNAS = `
+  id, empresa_id, titulo, sector, area, plazas, descripcion, sueldo_min, sueldo_max, turno, horario,
+  contrato, prestaciones, municipio, direccion, mostrar_direccion, escolaridad_min,
+  experiencia_min_meses, habilidades, pide_video, pregunta_video, estado, publicada_en, vence_en,
+  slug, creado_en
+`;
+
+export function aVacante(f: Fila): Vacante {
+  return {
+    id: f.id as string,
+    empresaId: f.empresa_id as string,
+    titulo: f.titulo as string,
+    sector: f.sector as Vacante["sector"],
+    area: (f.area as string | null) ?? null,
+    plazas: (f.plazas as number | null) ?? 1,
+    descripcion: (f.descripcion as string | null) ?? null,
+    sueldoMin: (f.sueldo_min as number | null) ?? null,
+    sueldoMax: (f.sueldo_max as number | null) ?? null,
+    turno: (f.turno as Vacante["turno"]) ?? null,
+    horario: (f.horario as string | null) ?? null,
+    contrato: (f.contrato as Vacante["contrato"]) ?? null,
+    prestaciones: (f.prestaciones as Vacante["prestaciones"]) ?? [],
+    municipio: (f.municipio as string | null) ?? null,
+    direccion: (f.direccion as string | null) ?? null,
+    mostrarDireccion: f.mostrar_direccion === true,
+    escolaridadMin: (f.escolaridad_min as Vacante["escolaridadMin"]) ?? null,
+    experienciaMinMeses: (f.experiencia_min_meses as number | null) ?? 0,
+    habilidades: (f.habilidades as string[]) ?? [],
+    pideVideo: f.pide_video === true,
+    preguntaVideo: (f.pregunta_video as string | null) ?? null,
+    estado: f.estado as Vacante["estado"],
+    publicadaEn: (f.publicada_en as string | null) ?? null,
+    venceEn: (f.vence_en as string | null) ?? null,
+    slug: (f.slug as string | null) ?? null,
+    creadoEn: f.creado_en as string,
+  };
+}
+
+/** Solo las columnas que vienen en `campos` (undefined = no se toca). */
+export function aColumnas(c: CamposVacante): Record<string, unknown> {
+  const columnas: Record<string, unknown> = {
+    titulo: c.titulo,
+    sector: c.sector,
+    area: c.area,
+    plazas: c.plazas,
+    descripcion: c.descripcion,
+    sueldo_min: c.sueldoMin,
+    sueldo_max: c.sueldoMax,
+    turno: c.turno,
+    horario: c.horario,
+    contrato: c.contrato,
+    prestaciones: c.prestaciones,
+    municipio: c.municipio,
+    direccion: c.direccion,
+    mostrar_direccion: c.mostrarDireccion,
+    escolaridad_min: c.escolaridadMin,
+    experiencia_min_meses: c.experienciaMinMeses,
+    habilidades: c.habilidades,
+    pide_video: c.pideVideo,
+    pregunta_video: c.preguntaVideo,
+  };
+  return Object.fromEntries(Object.entries(columnas).filter(([, v]) => v !== undefined));
+}
+
+export function crearRepositorioVacantes(
+  sesion: Sesion,
+  env: object,
+  cliente: SupabaseClient = clienteDeUsuario(sesion, env),
+): RepositorioVacantes {
+  return {
+    async obtener(id) {
+      const { data, error } = await cliente
+        .from("vacantes")
+        .select(COLUMNAS)
+        .eq("id", id)
+        .maybeSingle();
+      if (error) fallo("obtener_vacante", error);
+      return data ? aVacante(data as Fila) : null;
+    },
+
+    async listarDeEmpresa(empresaId, limite) {
+      const { data, error } = await cliente
+        .from("vacantes")
+        .select(COLUMNAS)
+        .eq("empresa_id", empresaId)
+        .order("creado_en", { ascending: false })
+        .limit(limite);
+      if (error) fallo("listar_vacantes", error);
+      return (data as Fila[]).map(aVacante);
+    },
+
+    async crear(id, empresaId, campos) {
+      const { error } = await cliente
+        .from("vacantes")
+        .insert({ id, empresa_id: empresaId, ...aColumnas(campos) });
+      if (error) fallo("crear_vacante", error);
+    },
+
+    async actualizar(id, campos) {
+      const { error } = await cliente.from("vacantes").update(aColumnas(campos)).eq("id", id);
+      if (error) fallo("actualizar_vacante", error);
+    },
+
+    async cambiarEstado(id, estado) {
+      const { data, error } = await cliente
+        .from("vacantes")
+        .update({ estado })
+        .eq("id", id)
+        .select("estado")
+        .maybeSingle();
+      if (error) fallo("cambiar_estado_vacante", error);
+      if (!data) throw new CambioRechazado();
+      return (data as Fila).estado as Vacante["estado"];
+    },
+
+    async listarPublicadas(limite) {
+      const { data, error } = await cliente
+        .from("vacantes")
+        .select(`${COLUMNAS}, empresas ( nombre_comercial )`)
+        .eq("estado", "publicada")
+        .gt("vence_en", new Date().toISOString())
+        .order("publicada_en", { ascending: false })
+        .limit(limite);
+      if (error) fallo("listar_publicadas", error);
+      return (data as Fila[]).map((f) => ({
+        ...aVacante(f),
+        empresaNombre: ((f.empresas as Fila | null)?.nombre_comercial as string) ?? "",
+      }));
+    },
+  };
+}

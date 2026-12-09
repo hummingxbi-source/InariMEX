@@ -2,3 +2,4 @@
 export * from "./acceso";
 export * from "./candidato";
 export * from "./comunes";
+export * from "./empresa";

@@ -1,0 +1,186 @@
+import { z } from "zod";
+import { GRADOS, SECTORES, TURNOS } from "./candidato";
+import { casilla } from "./comunes";
+
+// Contratos de la Parte B (empresa). Entradas del perfil de empresa (RF-02) y de publicar
+// vacante (RF-20). Sin campos de edad, sexo, estado civil ni apariencia (RN-19).
+// El servidor valida siempre, aunque el navegador ya lo haya hecho.
+
+export const TIPOS_EMPRESA = ["pyme", "cadena", "clinica_hospital", "escuela", "otro"] as const;
+export const CONTRATOS = ["planta", "temporal", "por_proyecto", "honorarios", "practicas"] as const;
+export const PRESTACIONES = [
+  "de_ley",
+  "superiores",
+  "vales",
+  "comedor",
+  "uniforme",
+  "transporte",
+  "seguro_gastos_medicos",
+  "fondo_ahorro",
+  "capacitacion",
+] as const;
+/** Experiencia mínima en meses (0 = sin experiencia). */
+export const EXPERIENCIAS = [0, 6, 12, 24, 36, 60] as const;
+export const ESTADOS_VACANTE = [
+  "borrador",
+  "en_revision",
+  "publicada",
+  "pausada",
+  "cerrada",
+  "vencida",
+] as const;
+
+export type TipoEmpresa = (typeof TIPOS_EMPRESA)[number];
+export type Contrato = (typeof CONTRATOS)[number];
+export type Prestacion = (typeof PRESTACIONES)[number];
+export type EstadoVacante = (typeof ESTADOS_VACANTE)[number];
+
+/** Texto obligatorio, sin espacios sobrantes. */
+const texto = (nombre: string, min: number, max: number) =>
+  z
+    .string({ error: `Escribe ${nombre}` })
+    .trim()
+    .min(1, `Escribe ${nombre}`)
+    .min(min, `Escribe al menos ${min} caracteres`)
+    .max(max, `Usa ${max} caracteres o menos`);
+
+/** Texto opcional: vacío se vuelve null. */
+const textoOpcional = (max: number, min = 1) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Usa ${max} caracteres o menos`)
+    .optional()
+    .transform((v) => (v ? v : null))
+    .refine((v) => v === null || v.length >= min, `Escribe al menos ${min} caracteres`);
+
+/** Cantidad en pesos que llega como texto ("12,500" o "$12500"). */
+const pesos = (mensaje: string) =>
+  z
+    .union([z.string(), z.number()], { error: mensaje })
+    .transform((v) => String(v).replace(/[,$\s]/g, ""))
+    .refine((v) => v !== "", mensaje)
+    .transform(Number)
+    .refine(
+      (v) => Number.isInteger(v) && v >= 1000 && v <= 1_000_000,
+      "Escribe el sueldo mensual en pesos, por ejemplo 12,000",
+    );
+
+/** Lista separada por comas; sin vacíos ni repetidos. */
+const listaDeTextos = (maximo: number, largo: number) =>
+  z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .transform((v) => {
+      const crudos = Array.isArray(v) ? v : (v ?? "").split(",");
+      const vistos = new Set<string>();
+      const limpios: string[] = [];
+      for (const crudo of crudos) {
+        const limpio = crudo.trim().replace(/\s+/g, " ");
+        if (limpio && !vistos.has(limpio.toLowerCase())) {
+          vistos.add(limpio.toLowerCase());
+          limpios.push(limpio);
+        }
+      }
+      return limpios;
+    })
+    .refine((l) => l.length <= maximo, `Agrega ${maximo} o menos`)
+    .refine(
+      (l) => l.every((t) => t.length <= largo),
+      `Cada una debe tener ${largo} caracteres o menos`,
+    );
+
+const celular = z
+  .string({ error: "Escribe tu celular" })
+  .transform((v) => v.replace(/[\s\-().]/g, "").replace(/^\+?52/, ""))
+  .pipe(z.string().regex(/^[0-9]{10}$/, "Escribe tu celular a 10 dígitos"));
+
+// ------------------------------------------------------------------------------------------------
+// Perfil de la empresa (RF-02). Se pide al entrar por primera vez, no en /registro (D-021).
+// ------------------------------------------------------------------------------------------------
+export const esquemaPerfilEmpresa = z.object({
+  nombreComercial: texto("el nombre de tu empresa", 2, 120),
+  tipo: z.enum(TIPOS_EMPRESA, { error: "Elige el tipo de empresa" }),
+  sector: z.enum(SECTORES, { error: "Elige el sector" }),
+  municipio: texto("el municipio o alcaldía", 2, 120),
+  descripcion: textoOpcional(600, 10),
+  puesto: texto("tu puesto", 2, 120),
+  celular,
+});
+
+// ------------------------------------------------------------------------------------------------
+// Publicar vacante (RF-20). Cada paso guarda el borrador.
+// ------------------------------------------------------------------------------------------------
+export const esquemaVacantePuesto = z.object({
+  titulo: texto("el nombre del puesto", 3, 120),
+  sector: z.enum(SECTORES, { error: "Elige el sector" }),
+  area: textoOpcional(80, 2),
+  plazas: z.coerce
+    .number({ error: "Escribe cuántas personas buscas" })
+    .int("Escribe un número entero")
+    .min(1, "Busca al menos 1 persona")
+    .max(50, "Hasta 50 plazas por vacante"),
+  descripcion: texto("qué hará la persona", 30, 3000),
+});
+
+export const esquemaVacanteCondiciones = z
+  .object({
+    sueldoMin: pesos("Escribe el sueldo mínimo"),
+    sueldoMax: pesos("Escribe el sueldo máximo"),
+    turno: z.enum(TURNOS, { error: "Elige el turno" }),
+    horario: textoOpcional(120, 2),
+    contrato: z.enum(CONTRATOS, { error: "Elige el tipo de contrato" }),
+    prestaciones: z
+      .array(z.enum(PRESTACIONES, { error: "Elige prestaciones de la lista" }))
+      .default([])
+      .transform((p) => [...new Set(p)]),
+    municipio: texto("el municipio o alcaldía", 2, 120),
+    direccion: textoOpcional(200, 5),
+    mostrarDireccion: casilla,
+  })
+  .refine((d) => d.sueldoMin <= d.sueldoMax, {
+    path: ["sueldoMax"],
+    message: "El máximo debe ser mayor o igual al mínimo",
+  })
+  .refine((d) => !d.mostrarDireccion || d.direccion !== null, {
+    path: ["direccion"],
+    message: "Escribe la dirección o desmarca la casilla",
+  });
+
+export const esquemaVacanteRequisitos = z
+  .object({
+    escolaridadMin: z
+      .union([z.literal(""), z.enum(GRADOS)], { error: "Elige la escolaridad de la lista" })
+      .optional()
+      .transform((v) => (v ? v : null)),
+    experienciaMinMeses: z.coerce
+      .number({ error: "Elige la experiencia" })
+      .refine(
+        (v) => (EXPERIENCIAS as readonly number[]).includes(v),
+        "Elige una opción de la lista",
+      ),
+    habilidades: listaDeTextos(15, 40),
+    pideVideo: casilla,
+    preguntaVideo: textoOpcional(200, 5),
+  })
+  .refine((d) => !d.pideVideo || d.preguntaVideo !== null, {
+    path: ["preguntaVideo"],
+    message: "Escribe la pregunta que contestarán en el video",
+  })
+  .transform((d) => (d.pideVideo ? d : { ...d, preguntaVideo: null }));
+
+/** Id de una vacante que llega en la URL. */
+export const esquemaIdVacante = z.uuid({ error: "No encontramos esa vacante" });
+
+/** Cambios de estado que la empresa puede pedir desde la pantalla (RF-22). */
+export const esquemaAccionVacante = z.object({
+  accion: z.enum(["publicar", "pausar", "reactivar", "cerrar"], {
+    error: "No reconocemos esa acción",
+  }),
+});
+
+export type DatosPerfilEmpresa = z.output<typeof esquemaPerfilEmpresa>;
+export type DatosVacantePuesto = z.output<typeof esquemaVacantePuesto>;
+export type DatosVacanteCondiciones = z.output<typeof esquemaVacanteCondiciones>;
+export type DatosVacanteRequisitos = z.output<typeof esquemaVacanteRequisitos>;
+export type AccionVacante = z.output<typeof esquemaAccionVacante>["accion"];

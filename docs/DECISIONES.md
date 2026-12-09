@@ -7,7 +7,7 @@
 - **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
 - **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
 
-Última actualización: 9 dic 2026 (Emmanuel como apoyo a B: tablas de empresa y vacantes, D-017 a D-020).
+Última actualización: 9 dic 2026 (Emmanuel como apoyo a B: tablas, semilla y publicar vacante, D-017 a D-022).
 
 ---
 
@@ -16,7 +16,7 @@
 | Parte | Hecho (PR) | Sigue |
 |---|---|---|
 | **A · Candidato** (Emmanuel) | Tablas del CV con RLS (#10). Inicio y asistente de CV de 5 pasos (#11). Vista previa A4 de los 3 diseños (#12). Foto del CV y semilla con fotos (#13). Guardado automático y sin conexión (#15, fuera de la muestra). En cadena sobre #8 | Vacantes para ti cuando exista la tabla de B. Pago y PDF del CV |
-| **B · Empresa** (Juan Pablo; Emmanuel adelanta para el 11) | Tablas `empresas`, `empresa_miembros` y `vacantes` con RLS y pgTAP (#26). Semilla con 10 vacantes (`b/semilla-vacantes`) | Perfil de empresa, publicar vacante, lista de vacantes. La bandeja espera la tabla `postulaciones` de C |
+| **B · Empresa** (Juan Pablo; Emmanuel adelanta para el 11) | Tablas `empresas`, `empresa_miembros` y `vacantes` con RLS y pgTAP (#26). Semilla con 10 vacantes (#27). Perfil de empresa y publicar vacante en 4 pasos (`b/publicar-vacante`) | Lista de vacantes con semáforo, preguntas de descarte. La bandeja espera la tabla `postulaciones` de C |
 | **C · Plataforma** (Curiel) | Monorepo y CI (#2), sistema de diseño (#3), esquema base (#4), núcleo de sesión (#5), acceso (#6), PWA (#7), registro (#8), encabezados (#9) | Staging con correos reales para el 11 de diciembre |
 
 **Orden de fusión:** #2 → #9, después #10 → #13. Van en cadena: cada PR se revisa solo en su último commit.
@@ -27,6 +27,8 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-022 | 9 dic | Emmanuel (apoyo a B); **Juan Pablo revisa** | **Publicar vacante en 4 pasos** (RF-20): Puesto → Condiciones → Requisitos → Revisar y publicar, en `/empresa/vacantes/nueva` y `/empresa/vacantes/:id/{puesto,condiciones,requisitos,revisar,publicada}`. El paso 1 crea el borrador y cada paso lo guarda en la base. El último paso enseña la vista previa tal como la verá el candidato. El zorro sale chico y sobrio solo en el primer ingreso, la pantalla vacía y la confirmación (IDENTIDAD 5); en formularios y listas, no. **Fuera por ahora:** preguntas de descarte (RN-15) y exigir plan para publicar (RN-10) | `b/publicar-vacante` |
+| D-021 | 9 dic | Emmanuel (apoyo a B); responde la pregunta de Curiel | **Los datos de la empresa se piden al entrar por primera vez**, no en `/registro`, igual que A con D-005. `/empresa` sin empresa registrada lleva a `/empresa/perfil`: nombre comercial, tipo, sector, municipio, descripción opcional, y puesto y celular de quien registra (RF-02). RFC y razón social quedan para RF-47 (D-018) | `b/publicar-vacante` |
 | D-020 | 9 dic | Emmanuel (apoyo a B); **Juan Pablo revisa** | **La vacante tiene un solo turno**, del mismo catálogo que `candidatos.turnos` (matutino, vespertino, nocturno, mixto, fines de semana), para que "Vacantes para ti" compare directo. La experiencia mínima va en meses con opciones fijas (0, 6, 12, 24, 36, 60) y la escolaridad usa los grados del CV | #26 |
 | D-019 | 9 dic | Emmanuel (apoyo a B); **Juan Pablo y Curiel revisan** | **El ciclo de vida de la vacante lo cuida la base** (disparador `privado.reglas_vacante`). La empresa solo puede pedir: borrador → publicada, en revisión → borrador, publicada ↔ pausada (si no venció), y cerrar. La base pone `publicada_en`, `vence_en` (+30 días, RN-07), `cerrada_en` y el `slug`; el navegador no puede escribirlos. **RN-20:** la primera vacante de una empresa **sin verificar** pasa sola a "en revisión"; un admin con segundo factor la aprueba. Las empresas de la semilla están verificadas para que en la demo se publique al instante. Solo se borran borradores; lo demás se cierra | #26 |
 | D-018 | 9 dic | Emmanuel (apoyo a B); **Juan Pablo revisa** | **RFC y razón social no van en `empresas`**, a diferencia de REQUERIMIENTOS 7.5. Irán en su propia tabla, solo para el dueño, cuando se haga RF-47 (datos de facturación). Así el candidato puede leer el perfil de la empresa completo sin ver datos fiscales. Puesto y celular de quien registra (RF-02) van en `empresa_miembros`, que solo ven su empresa y admin | #26 |
@@ -64,6 +66,7 @@
 
 ### Para Curiel (C)
 
+- [ ] **B reutiliza piezas que hoy viven en carpetas de A:** `Chips` y `Seleccion` (`features/cv/Seleccion.tsx`), `Zorro`, `EsperaNavegacion` y `PantallaDeCarga` (`features/recorrido/`) y los nombres de sector, turno y grado (`features/cv/textos.ts`). Solo los importa, no los edita. Cuando las muevas a `packages/ui` (IDENTIDAD 6), B cambia sus importaciones. `entrarComoEmpresa` también repite el patrón de `acceso.server.ts` de A: buen candidato para `server/nucleo`. (Emmanuel por B, 9 dic)
 - [ ] **Revisa #26:** toca RLS y migraciones (CONTRIBUTING 4). Ojo: las migraciones de antes cerraban con `revoke all on all functions in schema privado`; esta solo revoca sus propias funciones, porque el cierre general le quitaba a A el permiso de `privado.ruta_foto_valida` y rompía `11_foto_candidato`. Sugerencia: que todas cierren así. (Emmanuel por B, 9 dic)
 - [ ] **Para la bandeja de B (RF-40) falta tu tabla `postulaciones`** (y `cambiar_estado_postulacion`). Sin ella B no puede mostrar postulantes. ¿La subes con la semilla de unas postulaciones de Ana, Carlos, Lucía y Diego a las vacantes de la semilla de B? (Emmanuel por B, 9 dic)
 - [ ] **Vacantes vencidas:** la tarea programada diaria (ARQUITECTURA 7) pone `estado = 'vencida'` con la llave de servicio cuando `vence_en < now()`. Mientras, el candidato ya no las ve porque RLS revisa `vence_en`. (Emmanuel por B, 9 dic)
@@ -108,11 +111,12 @@
 
 - [ ] Revisar #10 y #13 (RLS). (Emmanuel, 8 dic)
 - [ ] El inicio del candidato tiene listo el lugar de "Vacantes para ti". En cuanto suban la tabla `vacantes` y su semilla, A las conecta. (Emmanuel, 8 dic)
-- [ ] Datos de empresa para `/registro`: Curiel pregunta si nombre comercial, sector, tipo y puesto se piden en el registro o al entrar por primera vez. Como referencia, A lo resolvió en el primer paso de su asistente (D-005). (Curiel, 8 dic)
+- [x] ✅ Datos de empresa para `/registro`: se piden al entrar por primera vez en `/empresa/perfil` (D-021). (Emmanuel por B, 9 dic, `b/publicar-vacante`) Pregunta original: Curiel pregunta si nombre comercial, sector, tipo y puesto se piden en el registro o al entrar por primera vez. Como referencia, A lo resolvió en el primer paso de su asistente (D-005). (Curiel, 8 dic)
 - [ ] Para la bandeja: hoy RLS no deja que una empresa lea `candidatos`, `experiencias` ni `formaciones`. El acceso llega con `puede_ver_perfil` de C, más una política nueva en las tablas de A que A agrega. Pídanlo aquí cuando lo necesiten. (Emmanuel, 8 dic)
 
 ### Para Emmanuel (A)
 
+- [ ] **Usa `servicioDeVacantesPublicadas(sesion, env).listar()`** de `server/dominios/empresa` (B, `b/publicar-vacante`) después de `autorizar(sesion, reglasEmpresa.verVacantesPublicadas)`. Devuelve `VacanteParaCandidato`: sin dirección si la empresa la ocultó y sin datos internos. Hasta 100, de la más nueva a la más vieja; tú ordenas por coincidencia. **No cambies** `Chips`, `Seleccion`, `Zorro`, `Esperas`, `PantallaDeCarga` ni `features/cv/textos.ts` sin avisar: B los importa. (Emmanuel por B, 9 dic)
 - [ ] **Ya puedes leer vacantes para "Vacantes para ti":** con el token del candidato, RLS deja ver las vacantes `publicada` con `vence_en > now()` y el perfil de las empresas que tienen alguna. Para coincidir: `sector` (mismos 3 textos), `municipio` (texto, igual que el tuyo), `turno = any(candidatos.turnos)` y `sueldo_max >= candidatos.sueldo_min`. B expone en su dominio una lectura con esquema de salida para candidatos (sin dirección si la empresa la oculta); úsala en vez de consultar la tabla directo. (Emmanuel por B, 9 dic)
 
 - [x] ✅ Decidir X-01 (verificación de correo): obligatoria, D-006. (Emmanuel, 8 dic, #14)
@@ -131,7 +135,9 @@
 | `/` (bienvenida) | C, hecha por A (D-009) | #16 |
 | `/candidato/cv` (Mi CV), `/candidato/cv/listo` | A | #16 |
 | `/candidato/vacantes`, `/candidato/postulaciones` | A | Pantalla "muy pronto" (#16); el contenido llega con B y en enero |
-| `/empresa/…` | B | Por hacer |
+| `/empresa` (mis vacantes), `/empresa/perfil` (primer ingreso y perfil) | B | `b/publicar-vacante` |
+| `/empresa/vacantes/nueva`, `/empresa/vacantes/:id/{puesto,condiciones,requisitos,revisar,publicada}` | B | `b/publicar-vacante` |
+| `/empresa/vacantes/:id/postulantes` (bandeja) | B | Espera la tabla `postulaciones` de C |
 
 ---
 

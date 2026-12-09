@@ -1,0 +1,221 @@
+import { describe, expect, it } from "vitest";
+import { cookieDeSesion, sesionDesdeTokens } from "../../../server/nucleo";
+import { entornoDePrueba, ID_BETO, tokensDe } from "../../../server/nucleo/pruebas/apoyo";
+import { loader as cargarInicio } from "./inicio";
+import { action as accionPerfil, loader as cargarPerfil } from "./perfil";
+import { action as accionCondiciones } from "./vacante-condiciones";
+import { action as accionPuesto, loader as cargarPuesto } from "./vacante-puesto";
+import { action as accionRequisitos } from "./vacante-requisitos";
+import { action as accionRevisar } from "./vacante-revisar";
+
+// Las rutas de la empresa rechazan sin sesión, con rol equivocado, desde otro origen y con
+// entrada inválida, antes de llegar a la base (CONTRIBUTING 6). Ninguna de estas pruebas
+// necesita Supabase: si alguna llegara a la base, fallaría por red.
+
+const ORIGEN = "https://app.inarimex.test";
+const UNA_HORA = Math.floor(Date.now() / 1000) + 3600;
+const ID_VACANTE = "e2000000-0000-4000-8000-000000000001";
+
+async function cookieDe(rol: "candidato" | "empresa") {
+  const sesion = sesionDesdeTokens(tokensDe({ id: ID_BETO, rol, exp: UNA_HORA }), {
+    recordar: false,
+  });
+  if (!sesion) throw new Error("sesión de prueba inválida");
+  const [par] = (await cookieDeSesion(sesion, entornoDePrueba.SESION_SECRETO)).split(";");
+  return par ?? "";
+}
+
+function argumentos(
+  ruta: string,
+  opciones: { cookie?: string; cuerpo?: FormData; origen?: string; params?: object },
+) {
+  const encabezados = new Headers();
+  if (opciones.cookie) encabezados.set("Cookie", opciones.cookie);
+  if (opciones.cuerpo) encabezados.set("Origin", opciones.origen ?? ORIGEN);
+  return {
+    request: new Request(`${ORIGEN}${ruta}`, {
+      method: opciones.cuerpo ? "POST" : "GET",
+      headers: encabezados,
+      ...(opciones.cuerpo ? { body: opciones.cuerpo } : {}),
+    }),
+    params: opciones.params ?? {},
+    context: { cloudflare: { env: entornoDePrueba } },
+    // biome-ignore lint/suspicious/noExplicitAny: argumentos mínimos de una ruta en pruebas
+  } as any;
+}
+
+async function correr(fn: () => Promise<unknown>) {
+  try {
+    return await fn();
+  } catch (lanzado) {
+    return lanzado;
+  }
+}
+
+function formulario(datos: Record<string, string | string[]>) {
+  const f = new FormData();
+  for (const [clave, valor] of Object.entries(datos)) {
+    for (const v of Array.isArray(valor) ? valor : [valor]) f.append(clave, v);
+  }
+  return f;
+}
+
+/** Estado y cuerpo de lo que devuelve una action (Response o data()). */
+function resultado(r: unknown): { estado: number; cuerpo: Record<string, unknown> } {
+  const x = r as { init?: { status?: number }; data?: Record<string, unknown> };
+  return { estado: x.init?.status ?? 200, cuerpo: x.data ?? {} };
+}
+
+describe("rutas de la empresa sin sesión", () => {
+  it("el inicio manda a /entrar y recuerda a dónde iba", async () => {
+    const r = (await correr(() => cargarInicio(argumentos("/empresa", {})))) as Response;
+    expect(r.status).toBe(302);
+    expect(r.headers.get("Location")).toBe("/entrar?siguiente=%2Fempresa");
+  });
+
+  it("publicar una vacante nueva manda a /entrar", async () => {
+    const r = (await correr(() =>
+      cargarPuesto(argumentos("/empresa/vacantes/nueva", {})),
+    )) as Response;
+    expect(r.headers.get("Location")).toContain("/entrar");
+  });
+
+  it("guardar el perfil sin sesión manda a /entrar", async () => {
+    const r = (await correr(() =>
+      accionPerfil(argumentos("/empresa/perfil", { cuerpo: formulario({ nombreComercial: "x" }) })),
+    )) as Response;
+    expect(r.headers.get("Location")).toContain("/entrar");
+  });
+});
+
+describe("rutas de la empresa con rol equivocado", () => {
+  it("un candidato que entra a /empresa regresa a su inicio", async () => {
+    const r = (await correr(async () =>
+      cargarPerfil(argumentos("/empresa/perfil", { cookie: await cookieDe("candidato") })),
+    )) as Response;
+    expect(r.status).toBe(302);
+    expect(r.headers.get("Location")).toBe("/candidato");
+  });
+
+  it("un candidato no puede crear una vacante", async () => {
+    const r = (await correr(async () =>
+      accionPuesto(
+        argumentos("/empresa/vacantes/nueva", {
+          cookie: await cookieDe("candidato"),
+          cuerpo: formulario({ titulo: "Vacante falsa" }),
+        }),
+      ),
+    )) as Response;
+    expect(r.headers.get("Location")).toBe("/candidato");
+  });
+});
+
+describe("rutas de la empresa desde otro origen (CSRF)", () => {
+  it("rechaza publicar si la petición viene de otro sitio", async () => {
+    const r = await correr(async () =>
+      accionRevisar(
+        argumentos(`/empresa/vacantes/${ID_VACANTE}/revisar`, {
+          cookie: await cookieDe("empresa"),
+          cuerpo: formulario({ accion: "publicar" }),
+          origen: "https://sitio-malo.test",
+          params: { id: ID_VACANTE },
+        }),
+      ),
+    );
+    expect(resultado(r).estado).toBe(403);
+  });
+});
+
+describe("rutas de la empresa con entrada inválida", () => {
+  it("el perfil sin datos dice qué falta, campo por campo", async () => {
+    const r = await correr(async () =>
+      accionPerfil(
+        argumentos("/empresa/perfil", {
+          cookie: await cookieDe("empresa"),
+          cuerpo: formulario({ nombreComercial: "", celular: "123" }),
+        }),
+      ),
+    );
+    const { estado, cuerpo } = resultado(r);
+    expect(estado).toBe(400);
+    expect(Object.keys(cuerpo.campos as object)).toEqual(
+      expect.arrayContaining([
+        "nombreComercial",
+        "tipo",
+        "sector",
+        "municipio",
+        "puesto",
+        "celular",
+      ]),
+    );
+  });
+
+  it("no acepta una vacante con campos discriminatorios: simplemente no existen", async () => {
+    const r = await correr(async () =>
+      accionPuesto(
+        argumentos("/empresa/vacantes/nueva", {
+          cookie: await cookieDe("empresa"),
+          cuerpo: formulario({ titulo: "", edad: "18 a 25", sexo: "mujer" }),
+        }),
+      ),
+    );
+    const { estado, cuerpo } = resultado(r);
+    expect(estado).toBe(400);
+    expect(cuerpo.campos).not.toHaveProperty("edad");
+    expect(cuerpo.campos).toHaveProperty("titulo");
+  });
+
+  it("condiciones: el sueldo es obligatorio", async () => {
+    const r = await correr(async () =>
+      accionCondiciones(
+        argumentos(`/empresa/vacantes/${ID_VACANTE}/condiciones`, {
+          cookie: await cookieDe("empresa"),
+          cuerpo: formulario({ turno: "matutino", contrato: "planta", municipio: "Toluca" }),
+          params: { id: ID_VACANTE },
+        }),
+      ),
+    );
+    const { estado, cuerpo } = resultado(r);
+    expect(estado).toBe(400);
+    expect(cuerpo.campos).toHaveProperty("sueldoMin");
+  });
+
+  it("requisitos: si pide video, pide la pregunta", async () => {
+    const r = await correr(async () =>
+      accionRequisitos(
+        argumentos(`/empresa/vacantes/${ID_VACANTE}/requisitos`, {
+          cookie: await cookieDe("empresa"),
+          cuerpo: formulario({ experienciaMinMeses: "0", pideVideo: "on" }),
+          params: { id: ID_VACANTE },
+        }),
+      ),
+    );
+    expect(resultado(r).cuerpo.campos).toHaveProperty("preguntaVideo");
+  });
+
+  it("una acción desconocida no se acepta", async () => {
+    const r = await correr(async () =>
+      accionRevisar(
+        argumentos(`/empresa/vacantes/${ID_VACANTE}/revisar`, {
+          cookie: await cookieDe("empresa"),
+          cuerpo: formulario({ accion: "aprobar" }),
+          params: { id: ID_VACANTE },
+        }),
+      ),
+    );
+    expect(resultado(r).estado).toBe(400);
+  });
+
+  it("un id que no es UUID es 'no encontrada', no un error", async () => {
+    const r = await correr(async () =>
+      accionCondiciones(
+        argumentos("/empresa/vacantes/../../admin/condiciones", {
+          cookie: await cookieDe("empresa"),
+          cuerpo: formulario({ sueldoMin: "10000" }),
+          params: { id: "../../admin" },
+        }),
+      ),
+    );
+    expect(resultado(r).estado).toBe(404);
+  });
+});
