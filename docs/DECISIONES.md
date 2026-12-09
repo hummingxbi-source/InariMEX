@@ -7,7 +7,7 @@
 - **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
 - **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
 
-Última actualización: 9 dic 2026 (Emmanuel como apoyo a B: tablas, semilla, publicar vacante y mis vacantes, D-017 a D-023).
+Última actualización: 9 dic 2026 (Emmanuel: buscar y filtrar vacantes, D-025).
 
 ---
 
@@ -15,7 +15,7 @@
 
 | Parte | Hecho (PR) | Sigue |
 |---|---|---|
-| **A · Candidato** (Emmanuel) | Tablas del CV con RLS (#10). Inicio y asistente de CV de 5 pasos (#11). Vista previa A4 de los 3 diseños (#12). Foto del CV y semilla con fotos (#13). Guardado automático y sin conexión (#15, fuera de la muestra). En cadena sobre #8 | Vacantes para ti cuando exista la tabla de B. Pago y PDF del CV |
+| **A · Candidato** (Emmanuel) | Tablas del CV con RLS (#10). Inicio y asistente de CV de 5 pasos (#11). Vista previa A4 de los 3 diseños (#12). Foto del CV y semilla con fotos (#13). Guardado automático y sin conexión (#15, fuera de la muestra). En cadena sobre #8 | Vacantes para ti (#30) y buscar y filtrar (D-025). Sigue: postularme y mis postulaciones (esperan `postulaciones` de C), guardar vacantes, pago y PDF del CV |
 | **B · Empresa** (Juan Pablo; Emmanuel adelanta para el 11) | Tablas `empresas`, `empresa_miembros` y `vacantes` con RLS y pgTAP (#26). Semilla con 10 vacantes (#27). Perfil de empresa y publicar vacante en 4 pasos (#28). Mis vacantes con semáforo, pausar, reactivar y cerrar (`b/mis-vacantes`) | Bandeja de postulantes (espera `postulaciones` de C), preguntas de descarte, renovar 30 días La bandeja espera la tabla `postulaciones` de C |
 | **C · Plataforma** (Curiel) | Monorepo y CI (#2), sistema de diseño (#3), esquema base (#4), núcleo de sesión (#5), acceso (#6), PWA (#7), registro (#8), encabezados (#9) | Staging con correos reales para el 11 de diciembre |
 
@@ -27,6 +27,7 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-025 | 9 dic | Emmanuel (A) | **Buscar y filtrar vacantes (RF-31)** en `/candidato/vacantes`: palabra clave (puesto, empresa, área, descripción o habilidad, sin importar acentos), sector, municipio, turno, "que pague al menos" ($8,000 a $20,000), tipo de contrato y "publicadas esta semana". Los filtros van en la URL (`?q=…&sector=todos`), así que la búsqueda se puede compartir; un valor que no sirve se ignora. Sin sector elegido se busca en el tuyo. Con "Todos los sectores" salen al final las de otros sectores, marcadas "Otro sector" y sin porcentaje; su detalle se abre y el zorro explica por qué no hay "Por qué va contigo". **Mientras tanto:**<br>• Se filtra en el Worker sobre las 100 publicadas más nuevas que da B (`servicios/busqueda.ts`). Con más vacantes, los filtros pasan a la consulta de B sin cambiar la pantalla.<br>• **Falta el filtro por distancia** (5, 10, 20, 40 km): espera el catálogo de municipios con coordenadas (C).<br>• Falta el desplazamiento infinito | `a/buscar-filtrar` |
 | D-024 | 9 dic | Emmanuel (A) | **Vacantes para ti (RF-30) y su detalle (RF-32).** La coincidencia usa los pesos de RF-34: sector obligatorio, zona 25, turno 20, sueldo 20, habilidades y certificaciones 20, experiencia 10 y escolaridad 5. **Mientras tanto:**<br>• Se calcula en el dominio de A (`servicios/coincidencia.ts`), no en la base con pesos configurables como pide RF-34.<br>• La zona se aproxima por municipio (mismo municipio, 100 %; otro, 50 %), porque aún no hay catálogo con coordenadas (C).<br>• "Postularme" llega con la tabla `postulaciones` de C; hoy el zorro avisa que viene pronto, sin botón falso | #30 |
 | D-023 | 9 dic | Emmanuel (apoyo a B); **Juan Pablo revisa** | **Semáforo de vigencia con la paleta** (RF-21 pedía verde, amarillo y rojo; se ajusta a D-013): "Quedan N días" en azul cielo (más de 5), "Vence en N días" en naranja (1 a 5) y "Vencida" con contorno naranja. El texto siempre dice lo mismo que el color. Una vacante publicada cuyo plazo pasó se ve como vencida aunque la tarea diaria de C no haya corrido. **Mis vacantes** (`/empresa`) las agrupa en activas, borradores y cerradas o vencidas; `/empresa/vacantes/:id` tiene editar, pausar, reactivar y cerrar (con confirmación). Pausar no detiene el plazo de 30 días (RN-07). **Pendiente:** "Renovar 30 días" (RF-21) y la bandeja de postulantes | `b/mis-vacantes` |
 | D-022 | 9 dic | Emmanuel (apoyo a B); **Juan Pablo revisa** | **Publicar vacante en 4 pasos** (RF-20): Puesto → Condiciones → Requisitos → Revisar y publicar, en `/empresa/vacantes/nueva` y `/empresa/vacantes/:id/{puesto,condiciones,requisitos,revisar,publicada}`. El paso 1 crea el borrador y cada paso lo guarda en la base. El último paso enseña la vista previa tal como la verá el candidato. El zorro sale chico y sobrio solo en el primer ingreso, la pantalla vacía y la confirmación (IDENTIDAD 5); en formularios y listas, no. **Fuera por ahora:** preguntas de descarte (RN-15) y exigir plan para publicar (RN-10) | #28 |
@@ -136,7 +137,8 @@
 | `/candidato/cv/foto` (GET sirve la foto, POST la guarda o la quita) | A | #13 |
 | `/` (bienvenida) | C, hecha por A (D-009) | #16 |
 | `/candidato/cv` (Mi CV), `/candidato/cv/listo` | A | #16 |
-| `/candidato/vacantes`, `/candidato/postulaciones` | A | Pantalla "muy pronto" (#16); el contenido llega con B y en enero |
+| `/candidato/vacantes` (con filtros en la URL), `/candidato/vacantes/:id` | A | #30 (D-024), `a/buscar-filtrar` (D-025) |
+| `/candidato/postulaciones` | A | Pantalla "muy pronto" (#16); espera `postulaciones` de C |
 | `/empresa` (mis vacantes), `/empresa/perfil` (primer ingreso y perfil) | B | #28 |
 | `/empresa/vacantes/nueva`, `/empresa/vacantes/:id/{puesto,condiciones,requisitos,revisar,publicada}` | B | #28 |
 | `/empresa/vacantes/:id` (vacante, vigencia y acciones) | B | `b/mis-vacantes` |

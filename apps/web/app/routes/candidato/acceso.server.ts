@@ -1,5 +1,12 @@
+import type { FiltrosVacantes } from "@inarimex/esquemas";
 import { data, redirect } from "react-router";
-import { ordenarParaTi, reglasCandidato, servicioDeCv } from "../../../server/dominios/candidato";
+import {
+  buscarVacantes,
+  municipiosConVacantes,
+  ordenarParaTi,
+  reglasCandidato,
+  servicioDeCv,
+} from "../../../server/dominios/candidato";
 import { reglasEmpresa, servicioDeVacantesPublicadas } from "../../../server/dominios/empresa";
 import { destinoTrasEntrar } from "../../../server/dominios/plataforma";
 import {
@@ -84,6 +91,26 @@ export async function vacantesParaTi(
   autorizar(acceso.sesion, reglasEmpresa.verVacantesPublicadas);
   const publicadas = await servicioDeVacantesPublicadas(acceso.sesion, env).listar(100);
   return { cv, vacantes: ordenarParaTi(cv, publicadas) };
+}
+
+/**
+ * RF-31 · Buscar y filtrar. Misma lectura que "Vacantes para ti"; los filtros ya vienen validados
+ * con `esquemaFiltrosVacantes`. También da los municipios con vacantes para el filtro.
+ */
+export async function buscarVacantesDelCandidato(
+  request: Request,
+  env: object,
+  acceso: { usuario: Usuario; sesion: Sesion; encabezados: Headers },
+  filtros: FiltrosVacantes,
+) {
+  const cv = await cvDelCandidato(request, env, acceso);
+  autorizar(acceso.sesion, reglasEmpresa.verVacantesPublicadas);
+  const publicadas = await servicioDeVacantesPublicadas(acceso.sesion, env).listar(100);
+  return {
+    cv,
+    vacantes: buscarVacantes(cv, publicadas, filtros),
+    municipios: municipiosConVacantes(publicadas),
+  };
 }
 
 /** Respuesta de error de una action del candidato, conservando la cookie renovada. */

@@ -7,6 +7,14 @@ import { crearServicioFoto } from "./servicios/foto";
 
 export { reglasCandidato } from "./permisos";
 export {
+  buscarVacantes,
+  hayFiltros,
+  municipiosConVacantes,
+  type Resultado,
+  sectorDeBusqueda,
+  type VacanteBuscable,
+} from "./servicios/busqueda";
+export {
   type ClaveRazon,
   type Coincidencia,
   calcularCoincidencia,
