@@ -27,6 +27,20 @@ export default [
     route("cv/foto", "routes/candidato/cv-foto.ts"),
   ]),
 
+  // Parte B · empresa
+  ...prefix("empresa", [
+    index("routes/empresa/inicio.tsx"),
+    route("perfil", "routes/empresa/perfil.tsx"),
+    route("vacantes/nueva", "routes/empresa/vacante-puesto.tsx", { id: "empresa-vacante-nueva" }),
+    route("vacantes/:id/puesto", "routes/empresa/vacante-puesto.tsx", {
+      id: "empresa-vacante-puesto",
+    }),
+    route("vacantes/:id/condiciones", "routes/empresa/vacante-condiciones.tsx"),
+    route("vacantes/:id/requisitos", "routes/empresa/vacante-requisitos.tsx"),
+    route("vacantes/:id/revisar", "routes/empresa/vacante-revisar.tsx"),
+    route("vacantes/:id/publicada", "routes/empresa/vacante-publicada.tsx"),
+  ]),
+
   route("api/salud", "routes/api/salud.ts"),
   route("dev/ui", "routes/dev/ui.tsx"),
 ] satisfies RouteConfig;
