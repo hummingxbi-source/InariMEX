@@ -33,6 +33,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   return data(
     {
       porcentaje: calcularProgreso(cv).porcentaje,
+      pasosHechos: calcularProgreso(cv).pasos,
       experiencias: cv.experiencias,
       sinExperiencia: cv.sinExperiencia,
     },
@@ -80,6 +81,7 @@ export default function CvExperiencia({ loaderData, actionData }: Route.Componen
       <PasoCv
         paso="experiencia"
         porcentaje={loaderData.porcentaje}
+        pasosHechos={loaderData.pasosHechos}
         descripcion="Empieza por tu trabajo más reciente. Si es tu primer empleo, márcalo abajo."
       >
         {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}

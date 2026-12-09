@@ -32,6 +32,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   return data(
     {
       porcentaje: calcularProgreso(cv).porcentaje,
+      pasosHechos: calcularProgreso(cv).pasos,
       fotoUrl: cv.tieneFoto ? `/candidato/cv/foto?v=${Date.now()}` : null,
       valores: {
         nombre: cv.nombre ?? "",
@@ -74,6 +75,7 @@ export default function CvDatos({ loaderData, actionData }: Route.ComponentProps
       <PasoCv
         paso="datos"
         porcentaje={loaderData.porcentaje}
+        pasosHechos={loaderData.pasosHechos}
         descripcion="Así te van a contactar las empresas a las que te postules."
       >
         <FotoCv fotoUrl={loaderData.fotoUrl} iniciales={iniciales(valores.nombre)} />

@@ -35,6 +35,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   return data(
     {
       porcentaje: calcularProgreso(cv).porcentaje,
+      pasosHechos: calcularProgreso(cv).pasos,
       diseno: cv.diseno,
       visible: cv.visible,
       plantilla: aDatosPlantilla(cv, cv.tieneFoto ? `/candidato/cv/foto?v=${Date.now()}` : null),
@@ -73,6 +74,7 @@ export default function CvDiseno({ loaderData, actionData }: Route.ComponentProp
       <PasoCv
         paso="diseno"
         porcentaje={loaderData.porcentaje}
+        pasosHechos={loaderData.pasosHechos}
         descripcion="Elige cómo se verá tu CV. Lo puedes cambiar cuando quieras."
       >
         <Form method="post" noValidate className="flex flex-col gap-6">
