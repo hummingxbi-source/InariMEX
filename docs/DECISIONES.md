@@ -7,7 +7,7 @@
 - **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
 - **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
 
-Última actualización: 8 dic 2026, 14:45 (Emmanuel, PR #10 a #19 y propuesta X-04).
+Última actualización: 9 dic 2026 (Emmanuel como apoyo a B: tablas de empresa y vacantes, D-017 a D-020).
 
 ---
 
@@ -16,7 +16,7 @@
 | Parte | Hecho (PR) | Sigue |
 |---|---|---|
 | **A · Candidato** (Emmanuel) | Tablas del CV con RLS (#10). Inicio y asistente de CV de 5 pasos (#11). Vista previa A4 de los 3 diseños (#12). Foto del CV y semilla con fotos (#13). Guardado automático y sin conexión (#15, fuera de la muestra). En cadena sobre #8 | Vacantes para ti cuando exista la tabla de B. Pago y PDF del CV |
-| **B · Empresa** (Juan Pablo) | — | Registro de empresa, publicar vacante, bandeja |
+| **B · Empresa** (Juan Pablo; Emmanuel adelanta para el 11) | Tablas `empresas`, `empresa_miembros` y `vacantes` con RLS y pgTAP (`b/esquema-empresa`) | Semilla de vacantes, perfil de empresa, publicar vacante, lista de vacantes. La bandeja espera la tabla `postulaciones` de C |
 | **C · Plataforma** (Curiel) | Monorepo y CI (#2), sistema de diseño (#3), esquema base (#4), núcleo de sesión (#5), acceso (#6), PWA (#7), registro (#8), encabezados (#9) | Staging con correos reales para el 11 de diciembre |
 
 **Orden de fusión:** #2 → #9, después #10 → #13. Van en cadena: cada PR se revisa solo en su último commit.
@@ -27,6 +27,10 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-020 | 9 dic | Emmanuel (apoyo a B); **Juan Pablo revisa** | **La vacante tiene un solo turno**, del mismo catálogo que `candidatos.turnos` (matutino, vespertino, nocturno, mixto, fines de semana), para que "Vacantes para ti" compare directo. La experiencia mínima va en meses con opciones fijas (0, 6, 12, 24, 36, 60) y la escolaridad usa los grados del CV | `b/esquema-empresa` |
+| D-019 | 9 dic | Emmanuel (apoyo a B); **Juan Pablo y Curiel revisan** | **El ciclo de vida de la vacante lo cuida la base** (disparador `privado.reglas_vacante`). La empresa solo puede pedir: borrador → publicada, en revisión → borrador, publicada ↔ pausada (si no venció), y cerrar. La base pone `publicada_en`, `vence_en` (+30 días, RN-07), `cerrada_en` y el `slug`; el navegador no puede escribirlos. **RN-20:** la primera vacante de una empresa **sin verificar** pasa sola a "en revisión"; un admin con segundo factor la aprueba. Las empresas de la semilla están verificadas para que en la demo se publique al instante. Solo se borran borradores; lo demás se cierra | `b/esquema-empresa` |
+| D-018 | 9 dic | Emmanuel (apoyo a B); **Juan Pablo revisa** | **RFC y razón social no van en `empresas`**, a diferencia de REQUERIMIENTOS 7.5. Irán en su propia tabla, solo para el dueño, cuando se haga RF-47 (datos de facturación). Así el candidato puede leer el perfil de la empresa completo sin ver datos fiscales. Puesto y celular de quien registra (RF-02) van en `empresa_miembros`, que solo ven su empresa y admin | `b/esquema-empresa` |
+| D-017 | 9 dic | Emmanuel (apoyo a B); **Juan Pablo revisa** | **Tablas de B:** `empresas`, `empresa_miembros` y `vacantes`. Una cuenta pertenece a una sola empresa (`perfil_id` único); "mi empresa" sale de `privado.mi_empresa()` con la sesión, nunca del navegador. Igual que D-004, mientras C publica catálogos: `sector` es texto con los 3 sectores, `municipio` es texto libre y las habilidades son texto. `ubicacion` llega con PostGIS (C). **Quedan para después:** `preguntas_descarte`, datos fiscales, límite por plan (RF-24) y exigir suscripción para publicar (RN-10); mientras, la base frena en 100 vacantes abiertas por empresa | `b/esquema-empresa` |
 | D-016 | 9 dic | Emmanuel (A) | **Demo del viernes 11 congelada** en la rama `demo-luis-11-dic` (commit `b28e13e`): A completa más lo de C, antes de empezar B. A esa rama no se le sube nada, salvo un arreglo urgente que apruebe Emmanuel. La Parte B y lo demás siguen en ramas `b/…`, `a/…` y `c/…`, y se juntan en `muestra-11-diciembre` | — |
 | D-015 | 8 dic | Emmanuel (A) | **Barra de avance del CV en cinco tramos**, uno por paso: naranja si está listo y con contorno en el paso actual. La colita se queda para las esperas | #25 |
 | D-014 | 8 dic | Emmanuel (A); **Curiel y Juan Pablo opinan** | **Identidad del zorro en toda la app** (`docs/IDENTIDAD.md`). Tres reglas:<br>1. El zorro habla en primera persona.<br>2. La colita es el símbolo de "algo está pasando".<br>3. Con medida: nada de zorro en formularios largos ni errores graves.<br>Las esperas van en tres niveles (barrita → la "a" se dibuja con su colita → el zorro te habla). La guía trae sugerencias para B (más formal) y para C | #22 |
@@ -59,6 +63,13 @@
 ## 4. Pedidos entre partes
 
 ### Para Curiel (C)
+
+- [ ] **Revisa `b/esquema-empresa`:** toca RLS y migraciones (CONTRIBUTING 4). Ojo: las migraciones de antes cerraban con `revoke all on all functions in schema privado`; esta solo revoca sus propias funciones, porque el cierre general le quitaba a A el permiso de `privado.ruta_foto_valida` y rompía `11_foto_candidato`. Sugerencia: que todas cierren así. (Emmanuel por B, 9 dic)
+- [ ] **Para la bandeja de B (RF-40) falta tu tabla `postulaciones`** (y `cambiar_estado_postulacion`). Sin ella B no puede mostrar postulantes. ¿La subes con la semilla de unas postulaciones de Ana, Carlos, Lucía y Diego a las vacantes de la semilla de B? (Emmanuel por B, 9 dic)
+- [ ] **Vacantes vencidas:** la tarea programada diaria (ARQUITECTURA 7) pone `estado = 'vencida'` con la llave de servicio cuando `vence_en < now()`. Mientras, el candidato ya no las ve porque RLS revisa `vence_en`. (Emmanuel por B, 9 dic)
+- [ ] **Moderación (RN-20):** el panel de admin aprueba con `update vacantes set estado = 'publicada'` (o `'borrador'` para regresarla) sobre las que están `en_revision`. RLS ya lo permite al admin con segundo factor. Y marcar `empresas.verificada`. (Emmanuel por B, 9 dic)
+- [ ] **Cuando existan `planes` y `suscripciones`:** RN-10 (publicar solo con suscripción o prueba activa) y RF-24 (límite de vacantes por plan). Hoy no se exige nada para publicar. (Emmanuel por B, 9 dic)
+- [ ] **Filtro de palabras de RN-19** (en `config`): cuando exista, la vacante que lo active va a revisión. B lo conecta en su disparador. (Emmanuel por B, 9 dic)
 
 - [ ] **Aviso:** como andan apurados, Emmanuel va a adelantar algo de la Parte C para la demo del 11, en ramas `c/…` con PR hacia tu rama, sin fusionar nada. Cada PR dice qué hizo y qué falta. Revísalo cuando puedas; si ya tenías algo empezado, dilo aquí para no duplicar. (Emmanuel, 8 dic)
 - [ ] **Confirmar correo (propuesta que eligió Emmanuel):**
@@ -100,6 +111,8 @@
 - [ ] Para la bandeja: hoy RLS no deja que una empresa lea `candidatos`, `experiencias` ni `formaciones`. El acceso llega con `puede_ver_perfil` de C, más una política nueva en las tablas de A que A agrega. Pídanlo aquí cuando lo necesiten. (Emmanuel, 8 dic)
 
 ### Para Emmanuel (A)
+
+- [ ] **Ya puedes leer vacantes para "Vacantes para ti":** con el token del candidato, RLS deja ver las vacantes `publicada` con `vence_en > now()` y el perfil de las empresas que tienen alguna. Para coincidir: `sector` (mismos 3 textos), `municipio` (texto, igual que el tuyo), `turno = any(candidatos.turnos)` y `sueldo_max >= candidatos.sueldo_min`. B expone en su dominio una lectura con esquema de salida para candidatos (sin dirección si la empresa la oculta); úsala en vez de consultar la tabla directo. (Emmanuel por B, 9 dic)
 
 - [x] ✅ Decidir X-01 (verificación de correo): obligatoria, D-006. (Emmanuel, 8 dic, #14)
 - [ ] Pasar a C las rutas de "Vacantes para ti" y "Mis postulaciones" cuando existan. (Curiel, 8 dic)
