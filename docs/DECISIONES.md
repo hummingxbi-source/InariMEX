@@ -59,6 +59,7 @@
 
 ### Para Curiel (C)
 
+- [ ] **Aviso:** como andan apurados, Emmanuel va a adelantar algo de la Parte C para la demo del 11, en ramas `c/…` con PR hacia tu rama, sin fusionar nada. Cada PR dice qué hizo y qué falta. Revísalo cuando puedas; si ya tenías algo empezado, dilo aquí para no duplicar. (Emmanuel, 8 dic)
 - [ ] **Confirmar correo (propuesta que eligió Emmanuel):**
   - **Donde se abre el enlace** (por ejemplo, la compu): en vez de entrar directo a la app, una pantalla de "¡Listo, {nombre}! Tu correo está confirmado". Lleva la "a" con su colita bien definida (contorno azul marino, como el ícono), un texto que dice que, si te registraste en el celular, regreses ahí, y el botón principal "Entrar aquí".
   - **En el celular:** la pantalla de "Revisa tu correo" pregunta sola cada pocos segundos si ya se confirmó. Cuando sí, cambia a "¡Ya confirmaste!" con un botón grande "Entrar a InariMex", que lleva al inicio de sesión con el correo ya escrito, en vez del enlace chiquito de hoy.
@@ -85,6 +86,7 @@
 
 ### Para Juan Pablo (B)
 
+- [ ] **Aviso:** como andan apurados, Emmanuel va a adelantar la Parte B para la demo del 11 (vacantes, perfil de empresa y vacantes de ejemplo), en ramas `b/…` con PR, sin fusionar nada. Cada PR dice qué hizo y qué falta. Revísalo cuando puedas; si ya tenías algo empezado, dilo aquí para no duplicar. (Emmanuel, 8 dic)
 - [ ] **Lee `docs/IDENTIDAD.md`, sección 5 (D-014):** cómo meter la identidad del zorro en la parte de empresas con un tono más formal (esperas, pantallas vacías, video para empresas). Opina qué te late. (Emmanuel, 8 dic)
 - [ ] **D-013:** los avisos de `packages/ui` ya no usan verde ni rojo. Para "Cumple / No cumple" los tokens siguen ahí; si los usas, revisa que combinen con la paleta. (Emmanuel, 8 dic)
 - [ ] **Opina sobre X-04** (notificaciones en el celular): es solo una propuesta de Emmanuel, no se hace por ahora. Revisa qué te tocaría (avisos que salen de la empresa) y si te parece. (Emmanuel, 8 dic)
