@@ -34,6 +34,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   return data(
     {
       porcentaje: calcularProgreso(cv).porcentaje,
+      pasosHechos: calcularProgreso(cv).pasos,
       formaciones: cv.formaciones,
       certificaciones: cv.certificaciones,
       sugeridas: cv.sector ? CERTIFICACIONES_SUGERIDAS[cv.sector] : [],
@@ -115,6 +116,7 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
       <PasoCv
         paso="formacion"
         porcentaje={loaderData.porcentaje}
+        pasosHechos={loaderData.pasosHechos}
         descripcion="Tu último grado de estudios y los cursos que te ayuden en el puesto."
       >
         {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}

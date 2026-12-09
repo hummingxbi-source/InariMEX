@@ -36,6 +36,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   return data(
     {
       porcentaje: calcularProgreso(cv).porcentaje,
+      pasosHechos: calcularProgreso(cv).pasos,
       sector: cv.sector,
       valores: {
         sueldoMin: conComasDeMiles(cv.sueldoMin?.toString() ?? ""),
@@ -88,6 +89,7 @@ export default function CvPuesto({ loaderData, actionData }: Route.ComponentProp
       <PasoCv
         paso="puesto"
         porcentaje={loaderData.porcentaje}
+        pasosHechos={loaderData.pasosHechos}
         descripcion="Con esto te mostramos las vacantes que más te convienen."
       >
         <Form method="post" noValidate className="flex flex-col gap-6">

@@ -107,16 +107,6 @@
   opacity: 0;
 }
 
-/* Barra de avance del CV: la punta blanca de la colita al final de lo avanzado. */
-.punta-avance {
-  position: absolute;
-  top: 50%;
-  width: 14px;
-  translate: -60% -50%;
-  rotate: 70deg;
-  transition: left 0.6s cubic-bezier(0.23, 1, 0.32, 1);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .colita-a .colita-a-trazo,
   .colita-a .colita-a-cola {
