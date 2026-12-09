@@ -107,7 +107,6 @@
   opacity: 0;
 }
 
-
 @media (prefers-reduced-motion: reduce) {
   .colita-a .colita-a-trazo,
   .colita-a .colita-a-cola {
