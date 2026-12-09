@@ -10,6 +10,8 @@ import { action as accionPuesto } from "./cv-puesto";
 import { loader as cargarInicio } from "./inicio";
 import { loader as cargarMiCv } from "./mi-cv";
 import { loader as cargarProximamente } from "./proximamente";
+import { loader as cargarVacante } from "./vacante";
+import { loader as cargarVacantes } from "./vacantes";
 
 // Las rutas del candidato rechazan sin sesión, con rol equivocado, desde otro origen y con
 // entrada inválida, antes de llegar a la base (CONTRIBUTING 6).
@@ -235,7 +237,8 @@ describe("recorrido del candidato", () => {
   it.each([
     ["/candidato/cv", cargarMiCv],
     ["/candidato/cv/listo", cargarListo],
-    ["/candidato/vacantes", cargarProximamente],
+    ["/candidato/vacantes", cargarVacantes],
+    ["/candidato/vacantes/abc", cargarVacante],
     ["/candidato/postulaciones", cargarProximamente],
   ] as const)("%s sin sesión manda a /entrar", async (ruta, cargar) => {
     const r = (await correr(() => cargar(argumentos(ruta, {})))) as Response;
@@ -246,7 +249,8 @@ describe("recorrido del candidato", () => {
   it.each([
     ["/candidato/cv", cargarMiCv],
     ["/candidato/cv/listo", cargarListo],
-    ["/candidato/vacantes", cargarProximamente],
+    ["/candidato/vacantes", cargarVacantes],
+    ["/candidato/vacantes/abc", cargarVacante],
   ] as const)("%s con rol de empresa manda a /empresa", async (ruta, cargar) => {
     const cookie = await cookieDe("empresa");
     const r = (await correr(() => cargar(argumentos(ruta, { cookie })))) as Response;

@@ -1,5 +1,6 @@
 import { data, redirect } from "react-router";
-import { reglasCandidato, servicioDeCv } from "../../../server/dominios/candidato";
+import { ordenarParaTi, reglasCandidato, servicioDeCv } from "../../../server/dominios/candidato";
+import { reglasEmpresa, servicioDeVacantesPublicadas } from "../../../server/dominios/empresa";
 import { destinoTrasEntrar } from "../../../server/dominios/plataforma";
 import {
   autorizar,
@@ -68,6 +69,21 @@ export async function cvDelCandidato(
     }
     throw error;
   }
+}
+
+/**
+ * RF-30 · "Vacantes para ti": las vacantes publicadas (B) ordenadas por coincidencia con el CV (A).
+ * Solo las de tu sector. La lectura pasa por la regla de B y por RLS con el token del candidato.
+ */
+export async function vacantesParaTi(
+  request: Request,
+  env: object,
+  acceso: { usuario: Usuario; sesion: Sesion; encabezados: Headers },
+) {
+  const cv = await cvDelCandidato(request, env, acceso);
+  autorizar(acceso.sesion, reglasEmpresa.verVacantesPublicadas);
+  const publicadas = await servicioDeVacantesPublicadas(acceso.sesion, env).listar(100);
+  return { cv, vacantes: ordenarParaTi(cv, publicadas) };
 }
 
 /** Respuesta de error de una action del candidato, conservando la cookie renovada. */
