@@ -1,3 +1,4 @@
+import { esquemaFiltrosVacantes } from "@inarimex/esquemas";
 import { Tarjeta } from "@inarimex/ui";
 import { data, Link } from "react-router";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
@@ -11,7 +12,11 @@ import {
   rangoDeSueldo,
 } from "../../features/vacantes/textos";
 import type { Route } from "./+types/vacante";
-import { encabezadosPrivados, entrarComoCandidato, vacantesParaTi } from "./acceso.server";
+import {
+  buscarVacantesDelCandidato,
+  encabezadosPrivados,
+  entrarComoCandidato,
+} from "./acceso.server";
 
 // RF-32 · Detalle de una vacante con "Por qué va contigo".
 // PENDIENTE: "Postularme en un clic" (RF-33) llega cuando C publique la tabla `postulaciones`.
@@ -25,9 +30,11 @@ export const headers = encabezadosPrivados;
 export async function loader({ request, params, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const acceso = await entrarComoCandidato(request, env);
-  const { vacantes } = await vacantesParaTi(request, env, acceso);
+  // Se busca en los tres sectores: una vacante de otro sector se puede abrir desde la búsqueda.
+  const todos = esquemaFiltrosVacantes.parse({ sector: "todos" });
+  const { vacantes } = await buscarVacantesDelCandidato(request, env, acceso, todos);
   const v = vacantes.find((x) => x.id === params.id);
-  // Ya cerró, venció o no es de tu sector: se explica en vez de mostrar un error.
+  // Ya cerró o venció: se explica en vez de mostrar un error.
   if (!v)
     return data(
       { vacante: null, coincidencia: null },
@@ -69,7 +76,7 @@ function Dato({ etiqueta, valor }: { etiqueta: string; valor: string | null }) {
 
 export default function Vacante({ loaderData }: Route.ComponentProps) {
   const { vacante: v, coincidencia } = loaderData;
-  if (!v || !coincidencia) {
+  if (!v) {
     return (
       <MarcoCandidato pestana="vacantes">
         <ZorroDice>
@@ -91,17 +98,24 @@ export default function Vacante({ loaderData }: Route.ComponentProps) {
         ← Vacantes para ti
       </Link>
       <header className="flex flex-col gap-2">
-        <InsigniaCoincidencia porcentaje={coincidencia.porcentaje} />
+        {coincidencia && <InsigniaCoincidencia porcentaje={coincidencia.porcentaje} />}
         <h1 className="text-2xl font-semibold text-navy">{v.titulo}</h1>
         <p className="text-ink-soft">
           {[v.empresaNombre, v.direccion, v.municipio].filter(Boolean).join(" · ")}
         </p>
       </header>
 
-      <Tarjeta className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold text-navy">Por qué va contigo</h2>
-        <PorQueVaContigo razones={coincidencia.razones} />
-      </Tarjeta>
+      {coincidencia ? (
+        <Tarjeta className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold text-navy">Por qué va contigo</h2>
+          <PorQueVaContigo razones={coincidencia.razones} />
+        </Tarjeta>
+      ) : (
+        <ZorroDice>
+          Esta vacante es de otro sector, así que no te digo qué tanto te queda. Si te interesa,
+          cambia tu sector en Mi CV.
+        </ZorroDice>
+      )}
 
       <Tarjeta className="flex flex-col gap-4">
         <dl className="grid grid-cols-2 gap-3">

@@ -17,7 +17,8 @@ export type ResumenParaTi = {
   sueldoMax: number | null;
   turno: keyof typeof NOMBRE_TURNO | null;
   publicadaEn: string | null;
-  porcentaje: number;
+  /** null: es de otro sector (salió en una búsqueda en "todos"), así que no se calcula. */
+  porcentaje: number | null;
 };
 
 const SIETE_DIAS = 7 * 24 * 60 * 60 * 1000;
@@ -42,7 +43,13 @@ export function TarjetaParaTi({ v }: { v: ResumenParaTi }) {
       className="flex flex-col gap-1.5 rounded-tarjeta border border-mist bg-paper-2 p-4 transition-colors hover:border-sky-300"
     >
       <span className="flex flex-wrap items-center gap-2">
-        <InsigniaCoincidencia porcentaje={v.porcentaje} />
+        {v.porcentaje !== null ? (
+          <InsigniaCoincidencia porcentaje={v.porcentaje} />
+        ) : (
+          <span className="rounded-full border border-mist px-2.5 py-0.5 text-sm font-semibold text-ink-soft">
+            Otro sector
+          </span>
+        )}
         {esNueva(v.publicadaEn) && (
           <span className="rounded-full border border-orange px-2.5 py-0.5 text-sm font-semibold text-orange-texto">
             Nueva
