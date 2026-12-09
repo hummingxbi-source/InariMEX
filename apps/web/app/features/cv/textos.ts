@@ -40,10 +40,72 @@ export const NOMBRE_DISENO: Record<Diseno, { titulo: string; texto: string }> = 
 
 /** Certificaciones sugeridas por sector (RF-10, paso 3). Se reemplazan por el catálogo de C. */
 export const CERTIFICACIONES_SUGERIDAS: Record<Sector, string[]> = {
-  salud: ["Cédula profesional", "Primeros auxilios", "Manejo de RPBI"],
-  restaurantes: ["Manejo higiénico de alimentos", "Distintivo H"],
-  escuelas: ["Título profesional", "Certificación docente"],
+  salud: [
+    "Primeros auxilios",
+    "Soporte vital básico (BLS)",
+    "Manejo de RPBI",
+    "Cédula profesional",
+  ],
+  restaurantes: ["Manejo higiénico de alimentos", "Distintivo H", "Barista", "Atención al cliente"],
+  escuelas: [
+    "Certificación docente",
+    "Primeros auxilios",
+    "Inclusión educativa",
+    "Inglés (certificado)",
+  ],
 };
+
+/** Textos de ejemplo de los campos según el sector, para que el ejemplo tenga que ver contigo. */
+export type EjemplosSector = {
+  puesto: string;
+  habilidades: string;
+  resumen: string;
+  curso: string;
+};
+
+const EJEMPLOS_GENERALES: EjemplosSector = {
+  puesto: "Ej. Recepcionista",
+  habilidades: "Ej. atención al público, trabajo en equipo",
+  resumen: "Ej. Tengo 2 años atendiendo clientes. Soy puntual y aprendo rápido.",
+  curso: "Ej. Atención al cliente",
+};
+
+export const EJEMPLOS_POR_SECTOR: Record<Sector, EjemplosSector> = {
+  salud: {
+    puesto: "Ej. Enfermera general",
+    habilidades: "Ej. curaciones, toma de signos vitales",
+    resumen:
+      "Ej. Enfermera con 3 años en urgencias. Me gusta el trato con pacientes y trabajo bien en equipo.",
+    curso: "Ej. Primeros auxilios",
+  },
+  restaurantes: {
+    puesto: "Ej. Mesero",
+    habilidades: "Ej. atención a comensales, manejo de caja",
+    resumen:
+      "Ej. Mesero con 2 años en restaurante familiar. Soy rápido, amable y me gusta el trabajo en equipo.",
+    curso: "Ej. Manejo higiénico de alimentos",
+  },
+  escuelas: {
+    puesto: "Ej. Maestra de primaria",
+    habilidades: "Ej. planeación de clases, manejo de grupo",
+    resumen:
+      "Ej. Maestra con 4 años en primaria. Me gusta enseñar con juegos y trabajar con las familias.",
+    curso: "Ej. Certificación docente",
+  },
+};
+
+export function ejemplosDe(sector: Sector | null | undefined): EjemplosSector {
+  return sector ? EJEMPLOS_POR_SECTOR[sector] : EJEMPLOS_GENERALES;
+}
+
+/** "9000" o "9,0001" mientras escribes → "9,000" / "90,001": solo dígitos, con comas de miles. */
+export function conComasDeMiles(texto: string): string {
+  const digitos = texto
+    .replace(/\D/g, "")
+    .replace(/^0+(?=\d)/, "")
+    .slice(0, 7);
+  return digitos ? Number(digitos).toLocaleString("es-MX") : "";
+}
 
 export const PASOS = [
   { clave: "datos", titulo: "Tus datos", ruta: "/candidato/cv/datos" },

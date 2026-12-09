@@ -8,7 +8,8 @@ import { tieneDatos, useAgregado } from "../../features/cv/agregados";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PasoCv, rutaSiguiente } from "../../features/cv/PasoCv";
 import { Seleccion } from "../../features/cv/Seleccion";
-import { CERTIFICACIONES_SUGERIDAS, NOMBRE_GRADO } from "../../features/cv/textos";
+import { CERTIFICACIONES_SUGERIDAS, ejemplosDe, NOMBRE_GRADO } from "../../features/cv/textos";
+import { AvisoZorro } from "../../features/recorrido/Zorro";
 import type { Route } from "./+types/cv-formacion";
 import {
   cvDelCandidato,
@@ -36,6 +37,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       formaciones: cv.formaciones,
       certificaciones: cv.certificaciones,
       sugeridas: cv.sector ? CERTIFICACIONES_SUGERIDAS[cv.sector] : [],
+      ejemploCurso: ejemplosDe(cv.sector).curso,
     },
     { headers: encabezados },
   );
@@ -150,10 +152,10 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
               className="flex flex-col gap-4"
             >
               {estudioAgregado && (
-                <Aviso tono="exito">
+                <AvisoZorro>
                   ¡Listo! Ya agregué <strong>{estudioAgregado}</strong>. ¿Tienes otros estudios?
                   Agrégalos aquí.
-                </Aviso>
+                </AvisoZorro>
               )}
               <input type="hidden" name="intencion" value="agregar" />
               <input type="hidden" name="tipo" value="formaciones" />
@@ -248,10 +250,10 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
               className="flex flex-col gap-4"
             >
               {cursoAgregado && (
-                <Aviso tono="exito">
+                <AvisoZorro>
                   ¡Listo! Ya agregué <strong>{cursoAgregado}</strong>. ¿Tienes otro curso? Agrégalo
                   aquí.
-                </Aviso>
+                </AvisoZorro>
               )}
               <input type="hidden" name="intencion" value="agregar" />
               <input type="hidden" name="tipo" value="certificaciones" />
@@ -276,6 +278,7 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
                 name="nombre"
                 maxLength={160}
                 value={nombreCert}
+                placeholder={loaderData.ejemploCurso}
                 onChange={(evento) => setNombreCert(evento.currentTarget.value)}
                 error={campos.nombre}
               />

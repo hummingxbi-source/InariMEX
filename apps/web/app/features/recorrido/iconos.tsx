@@ -63,3 +63,12 @@ export const IconoMas = (p: SVGProps<SVGSVGElement>) => (
     <path d="M12 8.5v7M8.5 12h7" />
   </svg>
 );
+
+/** Salir: una puerta con la flecha hacia afuera. */
+export const IconoSalir = (p: SVGProps<SVGSVGElement>) => (
+  <svg aria-hidden="true" {...base(p)}>
+    <path d="M14 4.5H7.5a1.5 1.5 0 0 0-1.5 1.5v12a1.5 1.5 0 0 0 1.5 1.5H14" />
+    <path d="M11 12h9" />
+    <path d="m16.5 8.5 3.5 3.5-3.5 3.5" />
+  </svg>
+);

@@ -88,3 +88,21 @@ export function ZorroDice({ children, oscuro = false }: { children: ReactNode; o
     </div>
   );
 }
+
+/**
+ * Aviso de confirmación que da el zorro (docs/IDENTIDAD.md, regla 1): se ve quién te habla.
+ * Azul marino con el zorro a la izquierda; para "¡Listo! Ya agregué…".
+ */
+export function AvisoZorro({ children }: { children: ReactNode }) {
+  return (
+    <div
+      role="status"
+      className="flex items-center gap-3 rounded-campo bg-navy py-2 pr-4 pl-2 text-sm text-paper-2"
+    >
+      <span className="flex size-12 shrink-0 items-end justify-center overflow-hidden rounded-full bg-navy-deep">
+        <Zorro className="w-9 translate-y-1" />
+      </span>
+      <p>{children}</p>
+    </div>
+  );
+}
