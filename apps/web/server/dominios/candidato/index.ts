@@ -7,6 +7,14 @@ import { crearServicioFoto } from "./servicios/foto";
 
 export { reglasCandidato } from "./permisos";
 export {
+  type ClaveRazon,
+  type Coincidencia,
+  calcularCoincidencia,
+  ordenarParaTi,
+  type Razon,
+  type VacanteComparable,
+} from "./servicios/coincidencia";
+export {
   calcularProgreso,
   LIMITE_RENGLONES,
   PASOS_CV,

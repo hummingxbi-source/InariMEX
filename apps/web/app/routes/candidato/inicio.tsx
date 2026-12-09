@@ -7,8 +7,9 @@ import { PASOS } from "../../features/cv/textos";
 import { CarruselBienvenida } from "../../features/recorrido/CarruselBienvenida";
 import { InvitacionInstalar } from "../../features/recorrido/InvitacionInstalar";
 import { ZorroDice } from "../../features/recorrido/Zorro";
+import { TarjetaParaTi } from "../../features/vacantes/ParaTi";
 import type { Route } from "./+types/inicio";
-import { cvDelCandidato, encabezadosPrivados, entrarComoCandidato } from "./acceso.server";
+import { encabezadosPrivados, entrarComoCandidato, vacantesParaTi } from "./acceso.server";
 
 // Inicio del candidato (Parte A).
 // - Primera vez (CV en 0%): carrusel de bienvenida con el zorro; al final, "Empezar mi CV".
@@ -22,16 +23,33 @@ export const headers = encabezadosPrivados;
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
-  const { usuario, sesion, encabezados } = await entrarComoCandidato(request, env);
-  const cv = await cvDelCandidato(request, env, { usuario, sesion, encabezados });
+  const acceso = await entrarComoCandidato(request, env);
+  const { cv, vacantes } = await vacantesParaTi(request, env, acceso);
   return data(
-    { nombre: cv.nombre, progreso: calcularProgreso(cv), visible: cv.visible },
-    { headers: encabezados },
+    {
+      nombre: cv.nombre,
+      progreso: calcularProgreso(cv),
+      visible: cv.visible,
+      // Las 3 que más te quedan (RF-30); la lista completa está en la pestaña Vacantes.
+      paraTi: vacantes.slice(0, 3).map((v) => ({
+        id: v.id,
+        titulo: v.titulo,
+        empresaNombre: v.empresaNombre,
+        municipio: v.municipio,
+        sueldoMin: v.sueldoMin,
+        sueldoMax: v.sueldoMax,
+        turno: v.turno,
+        publicadaEn: v.publicadaEn,
+        porcentaje: v.coincidencia.porcentaje,
+      })),
+      totalParaTi: vacantes.length,
+    },
+    { headers: acceso.encabezados },
   );
 }
 
 export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
-  const { nombre, progreso } = loaderData;
+  const { nombre, progreso, paraTi, totalParaTi } = loaderData;
   const primerNombre = nombre?.split(" ")[0];
   const siguiente = PASOS.find((p) => p.clave === progreso.siguiente) ?? PASOS[0];
 
@@ -114,11 +132,31 @@ export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
         </ol>
       </Tarjeta>
 
-      {!progreso.completo && (
+      {paraTi.length > 0 ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold text-navy">Vacantes para ti</h2>
+          <ul className="flex flex-col gap-3">
+            {paraTi.map((v) => (
+              <li key={v.id}>
+                <TarjetaParaTi v={v} />
+              </li>
+            ))}
+          </ul>
+          {totalParaTi > paraTi.length && (
+            <Link
+              to="/candidato/vacantes"
+              className="self-start font-semibold text-sky-600 hover:underline"
+            >
+              Ver las {totalParaTi} vacantes para ti
+            </Link>
+          )}
+        </section>
+      ) : (
         <Tarjeta className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold text-navy">Vacantes para ti</h2>
           <p className="text-ink-soft">
-            Muy pronto te mostraré aquí las vacantes de tu sector y tu zona. Te aviso por correo.
+            Aquí te mostraré las vacantes de tu sector y tu zona. En cuanto salga una, te aviso por
+            correo.
           </p>
         </Tarjeta>
       )}
