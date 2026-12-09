@@ -8,6 +8,7 @@ import { tieneDatos, useAgregado } from "../../features/cv/agregados";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PasoCv, rutaSiguiente } from "../../features/cv/PasoCv";
 import { mesCorto } from "../../features/cv/textos";
+import { AvisoZorro } from "../../features/recorrido/Zorro";
 import type { Route } from "./+types/cv-experiencia";
 import {
   cvDelCandidato,
@@ -137,10 +138,10 @@ export default function CvExperiencia({ loaderData, actionData }: Route.Componen
                 className="flex flex-col gap-4"
               >
                 {agregado && (
-                  <Aviso tono="exito">
+                  <AvisoZorro>
                     ¡Listo! Ya agregué <strong>{agregado}</strong>. ¿Tuviste otro trabajo? Escríbelo
                     aquí.
-                  </Aviso>
+                  </AvisoZorro>
                 )}
                 <h2 className="text-lg font-semibold text-navy">
                   {experiencias.length > 0 ? "Agregar otro trabajo" : "Agregar experiencia"}
