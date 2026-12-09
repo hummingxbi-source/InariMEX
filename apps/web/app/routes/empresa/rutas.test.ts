@@ -3,6 +3,7 @@ import { cookieDeSesion, sesionDesdeTokens } from "../../../server/nucleo";
 import { entornoDePrueba, ID_BETO, tokensDe } from "../../../server/nucleo/pruebas/apoyo";
 import { loader as cargarInicio } from "./inicio";
 import { action as accionPerfil, loader as cargarPerfil } from "./perfil";
+import { action as accionVacante } from "./vacante";
 import { action as accionCondiciones } from "./vacante-condiciones";
 import { action as accionPuesto, loader as cargarPuesto } from "./vacante-puesto";
 import { action as accionRequisitos } from "./vacante-requisitos";
@@ -217,5 +218,70 @@ describe("rutas de la empresa con entrada inválida", () => {
       ),
     );
     expect(resultado(r).estado).toBe(404);
+  });
+});
+
+describe("acciones sobre una vacante (RF-22)", () => {
+  it("pausar sin sesión manda a /entrar", async () => {
+    const r = (await correr(() =>
+      accionVacante(
+        argumentos(`/empresa/vacantes/${ID_VACANTE}`, {
+          cuerpo: formulario({ accion: "pausar" }),
+          params: { id: ID_VACANTE },
+        }),
+      ),
+    )) as Response;
+    expect(r.headers.get("Location")).toContain("/entrar");
+  });
+
+  it("un candidato no puede cerrar una vacante", async () => {
+    const r = (await correr(async () =>
+      accionVacante(
+        argumentos(`/empresa/vacantes/${ID_VACANTE}`, {
+          cookie: await cookieDe("candidato"),
+          cuerpo: formulario({ accion: "cerrar" }),
+          params: { id: ID_VACANTE },
+        }),
+      ),
+    )) as Response;
+    expect(r.headers.get("Location")).toBe("/candidato");
+  });
+
+  it("rechaza cerrar desde otro sitio", async () => {
+    const r = await correr(async () =>
+      accionVacante(
+        argumentos(`/empresa/vacantes/${ID_VACANTE}`, {
+          cookie: await cookieDe("empresa"),
+          cuerpo: formulario({ accion: "cerrar" }),
+          origen: "https://sitio-malo.test",
+          params: { id: ID_VACANTE },
+        }),
+      ),
+    );
+    expect(resultado(r).estado).toBe(403);
+  });
+
+  it("no acepta acciones inventadas ni ids que no son UUID", async () => {
+    const cookie = await cookieDe("empresa");
+    const inventada = await correr(() =>
+      accionVacante(
+        argumentos(`/empresa/vacantes/${ID_VACANTE}`, {
+          cookie,
+          cuerpo: formulario({ accion: "verificar" }),
+          params: { id: ID_VACANTE },
+        }),
+      ),
+    );
+    expect(resultado(inventada).estado).toBe(400);
+    const sinUuid = await correr(() =>
+      accionVacante(
+        argumentos("/empresa/vacantes/1", {
+          cookie,
+          cuerpo: formulario({ accion: "cerrar" }),
+          params: { id: "1" },
+        }),
+      ),
+    );
+    expect(resultado(sinUuid).estado).toBe(404);
   });
 });

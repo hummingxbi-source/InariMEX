@@ -32,6 +32,7 @@ export default [
     index("routes/empresa/inicio.tsx"),
     route("perfil", "routes/empresa/perfil.tsx"),
     route("vacantes/nueva", "routes/empresa/vacante-puesto.tsx", { id: "empresa-vacante-nueva" }),
+    route("vacantes/:id", "routes/empresa/vacante.tsx"),
     route("vacantes/:id/puesto", "routes/empresa/vacante-puesto.tsx", {
       id: "empresa-vacante-puesto",
     }),

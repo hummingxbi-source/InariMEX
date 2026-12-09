@@ -1,9 +1,14 @@
-import { clasesBoton, Tarjeta } from "@inarimex/ui";
+import { clasesBoton } from "@inarimex/ui";
 import { data, Link } from "react-router";
-import { servicioDeVacantes } from "../../../server/dominios/empresa";
+import {
+  diasRestantes,
+  estadoVisible,
+  semaforo,
+  servicioDeVacantes,
+} from "../../../server/dominios/empresa";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
 import { NotaZorro } from "../../features/vacantes/NotaZorro";
-import { NOMBRE_ESTADO, rutaPaso } from "../../features/vacantes/textos";
+import { type ResumenVacante, TarjetaVacante } from "../../features/vacantes/TarjetaVacante";
 import type { Route } from "./+types/inicio";
 import {
   empresaDeLaSesion,
@@ -12,7 +17,8 @@ import {
   errorDeCarga,
 } from "./acceso.server";
 
-// Inicio de la empresa (Parte B). Sin empresa registrada, manda al primer ingreso (/empresa/perfil).
+// Inicio de la empresa (Parte B): sus vacantes agrupadas, con el semáforo de vigencia (RF-21).
+// Sin empresa registrada, manda al primer ingreso (/empresa/perfil).
 
 export function meta(_: Route.MetaArgs) {
   return [{ title: "Mis vacantes · InariMex" }];
@@ -26,13 +32,28 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const empresa = await empresaDeLaSesion(acceso, env);
   const parametros = new URL(request.url).searchParams;
   try {
+    const ahora = new Date();
     const vacantes = await servicioDeVacantes(acceso.sesion, env).listarMias(acceso.usuario.id);
+    // Solo lo que la tarjeta necesita: el renglón completo no llega al navegador.
+    const resumen: ResumenVacante[] = vacantes.map((v) => ({
+      id: v.id,
+      titulo: v.titulo,
+      estado: estadoVisible(v, ahora),
+      semaforo: semaforo(v, ahora),
+      dias: diasRestantes(v, ahora),
+      municipio: v.municipio,
+      turno: v.turno,
+      sueldoMin: v.sueldoMin,
+      sueldoMax: v.sueldoMax,
+    }));
     return data(
       {
         empresa: empresa.nombreComercial,
         bienvenida: parametros.get("bienvenida") === "1",
         perfilGuardado: parametros.get("perfil") === "guardado",
-        vacantes: vacantes.map((v) => ({ id: v.id, titulo: v.titulo, estado: v.estado })),
+        activas: resumen.filter((v) => ["publicada", "en_revision", "pausada"].includes(v.estado)),
+        borradores: resumen.filter((v) => v.estado === "borrador"),
+        cerradas: resumen.filter((v) => v.estado === "cerrada" || v.estado === "vencida"),
       },
       { headers: acceso.encabezados },
     );
@@ -41,8 +62,27 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   }
 }
 
+function Grupo({ titulo, vacantes }: { titulo: string; vacantes: ResumenVacante[] }) {
+  if (vacantes.length === 0) return null;
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-sm font-semibold tracking-wide text-ink-muted uppercase">
+        {titulo} <span className="tabular-nums">({vacantes.length})</span>
+      </h2>
+      <ul className="flex flex-col gap-3">
+        {vacantes.map((v) => (
+          <li key={v.id}>
+            <TarjetaVacante v={v} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function InicioEmpresa({ loaderData }: Route.ComponentProps) {
-  const { vacantes, bienvenida, perfilGuardado } = loaderData;
+  const { activas, borradores, cerradas, bienvenida, perfilGuardado } = loaderData;
+  const sinVacantes = activas.length + borradores.length + cerradas.length === 0;
   return (
     <MarcoEmpresa empresa={loaderData.empresa}>
       <header className="flex flex-col gap-1">
@@ -61,31 +101,27 @@ export default function InicioEmpresa({ loaderData }: Route.ComponentProps) {
         Publicar vacante
       </Link>
 
-      {vacantes.length === 0 ? (
-        !bienvenida && (
-          <NotaZorro>
-            Aún no publicas vacantes. Cuando publiques la primera, aquí verás cuántos días le
-            quedan.
-          </NotaZorro>
-        )
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {vacantes.map((v) => (
-            <li key={v.id}>
-              <Tarjeta className="flex items-center justify-between gap-3 p-4 sm:p-5">
-                <Link
-                  to={rutaPaso(v.id, v.estado === "borrador" ? "puesto" : "revisar")}
-                  className="min-w-0 font-semibold text-navy hover:underline"
-                >
-                  <span className="block truncate">{v.titulo}</span>
-                </Link>
-                <span className="shrink-0 rounded-full bg-sky-100 px-3 py-1 text-sm text-navy">
-                  {NOMBRE_ESTADO[v.estado]}
-                </span>
-              </Tarjeta>
-            </li>
-          ))}
-        </ul>
+      {sinVacantes && !bienvenida && (
+        <NotaZorro>
+          Aún no publicas vacantes. Cuando publiques la primera, aquí verás cuántos días le quedan.
+        </NotaZorro>
+      )}
+
+      <Grupo titulo="Activas" vacantes={activas} />
+      <Grupo titulo="Borradores" vacantes={borradores} />
+      {cerradas.length > 0 && (
+        <details className="group flex flex-col gap-3">
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold tracking-wide text-ink-muted uppercase">
+            Cerradas y vencidas <span className="ml-1 tabular-nums">({cerradas.length})</span>
+          </summary>
+          <ul className="mt-3 flex flex-col gap-3">
+            {cerradas.map((v) => (
+              <li key={v.id}>
+                <TarjetaVacante v={v} />
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </MarcoEmpresa>
   );

@@ -13,10 +13,13 @@ export {
 } from "./servicios/publicadas";
 export {
   diasRestantes,
+  estadoVisible,
   PASOS_VACANTE,
   type PasoVacante,
   pasosCompletos,
+  type Semaforo,
   type ServicioVacantes,
+  semaforo,
 } from "./servicios/vacantes";
 export type { Empresa, MiEmpresa, Vacante } from "./tipos";
 export { SinEmpresa } from "./tipos";
