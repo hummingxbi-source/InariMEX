@@ -14,6 +14,7 @@ import { Seleccion } from "../../features/cv/Seleccion";
 import { conComasDeMiles, ejemplosDe, NOMBRE_SECTOR, NOMBRE_TURNO } from "../../features/cv/textos";
 import { EsperaColita } from "../../features/recorrido/Esperas";
 import { ZorroDice } from "../../features/recorrido/Zorro";
+import { BotonGuardar } from "../../features/vacantes/Guardar";
 import { TarjetaParaTi } from "../../features/vacantes/ParaTi";
 import { NOMBRE_CONTRATO } from "../../features/vacantes/textos";
 import type { Route } from "./+types/vacantes";
@@ -21,6 +22,7 @@ import {
   buscarVacantesDelCandidato,
   encabezadosPrivados,
   entrarComoCandidato,
+  guardadasDelCandidato,
 } from "./acceso.server";
 
 // RF-30 · Vacantes para ti, y RF-31 · Buscar y filtrar. Los filtros viven en la URL (formulario
@@ -45,8 +47,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     acceso,
     filtros,
   );
+  const guardadas = await guardadasDelCandidato(env, acceso).ids();
   return data(
     {
+      guardadas,
       filtros,
       buscando: hayFiltros(filtros),
       tuSector: cv.sector,
@@ -188,14 +192,23 @@ function Buscador({
 }
 
 export default function Vacantes({ loaderData }: Route.ComponentProps) {
-  const { filtros, buscando, tuSector, municipios, completo, vacantes } = loaderData;
+  const { filtros, buscando, tuSector, municipios, completo, vacantes, guardadas } = loaderData;
+  const guardada = new Set(guardadas);
   const sinSector = tuSector === null && !filtros.sector;
   return (
     <MarcoCandidato pestana="vacantes">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-navy">
-          {buscando ? "Buscar vacantes" : "Vacantes para ti"}
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-2xl font-semibold text-navy">
+            {buscando ? "Buscar vacantes" : "Vacantes para ti"}
+          </h1>
+          <Link
+            to="/candidato/vacantes/guardadas"
+            className="inline-flex min-h-11 items-center font-semibold text-sky-600 hover:underline"
+          >
+            {guardadas.length > 0 ? `Guardadas (${guardadas.length})` : "Guardadas"}
+          </Link>
+        </div>
         {!buscando && vacantes.length > 0 && (
           <p className="text-ink-soft">Primero las que más te quedan.</p>
         )}
@@ -246,8 +259,14 @@ export default function Vacantes({ loaderData }: Route.ComponentProps) {
               )}
               <ul className="flex flex-col gap-3">
                 {vacantes.map((v) => (
-                  <li key={v.id}>
-                    <TarjetaParaTi v={v} />
+                  <li key={v.id} className="relative">
+                    <TarjetaParaTi v={v} conCorazon />
+                    <BotonGuardar
+                      vacanteId={v.id}
+                      guardada={guardada.has(v.id)}
+                      titulo={v.titulo}
+                      className="absolute top-2 right-2"
+                    />
                   </li>
                 ))}
               </ul>

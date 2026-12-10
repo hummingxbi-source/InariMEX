@@ -48,3 +48,9 @@ export const esquemaFiltrosVacantes = z.object({
 });
 
 export type FiltrosVacantes = z.output<typeof esquemaFiltrosVacantes>;
+
+/** RF-37 · El corazón: guardar o quitar una vacante. */
+export const esquemaGuardarVacante = z.object({
+  vacanteId: z.uuid({ error: "No encontramos esa vacante" }),
+  intento: z.enum(["guardar", "quitar"], { error: "No reconocemos ese cambio" }),
+});

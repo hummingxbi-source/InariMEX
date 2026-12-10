@@ -7,7 +7,7 @@
 - **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
 - **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
 
-Última actualización: 9 dic 2026 (Emmanuel: postularme y mis postulaciones, D-027; tabla `postulaciones` como apoyo a C, D-026).
+Última actualización: 9 dic 2026 (Emmanuel: guardar vacantes, D-030).
 
 ---
 
@@ -15,7 +15,7 @@
 
 | Parte | Hecho (PR) | Sigue |
 |---|---|---|
-| **A · Candidato** (Emmanuel) | Tablas del CV con RLS (#10). Inicio y asistente de CV de 5 pasos (#11). Vista previa A4 de los 3 diseños (#12). Foto del CV y semilla con fotos (#13). Guardado automático y sin conexión (#15, fuera de la muestra). En cadena sobre #8 | Vacantes para ti (#30), buscar y filtrar (D-025), postularme y mis postulaciones (D-027). Sigue: guardar vacantes, entrevistas, pago y PDF del CV |
+| **A · Candidato** (Emmanuel) | Tablas del CV con RLS (#10). Inicio y asistente de CV de 5 pasos (#11). Vista previa A4 de los 3 diseños (#12). Foto del CV y semilla con fotos (#13). Guardado automático y sin conexión (#15, fuera de la muestra). En cadena sobre #8 | Vacantes para ti (#30), buscar y filtrar (D-025), postularme y mis postulaciones (D-027). Sigue: entrevistas (con B), pago y PDF del CV (con C) |
 | **B · Empresa** (Juan Pablo; Emmanuel adelanta para el 11) | Tablas `empresas`, `empresa_miembros` y `vacantes` con RLS y pgTAP (#26). Semilla con 10 vacantes (#27). Perfil de empresa y publicar vacante en 4 pasos (#28). Mis vacantes con semáforo, pausar, reactivar y cerrar (`b/mis-vacantes`) | Bandeja de postulantes (ya existe `postulaciones`, D-026), preguntas de descarte, renovar 30 días |
 | **C · Plataforma** (Curiel) | Monorepo y CI (#2), sistema de diseño (#3), esquema base (#4), núcleo de sesión (#5), acceso (#6), PWA (#7), registro (#8), encabezados (#9). Tabla `postulaciones` con su historial, RLS y pgTAP (#32, Emmanuel como apoyo; Curiel revisa) | Staging con correos reales para el 11 de diciembre |
 
