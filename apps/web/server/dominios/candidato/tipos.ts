@@ -63,3 +63,42 @@ export type CamposPerfil = Partial<
 
 /** Tabla hija del CV con renglones que el candidato agrega y borra. */
 export type TipoRenglon = "experiencias" | "formaciones" | "certificaciones";
+
+/** Estados de la postulación (ARQUITECTURA 6.3, RN-18). Los define C (D-026). */
+export const ESTADOS_POSTULACION = [
+  "enviada",
+  "vista",
+  "en_revision",
+  "entrevista",
+  "contratado",
+  "descartado",
+  "retirada",
+] as const;
+export type EstadoPostulacion = (typeof ESTADOS_POSTULACION)[number];
+
+/** Una postulación del candidato con lo que necesita ver de la vacante (RF-36). */
+export type PostulacionResumen = {
+  id: string;
+  vacanteId: string;
+  estado: EstadoPostulacion;
+  coincidencia: number;
+  creadaEn: string;
+  actualizadaEn: string;
+  titulo: string;
+  empresaNombre: string;
+  municipio: string | null;
+  sueldoMin: number | null;
+  sueldoMax: number | null;
+  turno: Turno | null;
+  /** Sigue publicada y vigente: se puede abrir su detalle. */
+  vacanteAbierta: boolean;
+};
+
+/** Un paso de la línea de tiempo. Sin quién de la empresa lo hizo: solo si fue la empresa. */
+export type EventoPostulacion = {
+  postulacionId: string;
+  estado: EstadoPostulacion;
+  nota: string | null;
+  porEmpresa: boolean;
+  fecha: string;
+};

@@ -1,8 +1,12 @@
 import { esquemaFiltrosVacantes } from "@inarimex/esquemas";
-import { Tarjeta } from "@inarimex/ui";
-import { data, Link } from "react-router";
+import { clasesBoton, Tarjeta } from "@inarimex/ui";
+import { data, Form, Link, redirect, useNavigation } from "react-router";
+import { calcularProgreso, type ResultadoPostular } from "../../../server/dominios/candidato";
+import { verificarOrigen } from "../../../server/nucleo";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { NOMBRE_GRADO, NOMBRE_TURNO } from "../../features/cv/textos";
+import { EstadoChip } from "../../features/postulaciones/Postulaciones";
+import { EsperaColita } from "../../features/recorrido/Esperas";
 import { ZorroDice } from "../../features/recorrido/Zorro";
 import { InsigniaCoincidencia, PorQueVaContigo } from "../../features/vacantes/ParaTi";
 import {
@@ -16,10 +20,13 @@ import {
   buscarVacantesDelCandidato,
   encabezadosPrivados,
   entrarComoCandidato,
+  errorConEncabezados,
+  postulacionesDelCandidato,
 } from "./acceso.server";
 
-// RF-32 · Detalle de una vacante con "Por qué va contigo".
-// PENDIENTE: "Postularme en un clic" (RF-33) llega cuando C publique la tabla `postulaciones`.
+// RF-32 · Detalle de una vacante con "Por qué va contigo", y RF-33 · Postularme en un clic.
+// PENDIENTE: preguntas de descarte (RN-15, esperan a B) y video (RN-16, espera a C). Mientras, una
+// vacante que pide video no deja postularse (el zorro lo explica).
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `${loaderData?.vacante?.titulo ?? "Vacante"} · InariMex` }];
@@ -32,12 +39,14 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   const acceso = await entrarComoCandidato(request, env);
   // Se busca en los tres sectores: una vacante de otro sector se puede abrir desde la búsqueda.
   const todos = esquemaFiltrosVacantes.parse({ sector: "todos" });
-  const { vacantes } = await buscarVacantesDelCandidato(request, env, acceso, todos);
+  const { cv, vacantes } = await buscarVacantesDelCandidato(request, env, acceso, todos);
   const v = vacantes.find((x) => x.id === params.id);
+  const tuya = await postulacionesDelCandidato(env, acceso).deVacante(params.id);
+  const postulacion = tuya ? { id: tuya.id, estado: tuya.estado } : null;
   // Ya cerró o venció: se explica en vez de mostrar un error.
   if (!v)
     return data(
-      { vacante: null, coincidencia: null },
+      { vacante: null, coincidencia: null, postulacion, cvCompleto: true },
       { status: 404, headers: acceso.encabezados },
     );
   return data(
@@ -57,10 +66,101 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
         escolaridad: v.escolaridadMin ? NOMBRE_GRADO[v.escolaridadMin] : null,
         habilidades: v.habilidades,
         plazas: v.plazas,
+        pideVideo: v.pideVideo,
       },
       coincidencia: v.coincidencia,
+      postulacion,
+      cvCompleto: calcularProgreso(cv).completo,
     },
     { headers: acceso.encabezados },
+  );
+}
+
+export async function action({ request, params, context }: Route.ActionArgs) {
+  const env = context.cloudflare.env;
+  let encabezados: Headers | null = null;
+  try {
+    verificarOrigen(request);
+    const acceso = await entrarComoCandidato(request, env);
+    encabezados = acceso.encabezados;
+    const todos = esquemaFiltrosVacantes.parse({ sector: "todos" });
+    const { cv, vacantes } = await buscarVacantesDelCandidato(request, env, acceso, todos);
+    const v = vacantes.find((x) => x.id === params.id);
+    const resultado: ResultadoPostular = v
+      ? await postulacionesDelCandidato(env, acceso).postular(cv, v)
+      : { tipo: "no_disponible" };
+    if (resultado.tipo === "enviada") {
+      return redirect(`/candidato/postulaciones/${resultado.id}?nueva=1`, {
+        headers: encabezados,
+      });
+    }
+    return data({ rechazo: resultado.tipo }, { status: 409, headers: encabezados });
+  } catch (error) {
+    return errorConEncabezados(error, encabezados);
+  }
+}
+
+const RECHAZO: Record<Exclude<ResultadoPostular["tipo"], "enviada">, string> = {
+  cv_incompleto: "Antes de postularte, termina tu CV. Te falta poco.",
+  pide_video:
+    "Esta vacante pide un video corto. Muy pronto vas a poder grabarlo aquí mismo y postularte.",
+  no_disponible: "Esta vacante ya no recibe postulaciones. Te muestro otras que te quedan.",
+  ya_postulado: "Ya te habías postulado a esta vacante.",
+};
+
+/** El bloque de abajo: postularse, o qué falta para poder hacerlo. Un solo botón principal. */
+function Postularme({
+  postulacion,
+  cvCompleto,
+  pideVideo,
+  rechazo,
+}: {
+  postulacion: { id: string; estado: Parameters<typeof EstadoChip>[0]["estado"] } | null;
+  cvCompleto: boolean;
+  pideVideo: boolean;
+  rechazo: keyof typeof RECHAZO | null;
+}) {
+  const enviando = useNavigation().state === "submitting";
+  if (postulacion) {
+    return (
+      <Tarjeta className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-lg font-semibold text-navy">Ya te postulaste</h2>
+          <EstadoChip estado={postulacion.estado} />
+        </div>
+        <Link
+          to={`/candidato/postulaciones/${postulacion.id}`}
+          className={clasesBoton("principal", true)}
+        >
+          Ver mi postulación
+        </Link>
+      </Tarjeta>
+    );
+  }
+  if (!cvCompleto || rechazo === "cv_incompleto") {
+    return (
+      <div className="flex flex-col gap-4">
+        <ZorroDice>Para postularte en un clic, primero termina tu CV. Te falta poco.</ZorroDice>
+        <Link to="/candidato/cv" className={clasesBoton("principal", true)}>
+          Terminar mi CV
+        </Link>
+      </div>
+    );
+  }
+  if (pideVideo || rechazo === "pide_video") {
+    return <ZorroDice>{RECHAZO.pide_video}</ZorroDice>;
+  }
+  return (
+    <Form method="post" className="flex flex-col gap-3">
+      {rechazo && <ZorroDice>{RECHAZO[rechazo]}</ZorroDice>}
+      <button type="submit" className={clasesBoton("principal", true)} disabled={enviando}>
+        Postularme
+      </button>
+      {enviando && <EsperaColita texto="Enviando tu postulación…" />}
+      <p className="text-center text-sm text-ink-muted">
+        La empresa verá tu CV. En Postulaciones ves en qué va tu proceso.
+      </p>
+    </Form>
   );
 }
 
@@ -74,20 +174,21 @@ function Dato({ etiqueta, valor }: { etiqueta: string; valor: string | null }) {
   );
 }
 
-export default function Vacante({ loaderData }: Route.ComponentProps) {
-  const { vacante: v, coincidencia } = loaderData;
+export default function Vacante({ loaderData, actionData }: Route.ComponentProps) {
+  const { vacante: v, coincidencia, postulacion, cvCompleto } = loaderData;
+  const rechazo = actionData && "rechazo" in actionData ? actionData.rechazo : null;
   if (!v) {
     return (
       <MarcoCandidato pestana="vacantes">
         <ZorroDice>
-          Esta vacante ya no está disponible: la cerraron o ya venció. Te muestro otras que te
-          quedan.
+          Esta vacante ya no está disponible: la cerraron o ya venció.
+          {postulacion ? " Tu postulación sigue guardada." : " Te muestro otras que te quedan."}
         </ZorroDice>
         <Link
-          to="/candidato/vacantes"
+          to={postulacion ? `/candidato/postulaciones/${postulacion.id}` : "/candidato/vacantes"}
           className="self-start font-semibold text-sky-600 hover:underline"
         >
-          Ver vacantes para ti
+          {postulacion ? "Ver mi postulación" : "Ver vacantes para ti"}
         </Link>
       </MarcoCandidato>
     );
@@ -150,7 +251,12 @@ export default function Vacante({ loaderData }: Route.ComponentProps) {
         )}
       </Tarjeta>
 
-      <ZorroDice>Muy pronto vas a poder postularte aquí mismo con un clic. Te aviso.</ZorroDice>
+      <Postularme
+        postulacion={postulacion}
+        cvCompleto={cvCompleto}
+        pideVideo={v.pideVideo}
+        rechazo={rechazo}
+      />
     </MarcoCandidato>
   );
 }

@@ -9,8 +9,9 @@ import { loader as cargarListo } from "./cv-listo";
 import { action as accionPuesto } from "./cv-puesto";
 import { loader as cargarInicio } from "./inicio";
 import { loader as cargarMiCv } from "./mi-cv";
-import { loader as cargarProximamente } from "./proximamente";
-import { loader as cargarVacante } from "./vacante";
+import { action as accionRetirar, loader as cargarPostulacion } from "./postulacion";
+import { loader as cargarPostulaciones } from "./postulaciones";
+import { action as accionPostular, loader as cargarVacante } from "./vacante";
 import { loader as cargarVacantes } from "./vacantes";
 
 // Las rutas del candidato rechazan sin sesión, con rol equivocado, desde otro origen y con
@@ -239,7 +240,8 @@ describe("recorrido del candidato", () => {
     ["/candidato/cv/listo", cargarListo],
     ["/candidato/vacantes", cargarVacantes],
     ["/candidato/vacantes/abc", cargarVacante],
-    ["/candidato/postulaciones", cargarProximamente],
+    ["/candidato/postulaciones", cargarPostulaciones],
+    ["/candidato/postulaciones/abc", cargarPostulacion],
   ] as const)("%s sin sesión manda a /entrar", async (ruta, cargar) => {
     const r = (await correr(() => cargar(argumentos(ruta, {})))) as Response;
     expect(r.status).toBe(302);
@@ -251,6 +253,8 @@ describe("recorrido del candidato", () => {
     ["/candidato/cv/listo", cargarListo],
     ["/candidato/vacantes", cargarVacantes],
     ["/candidato/vacantes/abc", cargarVacante],
+    ["/candidato/postulaciones", cargarPostulaciones],
+    ["/candidato/postulaciones/abc", cargarPostulacion],
   ] as const)("%s con rol de empresa manda a /empresa", async (ruta, cargar) => {
     const cookie = await cookieDe("empresa");
     const r = (await correr(() => cargar(argumentos(ruta, { cookie })))) as Response;
@@ -272,5 +276,39 @@ describe("recorrido del candidato", () => {
       cargarBienvenida(argumentos("/", { cookie: empresa })),
     )) as Response;
     expect(r2.headers.get("Location")).toBe("/empresa");
+  });
+});
+
+describe("postularme y retirar (RF-33, RF-36)", () => {
+  it.each([
+    ["/candidato/vacantes/abc", accionPostular],
+    ["/candidato/postulaciones/abc", accionRetirar],
+  ] as const)("%s rechaza desde otro origen (CSRF)", async (ruta, accion) => {
+    const cookie = await cookieDe("candidato");
+    const r = (await correr(() =>
+      accion(
+        argumentos(ruta, { cookie, cuerpo: formulario({}), origen: "https://malicioso.test" }),
+      ),
+    )) as { init: ResponseInit };
+    expect(r.init.status).toBe(403);
+  });
+
+  it.each([
+    ["/candidato/vacantes/abc", accionPostular],
+    ["/candidato/postulaciones/abc", accionRetirar],
+  ] as const)("%s con rol de empresa manda a /empresa", async (ruta, accion) => {
+    const cookie = await cookieDe("empresa");
+    const r = (await correr(() =>
+      accion(argumentos(ruta, { cookie, cuerpo: formulario({}) })),
+    )) as Response;
+    expect(r.headers.get("Location")).toBe("/empresa");
+  });
+
+  it("retirar con un id que no es válido da 404 sin llegar a la base", async () => {
+    const cookie = await cookieDe("candidato");
+    const args = argumentos("/candidato/postulaciones/abc", { cookie, cuerpo: formulario({}) });
+    args.params = { id: "abc" };
+    const r = (await correr(() => accionRetirar(args))) as { init?: { status?: number } };
+    expect(r.init?.status).toBe(404);
   });
 });

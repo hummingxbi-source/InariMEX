@@ -6,6 +6,7 @@ import {
   ordenarParaTi,
   reglasCandidato,
   servicioDeCv,
+  servicioDePostulaciones,
 } from "../../../server/dominios/candidato";
 import { reglasEmpresa, servicioDeVacantesPublicadas } from "../../../server/dominios/empresa";
 import { destinoTrasEntrar } from "../../../server/dominios/plataforma";
@@ -111,6 +112,18 @@ export async function buscarVacantesDelCandidato(
     vacantes: buscarVacantes(cv, publicadas, filtros),
     municipios: municipiosConVacantes(publicadas),
   };
+}
+
+/**
+ * RF-33 y RF-36 · El servicio de postulaciones, después de `autorizar`. Las funciones de la base
+ * (D-026, D-027) sacan al candidato de la sesión y repiten la regla.
+ */
+export function postulacionesDelCandidato(
+  env: object,
+  acceso: { usuario: Usuario; sesion: Sesion; encabezados: Headers },
+) {
+  autorizar(acceso.sesion, reglasCandidato.misPostulaciones);
+  return servicioDePostulaciones(acceso.sesion, env);
 }
 
 /** Respuesta de error de una action del candidato, conservando la cookie renovada. */
