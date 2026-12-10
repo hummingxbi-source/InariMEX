@@ -8,6 +8,7 @@ import { NOMBRE_GRADO, NOMBRE_TURNO } from "../../features/cv/textos";
 import { EstadoChip } from "../../features/postulaciones/Postulaciones";
 import { EsperaColita } from "../../features/recorrido/Esperas";
 import { ZorroDice } from "../../features/recorrido/Zorro";
+import { BotonGuardar } from "../../features/vacantes/Guardar";
 import { InsigniaCoincidencia, PorQueVaContigo } from "../../features/vacantes/ParaTi";
 import {
   NOMBRE_CONTRATO,
@@ -21,6 +22,7 @@ import {
   encabezadosPrivados,
   entrarComoCandidato,
   errorConEncabezados,
+  guardadasDelCandidato,
   postulacionesDelCandidato,
 } from "./acceso.server";
 
@@ -43,6 +45,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   const v = vacantes.find((x) => x.id === params.id);
   const tuya = await postulacionesDelCandidato(env, acceso).deVacante(params.id);
   const postulacion = tuya ? { id: tuya.id, estado: tuya.estado } : null;
+  const guardada = (await guardadasDelCandidato(env, acceso).ids()).includes(params.id);
   // Ya cerró o venció: se explica en vez de mostrar un error.
   if (!v)
     return data(
@@ -70,6 +73,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
       },
       coincidencia: v.coincidencia,
       postulacion,
+      guardada,
+      id: v.id,
       cvCompleto: calcularProgreso(cv).completo,
     },
     { headers: acceso.encabezados },
@@ -198,9 +203,15 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
       <Link to="/candidato/vacantes" className="self-start text-sky-600 hover:underline">
         ← Vacantes para ti
       </Link>
-      <header className="flex flex-col gap-2">
+      <header className="relative flex flex-col gap-2 pr-12">
         {coincidencia && <InsigniaCoincidencia porcentaje={coincidencia.porcentaje} />}
         <h1 className="text-2xl font-semibold text-navy">{v.titulo}</h1>
+        <BotonGuardar
+          vacanteId={loaderData.id}
+          guardada={loaderData.guardada}
+          titulo={v.titulo}
+          className="absolute top-0 right-0"
+        />
         <p className="text-ink-soft">
           {[v.empresaNombre, v.direccion, v.municipio].filter(Boolean).join(" · ")}
         </p>

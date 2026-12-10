@@ -2,6 +2,7 @@
 import type { Sesion } from "../../nucleo";
 import { crearRepositorioCv } from "./repositorios/cv";
 import { crearRepositorioFoto } from "./repositorios/foto";
+import { crearRepositorioGuardadas } from "./repositorios/guardadas";
 import { crearRepositorioPostulaciones } from "./repositorios/postulaciones";
 import { crearServicioCv } from "./servicios/cv";
 import { crearServicioFoto } from "./servicios/foto";
@@ -65,4 +66,9 @@ export function servicioDeFoto(sesion: Sesion, env: object) {
 /** Postulaciones del candidato con su token: las funciones de C y RLS aplican (D-026, D-027). */
 export function servicioDePostulaciones(sesion: Sesion, env: object) {
   return crearServicioPostulaciones({ repo: crearRepositorioPostulaciones(sesion, env) });
+}
+
+/** Vacantes guardadas del candidato (RF-37) con su token: RLS aplica (D-030). */
+export function guardadasDe(sesion: Sesion, env: object) {
+  return crearRepositorioGuardadas(sesion, env);
 }

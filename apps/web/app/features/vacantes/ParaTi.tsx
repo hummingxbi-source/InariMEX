@@ -36,11 +36,21 @@ export function InsigniaCoincidencia({ porcentaje }: { porcentaje: number }) {
   );
 }
 
-export function TarjetaParaTi({ v }: { v: ResumenParaTi }) {
+export function TarjetaParaTi({
+  v,
+  conCorazon = false,
+}: {
+  v: ResumenParaTi;
+  conCorazon?: boolean;
+}) {
   return (
     <Link
       to={`/candidato/vacantes/${v.id}`}
-      className="flex flex-col gap-1.5 rounded-tarjeta border border-mist bg-paper-2 p-4 transition-colors hover:border-sky-300"
+      className={unir(
+        "flex flex-col gap-1.5 rounded-tarjeta border border-mist bg-paper-2 p-4 transition-colors hover:border-sky-300",
+        // Deja lugar al corazón, que va encima de la tarjeta (no adentro del enlace).
+        conCorazon && "pr-14",
+      )}
     >
       <span className="flex flex-wrap items-center gap-2">
         {v.porcentaje !== null ? (

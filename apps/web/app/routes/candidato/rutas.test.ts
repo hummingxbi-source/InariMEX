@@ -7,11 +7,13 @@ import { action as accionExperiencia } from "./cv-experiencia";
 import { action as accionFoto, loader as cargarFoto } from "./cv-foto";
 import { loader as cargarListo } from "./cv-listo";
 import { action as accionPuesto } from "./cv-puesto";
+import { loader as cargarGuardadas } from "./guardadas";
 import { loader as cargarInicio } from "./inicio";
 import { loader as cargarMiCv } from "./mi-cv";
 import { action as accionRetirar, loader as cargarPostulacion } from "./postulacion";
 import { loader as cargarPostulaciones } from "./postulaciones";
 import { action as accionPostular, loader as cargarVacante } from "./vacante";
+import { action as accionGuardar } from "./vacante-guardar";
 import { loader as cargarVacantes } from "./vacantes";
 
 // Las rutas del candidato rechazan sin sesión, con rol equivocado, desde otro origen y con
@@ -242,6 +244,7 @@ describe("recorrido del candidato", () => {
     ["/candidato/vacantes/abc", cargarVacante],
     ["/candidato/postulaciones", cargarPostulaciones],
     ["/candidato/postulaciones/abc", cargarPostulacion],
+    ["/candidato/vacantes/guardadas", cargarGuardadas],
   ] as const)("%s sin sesión manda a /entrar", async (ruta, cargar) => {
     const r = (await correr(() => cargar(argumentos(ruta, {})))) as Response;
     expect(r.status).toBe(302);
@@ -310,5 +313,59 @@ describe("postularme y retirar (RF-33, RF-36)", () => {
     args.params = { id: "abc" };
     const r = (await correr(() => accionRetirar(args))) as { init?: { status?: number } };
     expect(r.init?.status).toBe(404);
+  });
+});
+
+describe("guardar vacantes (RF-37)", () => {
+  const ID = "e2000000-0000-4000-8000-000000000001";
+  const conId = (r: ReturnType<typeof argumentos>, id: string) => ({ ...r, params: { id } });
+
+  it("desde otro origen se rechaza (CSRF)", async () => {
+    const cookie = await cookieDe("candidato");
+    const r = (await correr(() =>
+      accionGuardar(
+        conId(
+          argumentos("/candidato/vacantes/x/guardar", {
+            cookie,
+            cuerpo: formulario({ intento: "guardar" }),
+            origen: "https://malicioso.test",
+          }),
+          ID,
+        ),
+      ),
+    )) as { init: ResponseInit };
+    expect(r.init.status).toBe(403);
+  });
+
+  it("con rol de empresa manda a /empresa", async () => {
+    const cookie = await cookieDe("empresa");
+    const r = (await correr(() =>
+      accionGuardar(
+        conId(
+          argumentos("/candidato/vacantes/x/guardar", {
+            cookie,
+            cuerpo: formulario({ intento: "guardar" }),
+          }),
+          ID,
+        ),
+      ),
+    )) as Response;
+    expect(r.headers.get("Location")).toBe("/empresa");
+  });
+
+  it.each([
+    ["un id que no es uuid", "../x", "guardar"],
+    ["un intento desconocido", ID, "borrar-todo"],
+  ])("%s se rechaza antes de llegar a la base", async (_n, id, intento) => {
+    const cookie = await cookieDe("candidato");
+    const r = (await correr(() =>
+      accionGuardar(
+        conId(
+          argumentos("/candidato/vacantes/x/guardar", { cookie, cuerpo: formulario({ intento }) }),
+          id,
+        ),
+      ),
+    )) as { init?: ResponseInit };
+    expect(r.init?.status).toBe(400);
   });
 });

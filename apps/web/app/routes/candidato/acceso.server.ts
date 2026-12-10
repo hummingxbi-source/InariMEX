@@ -2,6 +2,7 @@ import type { FiltrosVacantes } from "@inarimex/esquemas";
 import { data, redirect } from "react-router";
 import {
   buscarVacantes,
+  guardadasDe,
   municipiosConVacantes,
   ordenarParaTi,
   reglasCandidato,
@@ -124,6 +125,15 @@ export function postulacionesDelCandidato(
 ) {
   autorizar(acceso.sesion, reglasCandidato.misPostulaciones);
   return servicioDePostulaciones(acceso.sesion, env);
+}
+
+/** RF-37 · Las vacantes guardadas, después de `autorizar`. RLS repite la regla (D-030). */
+export function guardadasDelCandidato(
+  env: object,
+  acceso: { usuario: Usuario; sesion: Sesion; encabezados: Headers },
+) {
+  autorizar(acceso.sesion, reglasCandidato.miCv);
+  return guardadasDe(acceso.sesion, env);
 }
 
 /** Respuesta de error de una action del candidato, conservando la cookie renovada. */
