@@ -7,4 +7,6 @@ import { definirRegla } from "../../nucleo";
 export const reglasCandidato = {
   /** Ver y editar su propio CV. */
   miCv: definirRegla("candidato.mi_cv", (u) => u.rol === "candidato"),
+  /** Postularse, ver y retirar sus postulaciones (RF-33, RF-36). La base repite la regla. */
+  misPostulaciones: definirRegla("candidato.mis_postulaciones", (u) => u.rol === "candidato"),
 };
