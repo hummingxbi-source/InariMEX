@@ -68,3 +68,56 @@ export type Vacante = {
 export type CamposVacante = Partial<
   Omit<Vacante, "id" | "empresaId" | "estado" | "publicadaEn" | "venceEn" | "slug" | "creadoEn">
 >;
+
+/** Estados de la postulación (ARQUITECTURA 6.3). Los define C (D-026). */
+export type EstadoPostulacion =
+  | "enviada"
+  | "vista"
+  | "en_revision"
+  | "entrevista"
+  | "contratado"
+  | "descartado"
+  | "retirada";
+
+/** Un renglón de la bandeja (RF-40): lo mínimo del candidato para decidir a quién abrir. */
+export type Postulante = {
+  postulacionId: string;
+  candidatoId: string;
+  estado: EstadoPostulacion;
+  coincidencia: number;
+  postuladoEn: string;
+  nombre: string | null;
+  municipio: string | null;
+  puestoDeseado: string | null;
+  tieneFoto: boolean;
+  /** "Enfermera en Hospital X" de su experiencia más reciente, o null si no tiene. */
+  ultimaExperiencia: string | null;
+  mesesExperiencia: number;
+  sinExperiencia: boolean;
+};
+
+/** El CV que ve la empresa de quien se postuló (RF-41). Sin correo todavía (D-028). */
+export type CvDePostulante = {
+  nombre: string | null;
+  celular: string | null;
+  municipio: string | null;
+  puestoDeseado: string | null;
+  resumen: string | null;
+  sueldoMin: number | null;
+  sueldoMax: number | null;
+  turnos: Turno[];
+  habilidades: string[];
+  idiomas: string[];
+  sinExperiencia: boolean;
+  experiencias: {
+    puesto: string;
+    empresa: string;
+    inicio: string;
+    fin: string | null;
+    actividades: string | null;
+  }[];
+  formaciones: { grado: Grado; escuela: string; carrera: string | null }[];
+  certificaciones: { nombre: string; emisor: string | null }[];
+};
+
+export type PasoDelProceso = { estado: EstadoPostulacion; nota: string | null; fecha: string };
