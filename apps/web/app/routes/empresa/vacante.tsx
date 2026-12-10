@@ -5,6 +5,7 @@ import {
   diasRestantes,
   estadoVisible,
   semaforo,
+  servicioDePostulantes,
   servicioDeVacantes,
 } from "../../../server/dominios/empresa";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
@@ -25,7 +26,7 @@ import {
 
 // Una vacante de la empresa: estado, vigencia (RF-21) y acciones de su ciclo de vida (RF-22):
 // pausar, reactivar y cerrar. Los borradores se siguen llenando en sus pasos.
-// PENDIENTE: la bandeja de postulantes (RF-40) espera la tabla `postulaciones` de C.
+// Los postulantes se ven en su bandeja (RF-40, /empresa/vacantes/:id/postulantes).
 
 export function meta({ data }: Route.MetaArgs) {
   return [{ title: `${data?.vacante.titulo ?? "Vacante"} · InariMex` }];
@@ -51,12 +52,14 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     if (v.estado === "borrador") {
       throw redirect(rutaPaso(v.id, "puesto"), { headers: acceso.encabezados });
     }
+    const postulantes = (await servicioDePostulantes(acceso.sesion, env).contar([v.id]))[v.id] ?? 0;
     const ahora = new Date();
     const hecho = new URL(request.url).searchParams.get("hecho") ?? "";
     return data(
       {
         empresa: empresa.nombreComercial,
         hecho: MENSAJE_HECHO[hecho] ?? null,
+        postulantes,
         vacante: {
           id: v.id,
           titulo: v.titulo,
@@ -197,12 +200,24 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold text-navy">Postulantes</h2>
-        <Tarjeta>
-          <NotaZorro>
-            Aquí te mostraré a quienes se postulen, con su CV y su video, de quien más coincide a
-            quien menos.
-          </NotaZorro>
-        </Tarjeta>
+        {loaderData.postulantes > 0 ? (
+          <Link
+            to={`/empresa/vacantes/${v.id}/postulantes`}
+            className="flex items-center justify-between gap-3 rounded-tarjeta border border-mist bg-paper-2 p-4 font-semibold text-navy transition-colors hover:border-sky-300"
+          >
+            {loaderData.postulantes === 1
+              ? "1 persona se postuló"
+              : `${loaderData.postulantes} personas se postularon`}
+            <span className="text-sky-600">Ver postulantes →</span>
+          </Link>
+        ) : (
+          <Tarjeta>
+            <NotaZorro>
+              Todavía nadie se postula. Aquí te mostraré a quienes lo hagan, con su CV, de quien más
+              coincide a quien menos.
+            </NotaZorro>
+          </Tarjeta>
+        )}
       </section>
 
       <details className="flex flex-col gap-3">

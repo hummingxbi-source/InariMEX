@@ -1,12 +1,24 @@
 // Dominio empresa (Parte B). Lo que las rutas y otros dominios pueden usar.
 import type { Sesion } from "../../nucleo";
 import { crearRepositorioEmpresa } from "./repositorios/empresa";
+import { crearRepositorioPostulantes } from "./repositorios/postulantes";
 import { crearRepositorioVacantes } from "./repositorios/vacantes";
 import { crearServicioEmpresa } from "./servicios/empresa";
+import { crearServicioPostulantes } from "./servicios/postulantes";
 import { crearServicioVacantesPublicadas } from "./servicios/publicadas";
 import { crearServicioVacantes } from "./servicios/vacantes";
 
 export { reglasEmpresa } from "./permisos";
+export {
+  type Bandeja,
+  type DetallePostulante,
+  PESTANAS,
+  type Pestana,
+  pestanaDe,
+  type ServicioPostulantes,
+  type Siguientes,
+  siguientes,
+} from "./servicios/postulantes";
 export {
   aVacanteParaCandidato,
   type VacanteParaCandidato,
@@ -21,7 +33,15 @@ export {
   type ServicioVacantes,
   semaforo,
 } from "./servicios/vacantes";
-export type { Empresa, MiEmpresa, Vacante } from "./tipos";
+export type {
+  CvDePostulante,
+  Empresa,
+  EstadoPostulacion,
+  MiEmpresa,
+  PasoDelProceso,
+  Postulante,
+  Vacante,
+} from "./tipos";
 export { SinEmpresa } from "./tipos";
 
 /** Perfil de la empresa con el cliente del usuario (RLS aplica). */
@@ -44,4 +64,16 @@ export function servicioDeVacantes(sesion: Sesion, env: object) {
  */
 export function servicioDeVacantesPublicadas(sesion: Sesion, env: object) {
   return crearServicioVacantesPublicadas({ repo: crearRepositorioVacantes(sesion, env) });
+}
+
+/**
+ * Postulantes de las vacantes de la empresa (RF-40 a RF-42) con su token: RLS solo deja ver las
+ * postulaciones a sus vacantes y el CV de quien se postuló (D-026, D-028).
+ */
+export function servicioDePostulantes(sesion: Sesion, env: object) {
+  const vacantes = servicioDeVacantes(sesion, env);
+  return crearServicioPostulantes({
+    repo: crearRepositorioPostulantes(sesion, env),
+    vacantePropia: (usuarioId, vacanteId) => vacantes.obtener(usuarioId, vacanteId),
+  });
 }
