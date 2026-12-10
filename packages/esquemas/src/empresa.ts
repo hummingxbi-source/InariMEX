@@ -179,6 +179,25 @@ export const esquemaAccionVacante = z.object({
   }),
 });
 
+/**
+ * RF-42 · Mover a un postulante en el embudo. La base valida la transición (D-026); aquí solo se
+ * aceptan los estados que la empresa puede pedir. La nota la ve el candidato en su línea de tiempo.
+ */
+export const esquemaMoverPostulante = z.object({
+  a: z.enum(["en_revision", "entrevista", "contratado", "descartado"], {
+    error: "No reconocemos ese cambio",
+  }),
+  nota: z
+    .string()
+    .trim()
+    .max(500, { error: "El mensaje puede tener hasta 500 caracteres" })
+    .transform((v) => (v ? v : null))
+    .nullable()
+    .default(null),
+});
+
+export type DatosMoverPostulante = z.output<typeof esquemaMoverPostulante>;
+
 export type DatosPerfilEmpresa = z.output<typeof esquemaPerfilEmpresa>;
 export type DatosVacantePuesto = z.output<typeof esquemaVacantePuesto>;
 export type DatosVacanteCondiciones = z.output<typeof esquemaVacanteCondiciones>;

@@ -3,6 +3,8 @@ import { cookieDeSesion, sesionDesdeTokens } from "../../../server/nucleo";
 import { entornoDePrueba, ID_BETO, tokensDe } from "../../../server/nucleo/pruebas/apoyo";
 import { loader as cargarInicio } from "./inicio";
 import { action as accionPerfil, loader as cargarPerfil } from "./perfil";
+import { action as accionPostulante, loader as cargarPostulante } from "./postulante";
+import { loader as cargarPostulantes } from "./postulantes";
 import { action as accionVacante } from "./vacante";
 import { action as accionCondiciones } from "./vacante-condiciones";
 import { action as accionPuesto, loader as cargarPuesto } from "./vacante-puesto";
@@ -283,5 +285,86 @@ describe("acciones sobre una vacante (RF-22)", () => {
       ),
     );
     expect(resultado(sinUuid).estado).toBe(404);
+  });
+});
+
+describe("bandeja de postulantes (RF-40 a RF-42)", () => {
+  const ID_POSTULACION = "f0000000-0000-4000-8000-000000000001";
+  const ruta = `/empresa/vacantes/${ID_VACANTE}/postulantes/${ID_POSTULACION}`;
+  const params = { id: ID_VACANTE, postulacionId: ID_POSTULACION };
+
+  it.each([
+    ["bandeja", cargarPostulantes, `/empresa/vacantes/${ID_VACANTE}/postulantes`],
+    ["postulante", cargarPostulante, ruta],
+  ] as const)("la %s sin sesión manda a /entrar", async (_n, cargar, r) => {
+    const x = (await correr(() => cargar(argumentos(r, { params })))) as Response;
+    expect(x.headers.get("Location")).toBe(`/entrar?siguiente=${encodeURIComponent(r)}`);
+  });
+
+  it("un candidato no puede ver la bandeja", async () => {
+    const x = (await correr(async () =>
+      cargarPostulantes(
+        argumentos(`/empresa/vacantes/${ID_VACANTE}/postulantes`, {
+          cookie: await cookieDe("candidato"),
+          params,
+        }),
+      ),
+    )) as Response;
+    expect(x.headers.get("Location")).toBe("/candidato");
+  });
+
+  it("un candidato no puede mover a un postulante", async () => {
+    const x = (await correr(async () =>
+      accionPostulante(
+        argumentos(ruta, {
+          cookie: await cookieDe("candidato"),
+          cuerpo: formulario({ a: "contratado" }),
+          params,
+        }),
+      ),
+    )) as Response;
+    expect(x.headers.get("Location")).toBe("/candidato");
+  });
+
+  it("mover desde otro sitio se rechaza (CSRF)", async () => {
+    const r = await correr(async () =>
+      accionPostulante(
+        argumentos(ruta, {
+          cookie: await cookieDe("empresa"),
+          cuerpo: formulario({ a: "en_revision" }),
+          origen: "https://sitio-malo.test",
+          params,
+        }),
+      ),
+    );
+    expect(resultado(r).estado).toBe(403);
+  });
+
+  it("un estado que la empresa no puede pedir no se acepta (ni 'retirada' ni 'vista')", async () => {
+    for (const a of ["retirada", "vista", "enviada"]) {
+      const r = await correr(async () =>
+        accionPostulante(
+          argumentos(ruta, {
+            cookie: await cookieDe("empresa"),
+            cuerpo: formulario({ a }),
+            params,
+          }),
+        ),
+      );
+      expect(resultado(r).estado).toBe(400);
+    }
+  });
+
+  it("un id de postulación que no es UUID es 404", async () => {
+    const r = await correr(async () =>
+      accionPostulante(
+        argumentos(ruta, {
+          cookie: await cookieDe("empresa"),
+          cuerpo: formulario({ a: "en_revision" }),
+          params: { id: ID_VACANTE, postulacionId: "../x" },
+        }),
+      ),
+    );
+    expect(resultado(r).estado).toBe(404);
   });
 });
