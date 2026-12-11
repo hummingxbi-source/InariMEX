@@ -252,12 +252,14 @@ export default function CvDatos({ loaderData, actionData }: Route.ComponentProps
             />
           </div>
 
+          {/* Llaves distintas: si React reusara el mismo botón, al cambiar de "button" a "submit"
+              en el mismo toque el navegador enviaría el formulario sin que la persona lo pidiera. */}
           {mini < MINI.length - 1 ? (
-            <Boton type="button" anchoCompleto onClick={seguir}>
+            <Boton key="seguir" type="button" anchoCompleto onClick={seguir}>
               Seguir
             </Boton>
           ) : (
-            <Boton type="submit" anchoCompleto cargando={enviando}>
+            <Boton key="guardar" type="submit" anchoCompleto cargando={enviando}>
               Guardar y seguir
             </Boton>
           )}
