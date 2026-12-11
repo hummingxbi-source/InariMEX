@@ -189,3 +189,10 @@
     width: 100%;
   }
 }
+
+/* Pantallas de fondo azul (la bienvenida): el fondo de la página también es azul, para que en el
+   iPhone no queden franjas claras arriba y abajo (barra de estado, barras de Safari). Mientras está
+   la pantalla de carga se queda claro, del mismo tono que ella. */
+html:has(.fondo-oscuro):not(:has(.pantalla-carga)) {
+  background-color: var(--color-navy-900);
+}

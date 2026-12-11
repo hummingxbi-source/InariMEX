@@ -1,7 +1,9 @@
 import { clasesBoton, Logo } from "@inarimex/ui";
+import { useState } from "react";
 import { Link, redirect } from "react-router";
 import { destinoTrasEntrar } from "../../server/dominios/plataforma";
 import { obtenerSesion } from "../../server/nucleo";
+import { PantallaDeCarga, seMuestraPantallaDeCarga } from "../features/recorrido/PantallaDeCarga";
 import { Zorro } from "../features/recorrido/Zorro";
 import type { Route } from "./+types/inicio";
 
@@ -26,9 +28,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 }
 
 export default function Bienvenida() {
+  // Al abrir la app sale la pantalla de carga de inarimex.com, igual que en el inicio del candidato.
+  const [conCarga] = useState(seMuestraPantallaDeCarga);
   return (
-    <main className="flex min-h-dvh flex-col bg-navy-900 px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-16">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
+    <main className="fondo-oscuro flex min-h-dvh flex-col bg-navy-900 px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-16">
+      {conCarga && <PantallaDeCarga />}
+      <div
+        className={`mx-auto flex w-full max-w-md flex-1 flex-col ${conCarga ? "entrada-tras-carga" : "entrada-pantalla"}`}
+      >
         <Logo fondo="oscuro" className="text-3xl" />
 
         <div className="flex flex-1 items-center justify-center py-6">
