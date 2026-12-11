@@ -60,6 +60,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
           nombre: p.nombre,
           municipio: p.municipio,
           ultimaExperiencia: p.ultimaExperiencia,
+          tieneFoto: p.tieneFoto,
           experiencia: textoExperiencia(p.mesesExperiencia, p.sinExperiencia),
         })),
       },

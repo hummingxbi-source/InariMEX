@@ -1,9 +1,14 @@
 import { unir } from "@inarimex/ui";
 
 // Color e inicial de cada empresa en las vacantes que ve el candidato.
-// MIENTRAS TANTO: la tabla de empresas (B) aún no guarda logo ni color. Se elige un color de la
-// paleta a partir del nombre (siempre el mismo para la misma empresa) y se muestran sus iniciales.
-// Cuando B agregue el logo, LogoEmpresa lo muestra en lugar de las iniciales.
+// Con logo (D-033), el cuadro muestra el logo y los carteles toman sus colores: el mismo logo,
+// muy ampliado y desenfocado, queda de fondo como un degradado. Sin logo, un color de la paleta
+// elegido por el nombre (siempre el mismo para la misma empresa) y sus iniciales.
+
+/** Dirección del logo que sirve el Worker, o null si la empresa no tiene. */
+export function urlDeLogo(vacanteId: string | null | undefined, tiene: boolean): string | null {
+  return vacanteId && tiene ? `/candidato/vacantes/${vacanteId}/logo` : null;
+}
 
 const MARCAS = ["marca-0", "marca-1", "marca-2", "marca-3", "marca-4"] as const;
 
@@ -56,13 +61,29 @@ export function LogoEmpresa({
   empresa,
   tamano = "medio",
   borde = false,
+  logoUrl = null,
   className,
 }: {
   empresa: string;
   tamano?: keyof typeof TAMANOS;
   borde?: boolean;
+  logoUrl?: string | null;
   className?: string;
 }) {
+  if (logoUrl) {
+    return (
+      <img
+        src={logoUrl}
+        alt=""
+        className={unir(
+          "shrink-0 object-cover",
+          TAMANOS[tamano],
+          borde && "border-2 border-paper-2",
+          className,
+        )}
+      />
+    );
+  }
   return (
     <span
       aria-hidden="true"
@@ -76,5 +97,28 @@ export function LogoEmpresa({
     >
       {inicialesEmpresa(empresa)}
     </span>
+  );
+}
+
+/**
+ * Fondo de un cartel: el color de la empresa y, si tiene logo, el logo ampliado y desenfocado
+ * encima (sus colores hechos degradado), con una sombra suave abajo para que el texto se lea.
+ * El cartel que lo usa lleva `relative isolate overflow-hidden` y su contenido `relative`.
+ */
+export function FondoMarca({ logoUrl }: { logoUrl: string | null }) {
+  if (!logoUrl) return null;
+  return (
+    <>
+      <img
+        src={logoUrl}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 size-full translate-x-1/3 -translate-y-1/4 scale-[2.6] object-cover blur-2xl saturate-[1.2]"
+      />
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 bg-linear-to-b from-navy-900/0 via-navy-900/10 to-navy-900/55"
+      />
+    </>
   );
 }

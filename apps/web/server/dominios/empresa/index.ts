@@ -1,6 +1,7 @@
 // Dominio empresa (Parte B). Lo que las rutas y otros dominios pueden usar.
 import type { Sesion } from "../../nucleo";
 import { crearRepositorioEmpresa } from "./repositorios/empresa";
+import { crearRepositorioLogos } from "./repositorios/logos";
 import { crearRepositorioPostulantes } from "./repositorios/postulantes";
 import { crearRepositorioVacantes } from "./repositorios/vacantes";
 import { crearServicioEmpresa } from "./servicios/empresa";
@@ -78,4 +79,9 @@ export function servicioDePostulantes(sesion: Sesion, env: object) {
     repo: crearRepositorioPostulantes(sesion, env),
     vacantePropia: (usuarioId, vacanteId) => vacantes.obtener(usuarioId, vacanteId),
   });
+}
+
+/** El logo de la empresa de una vacante (o null). Lo pide la ruta después de `autorizar`. */
+export function logoDeVacante(sesion: Sesion, env: object, vacanteId: string) {
+  return crearRepositorioLogos(sesion, env).deVacante(vacanteId);
 }

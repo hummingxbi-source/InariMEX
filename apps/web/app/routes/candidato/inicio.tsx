@@ -6,7 +6,7 @@ import { NOMBRE_GRADO, PASOS } from "../../features/cv/textos";
 import { useMensajesNuevos } from "../../features/postulaciones/vistos";
 import { CarruselBienvenida } from "../../features/recorrido/CarruselBienvenida";
 import { InvitacionInstalar } from "../../features/recorrido/InvitacionInstalar";
-import { LogoEmpresa } from "../../features/vacantes/Marca";
+import { LogoEmpresa, urlDeLogo } from "../../features/vacantes/Marca";
 import {
   CartelParaTi,
   PublicacionVacante,
@@ -64,7 +64,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       ...v.habilidades.slice(0, 2),
     ].filter((x): x is string => Boolean(x)),
     guardada: guardadas.includes(v.id),
+    logoUrl: urlDeLogo(v.id, v.empresaTieneLogo),
   }));
+  const logoPorVacante = new Map(lista.map((v) => [v.id, v.logoUrl]));
   // Las de 85% o más van arriba en carteles; si ninguna llega, las 3 que más le quedan.
   const muyBien = lista.filter((v) => (v.porcentaje ?? 0) >= MUY_BIEN);
   const arriba = muyBien.length > 0 ? muyBien : lista.slice(0, 3);
@@ -83,6 +85,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
           fecha: p.mensaje?.fecha ?? "",
           empresaNombre: p.empresaNombre,
           titulo: p.titulo,
+          logoUrl: logoPorVacante.get(p.vacanteId) ?? null,
         })),
     },
     { headers: acceso.encabezados },
@@ -164,7 +167,7 @@ export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
           to={`/candidato/postulaciones/${aviso.postulacionId}`}
           className="flex items-center gap-3 rounded-[16px] bg-navy-900 py-3 pr-4 pl-3 text-paper"
         >
-          <LogoEmpresa empresa={aviso.empresaNombre} tamano="chico" borde />
+          <LogoEmpresa empresa={aviso.empresaNombre} logoUrl={aviso.logoUrl} tamano="chico" borde />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="flex items-center gap-2 font-semibold">
               <span aria-hidden="true" className="size-2 rounded-full bg-no-cumple" />

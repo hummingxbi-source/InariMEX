@@ -110,7 +110,7 @@ export function repoVacantesFalso(iniciales: Vacante[] = [], estadoTrasPublicar 
       llamadas.push(`publicadas:${limite}`);
       return [...vacantes.values()]
         .filter((v) => v.estado === "publicada")
-        .map((v) => ({ ...v, empresaNombre: "Clínica Ficticia" }));
+        .map((v) => ({ ...v, empresaNombre: "Clínica Ficticia", empresaTieneLogo: false }));
     },
   };
   return { repo, vacantes, llamadas };

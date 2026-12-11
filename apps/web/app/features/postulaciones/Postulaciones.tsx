@@ -72,6 +72,7 @@ export type ResumenPostulacion = {
   paso: 0 | 1 | 2 | 3;
   /** Último mensaje que le escribió la empresa. */
   mensaje: { nota: string; fecha: string } | null;
+  logoUrl: string | null;
 };
 
 const PASOS_BARRA = ["Enviada", "En revisión", "Entrevista", "Resultado"] as const;
@@ -195,7 +196,7 @@ export function TarjetaPostulacion({
           <span className="text-[13px] text-sky-300">{horaOFecha(p.mensaje.fecha)}</span>
         </div>
         <div className="flex items-center gap-3">
-          <LogoEmpresa empresa={p.empresaNombre} borde />
+          <LogoEmpresa empresa={p.empresaNombre} logoUrl={p.logoUrl} borde />
           <div className="flex min-w-0 flex-col">
             <h3 className="text-lg leading-tight font-semibold">{p.titulo}</h3>
             <p className="text-sm text-sky-200">{lugar}</p>
@@ -225,7 +226,7 @@ export function TarjetaPostulacion({
       className="flex flex-col gap-3 rounded-tarjeta border border-mist bg-paper-2 p-4 transition-colors hover:border-sky-300"
     >
       <div className="flex items-center gap-3">
-        <LogoEmpresa empresa={p.empresaNombre} tamano="chico" />
+        <LogoEmpresa empresa={p.empresaNombre} logoUrl={p.logoUrl} tamano="chico" />
         <div className="flex min-w-0 flex-1 flex-col">
           <h3 className="font-semibold text-navy">{p.titulo}</h3>
           <p className="text-sm text-ink-soft">{lugar}</p>

@@ -4,7 +4,7 @@ import { unir } from "@inarimex/ui";
 import { Link } from "react-router";
 import { NOMBRE_TURNO } from "../cv/textos";
 import { BotonGuardar } from "./Guardar";
-import { claseMarca, LogoEmpresa, sueldoCorto } from "./Marca";
+import { claseMarca, FondoMarca, LogoEmpresa, sueldoCorto } from "./Marca";
 import { rangoDeSueldo } from "./textos";
 
 // Piezas de "Vacantes para ti" (Parte A, RF-30 y RF-32). Viven junto a las de B porque muestran
@@ -120,6 +120,8 @@ export type VacanteDeInicio = ResumenParaTi & {
   /** Lo que piden, en corto: escolaridad, experiencia y algunas habilidades. */
   piden: string[];
   guardada: boolean;
+  /** El logo de la empresa (lo sirve el Worker), o null si no tiene. */
+  logoUrl: string | null;
 };
 
 const UN_DIA = 24 * 60 * 60 * 1000;
@@ -139,13 +141,14 @@ export function CartelParaTi({ v }: { v: VacanteDeInicio }) {
   return (
     <article
       className={unir(
-        "flex min-h-[19rem] w-[82vw] max-w-[20rem] shrink-0 snap-start flex-col rounded-[24px] p-5",
+        "relative isolate flex min-h-[19rem] w-[82vw] max-w-[20rem] shrink-0 snap-start flex-col overflow-hidden rounded-[24px] p-5",
         claseMarca(v.empresaNombre),
       )}
     >
+      <FondoMarca logoUrl={v.logoUrl} />
       <Link to={`/candidato/vacantes/${v.id}`} className="flex flex-1 flex-col">
         <span className="flex items-center justify-between">
-          <LogoEmpresa empresa={v.empresaNombre} borde />
+          <LogoEmpresa empresa={v.empresaNombre} logoUrl={v.logoUrl} borde />
           {esNueva(v.publicadaEn) && (
             <span className="rounded-full bg-paper-2 px-2.5 py-0.5 text-xs font-semibold text-navy">
               Nueva
@@ -175,7 +178,7 @@ export function PublicacionVacante({ v }: { v: VacanteDeInicio }) {
   return (
     <article className="flex flex-col gap-3 border-b border-mist pb-5">
       <header className="flex items-center gap-3">
-        <LogoEmpresa empresa={v.empresaNombre} tamano="chico" />
+        <LogoEmpresa empresa={v.empresaNombre} logoUrl={v.logoUrl} tamano="chico" />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate font-semibold text-navy">{v.empresaNombre}</span>
           <span className="text-sm text-ink-muted">
@@ -189,10 +192,11 @@ export function PublicacionVacante({ v }: { v: VacanteDeInicio }) {
       <Link
         to={`/candidato/vacantes/${v.id}`}
         className={unir(
-          "flex aspect-[4/3] flex-col justify-end gap-2 rounded-[20px] p-5",
+          "relative isolate flex aspect-[4/3] flex-col justify-end gap-2 overflow-hidden rounded-[20px] p-5",
           claseMarca(v.empresaNombre),
         )}
       >
+        <FondoMarca logoUrl={v.logoUrl} />
         <span className="text-2xl leading-tight font-semibold tracking-tight">{v.titulo}</span>
         <span className="text-[2.1rem] leading-none font-semibold tracking-tight whitespace-nowrap tabular-nums">
           {sueldoCorto(v.sueldoMin, v.sueldoMax)}

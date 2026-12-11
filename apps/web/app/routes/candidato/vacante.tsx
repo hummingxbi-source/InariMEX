@@ -9,7 +9,13 @@ import { EstadoChip } from "../../features/postulaciones/Postulaciones";
 import { EsperaColita } from "../../features/recorrido/Esperas";
 import { ZorroDice } from "../../features/recorrido/Zorro";
 import { BotonGuardar } from "../../features/vacantes/Guardar";
-import { claseMarca, LogoEmpresa, sueldoCorto } from "../../features/vacantes/Marca";
+import {
+  claseMarca,
+  FondoMarca,
+  LogoEmpresa,
+  sueldoCorto,
+  urlDeLogo,
+} from "../../features/vacantes/Marca";
 import { PorQueVaContigo } from "../../features/vacantes/ParaTi";
 import {
   NOMBRE_CONTRATO,
@@ -62,6 +68,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
         direccion: v.direccion,
         sueldo: rangoDeSueldo(v.sueldoMin, v.sueldoMax),
         sueldoCorto: sueldoCorto(v.sueldoMin, v.sueldoMax),
+        logoUrl: urlDeLogo(v.id, v.empresaTieneLogo),
         turno: v.turno ? NOMBRE_TURNO[v.turno] : null,
         horario: v.horario,
         contrato: v.contrato ? NOMBRE_CONTRATO[v.contrato] : null,
@@ -236,10 +243,11 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
     <MarcoCandidato pestana="vacantes">
       <header
         className={unir(
-          "-mx-4 -mt-6 flex flex-col gap-3 px-5 pt-3 pb-6 sm:-mt-10 sm:rounded-b-[24px]",
+          "relative isolate -mx-4 -mt-6 flex flex-col gap-3 overflow-hidden px-5 pt-3 pb-6 sm:-mt-10 sm:rounded-b-[24px]",
           claseMarca(v.empresaNombre),
         )}
       >
+        <FondoMarca logoUrl={v.logoUrl} />
         <div className="flex items-center justify-between">
           <Link
             to="/candidato/vacantes"
@@ -256,7 +264,7 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
           />
         </div>
         <div className="flex items-center gap-2.5">
-          <LogoEmpresa empresa={v.empresaNombre} tamano="chico" borde />
+          <LogoEmpresa empresa={v.empresaNombre} logoUrl={v.logoUrl} tamano="chico" borde />
           <span className="font-medium">{v.empresaNombre}</span>
         </div>
         <h1 className="text-[1.9rem] leading-[1.1] font-semibold tracking-tight">{v.titulo}</h1>

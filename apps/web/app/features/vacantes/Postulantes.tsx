@@ -98,6 +98,7 @@ export type RenglonPostulante = {
   municipio: string | null;
   ultimaExperiencia: string | null;
   experiencia: string;
+  tieneFoto: boolean;
 };
 
 export function TarjetaPostulante({ vacanteId, p }: { vacanteId: string; p: RenglonPostulante }) {
@@ -106,7 +107,16 @@ export function TarjetaPostulante({ vacanteId, p }: { vacanteId: string; p: Reng
       to={`/empresa/vacantes/${vacanteId}/postulantes/${p.postulacionId}`}
       className="flex items-start gap-3 rounded-tarjeta border border-mist bg-paper-2 p-4 transition-colors hover:border-sky-300"
     >
-      <Iniciales nombre={p.nombre} />
+      {p.tieneFoto ? (
+        <img
+          src={`/empresa/vacantes/${vacanteId}/postulantes/${p.postulacionId}/foto`}
+          alt=""
+          loading="lazy"
+          className="size-14 shrink-0 rounded-full object-cover"
+        />
+      ) : (
+        <Iniciales nombre={p.nombre} />
+      )}
       <div className="flex min-w-0 grow flex-col gap-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold text-navy">{p.nombre ?? "Sin nombre"}</h3>

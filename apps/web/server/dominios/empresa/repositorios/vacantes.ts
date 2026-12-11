@@ -17,7 +17,9 @@ export type RepositorioVacantes = {
   /** Pide un cambio de estado y devuelve el estado con el que quedó (la base puede ajustarlo). */
   cambiarEstado(id: string, estado: Vacante["estado"]): Promise<Vacante["estado"]>;
   /** Vacantes publicadas y vigentes con el nombre de su empresa (solo las ve un candidato). */
-  listarPublicadas(limite: number): Promise<(Vacante & { empresaNombre: string })[]>;
+  listarPublicadas(
+    limite: number,
+  ): Promise<(Vacante & { empresaNombre: string; empresaTieneLogo: boolean })[]>;
 };
 
 /** La base rechazó el cambio por una regla (check_violation): estado o datos incompletos. */
@@ -154,7 +156,7 @@ export function crearRepositorioVacantes(
     async listarPublicadas(limite) {
       const { data, error } = await cliente
         .from("vacantes")
-        .select(`${COLUMNAS}, empresas ( nombre_comercial )`)
+        .select(`${COLUMNAS}, empresas ( nombre_comercial, logo_path )`)
         .eq("estado", "publicada")
         .gt("vence_en", new Date().toISOString())
         .order("publicada_en", { ascending: false })
@@ -163,6 +165,7 @@ export function crearRepositorioVacantes(
       return (data as Fila[]).map((f) => ({
         ...aVacante(f),
         empresaNombre: ((f.empresas as Fila | null)?.nombre_comercial as string) ?? "",
+        empresaTieneLogo: Boolean((f.empresas as Fila | null)?.logo_path),
       }));
     },
   };

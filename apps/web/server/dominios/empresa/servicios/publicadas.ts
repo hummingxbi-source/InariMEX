@@ -29,10 +29,15 @@ export type VacanteParaCandidato = Pick<
   | "publicadaEn"
   | "venceEn"
   | "slug"
-> & { empresaNombre: string; direccion: string | null };
+> & {
+  empresaNombre: string;
+  /** La empresa tiene logo: el Worker lo sirve en /candidato/vacantes/:id/logo (sin dar su id). */
+  empresaTieneLogo: boolean;
+  direccion: string | null;
+};
 
 export function aVacanteParaCandidato(
-  v: Vacante & { empresaNombre: string },
+  v: Vacante & { empresaNombre: string; empresaTieneLogo?: boolean },
 ): VacanteParaCandidato {
   return {
     id: v.id,
@@ -58,6 +63,7 @@ export function aVacanteParaCandidato(
     venceEn: v.venceEn,
     slug: v.slug,
     empresaNombre: v.empresaNombre,
+    empresaTieneLogo: v.empresaTieneLogo ?? false,
   };
 }
 

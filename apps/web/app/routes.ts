@@ -29,6 +29,7 @@ export default [
     route("cv/puesto", "routes/candidato/cv-puesto.tsx"),
     route("cv/diseno", "routes/candidato/cv-diseno.tsx"),
     route("cv/foto", "routes/candidato/cv-foto.ts"),
+    route("vacantes/:id/logo", "routes/candidato/vacante-logo.ts"),
   ]),
 
   // Parte B · empresa

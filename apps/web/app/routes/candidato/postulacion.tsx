@@ -14,7 +14,7 @@ import {
 import { marcarVisto } from "../../features/postulaciones/vistos";
 import { EsperaColita } from "../../features/recorrido/Esperas";
 import { ZorroDice } from "../../features/recorrido/Zorro";
-import { LogoEmpresa } from "../../features/vacantes/Marca";
+import { LogoEmpresa, urlDeLogo } from "../../features/vacantes/Marca";
 import { rangoDeSueldo } from "../../features/vacantes/textos";
 import type { Route } from "./+types/postulacion";
 import {
@@ -22,6 +22,7 @@ import {
   entrarComoCandidato,
   errorConEncabezados,
   postulacionesDelCandidato,
+  vacantesParaTi,
 } from "./acceso.server";
 
 // RF-36 · Una postulación: en qué va, su línea de tiempo y retirarla (RN-17).
@@ -48,6 +49,9 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   // Ajena o inexistente: el mismo aviso, con 404 y sin decir cuál de las dos.
   if (!p)
     return data({ nueva: false, postulacion: null }, { status: 404, headers: acceso.encabezados });
+  const abierta = p.vacanteAbierta
+    ? (await vacantesParaTi(request, env, acceso)).vacantes.find((v) => v.id === p.vacanteId)
+    : undefined;
   return data(
     {
       nueva: new URL(request.url).searchParams.get("nueva") === "1",
@@ -57,6 +61,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
         estado: p.estado,
         titulo: p.titulo,
         empresaNombre: p.empresaNombre,
+        logoUrl: abierta ? urlDeLogo(abierta.id, abierta.empresaTieneLogo) : null,
         municipio: p.municipio,
         sueldo: rangoDeSueldo(p.sueldoMin, p.sueldoMax),
         turno: p.turno ? NOMBRE_TURNO[p.turno] : null,
@@ -127,7 +132,7 @@ export default function Postulacion({ loaderData, actionData }: Route.ComponentP
       )}
 
       <header className="flex items-start gap-3">
-        <LogoEmpresa empresa={p.empresaNombre} />
+        <LogoEmpresa empresa={p.empresaNombre} logoUrl={p.logoUrl} />
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl leading-tight font-semibold text-navy">{p.titulo}</h1>
           <p className="text-ink-soft">

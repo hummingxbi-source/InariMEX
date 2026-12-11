@@ -5,12 +5,13 @@ import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { TarjetaPostulacion } from "../../features/postulaciones/Postulaciones";
 import { useMensajesNuevos } from "../../features/postulaciones/vistos";
 import { ZorroDice } from "../../features/recorrido/Zorro";
+import { urlDeLogo } from "../../features/vacantes/Marca";
 import type { Route } from "./+types/postulaciones";
 import {
-  cvDelCandidato,
   encabezadosPrivados,
   entrarComoCandidato,
   postulacionesDelCandidato,
+  vacantesParaTi,
 } from "./acceso.server";
 
 // RF-36 · Mis postulaciones: las que siguen en proceso arriba (primero las que tienen un mensaje
@@ -25,7 +26,9 @@ export const headers = encabezadosPrivados;
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const acceso = await entrarComoCandidato(request, env);
-  const cv = await cvDelCandidato(request, env, acceso);
+  // Las vacantes abiertas dan el logo de cada empresa; una cerrada sale con sus iniciales.
+  const { cv, vacantes } = await vacantesParaTi(request, env, acceso);
+  const logos = new Map(vacantes.map((v) => [v.id, urlDeLogo(v.id, v.empresaTieneLogo)]));
   const todas = await postulacionesDelCandidato(env, acceso).conMensajes();
   const resumen = todas.map((p) => ({
     id: p.id,
@@ -39,6 +42,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     actualizadaEn: p.actualizadaEn,
     paso: pasoDelProceso(p.estado),
     mensaje: p.mensaje,
+    logoUrl: logos.get(p.vacanteId) ?? null,
   }));
   return data(
     {
