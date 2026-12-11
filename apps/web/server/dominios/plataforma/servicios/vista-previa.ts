@@ -64,6 +64,13 @@ export function municipiosDe(vacantes: VacantePublica[]): string[] {
   return [...vistos.values()].sort((a, b) => a.localeCompare(b, "es"));
 }
 
+/** Cuántas vacantes publicadas hay de cada sector (para enseñarlo al elegir). */
+export function contarPorSector(vacantes: VacantePublica[]): Record<string, number> {
+  const conteo: Record<string, number> = {};
+  for (const v of vacantes) conteo[v.sector] = (conteo[v.sector] ?? 0) + 1;
+  return conteo;
+}
+
 export function crearServicioVistaPrevia(deps: {
   repo: RepositorioVistaPrevia;
   limitar: (clave: string) => Promise<void>;
@@ -74,6 +81,7 @@ export function crearServicioVistaPrevia(deps: {
       const vacantes = await deps.repo.publicadas(LIMITE);
       return {
         municipios: municipiosDe(vacantes),
+        porSector: contarPorSector(vacantes),
         resultado: busqueda ? armarVistaPrevia(vacantes, busqueda) : null,
       };
     },

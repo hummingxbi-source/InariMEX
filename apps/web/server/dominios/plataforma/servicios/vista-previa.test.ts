@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { VacantePublica } from "../repositorios/vista-previa";
-import { armarVistaPrevia, crearServicioVistaPrevia, municipiosDe } from "./vista-previa";
+import {
+  armarVistaPrevia,
+  contarPorSector,
+  crearServicioVistaPrevia,
+  municipiosDe,
+} from "./vista-previa";
 
 const vacante = (v: Partial<VacantePublica>): VacantePublica => ({
   titulo: "Puesto",
@@ -70,5 +75,11 @@ describe("crearServicioVistaPrevia", () => {
     expect(claves).toEqual(["ip:1.2.3.4"]);
     expect(resultado).toBeNull();
     expect(municipios).toHaveLength(2);
+  });
+});
+
+describe("contarPorSector", () => {
+  it("cuenta las publicadas de cada sector", () => {
+    expect(contarPorSector(vacantes)).toEqual({ salud: 4, restaurantes: 1 });
   });
 });

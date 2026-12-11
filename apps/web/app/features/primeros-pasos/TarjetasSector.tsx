@@ -13,12 +13,15 @@ export function TarjetasSector({
   alCambiar,
   error,
   oscuro = false,
+  conteos,
 }: {
   name?: string;
   valor: string;
   alCambiar: (sector: Sector) => void;
   error?: string | undefined;
   oscuro?: boolean;
+  /** Vacantes publicadas por sector (reales). Si no se pasan, no se enseña nada. */
+  conteos?: Partial<Record<Sector, number>> | undefined;
 }) {
   return (
     <fieldset
@@ -60,6 +63,18 @@ export function TarjetasSector({
               <span className={unir("text-sm", oscuro ? "text-sky-200" : "text-ink-soft")}>
                 {TEXTO_SECTOR[sector].texto}
               </span>
+              {conteos && (
+                <span
+                  className={unir(
+                    "mt-1 text-sm font-semibold tabular-nums",
+                    oscuro ? "text-orange-300" : "text-orange-texto",
+                  )}
+                >
+                  {(conteos[sector] ?? 0) > 0
+                    ? `${conteos[sector]} ${conteos[sector] === 1 ? "vacante" : "vacantes"} hoy`
+                    : "Llegando pronto"}
+                </span>
+              )}
             </span>
             <span
               aria-hidden="true"

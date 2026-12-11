@@ -43,14 +43,22 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   // "Cambiar búsqueda" vuelve a las preguntas con lo que ya había elegido.
   const editar = url.searchParams.has("editar");
   try {
-    const { municipios, resultado } = await servicioDeVistaPrevia(env).consultar(
+    const consulta = await servicioDeVistaPrevia(env).consultar(
       editar ? null : busqueda,
       ipDe(request),
     );
-    return { busqueda, editar, municipios, resultado, fallo: false };
+    const { municipios, resultado, porSector } = consulta;
+    return { busqueda, editar, municipios, porSector, resultado, fallo: false };
   } catch (error) {
     console.warn("vista_previa_no_disponible", { error: String(error).slice(0, 120) });
-    return { busqueda, editar, municipios: [] as string[], resultado: null, fallo: !editar };
+    return {
+      busqueda,
+      editar,
+      municipios: [] as string[],
+      porSector: null,
+      resultado: null,
+      fallo: !editar,
+    };
   }
 }
 
@@ -61,14 +69,14 @@ const PREGUNTAS = [
 ] as const;
 
 export default function VacantesCerca({ loaderData }: Route.ComponentProps) {
-  const { busqueda, resultado, municipios, fallo, editar } = loaderData;
+  const { busqueda, resultado, municipios, porSector, fallo, editar } = loaderData;
   return (
     <main className="fondo-oscuro flex min-h-dvh flex-col bg-navy-900 px-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-paper sm:px-16">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 lg:max-w-6xl lg:px-6">
         {busqueda && !editar && (resultado || fallo) ? (
           <Resultado busqueda={busqueda} resultado={resultado} />
         ) : (
-          <Preguntas municipios={municipios} inicial={busqueda} />
+          <Preguntas municipios={municipios} inicial={busqueda} porSector={porSector} />
         )}
       </div>
     </main>
@@ -78,9 +86,11 @@ export default function VacantesCerca({ loaderData }: Route.ComponentProps) {
 function Preguntas({
   municipios,
   inicial,
+  porSector,
 }: {
   municipios: string[];
   inicial: BusquedaPrevia | null;
+  porSector: Record<string, number> | null;
 }) {
   const [paso, setPaso] = useState(0);
   const [sector, setSector] = useState<Sector | "">(inicial?.sector ?? "");
@@ -94,11 +104,22 @@ function Preguntas({
     if (paso > 0) campo.current?.focus({ preventScroll: true });
   }, [paso]);
 
-  const elegirSector = (s: Sector) => {
-    setSector(s);
-    // Avanza solo: la elección ya es la respuesta. Un respiro para ver la marca.
-    window.setTimeout(() => setPaso(1), 280);
-  };
+  // El zorro reacciona a lo que eliges (guía, no festejo): así se nota que te escucha.
+  const reaccion = (() => {
+    if (paso === 0 && sector) {
+      const nombre = TEXTO_SECTOR[sector].titulo.toLowerCase();
+      const n = porSector?.[sector];
+      if (n === undefined)
+        return `¡${TEXTO_SECTOR[sector].titulo}, anotado! Sigamos con el puesto.`;
+      if (n === 0)
+        return `Todavía no hay vacantes de ${nombre} publicadas, pero te aviso en cuanto salgan.`;
+      return `¡Buena elección! Ahorita hay ${n} ${n === 1 ? "vacante" : "vacantes"} de ${nombre}. Sigamos.`;
+    }
+    if (paso === 1 && puesto.trim()) return `${puesto.trim()}, anotado. Ahora dime dónde vives.`;
+    if (paso === 2 && municipio.trim().length > 2)
+      return `Perfecto, te enseño primero lo que hay cerca de ${municipio.trim()}.`;
+    return null;
+  })();
 
   return (
     <>
@@ -124,13 +145,17 @@ function Preguntas({
       {/* Celular: el zorro arriba y la pregunta abajo. Computadora: el zorro grande a la
           izquierda y la pregunta a la derecha, centrados en la pantalla. */}
       <div className="flex flex-1 flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-center lg:gap-20 lg:pb-16">
-        <div
-          key={`zorro-${paso}`}
-          className="zorro-asoma flex items-end gap-3 lg:flex-col-reverse lg:items-start lg:gap-6"
-        >
-          <Zorro className="w-16 shrink-0 lg:w-48" moverCola={paso === 0} />
-          <p className="rounded-tarjeta border border-navy-700 bg-navy-deep px-4 py-3 text-lg leading-snug lg:px-6 lg:py-5 lg:text-3xl lg:leading-tight lg:font-semibold">
-            {PREGUNTAS[paso]}
+        <div className="flex items-end gap-3 lg:flex-col-reverse lg:items-start lg:gap-6">
+          <Zorro className="w-20 shrink-0 lg:w-48" moverCola={Boolean(reaccion) || paso === 0} />
+          <p
+            key={`burbuja-${paso}-${reaccion ? "r" : "p"}-${sector}`}
+            aria-live="polite"
+            className={unir(
+              "zorro-asoma rounded-tarjeta border px-4 py-3 text-lg leading-snug lg:px-6 lg:py-5 lg:text-3xl lg:leading-tight lg:font-semibold",
+              reaccion ? "border-orange bg-navy-deep" : "border-navy-700 bg-navy-deep",
+            )}
+          >
+            {reaccion ?? PREGUNTAS[paso]}
           </p>
         </div>
 
@@ -155,7 +180,8 @@ function Preguntas({
               <TarjetasSector
                 name="sector-eleccion"
                 valor={sector}
-                alCambiar={elegirSector}
+                alCambiar={setSector}
+                conteos={porSector ?? undefined}
                 oscuro
               />
             </div>
@@ -227,9 +253,23 @@ function Preguntas({
               </button>
             )}
             {paso === 0 && (
-              <p className="text-center text-sm text-sky-200">
-                Sin cuenta y sin dar tu correo. Toma 20 segundos.
-              </p>
+              <>
+                <button
+                  type="button"
+                  disabled={!sector}
+                  onClick={() => setPaso(1)}
+                  className={
+                    sector
+                      ? unir(clasesBoton("principal", true), "boton-toque")
+                      : "inline-flex min-h-12 w-full items-center justify-center rounded-campo border border-navy-700 font-semibold text-sky-300"
+                  }
+                >
+                  {sector ? "Seguir" : "Elige un sector"}
+                </button>
+                <p className="text-center text-sm text-sky-200">
+                  Sin cuenta y sin dar tu correo. Toma 20 segundos.
+                </p>
+              </>
             )}
           </div>
         </Form>
