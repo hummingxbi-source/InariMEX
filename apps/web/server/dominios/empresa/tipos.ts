@@ -99,6 +99,9 @@ export type Postulante = {
 /** El CV que ve la empresa de quien se postuló (RF-41). Sin correo todavía (D-028). */
 export type CvDePostulante = {
   nombre: string | null;
+  sector: Sector | null;
+  /** Ruta de su foto en el bucket privado; la sirve el Worker (nunca va al navegador). */
+  fotoRuta: string | null;
   celular: string | null;
   municipio: string | null;
   puestoDeseado: string | null;

@@ -1,15 +1,11 @@
 import { esquemaIdVacante, esquemaMoverPostulante } from "@inarimex/esquemas";
 import { Aviso, Boton, IconoRegresar, Tarjeta } from "@inarimex/ui";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
-import { servicioDePostulantes } from "../../../server/dominios/empresa";
+import { coincideEn, servicioDePostulantes } from "../../../server/dominios/empresa";
 import { datosDeFormulario, NoEncontrado, validar, verificarOrigen } from "../../../server/nucleo";
+import { sueldoCorto } from "../../features/vacantes/Marca";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
-import {
-  ACCION_AVANZAR,
-  Iniciales,
-  InsigniaPostulante,
-  NOMBRE_ESTADO_POSTULANTE,
-} from "../../features/vacantes/Postulantes";
+import { ACCION_AVANZAR, NOMBRE_ESTADO_POSTULANTE } from "../../features/vacantes/Postulantes";
 import { NOMBRE_GRADO, NOMBRE_TURNO, rangoDeSueldo } from "../../features/vacantes/textos";
 import type { Route } from "./+types/postulante";
 import {
@@ -49,6 +45,14 @@ const mesAnio = (iso: string) =>
   new Intl.DateTimeFormat("es-MX", { month: "short", year: "numeric", timeZone: "UTC" }).format(
     new Date(iso),
   );
+/** Meses entre dos fechas "AAAA-MM-DD" (la experiencia que sigue cuenta hasta hoy). */
+function mesesEntreFechas(inicio: string, fin: string | null, hoy = new Date()): number {
+  const [ai, mi] = inicio.split("-").map(Number);
+  const [af, mf] = fin ? fin.split("-").map(Number) : [hoy.getFullYear(), hoy.getMonth() + 1];
+  if (!ai || !mi || !af || !mf) return 0;
+  return Math.max(0, (af - ai) * 12 + (mf - mi));
+}
+
 const fechaCorta = (iso: string) =>
   new Intl.DateTimeFormat("es-MX", {
     day: "numeric",
@@ -67,6 +71,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       idDePostulacion(params),
     );
     const hecho = new URL(request.url).searchParams.get("hecho") ?? "";
+    const meses = d.cv.experiencias.reduce((t, e) => t + mesesEntreFechas(e.inicio, e.fin), 0);
     return data(
       {
         empresa: empresa.nombreComercial,
@@ -74,6 +79,20 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
         vacante: d.vacante,
         postulacion: d.postulacion,
         siguientes: d.siguientes,
+        fotoUrl: d.cv.fotoRuta
+          ? `/empresa/vacantes/${d.vacante.id}/postulantes/${d.postulacion.postulacionId}/foto`
+          : null,
+        coincide: coincideEn(d.cv, d.vacante),
+        cifras: {
+          experiencia:
+            meses >= 12
+              ? `${Math.floor(meses / 12)} ${Math.floor(meses / 12) === 1 ? "año" : "años"}`
+              : meses > 0
+                ? `${meses} meses`
+                : "Sin exp.",
+          busca: d.cv.sueldoMin !== null ? sueldoCorto(d.cv.sueldoMin, d.cv.sueldoMin) : null,
+          turno: d.cv.turnos[0] ? NOMBRE_TURNO[d.cv.turnos[0]] : null,
+        },
         historial: d.historial.map((h) => ({
           estado: h.estado,
           nota: h.nota,
@@ -94,6 +113,8 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
             puesto: e.puesto,
             empresa: e.empresa,
             periodo: `${mesAnio(e.inicio)} – ${e.fin ? mesAnio(e.fin) : "hoy"}`,
+            anios: `${e.inicio.slice(0, 4)} a ${e.fin ? e.fin.slice(0, 4) : "hoy"}`,
+            actual: e.fin === null,
             actividades: e.actividades,
           })),
           formaciones: d.cv.formaciones.map((f) => ({
@@ -156,31 +177,119 @@ export default function Postulante({ loaderData, actionData }: Route.ComponentPr
 
   return (
     <MarcoEmpresa empresa={loaderData.empresa}>
-      <nav aria-label="Regresar">
-        <Link
-          to={`/empresa/vacantes/${vacante.id}/postulantes`}
-          className="inline-flex min-h-11 items-center gap-1.5 text-sky-600 underline-offset-4 hover:underline"
-        >
-          <IconoRegresar tamano={18} />
-          Postulantes de {vacante.titulo}
-        </Link>
-      </nav>
-
-      <header className="flex items-start gap-3">
-        <Iniciales nombre={cv.nombre} />
-        <div className="flex flex-col gap-1.5">
-          <h1 className="text-2xl font-semibold text-navy">{cv.nombre ?? "Sin nombre"}</h1>
-          <p className="text-ink-soft">
-            {[cv.puestoDeseado, cv.municipio].filter(Boolean).join(" · ")}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <span className="rounded-full bg-navy px-2.5 py-0.5 text-sm font-semibold text-paper-2 tabular-nums">
-              {postulacion.coincidencia}% de coincidencia
-            </span>
-            <InsigniaPostulante estado={postulacion.estado} />
+      <header className="-mx-4 -mt-6 flex flex-col sm:mx-0 sm:mt-0">
+        <div className="relative">
+          {loaderData.fotoUrl ? (
+            <img
+              src={loaderData.fotoUrl}
+              alt={`Foto de ${cv.nombre ?? "la persona"}`}
+              className="aspect-[4/3] w-full object-cover object-top sm:rounded-t-[24px]"
+            />
+          ) : (
+            <div className="flex aspect-[2/1] w-full items-center justify-center bg-sky-100 sm:rounded-t-[24px]">
+              <span className="text-5xl font-semibold text-navy" aria-hidden="true">
+                {(cv.nombre ?? "?")
+                  .split(" ")
+                  .slice(0, 2)
+                  .map((p) => p[0])
+                  .join("")}
+              </span>
+            </div>
+          )}
+          <Link
+            to={`/empresa/vacantes/${vacante.id}/postulantes`}
+            aria-label={`Regresar a los postulantes de ${vacante.titulo}`}
+            className="absolute top-3 left-3 flex size-11 items-center justify-center rounded-full bg-paper-2 text-navy"
+          >
+            <IconoRegresar tamano={20} />
+          </Link>
+          <span className="absolute top-4 right-3 rounded-full bg-navy-900 px-3 py-1.5 text-sm font-semibold text-paper">
+            {NOMBRE_ESTADO_POSTULANTE[postulacion.estado]}
+          </span>
+        </div>
+        <div className="relative -mt-6 flex items-end justify-between gap-3 rounded-t-[24px] bg-navy-900 px-5 pt-4 pb-5 text-paper">
+          <div className="flex min-w-0 flex-col">
+            <h1 className="text-2xl leading-tight font-semibold">{cv.nombre ?? "Sin nombre"}</h1>
+            <p className="text-sky-200">
+              {[cv.puestoDeseado, cv.municipio].filter(Boolean).join(" · ")}
+            </p>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="text-3xl leading-none font-semibold text-orange tabular-nums">
+              {postulacion.coincidencia}%
+            </p>
+            <p className="text-xs text-sky-300">coincide</p>
           </div>
         </div>
       </header>
+
+      <dl className="-mt-2 grid grid-cols-3 divide-x divide-mist">
+        {[
+          [loaderData.cifras.experiencia, "experiencia"],
+          [loaderData.cifras.busca, "busca al mes"],
+          [loaderData.cifras.turno, "turno"],
+        ].map(([valor, etiqueta], i) => (
+          <div key={etiqueta} className={`flex flex-col-reverse ${i === 0 ? "pr-3" : "px-3"}`}>
+            <dt className="text-sm text-ink-muted">{etiqueta}</dt>
+            <dd className="text-xl font-semibold text-navy">{valor ?? "—"}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {loaderData.coincide.length > 0 && (
+        <section className="flex flex-col gap-2.5">
+          <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+            Coincide con tu vacante en
+          </h2>
+          <ul className="flex flex-wrap gap-2">
+            {loaderData.coincide.map((c) => (
+              <li
+                key={c.nombre}
+                className={
+                  c.si
+                    ? "rounded-full bg-navy px-3.5 py-1.5 text-sm font-semibold text-paper-2"
+                    : "rounded-full border-[1.5px] border-dashed border-orange-texto px-3.5 py-1.5 text-sm font-semibold text-orange-texto"
+                }
+              >
+                {c.nombre}
+                {c.detalle ? `: ${c.detalle}` : ""}
+                {!c.si && <span className="sr-only"> (no coincide)</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {cv.experiencias.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+            Trayectoria
+          </h2>
+          <ol className="flex flex-col">
+            {cv.experiencias.map((e, i) => {
+              const ultima = i === cv.experiencias.length - 1;
+              return (
+                <li key={`${e.puesto}-${e.periodo}`} className="flex gap-3.5">
+                  <span className="w-[5.5rem] shrink-0 pt-0.5 text-sm text-ink-muted">
+                    {e.anios}
+                  </span>
+                  <span className="flex flex-col items-center">
+                    <span
+                      aria-hidden="true"
+                      className={`mt-1.5 size-3 shrink-0 rounded-full ${e.actual ? "bg-orange" : "bg-sky-300"}`}
+                    />
+                    {!ultima && <span aria-hidden="true" className="w-0.5 grow bg-sky-200" />}
+                  </span>
+                  <span className={`flex flex-col ${ultima ? "" : "pb-4"}`}>
+                    <span className="font-semibold text-navy">{e.puesto}</span>
+                    <span className="text-sm text-ink-soft">{e.empresa}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
 
       {hecho && <Aviso tono="exito">{hecho}</Aviso>}
       {error && <Aviso tono="error">{error}</Aviso>}
@@ -224,25 +333,6 @@ export default function Postulante({ loaderData, actionData }: Route.ComponentPr
           <p className="text-ink-soft">
             {[cv.sueldo, cv.turnos.join(", ")].filter(Boolean).join(" · ") || "Sin especificar"}
           </p>
-        </Seccion>
-        <Seccion titulo="Experiencia">
-          {cv.experiencias.length === 0 ? (
-            <p className="text-ink-soft">
-              {cv.sinExperiencia ? "Busca su primer empleo." : "Sin experiencia registrada."}
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {cv.experiencias.map((e) => (
-                <li key={`${e.puesto}-${e.periodo}`} className="flex flex-col">
-                  <span className="font-medium text-navy">
-                    {e.puesto} · {e.empresa}
-                  </span>
-                  <span className="text-sm text-ink-muted">{e.periodo}</span>
-                  {e.actividades && <span className="text-ink-soft">{e.actividades}</span>}
-                </li>
-              ))}
-            </ul>
-          )}
         </Seccion>
         {cv.formaciones.length > 0 && (
           <Seccion titulo="Escolaridad">

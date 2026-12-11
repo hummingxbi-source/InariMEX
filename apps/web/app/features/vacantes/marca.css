@@ -1,0 +1,29 @@
+/* Colores de empresa (Marca.tsx). Solo tonos de la paleta; todos dan 4.5:1 con el texto claro. */
+.marca-0 {
+  background-color: var(--color-navy);
+  color: var(--color-paper-2);
+}
+.marca-1 {
+  background-color: var(--color-sky-600);
+  color: var(--color-paper-2);
+}
+.marca-2 {
+  background-color: var(--color-cumple);
+  color: var(--color-paper-2);
+}
+.marca-3 {
+  background-color: var(--color-orange-texto);
+  color: var(--color-paper-2);
+}
+.marca-4 {
+  background-color: var(--color-navy-700);
+  color: var(--color-paper-2);
+}
+
+/* Carrusel de "Las que más te quedan": se desliza de lado, sin barra visible. */
+.carrusel {
+  scrollbar-width: none;
+}
+.carrusel::-webkit-scrollbar {
+  display: none;
+}

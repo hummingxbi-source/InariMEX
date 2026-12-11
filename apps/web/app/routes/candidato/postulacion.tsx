@@ -1,4 +1,5 @@
 import { clasesBoton, Tarjeta } from "@inarimex/ui";
+import { useEffect } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { z } from "zod";
 import { sePuedeRetirar } from "../../../server/dominios/candidato";
@@ -10,8 +11,10 @@ import {
   EstadoChip,
   LineaDeTiempo,
 } from "../../features/postulaciones/Postulaciones";
+import { marcarVisto } from "../../features/postulaciones/vistos";
 import { EsperaColita } from "../../features/recorrido/Esperas";
 import { ZorroDice } from "../../features/recorrido/Zorro";
+import { LogoEmpresa } from "../../features/vacantes/Marca";
 import { rangoDeSueldo } from "../../features/vacantes/textos";
 import type { Route } from "./+types/postulacion";
 import {
@@ -93,6 +96,13 @@ export default function Postulacion({ loaderData, actionData }: Route.ComponentP
   const { nueva, postulacion: p } = loaderData;
   const enviando = useNavigation().state === "submitting";
   const yaNoSePuede = Boolean(actionData && "yaNoSePuede" in actionData);
+  // El último mensaje de la empresa: se muestra arriba y, al abrirlo, deja de ser "nuevo".
+  const mensaje = p?.historial.filter((e) => e.porEmpresa && e.nota).at(-1) ?? null;
+  const id = p?.id;
+  const fechaMensaje = mensaje?.fecha;
+  useEffect(() => {
+    if (id && fechaMensaje) marcarVisto(id, fechaMensaje);
+  }, [id, fechaMensaje]);
   if (!p) {
     return (
       <MarcoCandidato pestana="postulaciones">
@@ -116,14 +126,24 @@ export default function Postulacion({ loaderData, actionData }: Route.ComponentP
         <ZorroDice>¡Listo! Ya te postulaste. Aquí vas a ver en qué va tu proceso.</ZorroDice>
       )}
 
-      <header className="flex flex-col gap-2">
-        <EstadoChip estado={p.estado} />
-        <h1 className="text-2xl font-semibold text-navy">{p.titulo}</h1>
-        <p className="text-ink-soft">
-          {[p.empresaNombre, p.municipio].filter(Boolean).join(" · ")}
-        </p>
-        <p className="text-ink-soft">{[p.sueldo, p.turno].filter(Boolean).join(" · ")}</p>
+      <header className="flex items-start gap-3">
+        <LogoEmpresa empresa={p.empresaNombre} />
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl leading-tight font-semibold text-navy">{p.titulo}</h1>
+          <p className="text-ink-soft">
+            {[p.empresaNombre, p.municipio].filter(Boolean).join(" · ")}
+          </p>
+          <p className="text-ink-soft">{[p.sueldo, p.turno].filter(Boolean).join(" · ")}</p>
+          <EstadoChip estado={p.estado} />
+        </div>
       </header>
+
+      {mensaje?.nota && (
+        <section className="flex flex-col gap-1.5 rounded-[20px] bg-navy-900 p-4 text-paper">
+          <h2 className="text-sm font-semibold text-orange">{p.empresaNombre} te escribió</h2>
+          <p className="text-lg leading-snug">{mensaje.nota}</p>
+        </section>
+      )}
 
       {p.estado === "descartado" && (
         <div className="flex flex-col gap-4">

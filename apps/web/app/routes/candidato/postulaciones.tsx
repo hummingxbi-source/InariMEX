@@ -1,8 +1,9 @@
 import { clasesBoton } from "@inarimex/ui";
 import { data, Link } from "react-router";
-import { calcularProgreso, esFinal } from "../../../server/dominios/candidato";
+import { calcularProgreso, esFinal, pasoDelProceso } from "../../../server/dominios/candidato";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { TarjetaPostulacion } from "../../features/postulaciones/Postulaciones";
+import { useMensajesNuevos } from "../../features/postulaciones/vistos";
 import { ZorroDice } from "../../features/recorrido/Zorro";
 import type { Route } from "./+types/postulaciones";
 import {
@@ -12,7 +13,8 @@ import {
   postulacionesDelCandidato,
 } from "./acceso.server";
 
-// RF-36 · Mis postulaciones: las que siguen en proceso arriba y las que terminaron abajo.
+// RF-36 · Mis postulaciones: las que siguen en proceso arriba (primero las que tienen un mensaje
+// de la empresa) y las que terminaron abajo.
 
 export function meta() {
   return [{ title: "Mis postulaciones · InariMex" }];
@@ -24,7 +26,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const acceso = await entrarComoCandidato(request, env);
   const cv = await cvDelCandidato(request, env, acceso);
-  const todas = await postulacionesDelCandidato(env, acceso).listar();
+  const todas = await postulacionesDelCandidato(env, acceso).conMensajes();
   const resumen = todas.map((p) => ({
     id: p.id,
     estado: p.estado,
@@ -35,6 +37,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     sueldoMax: p.sueldoMax,
     turno: p.turno,
     actualizadaEn: p.actualizadaEn,
+    paso: pasoDelProceso(p.estado),
+    mensaje: p.mensaje,
   }));
   return data(
     {
@@ -48,10 +52,23 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 export default function Postulaciones({ loaderData }: Route.ComponentProps) {
   const { enProceso, terminadas, cvCompleto } = loaderData;
+  const nuevos = useMensajesNuevos(
+    [...enProceso, ...terminadas].flatMap((p) =>
+      p.mensaje ? [{ postulacionId: p.id, fecha: p.mensaje.fecha }] : [],
+    ),
+  );
   const ninguna = enProceso.length === 0 && terminadas.length === 0;
   return (
     <MarcoCandidato pestana="postulaciones">
-      <h1 className="text-2xl font-semibold text-navy">Mis postulaciones</h1>
+      <header className="flex flex-col gap-0.5">
+        <h1 className="text-2xl font-semibold text-navy">Mis postulaciones</h1>
+        {enProceso.length > 0 && (
+          <p className="text-ink-soft">
+            {enProceso.length === 1 ? "1 en proceso" : `${enProceso.length} en proceso`} · lo más
+            reciente arriba
+          </p>
+        )}
+      </header>
 
       {ninguna ? (
         <div className="flex flex-col gap-4">
@@ -75,7 +92,7 @@ export default function Postulaciones({ loaderData }: Route.ComponentProps) {
               <ul className="flex flex-col gap-3">
                 {enProceso.map((p) => (
                   <li key={p.id}>
-                    <TarjetaPostulacion p={p} />
+                    <TarjetaPostulacion p={p} nuevo={nuevos.has(p.id)} />
                   </li>
                 ))}
               </ul>
@@ -87,7 +104,7 @@ export default function Postulaciones({ loaderData }: Route.ComponentProps) {
               <ul className="flex flex-col gap-3">
                 {terminadas.map((p) => (
                   <li key={p.id}>
-                    <TarjetaPostulacion p={p} />
+                    <TarjetaPostulacion p={p} nuevo={nuevos.has(p.id)} />
                   </li>
                 ))}
               </ul>

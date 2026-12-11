@@ -37,7 +37,10 @@ export { TAMANO_MAXIMO_FOTO } from "./servicios/foto";
 export { aDatosPlantilla } from "./servicios/plantilla";
 export {
   esFinal,
+  type MensajeDeEmpresa,
   type PostulacionConHistorial,
+  type PostulacionConMensaje,
+  pasoDelProceso,
   type ResultadoPostular,
   type ServicioPostulaciones,
   sePuedeRetirar,

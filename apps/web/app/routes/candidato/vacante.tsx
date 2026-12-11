@@ -1,5 +1,5 @@
 import { esquemaFiltrosVacantes } from "@inarimex/esquemas";
-import { clasesBoton, Tarjeta } from "@inarimex/ui";
+import { clasesBoton, Tarjeta, unir } from "@inarimex/ui";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { calcularProgreso, type ResultadoPostular } from "../../../server/dominios/candidato";
 import { verificarOrigen } from "../../../server/nucleo";
@@ -9,7 +9,8 @@ import { EstadoChip } from "../../features/postulaciones/Postulaciones";
 import { EsperaColita } from "../../features/recorrido/Esperas";
 import { ZorroDice } from "../../features/recorrido/Zorro";
 import { BotonGuardar } from "../../features/vacantes/Guardar";
-import { InsigniaCoincidencia, PorQueVaContigo } from "../../features/vacantes/ParaTi";
+import { claseMarca, LogoEmpresa, sueldoCorto } from "../../features/vacantes/Marca";
+import { PorQueVaContigo } from "../../features/vacantes/ParaTi";
 import {
   NOMBRE_CONTRATO,
   NOMBRE_EXPERIENCIA,
@@ -60,6 +61,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
         municipio: v.municipio,
         direccion: v.direccion,
         sueldo: rangoDeSueldo(v.sueldoMin, v.sueldoMax),
+        sueldoCorto: sueldoCorto(v.sueldoMin, v.sueldoMax),
         turno: v.turno ? NOMBRE_TURNO[v.turno] : null,
         horario: v.horario,
         contrato: v.contrato ? NOMBRE_CONTRATO[v.contrato] : null,
@@ -169,12 +171,43 @@ function Postularme({
   );
 }
 
-function Dato({ etiqueta, valor }: { etiqueta: string; valor: string | null }) {
+const NOMBRE_RAZON: Record<string, string> = {
+  zona: "zona",
+  turno: "turno",
+  sueldo: "sueldo",
+  habilidades: "habilidades",
+  experiencia: "experiencia",
+  escolaridad: "estudios",
+};
+
+/** "sector, zona y turno": en qué coincide, en una frase. */
+function enQueCoincides(razones: { clave: string; cumple: string }[]): string {
+  const si = [
+    "sector",
+    ...razones.filter((r) => r.cumple === "si").map((r) => NOMBRE_RAZON[r.clave] ?? r.clave),
+  ];
+  if (si.length === 1) return si[0] ?? "";
+  return `${si.slice(0, -1).join(", ")} y ${si.at(-1)}`;
+}
+
+/** Un renglón de la ficha: la etiqueta a la izquierda y el dato a la derecha. */
+function Renglon({
+  etiqueta,
+  valor,
+  detalle,
+}: {
+  etiqueta: string;
+  valor: string | null;
+  detalle?: string | null;
+}) {
   if (!valor) return null;
   return (
-    <div className="flex flex-col">
-      <dt className="text-sm text-ink-muted">{etiqueta}</dt>
-      <dd className="font-medium text-navy">{valor}</dd>
+    <div className="flex items-baseline justify-between gap-4 border-b border-mist py-3.5">
+      <dt className="text-xs font-semibold tracking-wide text-ink-muted uppercase">{etiqueta}</dt>
+      <dd className="text-right">
+        <span className="text-[17px] font-semibold text-navy">{valor}</span>
+        {detalle && <span className="block text-sm text-ink-soft">{detalle}</span>}
+      </dd>
     </div>
   );
 }
@@ -198,30 +231,61 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
       </MarcoCandidato>
     );
   }
+  const noCumple = coincidencia?.razones.find((r) => r.cumple === "no");
   return (
     <MarcoCandidato pestana="vacantes">
-      <Link to="/candidato/vacantes" className="self-start text-sky-600 hover:underline">
-        ← Vacantes para ti
-      </Link>
-      <header className="relative flex flex-col gap-2 pr-12">
-        {coincidencia && <InsigniaCoincidencia porcentaje={coincidencia.porcentaje} />}
-        <h1 className="text-2xl font-semibold text-navy">{v.titulo}</h1>
-        <BotonGuardar
-          vacanteId={loaderData.id}
-          guardada={loaderData.guardada}
-          titulo={v.titulo}
-          className="absolute top-0 right-0"
-        />
-        <p className="text-ink-soft">
-          {[v.empresaNombre, v.direccion, v.municipio].filter(Boolean).join(" · ")}
+      <header
+        className={unir(
+          "-mx-4 -mt-6 flex flex-col gap-3 px-5 pt-3 pb-6 sm:-mt-10 sm:rounded-b-[24px]",
+          claseMarca(v.empresaNombre),
+        )}
+      >
+        <div className="flex items-center justify-between">
+          <Link
+            to="/candidato/vacantes"
+            aria-label="Regresar a las vacantes"
+            className="-ml-2 flex size-11 items-center justify-center rounded-full text-2xl hover:bg-navy-900/20"
+          >
+            ‹
+          </Link>
+          <BotonGuardar
+            vacanteId={loaderData.id}
+            guardada={loaderData.guardada}
+            titulo={v.titulo}
+            claro
+          />
+        </div>
+        <div className="flex items-center gap-2.5">
+          <LogoEmpresa empresa={v.empresaNombre} tamano="chico" borde />
+          <span className="font-medium">{v.empresaNombre}</span>
+        </div>
+        <h1 className="text-[1.9rem] leading-[1.1] font-semibold tracking-tight">{v.titulo}</h1>
+        <p className="flex items-baseline gap-2">
+          <span className="text-[2.5rem] leading-none font-semibold tracking-tight tabular-nums">
+            {v.sueldoCorto}
+          </span>
+          <span className="opacity-90">al mes</span>
         </p>
       </header>
 
       {coincidencia ? (
-        <Tarjeta className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold text-navy">Por qué va contigo</h2>
-          <PorQueVaContigo razones={coincidencia.razones} />
-        </Tarjeta>
+        <details className="rounded-[16px] bg-navy-900 text-paper [&_summary::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer items-center gap-3 px-4 py-3">
+            <span className="text-[1.6rem] font-semibold text-orange tabular-nums">
+              {coincidencia.porcentaje}%
+            </span>
+            <span className="text-sm leading-snug text-sky-200">
+              Coincides en{" "}
+              <span className="font-semibold text-paper">
+                {enQueCoincides(coincidencia.razones)}
+              </span>
+              .{noCumple ? ` ${noCumple.texto}` : ""}
+            </span>
+          </summary>
+          <div className="border-t border-navy-700 px-4 py-3 [&_li]:text-paper">
+            <PorQueVaContigo razones={coincidencia.razones} />
+          </div>
+        </details>
       ) : (
         <ZorroDice>
           Esta vacante es de otro sector, así que no te digo qué tanto te queda. Si te interesa,
@@ -229,38 +293,34 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
         </ZorroDice>
       )}
 
-      <Tarjeta className="flex flex-col gap-4">
-        <dl className="grid grid-cols-2 gap-3">
-          <div className="col-span-2">
-            <Dato etiqueta="Sueldo" valor={v.sueldo} />
-          </div>
-          <Dato etiqueta="Turno" valor={v.turno} />
-          <Dato etiqueta="Contrato" valor={v.contrato} />
-          <div className="col-span-2">
-            <Dato etiqueta="Horario" valor={v.horario} />
-          </div>
-          <Dato etiqueta="Experiencia" valor={v.experiencia} />
-          <Dato etiqueta="Escolaridad" valor={v.escolaridad} />
-        </dl>
-        {v.descripcion && (
-          <section className="flex flex-col gap-1">
-            <h2 className="font-semibold text-navy">Qué harás</h2>
-            <p className="whitespace-pre-line text-ink-soft">{v.descripcion}</p>
-          </section>
-        )}
-        {v.habilidades.length > 0 && (
-          <section className="flex flex-col gap-1">
-            <h2 className="font-semibold text-navy">Habilidades que piden</h2>
-            <p className="text-ink-soft">{v.habilidades.join(", ")}</p>
-          </section>
-        )}
-        {v.prestaciones.length > 0 && (
-          <section className="flex flex-col gap-1">
-            <h2 className="font-semibold text-navy">Prestaciones</h2>
-            <p className="text-ink-soft">{v.prestaciones.join(", ")}</p>
-          </section>
-        )}
-      </Tarjeta>
+      <dl className="-mt-2 flex flex-col">
+        <Renglon etiqueta="Turno" valor={v.turno} detalle={v.horario} />
+        <Renglon etiqueta="Lugar" valor={v.municipio} detalle={v.direccion} />
+        <Renglon
+          etiqueta="Contrato"
+          valor={v.contrato}
+          detalle={v.prestaciones.length > 0 ? v.prestaciones.join(", ") : null}
+        />
+        <Renglon
+          etiqueta="Piden"
+          valor={v.escolaridad ?? v.experiencia}
+          detalle={v.escolaridad ? v.experiencia : null}
+        />
+        {v.plazas > 1 && <Renglon etiqueta="Plazas" valor={String(v.plazas)} />}
+      </dl>
+
+      {v.descripcion && (
+        <section className="flex flex-col gap-1">
+          <h2 className="font-semibold text-navy">Qué harás</h2>
+          <p className="whitespace-pre-line text-ink-soft">{v.descripcion}</p>
+        </section>
+      )}
+      {v.habilidades.length > 0 && (
+        <section className="flex flex-col gap-1">
+          <h2 className="font-semibold text-navy">Habilidades que piden</h2>
+          <p className="text-ink-soft">{v.habilidades.join(" · ")}</p>
+        </section>
+      )}
 
       <Postularme
         postulacion={postulacion}

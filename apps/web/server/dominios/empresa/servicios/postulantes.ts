@@ -1,6 +1,6 @@
 import type { DatosMoverPostulante } from "@inarimex/esquemas";
 import { EntradaInvalida, NoEncontrado } from "../../../nucleo";
-import type { RepositorioPostulantes } from "../repositorios/postulantes";
+import { mesesEntre, type RepositorioPostulantes } from "../repositorios/postulantes";
 import type {
   CvDePostulante,
   EstadoPostulacion,
@@ -66,8 +66,20 @@ export type Bandeja = {
   postulantes: Record<Pestana, Postulante[]>;
 };
 
+export type VacanteDelDetalle = Pick<
+  Vacante,
+  | "id"
+  | "titulo"
+  | "sector"
+  | "municipio"
+  | "turno"
+  | "sueldoMin"
+  | "sueldoMax"
+  | "experienciaMinMeses"
+>;
+
 export type DetallePostulante = {
-  vacante: Pick<Vacante, "id" | "titulo">;
+  vacante: VacanteDelDetalle;
   postulacion: Pick<Postulante, "postulacionId" | "estado" | "coincidencia" | "postuladoEn">;
   cv: CvDePostulante;
   historial: PasoDelProceso[];
@@ -121,7 +133,16 @@ export function crearServicioPostulantes({ repo, vacantePropia }: DependenciasPo
       ]);
       if (!cv) throw new NoEncontrado();
       return {
-        vacante: { id: vacante.id, titulo: vacante.titulo },
+        vacante: {
+          id: vacante.id,
+          titulo: vacante.titulo,
+          sector: vacante.sector,
+          municipio: vacante.municipio,
+          turno: vacante.turno,
+          sueldoMin: vacante.sueldoMin,
+          sueldoMax: vacante.sueldoMax,
+          experienciaMinMeses: vacante.experienciaMinMeses,
+        },
         postulacion: {
           postulacionId: p.postulacionId,
           estado,
@@ -132,6 +153,16 @@ export function crearServicioPostulantes({ repo, vacantePropia }: DependenciasPo
         historial,
         siguientes: siguientes(estado),
       };
+    },
+
+    /** La foto del postulante, solo de una postulación a una vacante propia (RF-41). */
+    async foto(usuarioId: string, vacanteId: string, postulacionId: string) {
+      const { p } = await propia(usuarioId, vacanteId, postulacionId);
+      const cv = await repo.cv(p.candidatoId);
+      if (!cv?.fotoRuta) throw new NoEncontrado();
+      const foto = await repo.foto(cv.fotoRuta);
+      if (!foto) throw new NoEncontrado();
+      return foto;
     },
 
     /** Mueve al postulante (RF-42). Devuelve el estado nuevo. */
@@ -165,3 +196,42 @@ export function crearServicioPostulantes({ repo, vacantePropia }: DependenciasPo
 }
 
 export type ServicioPostulantes = ReturnType<typeof crearServicioPostulantes>;
+
+/** Un punto en el que el postulante coincide (o no) con la vacante, para leerse de un vistazo. */
+export type Coincide = { nombre: string; si: boolean; detalle?: string };
+
+const mil = (n: number) => `$${n.toLocaleString("en-US")}`;
+
+/**
+ * RF-41 · En qué coincide el CV con la vacante: sector, zona, turno, sueldo y experiencia.
+ * Es una lectura rápida para la empresa; el porcentaje sigue siendo el que guardó la base.
+ */
+export function coincideEn(
+  cv: Pick<CvDePostulante, "sector" | "municipio" | "turnos" | "sueldoMin" | "experiencias">,
+  vacante: Pick<
+    VacanteDelDetalle,
+    "sector" | "municipio" | "turno" | "sueldoMax" | "experienciaMinMeses"
+  >,
+  hoy = new Date(),
+): Coincide[] {
+  const lista: Coincide[] = [];
+  if (cv.sector) lista.push({ nombre: "Sector", si: cv.sector === vacante.sector });
+  if (cv.municipio && vacante.municipio) {
+    const si = cv.municipio === vacante.municipio;
+    lista.push({ nombre: "Zona", si, detalle: si ? undefined : `vive en ${cv.municipio}` });
+  }
+  if (vacante.turno) lista.push({ nombre: "Turno", si: cv.turnos.includes(vacante.turno) });
+  if (vacante.experienciaMinMeses > 0) {
+    const meses = cv.experiencias.reduce((s, e) => s + mesesEntre(e.inicio, e.fin, hoy), 0);
+    lista.push({ nombre: "Experiencia", si: meses >= vacante.experienciaMinMeses });
+  }
+  if (cv.sueldoMin !== null && vacante.sueldoMax !== null) {
+    const diferencia = cv.sueldoMin - vacante.sueldoMax;
+    lista.push(
+      diferencia > 0
+        ? { nombre: "Sueldo", si: false, detalle: `pide ${mil(diferencia)} más` }
+        : { nombre: "Sueldo", si: true },
+    );
+  }
+  return lista;
+}

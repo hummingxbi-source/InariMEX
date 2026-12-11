@@ -3,7 +3,7 @@ import { EntradaInvalida, NoEncontrado } from "../../../nucleo";
 import type { RechazoCambio, RepositorioPostulantes } from "../repositorios/postulantes";
 import { mesesEntre } from "../repositorios/postulantes";
 import type { CvDePostulante, EstadoPostulacion, Postulante, Vacante } from "../tipos";
-import { crearServicioPostulantes, pestanaDe, siguientes } from "./postulantes";
+import { coincideEn, crearServicioPostulantes, pestanaDe, siguientes } from "./postulantes";
 
 const VACANTE = { id: "v1", titulo: "Auxiliar de enfermería" } as Vacante;
 
@@ -57,6 +57,9 @@ function armar(
     },
     async cv() {
       return cv;
+    },
+    async foto(ruta) {
+      return ruta === "c1/foto.webp" ? { bytes: new ArrayBuffer(4), tipoMime: "image/webp" } : null;
     },
     async historial() {
       return [{ estado: "enviada", nota: null, fecha: "2026-12-08" }];
@@ -159,5 +162,72 @@ describe("meses de experiencia", () => {
   it("cuenta por año y mes", () => {
     expect(mesesEntre("2022-03-01", "2023-03-01")).toBe(12);
     expect(mesesEntre("2024-01-15", "2023-01-01")).toBe(0);
+  });
+});
+
+describe("en qué coincide (RF-41)", () => {
+  const hoy = new Date("2026-12-11T12:00:00Z");
+  const vacante = {
+    sector: "salud",
+    municipio: "Metepec",
+    turno: "matutino",
+    sueldoMax: 12000,
+    experienciaMinMeses: 24,
+  } as const;
+  const base = {
+    sector: "salud",
+    municipio: "Metepec",
+    turnos: ["matutino"],
+    sueldoMin: 11000,
+    experiencias: [
+      {
+        puesto: "Enfermera",
+        empresa: "Clínica",
+        inicio: "2022-01-01",
+        fin: null,
+        actividades: null,
+      },
+    ],
+  } as unknown as CvDePostulante;
+
+  it("marca lo que sí coincide", () => {
+    expect(coincideEn(base, vacante, hoy)).toEqual([
+      { nombre: "Sector", si: true },
+      { nombre: "Zona", si: true, detalle: undefined },
+      { nombre: "Turno", si: true },
+      { nombre: "Experiencia", si: true },
+      { nombre: "Sueldo", si: true },
+    ]);
+  });
+
+  it("dice cuánto más pide de sueldo y dónde vive si es otra zona", () => {
+    const lista = coincideEn(
+      { ...base, municipio: "Toluca", sueldoMin: 13000, turnos: ["nocturno"], experiencias: [] },
+      vacante,
+      hoy,
+    );
+    expect(lista.find((c) => c.nombre === "Sueldo")).toEqual({
+      nombre: "Sueldo",
+      si: false,
+      detalle: "pide $1,000 más",
+    });
+    expect(lista.find((c) => c.nombre === "Zona")).toMatchObject({
+      si: false,
+      detalle: "vive en Toluca",
+    });
+    expect(lista.find((c) => c.nombre === "Turno")?.si).toBe(false);
+    expect(lista.find((c) => c.nombre === "Experiencia")?.si).toBe(false);
+  });
+});
+
+describe("foto del postulante (RF-41)", () => {
+  it("solo de una postulación a una vacante propia", async () => {
+    const { servicio } = armar({ vacanteDeLaPostulacion: "otra" });
+    await expect(servicio.foto("u1", "v1", "p1")).rejects.toBeInstanceOf(NoEncontrado);
+  });
+
+  it("sin foto en su CV da NoEncontrado", async () => {
+    const { servicio } = armar();
+    await expect(servicio.foto("u1", "v1", "p1")).rejects.toBeInstanceOf(NoEncontrado);
   });
 });

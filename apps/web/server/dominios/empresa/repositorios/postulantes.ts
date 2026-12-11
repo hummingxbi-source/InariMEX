@@ -23,6 +23,8 @@ export type RepositorioPostulantes = {
     | null
   >;
   cv(candidatoId: string): Promise<CvDePostulante | null>;
+  /** La foto del postulante. Storage solo la entrega si la empresa puede ver ese CV (D-028). */
+  foto(ruta: string): Promise<{ bytes: ArrayBuffer; tipoMime: string } | null>;
   historial(postulacionId: string): Promise<PasoDelProceso[]>;
   cambiarEstado(
     postulacionId: string,
@@ -146,7 +148,7 @@ export function crearRepositorioPostulantes(
       const { data, error } = await cliente
         .from("candidatos")
         .select(
-          `celular, municipio, puesto_deseado, resumen, sueldo_min, sueldo_max, turnos, habilidades,
+          `celular, sector, foto_path, municipio, puesto_deseado, resumen, sueldo_min, sueldo_max, turnos, habilidades,
            idiomas, sin_experiencia, perfiles ( nombre ),
            experiencias ( puesto, empresa, inicio, fin, actividades ),
            formaciones ( grado, escuela, carrera ),
@@ -159,6 +161,8 @@ export function crearRepositorioPostulantes(
       const f = data as Fila;
       return {
         nombre: ((f.perfiles as Fila | null)?.nombre as string | null) ?? null,
+        sector: (f.sector as CvDePostulante["sector"]) ?? null,
+        fotoRuta: (f.foto_path as string | null) ?? null,
         celular: (f.celular as string | null) ?? null,
         municipio: (f.municipio as string | null) ?? null,
         puestoDeseado: (f.puesto_deseado as string | null) ?? null,
@@ -188,6 +192,12 @@ export function crearRepositorioPostulantes(
           emisor: (x.emisor as string | null) ?? null,
         })),
       };
+    },
+
+    async foto(ruta) {
+      const { data, error } = await cliente.storage.from("fotos-candidatos").download(ruta);
+      if (error || !data) return null;
+      return { bytes: await data.arrayBuffer(), tipoMime: data.type || "image/webp" };
     },
 
     async historial(postulacionId) {

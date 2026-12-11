@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { NoEncontrado, Prohibido } from "../../../nucleo";
 import type { MotivoRechazo, RepositorioPostulaciones } from "../repositorios/postulaciones";
 import type { Cv, EventoPostulacion, PostulacionResumen } from "../tipos";
-import { crearServicioPostulaciones, esFinal, sePuedeRetirar } from "./postulaciones";
+import {
+  crearServicioPostulaciones,
+  esFinal,
+  pasoDelProceso,
+  sePuedeRetirar,
+} from "./postulaciones";
 
 const completo = {
   nombre: "Ana",
@@ -42,6 +47,20 @@ function repoFalso(opciones: { postular?: MotivoRechazo; retirar?: MotivoRechazo
   const eventos: EventoPostulacion[] = [
     { postulacionId: "p1", estado: "enviada", nota: null, porEmpresa: false, fecha: "2026-12-08" },
     { postulacionId: "p1", estado: "vista", nota: null, porEmpresa: true, fecha: "2026-12-09" },
+    {
+      postulacionId: "p2",
+      estado: "entrevista",
+      nota: "Te esperamos el jueves a las 10:00.",
+      porEmpresa: true,
+      fecha: "2026-12-10",
+    },
+    {
+      postulacionId: "p2",
+      estado: "contratado",
+      nota: null,
+      porEmpresa: true,
+      fecha: "2026-12-11",
+    },
   ];
   const repo: RepositorioPostulaciones = {
     async postularme(id) {
@@ -153,5 +172,33 @@ describe("mis postulaciones (RF-36)", () => {
     expect(["contratado", "descartado", "retirada"].every((e) => esFinal(e as never))).toBe(true);
     expect(sePuedeRetirar("entrevista")).toBe(true);
     expect(sePuedeRetirar("contratado")).toBe(false);
+  });
+});
+
+describe("mis postulaciones con el mensaje de la empresa", () => {
+  it("toma el último mensaje con texto de la empresa y la pone primero", async () => {
+    const { repo } = repoFalso();
+    const lista = await crearServicioPostulaciones({ repo }).conMensajes();
+    expect(lista.map((p) => p.id)).toEqual(["p2", "p1"]);
+    expect(lista[0]?.mensaje).toEqual({
+      nota: "Te esperamos el jueves a las 10:00.",
+      fecha: "2026-12-10",
+    });
+    expect(lista[1]?.mensaje).toBeNull();
+  });
+
+  it("un cambio sin mensaje o del propio candidato no cuenta como mensaje", async () => {
+    const { repo } = repoFalso();
+    const [, p1] = await crearServicioPostulaciones({ repo }).conMensajes();
+    expect(p1?.mensaje).toBeNull();
+  });
+
+  it("cada estado cae en su paso de la barra", () => {
+    expect(pasoDelProceso("enviada")).toBe(0);
+    expect(pasoDelProceso("vista")).toBe(1);
+    expect(pasoDelProceso("en_revision")).toBe(1);
+    expect(pasoDelProceso("entrevista")).toBe(2);
+    expect(pasoDelProceso("contratado")).toBe(3);
+    expect(pasoDelProceso("descartado")).toBe(3);
   });
 });

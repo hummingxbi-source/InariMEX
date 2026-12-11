@@ -1,5 +1,6 @@
 import { unir } from "@inarimex/ui";
 import { Link } from "react-router";
+import { useCuantosMensajesNuevos } from "../postulaciones/vistos";
 import { IconoCasa, IconoCv, IconoLista, IconoMaletin } from "./iconos";
 
 export type Pestana = "inicio" | "vacantes" | "postulaciones" | "cv";
@@ -22,6 +23,7 @@ const PESTANAS = [
  * persona solo ve el paso y su botón principal.
  */
 export function BarraCandidato({ actual }: { actual: Pestana }) {
+  const nuevos = useCuantosMensajesNuevos();
   return (
     <nav
       aria-label="Secciones"
@@ -40,8 +42,20 @@ export function BarraCandidato({ actual }: { actual: Pestana }) {
                   activa ? "text-orange-texto" : "text-ink-muted hover:text-navy",
                 )}
               >
-                <Icono width={22} height={22} />
+                <span className="relative">
+                  <Icono width={22} height={22} />
+                  {clave === "postulaciones" && nuevos > 0 && (
+                    <span className="absolute -top-1.5 -right-2.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border-2 border-paper-2 bg-no-cumple px-1 text-[11px] leading-none font-semibold text-paper-2 tabular-nums">
+                      {nuevos}
+                    </span>
+                  )}
+                </span>
                 {texto}
+                {clave === "postulaciones" && nuevos > 0 && (
+                  <span className="sr-only">
+                    {nuevos === 1 ? ", 1 mensaje nuevo" : `, ${nuevos} mensajes nuevos`}
+                  </span>
+                )}
               </Link>
             </li>
           );

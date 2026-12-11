@@ -11,6 +11,8 @@ import { crearServicioVacantes } from "./servicios/vacantes";
 export { reglasEmpresa } from "./permisos";
 export {
   type Bandeja,
+  type Coincide,
+  coincideEn,
   type DetallePostulante,
   PESTANAS,
   type Pestana,

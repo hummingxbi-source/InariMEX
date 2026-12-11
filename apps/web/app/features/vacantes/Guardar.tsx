@@ -9,11 +9,14 @@ export function BotonGuardar({
   guardada,
   titulo,
   className,
+  claro = false,
 }: {
   vacanteId: string;
   guardada: boolean;
   titulo: string;
   className?: string;
+  /** Sobre un fondo de color (los carteles de la empresa): el corazón va claro. */
+  claro?: boolean;
 }) {
   const fetcher = useFetcher<{ guardada: boolean }>();
   const pedido = fetcher.formData?.get("intento");
@@ -29,7 +32,10 @@ export function BotonGuardar({
         type="submit"
         aria-pressed={activa}
         aria-label={activa ? `Quitar ${titulo} de guardadas` : `Guardar ${titulo}`}
-        className="flex size-11 items-center justify-center rounded-full text-orange-texto transition-colors hover:bg-orange-100"
+        className={unir(
+          "flex size-11 items-center justify-center rounded-full transition-colors",
+          claro ? "text-paper-2 hover:bg-navy-900/20" : "text-orange-texto hover:bg-orange-100",
+        )}
       >
         <svg
           aria-hidden="true"

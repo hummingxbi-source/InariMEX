@@ -19,6 +19,25 @@ export type ResultadoPostular =
 
 export type PostulacionConHistorial = PostulacionResumen & { historial: EventoPostulacion[] };
 
+/** El último mensaje que la empresa le escribió al candidato en esa postulación, si hay. */
+export type MensajeDeEmpresa = { nota: string; fecha: string };
+export type PostulacionConMensaje = PostulacionResumen & { mensaje: MensajeDeEmpresa | null };
+
+/** Para la barra de pasos: Enviada (0), En revisión (1), Entrevista (2), Resultado (3). */
+export function pasoDelProceso(estado: EstadoPostulacion): 0 | 1 | 2 | 3 {
+  switch (estado) {
+    case "enviada":
+      return 0;
+    case "vista":
+    case "en_revision":
+      return 1;
+    case "entrevista":
+      return 2;
+    default:
+      return 3;
+  }
+}
+
 /** Contratado, descartado y retirada ya no cambian (D-026). */
 const FINALES: readonly EstadoPostulacion[] = ["contratado", "descartado", "retirada"];
 
@@ -55,6 +74,22 @@ export function crearServicioPostulaciones({ repo }: DependenciasPostulaciones) 
     /** Todas, de la que cambió más reciente a la más vieja. */
     async listar(): Promise<PostulacionResumen[]> {
       return repo.listar();
+    },
+
+    /**
+     * Todas, cada una con el último mensaje de la empresa. Las que tienen un mensaje más nuevo
+     * van primero: es lo que el candidato tiene que ver (una invitación a entrevista).
+     */
+    async conMensajes(): Promise<PostulacionConMensaje[]> {
+      const todas = await repo.listar();
+      const eventos = await repo.eventos(todas.map((p) => p.id));
+      const ultimo = new Map<string, MensajeDeEmpresa>();
+      for (const e of eventos) {
+        if (e.porEmpresa && e.nota) ultimo.set(e.postulacionId, { nota: e.nota, fecha: e.fecha });
+      }
+      const conMensaje = todas.map((p) => ({ ...p, mensaje: ultimo.get(p.id) ?? null }));
+      const clave = (p: PostulacionConMensaje) => p.mensaje?.fecha ?? p.actualizadaEn;
+      return conMensaje.sort((a, b) => clave(b).localeCompare(clave(a)));
     },
 
     /** La postulación a una vacante, si ya se postuló (para el detalle de la vacante). */
