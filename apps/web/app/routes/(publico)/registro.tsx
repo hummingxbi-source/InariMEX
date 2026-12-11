@@ -1,8 +1,15 @@
-import { esquemaRegistro } from "@inarimex/esquemas";
+import {
+  esquemaBusquedaPrevia,
+  esquemaConfirmarCodigo,
+  esquemaReenviarConfirmacion,
+  esquemaRegistro,
+} from "@inarimex/esquemas";
 import { Aviso, Boton, Campo, Casilla } from "@inarimex/ui";
+import { useEffect, useState } from "react";
 import { Form, Link, redirect, useNavigation, useSearchParams } from "react-router";
 import { destinoTrasEntrar, servicioDeAcceso } from "../../../server/dominios/plataforma";
 import {
+  cookieDeSesion,
   datosDeFormulario,
   errorDeFormulario,
   ipDe,
@@ -12,7 +19,9 @@ import {
   verificarOrigen,
 } from "../../../server/nucleo";
 import { MarcoAcceso } from "../../features/auth/MarcoAcceso";
+import { RevisaTuCorreo } from "../../features/auth/RevisaTuCorreo";
 import { Turnstile } from "../../features/auth/Turnstile";
+import { TEXTO_SECTOR } from "../../features/primeros-pasos/puestos";
 import type { Route } from "./+types/registro";
 
 // Registro base (RF-01, RF-02): cuenta, rol y consentimientos. Los datos propios de candidato
@@ -34,12 +43,32 @@ export async function action({ request, context }: Route.ActionArgs) {
   try {
     verificarOrigen(request);
     const formulario = datosDeFormulario(await request.formData());
+    const acceso = servicioDeAcceso(env, new URL(request.url).origin);
+
+    // Código de 6 números del correo: confirma y entra sin salir de la app.
+    if (formulario.intento === "codigo") {
+      const datos = validar(esquemaConfirmarCodigo, formulario);
+      const sesion = await acceso.confirmarConCodigo(datos, ipDe(request));
+      // El candidato sigue directo a su CV (ya trae lo que buscó); la empresa, a su inicio.
+      const destino =
+        sesion.rol === "candidato" ? "/candidato/cv/datos" : destinoTrasEntrar(sesion.rol);
+      return redirect(destino, {
+        headers: { "Set-Cookie": await cookieDeSesion(sesion, leerEntorno(env).SESION_SECRETO) },
+      });
+    }
+
+    if (formulario.intento === "reenviar") {
+      const datos = validar(esquemaReenviarConfirmacion, formulario);
+      await acceso.reenviarConfirmacion(datos, ipDe(request));
+      return { enviadoA: datos.correo, reenviado: Date.now() };
+    }
+
     const datos = validar(esquemaRegistro, {
       ...formulario,
       tokenHumano: formulario["cf-turnstile-response"] ?? "",
     });
-    await servicioDeAcceso(env, new URL(request.url).origin).registrar(datos, ipDe(request));
-    return { enviadoA: datos.correo };
+    await acceso.registrar(datos, ipDe(request));
+    return { enviadoA: datos.correo, reenviado: 0 };
   } catch (error) {
     return errorDeFormulario(error);
   }
@@ -51,25 +80,32 @@ const opcionesDeRol = [
 ] as const;
 
 export default function Registro({ loaderData, actionData }: Route.ComponentProps) {
-  const enviando = useNavigation().state === "submitting";
+  const navegacion = useNavigation();
+  const enviando = navegacion.state === "submitting" && !navegacion.formData?.get("intento");
   const [parametros] = useSearchParams();
   const rolInicial = parametros.get("rol") === "empresa" ? "empresa" : "candidato";
+  // Lo que eligió en "Vacantes cerca de ti" (si viene de ahí): ya no preguntamos el rol.
+  const leida = esquemaBusquedaPrevia.safeParse(Object.fromEntries(parametros));
+  const busqueda = rolInicial === "candidato" && leida.success ? leida.data : null;
 
-  if (actionData && "enviadoA" in actionData) {
+  // A qué correo se mandó el código. Se queda aunque el código venga mal.
+  const [enviadoA, setEnviadoA] = useState<string | null>(null);
+  useEffect(() => {
+    if (actionData && "enviadoA" in actionData) setEnviadoA(actionData.enviadoA);
+  }, [actionData]);
+
+  if (enviadoA) {
+    const campos = (actionData && "campos" in actionData && actionData.campos) || {};
+    const errorGeneral = actionData && "error" in actionData ? actionData.error : undefined;
     return (
       <MarcoAcceso>
-        <header className="flex flex-col gap-2">
-          <h1 className="text-3xl font-semibold">Revisa tu correo</h1>
-          <p className="text-lg text-ink-soft">
-            Te enviamos un enlace a <strong className="text-navy">{actionData.enviadoA}</strong>{" "}
-            para confirmar tu cuenta. Puede tardar un par de minutos; revisa también la carpeta de
-            spam.
-          </p>
-        </header>
-        <Aviso tono="info">Si ya tenías cuenta con ese correo, mejor inicia sesión.</Aviso>
-        <Link to="/entrar" className="text-sky-600 underline-offset-4 hover:underline">
-          Ir a iniciar sesión
-        </Link>
+        <RevisaTuCorreo
+          correo={enviadoA}
+          errorCodigo={campos.codigo ?? campos.correo}
+          error={campos.codigo ? undefined : errorGeneral}
+          reenviado={Boolean(actionData && "reenviado" in actionData && actionData.reenviado)}
+          corregir={`/registro?${parametros.toString()}`}
+        />
       </MarcoAcceso>
     );
   }
@@ -80,44 +116,80 @@ export default function Registro({ loaderData, actionData }: Route.ComponentProp
   return (
     <MarcoAcceso>
       <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold">Crea tu cuenta</h1>
-        <p className="text-lg text-ink-soft">Es gratis y toma un minuto.</p>
+        <h1 className="text-3xl font-semibold">
+          {busqueda ? "Guarda tu búsqueda" : "Crea tu cuenta"}
+        </h1>
+        <p className="text-lg text-ink-soft">
+          {busqueda
+            ? "Con tu cuenta te postulas en un clic y te aviso cuando salga algo para ti."
+            : "Es gratis y toma un minuto."}
+        </p>
       </header>
+
+      {busqueda && (
+        <div className="flex items-center justify-between gap-3 rounded-tarjeta border border-mist bg-paper-2 px-4 py-3">
+          <div className="flex min-w-0 flex-col">
+            <span className="text-sm text-ink-muted">Buscas</span>
+            <span className="truncate font-semibold text-navy">
+              {[busqueda.puesto || TEXTO_SECTOR[busqueda.sector].titulo, busqueda.municipio]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </div>
+          <Link
+            to={`/vacantes-cerca?${new URLSearchParams({ ...busqueda, editar: "1" })}`}
+            className="shrink-0 text-sm text-sky-600 underline-offset-4 hover:underline"
+          >
+            Cambiar
+          </Link>
+        </div>
+      )}
 
       <Form method="post" noValidate className="flex flex-col gap-5">
         {error && <Aviso tono="error">{error}</Aviso>}
 
-        <fieldset
-          className="flex flex-col gap-2"
-          aria-describedby={campos.rol ? "error-rol" : undefined}
-        >
-          <legend className="mb-2 text-base font-medium">¿Qué buscas?</legend>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {opcionesDeRol.map((opcion) => (
-              <label
-                key={opcion.valor}
-                className="flex cursor-pointer gap-3 rounded-campo border border-mist bg-paper-2 p-4 has-checked:border-navy has-checked:bg-sky-100 has-focus-visible:outline-3 has-focus-visible:outline-sky-500"
-              >
-                <input
-                  type="radio"
-                  name="rol"
-                  value={opcion.valor}
-                  defaultChecked={opcion.valor === rolInicial}
-                  className="mt-1 size-5 shrink-0 accent-navy focus-visible:outline-none"
-                />
-                <span className="flex flex-col gap-1">
-                  <span className="font-semibold">{opcion.titulo}</span>
-                  <span className="text-sm text-ink-soft">{opcion.texto}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-          {campos.rol && (
-            <p id="error-rol" className="text-sm text-no-cumple">
-              {campos.rol}
-            </p>
-          )}
-        </fieldset>
+        {busqueda && (
+          <>
+            <input type="hidden" name="rol" value="candidato" />
+            <input type="hidden" name="busquedaSector" value={busqueda.sector} />
+            <input type="hidden" name="busquedaPuesto" value={busqueda.puesto} />
+            <input type="hidden" name="busquedaMunicipio" value={busqueda.municipio} />
+          </>
+        )}
+
+        {!busqueda && (
+          <fieldset
+            className="flex flex-col gap-2"
+            aria-describedby={campos.rol ? "error-rol" : undefined}
+          >
+            <legend className="mb-2 text-base font-medium">¿Qué buscas?</legend>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {opcionesDeRol.map((opcion) => (
+                <label
+                  key={opcion.valor}
+                  className="flex cursor-pointer gap-3 rounded-campo border border-mist bg-paper-2 p-4 has-checked:border-navy has-checked:bg-sky-100 has-focus-visible:outline-3 has-focus-visible:outline-sky-500"
+                >
+                  <input
+                    type="radio"
+                    name="rol"
+                    value={opcion.valor}
+                    defaultChecked={opcion.valor === rolInicial}
+                    className="mt-1 size-5 shrink-0 accent-navy focus-visible:outline-none"
+                  />
+                  <span className="flex flex-col gap-1">
+                    <span className="font-semibold">{opcion.titulo}</span>
+                    <span className="text-sm text-ink-soft">{opcion.texto}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            {campos.rol && (
+              <p id="error-rol" className="text-sm text-no-cumple">
+                {campos.rol}
+              </p>
+            )}
+          </fieldset>
+        )}
 
         <Campo
           etiqueta="Tu nombre"
@@ -143,7 +215,7 @@ export default function Registro({ loaderData, actionData }: Route.ComponentProp
           autoComplete="new-password"
           required
           minLength={10}
-          ayuda="Usa al menos 10 caracteres."
+          ayuda="Usa al menos 10 caracteres. Una frase corta es fácil de recordar."
           error={campos.contrasena}
         />
 
@@ -178,7 +250,7 @@ export default function Registro({ loaderData, actionData }: Route.ComponentProp
           error={campos.tokenHumano}
         />
         <Boton type="submit" anchoCompleto cargando={enviando}>
-          Crear mi cuenta
+          {busqueda ? "Crear cuenta y seguir" : "Crear mi cuenta"}
         </Boton>
       </Form>
 

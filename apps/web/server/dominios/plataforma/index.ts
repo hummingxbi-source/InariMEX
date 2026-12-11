@@ -1,7 +1,13 @@
 // Dominio de plataforma (Parte C). Lo que otras partes y las rutas pueden usar.
 import { crearLimite, type Limitador, leerEntorno, verificarTurnstile } from "../../nucleo";
 import { crearRepositorioAuth } from "./repositorios/auth";
+import { crearRepositorioVistaPrevia } from "./repositorios/vista-previa";
 import { crearServicioAcceso } from "./servicios/acceso";
+
+export type { VacantePublica } from "./repositorios/vista-previa";
+export type { VistaPrevia } from "./servicios/vista-previa";
+
+import { crearServicioVistaPrevia } from "./servicios/vista-previa";
 
 export {
   destinoTrasEntrar,
@@ -18,5 +24,13 @@ export function servicioDeAcceso(env: object & { LIMITE_ACCESO?: Limitador }, ur
     verificarHumano: (token, ip) => verificarTurnstile(token, TURNSTILE_SECRETO, ip),
     limitar: crearLimite(env.LIMITE_ACCESO, "acceso"),
     urlBase,
+  });
+}
+
+/** "Vacantes cerca de ti" sin cuenta (vista previa pública, solo lectura). */
+export function servicioDeVistaPrevia(env: object & { LIMITE_ACCESO?: Limitador }) {
+  return crearServicioVistaPrevia({
+    repo: crearRepositorioVistaPrevia(env),
+    limitar: crearLimite(env.LIMITE_ACCESO, "vista-previa"),
   });
 }

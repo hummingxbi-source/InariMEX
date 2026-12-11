@@ -1,3 +1,4 @@
+import { type BusquedaPrevia, esquemaBusquedaPrevia } from "@inarimex/esquemas";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Sesion } from "../../../nucleo";
 import { clienteDeUsuario } from "../../../nucleo/supabase/usuario";
@@ -40,18 +41,33 @@ function fallo(operacion: string, error: { code?: string; message?: string }): n
   throw new Error(`Falló ${operacion}`);
 }
 
-/** El correo viene en el token que entregó Supabase Auth; el Worker lo guardó cifrado. */
-export function correoDelToken(tokenAcceso: string): string | null {
+function datosDelToken(tokenAcceso: string): Record<string, unknown> | null {
   try {
     const parte = tokenAcceso.split(".")[1] ?? "";
     const json = atob(parte.replace(/-/g, "+").replace(/_/g, "/"));
-    const datos = JSON.parse(
-      new TextDecoder().decode(Uint8Array.from(json, (c) => c.charCodeAt(0))),
-    );
-    return typeof datos.email === "string" ? datos.email : null;
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(json, (c) => c.charCodeAt(0))));
   } catch {
     return null;
   }
+}
+
+/** El correo viene en el token que entregó Supabase Auth; el Worker lo guardó cifrado. */
+export function correoDelToken(tokenAcceso: string): string | null {
+  const datos = datosDelToken(tokenAcceso);
+  return typeof datos?.email === "string" ? datos.email : null;
+}
+
+/**
+ * Lo que buscó en "Vacantes cerca de ti" antes de registrarse (user_metadata.busqueda).
+ * La persona puede editar user_metadata, así que solo sirve para prellenar: se valida y
+ * pasa por el mismo esquema del paso 1 al guardarse.
+ */
+export function busquedaDelToken(tokenAcceso: string): BusquedaPrevia | null {
+  const metadatos = datosDelToken(tokenAcceso)?.user_metadata as
+    | Record<string, unknown>
+    | undefined;
+  const leida = esquemaBusquedaPrevia.safeParse(metadatos?.busqueda);
+  return leida.success ? leida.data : null;
 }
 
 const aColumnas = (c: CamposPerfil) => {

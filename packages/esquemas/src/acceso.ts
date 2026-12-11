@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SECTORES } from "./candidato";
 import { casilla, contrasenaNueva, correo } from "./comunes";
 
 // Contratos de los formularios de acceso (Parte C). El servidor los valida siempre.
@@ -48,7 +49,33 @@ export const esquemaRegistro = z.object({
   aceptaLegales: obligatoria("Para crear tu cuenta acepta el Aviso de privacidad y los Términos"),
   mayorDeEdad: obligatoria("Necesitas ser mayor de 18 años para crear una cuenta"),
   tokenHumano,
+  /** Lo que eligió en "Vacantes cerca de ti" antes de registrarse. Opcional; se ignora si no sirve. */
+  busquedaSector: z.enum(SECTORES).optional().catch(undefined),
+  busquedaPuesto: z.string().trim().max(120).optional().catch(undefined),
+  busquedaMunicipio: z.string().trim().max(120).optional().catch(undefined),
 });
+
+/**
+ * "Vacantes cerca de ti" sin cuenta: sector, puesto y municipio que llegan en la URL.
+ * Devuelve null si falta el sector o algo no sirve (la pantalla vuelve a preguntar).
+ */
+export const esquemaBusquedaPrevia = z.object({
+  sector: z.enum(SECTORES),
+  puesto: z.string().trim().max(120).default(""),
+  municipio: z.string().trim().max(120).default(""),
+});
+
+/** Código de 6 dígitos del correo de confirmación (se escribe sin salir de la app). */
+export const esquemaConfirmarCodigo = z.object({
+  correo,
+  codigo: z
+    .string({ error: "Escribe el código de 6 números" })
+    .transform((texto) => texto.replace(/\D/g, ""))
+    .pipe(z.string().length(6, "El código tiene 6 números")),
+});
+
+/** Volver a mandar el correo de confirmación. */
+export const esquemaReenviarConfirmacion = z.object({ correo });
 
 export const esquemaConfirmar = z.object({
   tokenHash: z.string({ error: "El enlace no es válido" }).min(10).max(500),
@@ -59,3 +86,6 @@ export type DatosRecuperar = z.infer<typeof esquemaRecuperar>;
 export type DatosRestablecer = z.infer<typeof esquemaRestablecer>;
 export type DatosRegistro = z.infer<typeof esquemaRegistro>;
 export type DatosConfirmar = z.infer<typeof esquemaConfirmar>;
+export type BusquedaPrevia = z.infer<typeof esquemaBusquedaPrevia>;
+export type DatosConfirmarCodigo = z.infer<typeof esquemaConfirmarCodigo>;
+export type DatosReenviarConfirmacion = z.infer<typeof esquemaReenviarConfirmacion>;

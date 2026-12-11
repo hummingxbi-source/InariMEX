@@ -30,6 +30,16 @@ export type RepositorioAuth = {
     cuenta: CuentaNueva,
   ): Promise<{ ok: true } | { ok: false; motivo: "contrasena_debil" | "limite" | "otro" }>;
   confirmarCorreo(tokenHash: string): Promise<ResultadoConTokens<"enlace_invalido">>;
+  /** El mismo correo de confirmación trae un código de 6 números para no salir de la app. */
+  confirmarConCodigo(
+    correo: string,
+    codigo: string,
+  ): Promise<ResultadoConTokens<"enlace_invalido">>;
+  /** Vuelve a mandar el correo de confirmación. No dice si la cuenta existe. */
+  reenviarConfirmacion(
+    correo: string,
+    urlDeRegreso: string,
+  ): Promise<{ ok: boolean; limite?: true }>;
   cerrarSesion(tokenAcceso: string): Promise<void>;
 };
 
@@ -41,6 +51,8 @@ export type CuentaNueva = {
   /** Documento → versión aceptada (AAAA-MM-DD). */
   consentimientos: Record<"aviso_privacidad" | "terminos" | "mayoria_de_edad", string>;
   urlDeRegreso: string;
+  /** Lo que buscó antes de registrarse; viaja en user_metadata (no es de confianza: solo sugiere). */
+  busqueda?: { sector?: string; puesto?: string; municipio?: string };
 };
 
 export function crearRepositorioAuth(env: object): RepositorioAuth {
@@ -97,6 +109,7 @@ export function crearRepositorioAuth(env: object): RepositorioAuth {
             rol_solicitado: cuenta.rol,
             nombre: cuenta.nombre,
             consentimientos: cuenta.consentimientos,
+            ...(cuenta.busqueda ? { busqueda: cuenta.busqueda } : {}),
           },
         },
       });
@@ -114,6 +127,28 @@ export function crearRepositorioAuth(env: object): RepositorioAuth {
       });
       if (error || !data.session) return { ok: false, motivo: "enlace_invalido" };
       return { ok: true, tokens: data.session };
+    },
+
+    async confirmarConCodigo(correo, codigo) {
+      const { data, error } = await clienteDeAuth(env).auth.verifyOtp({
+        email: correo,
+        token: codigo,
+        type: "email",
+      });
+      if (error || !data.session) return { ok: false, motivo: "enlace_invalido" };
+      return { ok: true, tokens: data.session };
+    },
+
+    async reenviarConfirmacion(correo, urlDeRegreso) {
+      const { error } = await clienteDeAuth(env).auth.resend({
+        type: "signup",
+        email: correo,
+        options: { emailRedirectTo: urlDeRegreso },
+      });
+      if (!error) return { ok: true };
+      if (error.status === 429) return { ok: false, limite: true };
+      console.warn("auth_reenviar_fallo", { codigo: error.code, estado: error.status });
+      return { ok: false };
     },
 
     async cerrarSesion(tokenAcceso) {

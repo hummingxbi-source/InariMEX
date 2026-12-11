@@ -1,7 +1,9 @@
 import type {
   DatosConfirmar,
+  DatosConfirmarCodigo,
   DatosEntrar,
   DatosRecuperar,
+  DatosReenviarConfirmacion,
   DatosRegistro,
   DatosRestablecer,
 } from "@inarimex/esquemas";
@@ -33,6 +35,7 @@ export const MENSAJES_ACCESO = {
   correoSinConfirmar: "Primero confirma tu correo: te enviamos un enlace cuando creaste tu cuenta.",
   humano: "No pudimos confirmar que eres una persona. Intenta de nuevo.",
   enlaceInvalido: "Este enlace ya se usó o venció. Pide uno nuevo.",
+  codigoInvalido: "Ese código no coincide o ya venció. Revísalo o pide uno nuevo.",
   confirmacionInvalida:
     "Este enlace ya se usó o venció. Si ya confirmaste tu correo, inicia sesión.",
   contrasenaDebil: "Esa contraseña es muy fácil de adivinar. Usa una más larga o distinta.",
@@ -94,6 +97,15 @@ export function crearServicioAcceso(deps: DependenciasAcceso) {
         nombre: datos.nombre,
         consentimientos: VERSIONES_LEGALES,
         urlDeRegreso: `${deps.urlBase}/confirmar`,
+        ...(datos.busquedaSector
+          ? {
+              busqueda: {
+                sector: datos.busquedaSector,
+                puesto: datos.busquedaPuesto ?? "",
+                municipio: datos.busquedaMunicipio ?? "",
+              },
+            }
+          : {}),
       });
       if (resultado.ok) return;
       switch (resultado.motivo) {
@@ -113,6 +125,28 @@ export function crearServicioAcceso(deps: DependenciasAcceso) {
       const sesion = resultado.ok ? sesionDesdeTokens(resultado.tokens, { recordar: false }) : null;
       if (!sesion) throw new EntradaInvalida({ formulario: MENSAJES_ACCESO.confirmacionInvalida });
       return sesion;
+    },
+
+    /** El código de 6 números del correo abre la sesión sin salir de la app. */
+    async confirmarConCodigo(datos: DatosConfirmarCodigo, ip: string | null): Promise<Sesion> {
+      await deps.limitar(`ip:${ip ?? "sin-ip"}`);
+      await deps.limitar(`correo:${await huella(datos.correo)}`);
+      const resultado = await deps.auth.confirmarConCodigo(datos.correo, datos.codigo);
+      const sesion = resultado.ok ? sesionDesdeTokens(resultado.tokens, { recordar: true }) : null;
+      if (!sesion) throw new EntradaInvalida({ codigo: MENSAJES_ACCESO.codigoInvalido });
+      return sesion;
+    },
+
+    /** Responde igual exista o no la cuenta (ARQUITECTURA 9.1). */
+    async reenviarConfirmacion(datos: DatosReenviarConfirmacion, ip: string | null): Promise<void> {
+      await deps.limitar(`ip:${ip ?? "sin-ip"}`);
+      await deps.limitar(`correo:${await huella(datos.correo)}`);
+      const resultado = await deps.auth.reenviarConfirmacion(
+        datos.correo,
+        `${deps.urlBase}/confirmar`,
+      );
+      if (resultado.limite)
+        throw new EntradaInvalida({ formulario: MENSAJES_ACCESO.muchosRegistros });
     },
 
     async entrar(datos: DatosEntrar, ip: string | null): Promise<Sesion> {

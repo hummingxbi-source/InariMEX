@@ -1,7 +1,12 @@
 import { esquemaEntrar } from "@inarimex/esquemas";
 import { Aviso, Boton, Campo, Casilla, clasesBoton } from "@inarimex/ui";
+import { useEffect, useState } from "react";
 import { Form, Link, redirect, useNavigation, useSearchParams } from "react-router";
-import { destinoTrasEntrar, servicioDeAcceso } from "../../../server/dominios/plataforma";
+import {
+  destinoTrasEntrar,
+  MENSAJES_ACCESO,
+  servicioDeAcceso,
+} from "../../../server/dominios/plataforma";
 import {
   cookieDeSesion,
   datosDeFormulario,
@@ -55,6 +60,23 @@ export default function Entrar({ loaderData, actionData }: Route.ComponentProps)
   const [parametros] = useSearchParams();
   const enviando = navegacion.state === "submitting";
   const campos = actionData?.campos ?? {};
+  // El correo se recuerda en este dispositivo para no escribirlo cada vez (solo el correo).
+  const [correo, setCorreo] = useState("");
+  useEffect(() => {
+    try {
+      setCorreo((actual) => actual || localStorage.getItem("inarimex:ultimo-correo") || "");
+    } catch {
+      // Sin almacenamiento (modo privado): se escribe a mano.
+    }
+  }, []);
+  const recordarCorreo = () => {
+    try {
+      if (correo.includes("@")) localStorage.setItem("inarimex:ultimo-correo", correo.trim());
+    } catch {
+      // Nada que hacer.
+    }
+  };
+  const sinConfirmar = actionData?.error === MENSAJES_ACCESO.correoSinConfirmar;
 
   return (
     <MarcoAcceso>
@@ -63,8 +85,26 @@ export default function Entrar({ loaderData, actionData }: Route.ComponentProps)
         <p className="text-lg text-ink-soft">Entra a tu cuenta de InariMex.</p>
       </header>
 
-      <Form method="post" noValidate className="flex flex-col gap-5">
-        {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
+      {sinConfirmar && correo && (
+        // En vez de un callejón sin salida: te mando el código otra vez y lo escribes aquí.
+        <Form
+          method="post"
+          action="/registro"
+          className="flex flex-col gap-3 rounded-tarjeta border border-orange bg-paper-2 p-4"
+        >
+          <p className="text-navy">
+            Tu cuenta todavía no está confirmada. Te mando un código nuevo y lo escribes aquí mismo.
+          </p>
+          <input type="hidden" name="intento" value="reenviar" />
+          <input type="hidden" name="correo" value={correo} />
+          <Boton type="submit" anchoCompleto>
+            Mandarme el código
+          </Boton>
+        </Form>
+      )}
+
+      <Form method="post" noValidate className="flex flex-col gap-5" onSubmit={recordarCorreo}>
+        {actionData?.error && !sinConfirmar && <Aviso tono="error">{actionData.error}</Aviso>}
         <input type="hidden" name="siguiente" value={parametros.get("siguiente") ?? ""} />
         <Campo
           etiqueta="Correo"
@@ -73,6 +113,8 @@ export default function Entrar({ loaderData, actionData }: Route.ComponentProps)
           autoComplete="email"
           inputMode="email"
           required
+          value={correo}
+          onChange={(e) => setCorreo(e.currentTarget.value)}
           error={campos.correo}
         />
         <Campo
@@ -84,9 +126,11 @@ export default function Entrar({ loaderData, actionData }: Route.ComponentProps)
           error={campos.contrasena}
         />
         <div className="flex flex-wrap items-center justify-between gap-x-4">
-          <Casilla name="recordar" etiqueta="Recordarme en este dispositivo" />
+          <Casilla name="recordar" defaultChecked etiqueta="Recordarme en este dispositivo" />
           <Link
-            to="/recuperar"
+            to={
+              correo.includes("@") ? `/recuperar?${new URLSearchParams({ correo })}` : "/recuperar"
+            }
             className="inline-flex min-h-11 items-center text-base text-sky-600 underline-offset-4 hover:underline"
           >
             Olvidé mi contraseña
@@ -105,7 +149,7 @@ export default function Entrar({ loaderData, actionData }: Route.ComponentProps)
       <footer className="flex flex-col gap-6 border-t border-mist pt-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-ink-soft">¿Aún no tienes cuenta?</p>
-          <Link to="/registro" className={clasesBoton("secundario")}>
+          <Link to="/vacantes-cerca" className={clasesBoton("secundario")}>
             Crear cuenta gratis
           </Link>
         </div>

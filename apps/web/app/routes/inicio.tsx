@@ -47,19 +47,27 @@ export default function Bienvenida() {
             Cada talento tiene <span className="text-orange">su lugar.</span>
           </h1>
           <p className="text-lg text-sky-200">
-            Arma tu CV gratis y recibe vacantes de tu zona. O publica las tuyas y contrata.
+            Mira cuántas vacantes hay cerca de ti, sin crear cuenta. Luego armas tu CV gratis en 5
+            minutos.
           </p>
         </div>
 
         <div className="mt-8 flex flex-col gap-3">
-          <Link to="/registro" className={clasesBoton("principal", true)}>
-            Crear mi cuenta gratis
+          {/* Primero ves lo que hay (sin cuenta) y luego te registras, como en Duolingo. */}
+          <Link to="/vacantes-cerca" className={`${clasesBoton("principal", true)} boton-toque`}>
+            Ver vacantes cerca de mí
           </Link>
           <Link
             to="/entrar"
-            className="inline-flex min-h-11 items-center justify-center rounded-campo border border-navy-700 px-5 font-semibold text-paper hover:bg-navy-deep"
+            className="boton-toque inline-flex min-h-11 items-center justify-center rounded-campo border border-navy-700 px-5 font-semibold text-paper hover:bg-navy-deep"
           >
             Ya tengo cuenta
+          </Link>
+          <Link
+            to="/registro?rol=empresa"
+            className="inline-flex min-h-11 items-center justify-center text-sm text-sky-200 underline-offset-4 hover:text-paper hover:underline"
+          >
+            ¿Buscas personal? Registra tu empresa
           </Link>
         </div>
       </div>

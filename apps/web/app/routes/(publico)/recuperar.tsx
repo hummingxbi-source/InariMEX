@@ -1,6 +1,6 @@
 import { esquemaRecuperar } from "@inarimex/esquemas";
 import { Aviso, Boton, Campo } from "@inarimex/ui";
-import { Form, Link, useNavigation } from "react-router";
+import { Form, Link, useNavigation, useSearchParams } from "react-router";
 import { servicioDeAcceso } from "../../../server/dominios/plataforma";
 import {
   datosDeFormulario,
@@ -49,6 +49,9 @@ export async function action({ request, context }: Route.ActionArgs) {
 export default function Recuperar({ loaderData, actionData }: Route.ComponentProps) {
   const enviando = useNavigation().state === "submitting";
   const respuesta: RespuestaDeFormulario | undefined = actionData;
+  // Si vienes de "Entrar", tu correo ya viene escrito.
+  const [parametros] = useSearchParams();
+  const correoInicial = (parametros.get("correo") ?? "").slice(0, 254);
 
   return (
     <MarcoAcceso>
@@ -73,6 +76,7 @@ export default function Recuperar({ loaderData, actionData }: Route.ComponentPro
             autoComplete="email"
             inputMode="email"
             required
+            defaultValue={correoInicial}
             error={respuesta?.campos?.correo}
           />
           <Turnstile

@@ -75,7 +75,7 @@ export default function CvDiseno({ loaderData, actionData }: Route.ComponentProp
         paso="diseno"
         porcentaje={loaderData.porcentaje}
         pasosHechos={loaderData.pasosHechos}
-        descripcion="Elige cómo se verá tu CV. Lo puedes cambiar cuando quieras."
+        descripcion="Último paso. Elige cómo se verá tu CV; lo puedes cambiar cuando quieras."
       >
         <Form method="post" noValidate className="flex flex-col gap-6">
           {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}

@@ -90,7 +90,7 @@ export default function CvPuesto({ loaderData, actionData }: Route.ComponentProp
         paso="puesto"
         porcentaje={loaderData.porcentaje}
         pasosHechos={loaderData.pasosHechos}
-        descripcion="Con esto te mostramos las vacantes que más te convienen."
+        descripcion="Con esto te muestro las vacantes que más te convienen."
       >
         <Form method="post" noValidate className="flex flex-col gap-6">
           {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}

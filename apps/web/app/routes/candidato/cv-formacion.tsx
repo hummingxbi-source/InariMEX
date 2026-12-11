@@ -117,7 +117,7 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
         paso="formacion"
         porcentaje={loaderData.porcentaje}
         pasosHechos={loaderData.pasosHechos}
-        descripcion="Tu último grado de estudios y los cursos que te ayuden en el puesto."
+        descripcion="Ahora tus estudios: tu último grado y los cursos que te ayuden en el puesto."
       >
         {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
 

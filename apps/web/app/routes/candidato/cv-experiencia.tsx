@@ -82,7 +82,7 @@ export default function CvExperiencia({ loaderData, actionData }: Route.Componen
         paso="experiencia"
         porcentaje={loaderData.porcentaje}
         pasosHechos={loaderData.pasosHechos}
-        descripcion="Empieza por tu trabajo más reciente. Si es tu primer empleo, márcalo abajo."
+        descripcion="Cuéntame de tu trabajo más reciente. Si es tu primer empleo, márcalo abajo y seguimos."
       >
         {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
 

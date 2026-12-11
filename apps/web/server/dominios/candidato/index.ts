@@ -9,6 +9,7 @@ import { crearServicioFoto } from "./servicios/foto";
 import { crearServicioPostulaciones } from "./servicios/postulaciones";
 
 export { reglasCandidato } from "./permisos";
+export { busquedaDelToken } from "./repositorios/cv";
 export {
   buscarVacantes,
   hayFiltros,

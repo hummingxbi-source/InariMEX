@@ -27,6 +27,11 @@ function preparar(cambios: Partial<RepositorioAuth> = {}, humano = true) {
       ok: true as const,
       tokens: tokensDe({ rol: "empresa", exp: EXP }),
     })),
+    confirmarConCodigo: vi.fn(async () => ({
+      ok: true as const,
+      tokens: tokensDe({ rol: "candidato", exp: EXP }),
+    })),
+    reenviarConfirmacion: vi.fn(async () => ({ ok: true })),
     cerrarSesion: vi.fn(async () => undefined),
     ...cambios,
   };
@@ -262,5 +267,71 @@ describe("confirmar", () => {
     expect(await mensajeDe(servicio.confirmar({ tokenHash: "token-de-prueba" }, null))).toEqual({
       formulario: MENSAJES_ACCESO.confirmacionInvalida,
     });
+  });
+});
+
+describe("confirmar con código", () => {
+  it("abre la sesión recordada y limita por IP y por correo", async () => {
+    const { servicio, limitar, auth } = preparar();
+    const sesion = await servicio.confirmarConCodigo(
+      { correo: "ana@correo.test", codigo: "123456" },
+      "1.2.3.4",
+    );
+    expect(sesion).toMatchObject({ rol: "candidato", recordar: true });
+    expect(auth.confirmarConCodigo).toHaveBeenCalledWith("ana@correo.test", "123456");
+    expect(limitar).toHaveBeenCalledTimes(2);
+  });
+
+  it("un código equivocado se marca en el campo del código", async () => {
+    const { servicio } = preparar({
+      confirmarConCodigo: async () => ({ ok: false, motivo: "enlace_invalido" }),
+    });
+    expect(
+      await mensajeDe(servicio.confirmarConCodigo({ correo: "a@b.test", codigo: "000000" }, null)),
+    ).toEqual({ codigo: MENSAJES_ACCESO.codigoInvalido });
+  });
+});
+
+describe("reenviar confirmación", () => {
+  it("avisa si ya se mandaron muchos correos", async () => {
+    const { servicio } = preparar({
+      reenviarConfirmacion: async () => ({ ok: false, limite: true }),
+    });
+    expect(await mensajeDe(servicio.reenviarConfirmacion({ correo: "a@b.test" }, null))).toEqual({
+      formulario: MENSAJES_ACCESO.muchosRegistros,
+    });
+  });
+
+  it("responde igual aunque Supabase falle por otra cosa", async () => {
+    const { servicio } = preparar({ reenviarConfirmacion: async () => ({ ok: false }) });
+    await expect(
+      servicio.reenviarConfirmacion({ correo: "a@b.test" }, null),
+    ).resolves.toBeUndefined();
+  });
+});
+
+describe("registrar con lo que buscó antes", () => {
+  it("manda sector, puesto y municipio a la cuenta nueva", async () => {
+    const { servicio, auth } = preparar();
+    await servicio.registrar(
+      {
+        rol: "candidato",
+        nombre: "Ana",
+        correo: "ana@correo.test",
+        contrasena: "una-clave-larga",
+        aceptaLegales: true,
+        mayorDeEdad: true,
+        tokenHumano: "t",
+        busquedaSector: "salud",
+        busquedaPuesto: "Enfermera",
+        busquedaMunicipio: "Metepec",
+      },
+      null,
+    );
+    expect(auth.registrarCuenta).toHaveBeenCalledWith(
+      expect.objectContaining({
+        busqueda: { sector: "salud", puesto: "Enfermera", municipio: "Metepec" },
+      }),
+    );
   });
 });

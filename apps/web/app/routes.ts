@@ -10,6 +10,7 @@ export default [
   route("entrar", "routes/(publico)/entrar.tsx"),
   route("recuperar", "routes/(publico)/recuperar.tsx"),
   route("restablecer", "routes/(publico)/restablecer.tsx"),
+  route("vacantes-cerca", "routes/(publico)/vacantes-cerca.tsx"),
   route("salir", "routes/(publico)/salir.ts"),
 
   // Parte A · candidato
