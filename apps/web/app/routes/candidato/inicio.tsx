@@ -113,7 +113,7 @@ export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
         <h1 className="text-2xl font-semibold text-navy sm:text-3xl">
           {primerNombre ? `Hola, ${primerNombre}` : "Hola"}
         </h1>
-        <Tarjeta className="flex flex-col gap-5 border-navy bg-navy-900">
+        <div className="flex flex-col gap-5 rounded-tarjeta bg-navy-900 p-5 sm:p-6">
           <div className="flex flex-col gap-1">
             <p className="text-sm font-semibold tracking-wide text-orange uppercase">
               Tu CV · {progreso.porcentaje}%
@@ -131,7 +131,7 @@ export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
           >
             Continuar mi CV
           </Link>
-        </Tarjeta>
+        </div>
         <InvitacionInstalar modo="siempre" />
       </MarcoCandidato>
     );
