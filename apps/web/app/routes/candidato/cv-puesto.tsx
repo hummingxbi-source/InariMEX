@@ -85,7 +85,7 @@ export default function CvPuesto({ loaderData, actionData }: Route.ComponentProp
   };
 
   return (
-    <MarcoCandidato>
+    <MarcoCandidato amplio>
       <PasoCv
         paso="puesto"
         porcentaje={loaderData.porcentaje}

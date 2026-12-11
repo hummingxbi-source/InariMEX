@@ -140,7 +140,7 @@ export default function CvDatos({ loaderData, actionData }: Route.ComponentProps
       : MINI[mini]?.zorro;
 
   return (
-    <MarcoCandidato>
+    <MarcoCandidato amplio>
       <PasoCv
         paso="datos"
         porcentaje={loaderData.porcentaje}
@@ -150,7 +150,7 @@ export default function CvDatos({ loaderData, actionData }: Route.ComponentProps
         alRegresar={mini > 0 ? () => setMini((m) => m - 1) : undefined}
         descripcion={
           <span key={`zorro-${mini}`} className="zorro-asoma mt-2 flex items-end gap-3">
-            <Zorro className="w-11 shrink-0" />
+            <Zorro className="w-11 shrink-0 lg:w-16" />
             <span className="rounded-tarjeta border border-mist bg-paper-2 px-3 py-2 text-base text-ink-soft">
               {zorro}
             </span>

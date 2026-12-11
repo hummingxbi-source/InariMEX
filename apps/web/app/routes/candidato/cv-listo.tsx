@@ -50,47 +50,55 @@ export default function CvListo({ loaderData }: Route.ComponentProps) {
         ? `Ya puedes postularte en un clic a ${vacantes} ${vacantes === 1 ? "vacante" : "vacantes"} de tu sector.`
         : "Ya puedes postularte en un clic. Cuando salga una vacante de tu sector cerca de ti, te aviso por correo.";
   return (
-    <MarcoCandidato>
-      <section className="flex flex-col items-center gap-5 pt-4 text-center">
-        <div className="relative flex h-44 w-full items-end justify-center">
-          <div className="festejo-chispas pointer-events-none absolute inset-0" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
+    <MarcoCandidato amplio>
+      {/* Computadora: festejo y botones a la izquierda, tu CV a la derecha. Celular: uno bajo otro. */}
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-x-16">
+        <div className="flex flex-col gap-6 lg:sticky lg:top-8">
+          <section className="flex flex-col items-center gap-5 pt-4 text-center">
+            <div className="relative flex h-44 w-full items-end justify-center">
+              <div
+                className="festejo-chispas pointer-events-none absolute inset-0"
+                aria-hidden="true"
+              >
+                <span />
+                <span />
+                <span />
+                <span />
+                <span />
+                <span />
+                <span />
+                <span />
+              </div>
+              <Zorro className="festejo-zorro w-36" moverCola />
+            </div>
+            <div className="flex flex-col gap-2">
+              <h1 className="festejo-texto text-3xl font-semibold text-navy">
+                {primerNombre ? `¡Lo lograste, ${primerNombre}!` : "¡Lo lograste!"}
+              </h1>
+              <p className="festejo-texto text-lg text-navy">Tu CV está completo.</p>
+              <p className="festejo-detalle text-ink-soft">{detalle}</p>
+            </div>
+          </section>
+
+          <div className="festejo-detalle flex flex-col gap-2">
+            <Link to="/candidato" className={`${clasesBoton("principal", true)} boton-toque`}>
+              {vacantes > 0 ? "Ver mis vacantes" : "Ir a mi inicio"}
+            </Link>
+            <Link to="/candidato/cv" className={clasesBoton("texto")}>
+              Ver o editar mi CV
+            </Link>
           </div>
-          <Zorro className="festejo-zorro w-36" moverCola />
-        </div>
-        <div className="flex flex-col gap-2">
-          <h1 className="festejo-texto text-3xl font-semibold text-navy">
-            {primerNombre ? `¡Lo lograste, ${primerNombre}!` : "¡Lo lograste!"}
-          </h1>
-          <p className="festejo-texto text-lg text-navy">Tu CV está completo.</p>
-          <p className="festejo-detalle text-ink-soft">{detalle}</p>
-        </div>
-      </section>
 
-      <div className="festejo-detalle flex flex-col gap-2">
-        <Link to="/candidato" className={`${clasesBoton("principal", true)} boton-toque`}>
-          {vacantes > 0 ? "Ver mis vacantes" : "Ir a mi inicio"}
-        </Link>
-        <Link to="/candidato/cv" className={clasesBoton("texto")}>
-          Ver o editar mi CV
-        </Link>
+          <InvitacionInstalar />
+        </div>
+
+        <section className="flex min-w-0 flex-col gap-3" aria-labelledby="titulo-asi-se-ve">
+          <h2 id="titulo-asi-se-ve" className="text-lg font-semibold text-navy">
+            Así se ve tu CV
+          </h2>
+          <VistaPreviaCv datos={plantilla} diseno={diseno} />
+        </section>
       </div>
-
-      <InvitacionInstalar />
-
-      <section className="flex flex-col gap-3" aria-labelledby="titulo-asi-se-ve">
-        <h2 id="titulo-asi-se-ve" className="text-lg font-semibold text-navy">
-          Así se ve tu CV
-        </h2>
-        <VistaPreviaCv datos={plantilla} diseno={diseno} />
-      </section>
     </MarcoCandidato>
   );
 }

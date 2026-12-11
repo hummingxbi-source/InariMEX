@@ -112,7 +112,7 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
   useEffect(() => setNombreCert(""), [certificaciones.length]);
 
   return (
-    <MarcoCandidato>
+    <MarcoCandidato amplio>
       <PasoCv
         paso="formacion"
         porcentaje={loaderData.porcentaje}

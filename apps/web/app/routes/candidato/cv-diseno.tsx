@@ -70,7 +70,7 @@ export default function CvDiseno({ loaderData, actionData }: Route.ComponentProp
   const [diseno, setDiseno] = useState(loaderData.diseno);
 
   return (
-    <MarcoCandidato>
+    <MarcoCandidato amplio>
       <PasoCv
         paso="diseno"
         porcentaje={loaderData.porcentaje}

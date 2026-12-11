@@ -77,7 +77,7 @@ export default function CvExperiencia({ loaderData, actionData }: Route.Componen
   );
 
   return (
-    <MarcoCandidato>
+    <MarcoCandidato amplio>
       <PasoCv
         paso="experiencia"
         porcentaje={loaderData.porcentaje}

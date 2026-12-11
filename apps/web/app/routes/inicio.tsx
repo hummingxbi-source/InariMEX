@@ -34,25 +34,26 @@ export default function Bienvenida() {
     <main className="fondo-oscuro flex min-h-dvh flex-col bg-navy-900 px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-16">
       {conCarga && <PantallaDeCarga />}
       <div
-        className={`mx-auto flex w-full max-w-md flex-1 flex-col ${conCarga ? "entrada-tras-carga" : "entrada-pantalla"}`}
+        className={`mx-auto grid w-full max-w-md flex-1 grid-cols-1 grid-rows-[auto_1fr_auto_auto] lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr_auto_1fr] lg:gap-x-20 lg:px-6 ${conCarga ? "entrada-tras-carga" : "entrada-pantalla"}`}
       >
-        <Logo fondo="oscuro" className="text-3xl" />
+        <Logo fondo="oscuro" className="text-3xl lg:col-span-2" />
 
-        <div className="flex flex-1 items-center justify-center py-6">
-          <Zorro className="w-32 sm:w-44" />
+        {/* Celular: el zorro en medio. Computadora: el zorro grande a la derecha. */}
+        <div className="flex items-center justify-center py-6 lg:col-start-2 lg:row-span-3 lg:row-start-2">
+          <Zorro className="w-32 sm:w-44 lg:w-80" />
         </div>
 
-        <div className="flex flex-col gap-3">
-          <h1 className="text-3xl leading-tight font-semibold text-paper">
+        <div className="flex flex-col gap-3 lg:col-start-1 lg:row-start-3">
+          <h1 className="text-3xl leading-tight font-semibold text-paper lg:text-6xl">
             Cada talento tiene <span className="text-orange">su lugar.</span>
           </h1>
-          <p className="text-lg text-sky-200">
+          <p className="text-lg text-sky-200 lg:max-w-lg lg:text-xl">
             Mira cuántas vacantes hay cerca de ti, sin crear cuenta. Luego armas tu CV gratis en 5
             minutos.
           </p>
         </div>
 
-        <div className="mt-8 flex flex-col gap-3">
+        <div className="mt-8 flex flex-col gap-3 lg:col-start-1 lg:row-start-4 lg:max-w-md lg:self-start">
           {/* Primero ves lo que hay (sin cuenta) y luego te registras, como en Duolingo. */}
           <Link to="/vacantes-cerca" className={`${clasesBoton("principal", true)} boton-toque`}>
             Ver vacantes cerca de mí
