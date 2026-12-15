@@ -44,7 +44,7 @@ export default function Bienvenida() {
       >
         <Logo fondo="oscuro" className="text-3xl lg:col-span-2" />
 
-        <div className="mt-8 flex flex-col gap-3 lg:col-start-1 lg:row-start-2 lg:mt-[12vh]">
+        <div className="mt-[11vh] flex flex-col gap-3 lg:col-start-1 lg:row-start-2 lg:mt-[12vh]">
           <h1 className="text-3xl leading-tight font-semibold text-paper lg:text-6xl">
             Cada talento tiene <span className="text-orange">su lugar.</span>
           </h1>
