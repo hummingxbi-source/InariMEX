@@ -1,5 +1,7 @@
 import { Logo } from "@inarimex/ui";
 import type { ReactNode } from "react";
+import { Estrellas, PaisajeVolcanes } from "../recorrido/Paisaje";
+import { Zorro } from "../recorrido/Zorro";
 
 const cifras = [
   ["3", "sectores para empezar"],
@@ -11,9 +13,16 @@ const cifras = [
 export function MarcoAcceso({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,600px)]">
-      <aside className="hidden flex-col justify-between bg-navy-900 p-16 lg:flex">
-        <Logo fondo="oscuro" className="text-3xl" />
-        <div className="flex flex-col gap-6">
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-navy-900 p-16 lg:flex">
+        {/* Volcanes de noche de inarimex.com con el zorro parado en el pasto (D-035). */}
+        <Estrellas />
+        <PaisajeVolcanes className="h-[42%] object-[70%_0%]" />
+        <Zorro
+          moverCola
+          className="pointer-events-none absolute right-[14%] bottom-[7%] w-40 xl:w-48"
+        />
+        <Logo fondo="oscuro" className="relative text-3xl" />
+        <div className="relative flex flex-col gap-6 pb-[18vh]">
           <p className="max-w-xl text-4xl font-semibold text-paper">
             Cada talento tiene <span className="text-orange">su lugar.</span>
           </p>

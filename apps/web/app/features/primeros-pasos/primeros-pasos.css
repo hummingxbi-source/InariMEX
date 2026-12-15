@@ -204,24 +204,3 @@
 .lista-escalonada > :nth-child(3) {
   animation-delay: 330ms;
 }
-
-/* Bienvenida: el zorro respira suave mientras mueve la colita (la colita la anima .zorro-cola). */
-@keyframes zorro-respira {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
-}
-.zorro-vigila {
-  animation:
-    zorro-asoma 500ms ease-out both,
-    zorro-respira 3.2s ease-in-out 600ms infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .zorro-vigila {
-    animation: none;
-  }
-}
