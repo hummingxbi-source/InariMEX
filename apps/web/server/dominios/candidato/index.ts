@@ -35,6 +35,7 @@ export {
   type ServicioCv,
 } from "./servicios/cv";
 export { TAMANO_MAXIMO_FOTO } from "./servicios/foto";
+export { atajosDeBusqueda, elegirParaInicio } from "./servicios/inicio";
 export { aDatosPlantilla } from "./servicios/plantilla";
 export {
   esFinal,

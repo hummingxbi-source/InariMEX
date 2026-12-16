@@ -16,11 +16,14 @@ export function MarcoCandidato({
   children,
   pestana,
   amplio = false,
+  cabecera,
 }: {
   children: ReactNode;
   pestana?: Pestana;
   /** Pantallas de tarea (CV): en computadora usan todo el ancho en dos columnas; en celular, igual. */
   amplio?: boolean;
+  /** Reemplaza la barra de arriba (el Inicio trae la suya, con el saludo y el buscador). */
+  cabecera?: ReactNode;
 }) {
   const ancho = amplio ? "max-w-2xl lg:max-w-6xl lg:px-10" : "max-w-2xl";
   // Al abrir la app sale la pantalla de carga de inarimex.com y luego el contenido entra suave.
@@ -30,23 +33,25 @@ export function MarcoCandidato({
       {/* Mientras llega la siguiente pantalla: barrita, luego la "a" y luego el zorro. */}
       <EsperaNavegacion />
       {conCarga && <PantallaDeCarga />}
-      <header className="border-b border-mist bg-paper-2">
-        <div className={`mx-auto flex items-center justify-between px-4 py-3 ${ancho}`}>
-          <Link to="/candidato" aria-label="Ir a mi inicio">
-            <Logo />
-          </Link>
-          <Form method="post" action="/salir">
-            <button
-              type="submit"
-              aria-label="Salir"
-              title="Salir"
-              className="flex size-11 items-center justify-center rounded-full text-sky-600 hover:bg-sky-100 hover:text-navy"
-            >
-              <IconoSalir />
-            </button>
-          </Form>
-        </div>
-      </header>
+      {cabecera ?? (
+        <header className="border-b border-mist bg-paper-2">
+          <div className={`mx-auto flex items-center justify-between px-4 py-3 ${ancho}`}>
+            <Link to="/candidato" aria-label="Ir a mi inicio">
+              <Logo />
+            </Link>
+            <Form method="post" action="/salir">
+              <button
+                type="submit"
+                aria-label="Salir"
+                title="Salir"
+                className="flex size-11 items-center justify-center rounded-full text-sky-600 hover:bg-sky-100 hover:text-navy"
+              >
+                <IconoSalir />
+              </button>
+            </Form>
+          </div>
+        </header>
+      )}
       <main
         className={`mx-auto flex flex-col gap-6 px-4 py-6 sm:py-10 ${ancho} ${pestana ? "pb-28" : ""} ${conCarga ? "entrada-tras-carga" : "entrada-pantalla"}`}
       >

@@ -7,3 +7,6 @@
 @import "./features/vacantes/marca.css";
 @import "./features/primeros-pasos/primeros-pasos.css";
 @import "./features/recorrido/paisaje.css";
+
+/* Celular acostado: poca altura, así que las cabeceras altas se acomodan en dos columnas. */
+@custom-variant apaisado (@media (max-height: 599px) and (min-width: 640px));

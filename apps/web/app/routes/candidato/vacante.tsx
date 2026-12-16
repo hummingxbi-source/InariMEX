@@ -16,7 +16,7 @@ import {
   sueldoCorto,
   urlDeLogo,
 } from "../../features/vacantes/Marca";
-import { PorQueVaContigo } from "../../features/vacantes/ParaTi";
+import { enQueCoincides, PorQueVaContigo } from "../../features/vacantes/ParaTi";
 import {
   NOMBRE_CONTRATO,
   NOMBRE_EXPERIENCIA,
@@ -178,25 +178,6 @@ function Postularme({
   );
 }
 
-const NOMBRE_RAZON: Record<string, string> = {
-  zona: "zona",
-  turno: "turno",
-  sueldo: "sueldo",
-  habilidades: "habilidades",
-  experiencia: "experiencia",
-  escolaridad: "estudios",
-};
-
-/** "sector, zona y turno": en qué coincide, en una frase. */
-function enQueCoincides(razones: { clave: string; cumple: string }[]): string {
-  const si = [
-    "sector",
-    ...razones.filter((r) => r.cumple === "si").map((r) => NOMBRE_RAZON[r.clave] ?? r.clave),
-  ];
-  if (si.length === 1) return si[0] ?? "";
-  return `${si.slice(0, -1).join(", ")} y ${si.at(-1)}`;
-}
-
 /** Un renglón de la ficha: la etiqueta a la izquierda y el dato a la derecha. */
 function Renglon({
   etiqueta,
@@ -285,7 +266,7 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
             <span className="text-sm leading-snug text-sky-200">
               Coincides en{" "}
               <span className="font-semibold text-paper">
-                {enQueCoincides(coincidencia.razones)}
+                {enQueCoincides(coincidencia.razones) ?? "sector"}
               </span>
               .{noCumple ? ` ${noCumple.texto}` : ""}
             </span>

@@ -1,18 +1,26 @@
-import { clasesBoton, Tarjeta } from "@inarimex/ui";
+import { clasesBoton, unir } from "@inarimex/ui";
 import { data, Link } from "react-router";
-import { calcularProgreso, pasoDelProceso } from "../../../server/dominios/candidato";
+import {
+  atajosDeBusqueda,
+  calcularProgreso,
+  elegirParaInicio,
+  pasoDelProceso,
+} from "../../../server/dominios/candidato";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
-import { NOMBRE_GRADO, PASOS } from "../../features/cv/textos";
+import { PASOS } from "../../features/cv/textos";
 import { useMensajesNuevos } from "../../features/postulaciones/vistos";
+import { CabeceraInicio } from "../../features/recorrido/CabeceraInicio";
 import { CarruselBienvenida } from "../../features/recorrido/CarruselBienvenida";
 import { InvitacionInstalar } from "../../features/recorrido/InvitacionInstalar";
+import { ZorroDice } from "../../features/recorrido/Zorro";
+import { BuscadorInicio } from "../../features/vacantes/BuscadorInicio";
 import { LogoEmpresa, urlDeLogo } from "../../features/vacantes/Marca";
 import {
-  CartelParaTi,
-  PublicacionVacante,
-  type VacanteDeInicio,
+  enQueCoincides,
+  type ResumenParaTi,
+  TarjetaParaTi,
+  TarjetaPrincipal,
 } from "../../features/vacantes/ParaTi";
-import { NOMBRE_EXPERIENCIA } from "../../features/vacantes/textos";
 import type { Route } from "./+types/inicio";
 import {
   encabezadosPrivados,
@@ -22,14 +30,11 @@ import {
   vacantesParaTi,
 } from "./acceso.server";
 
-// Inicio del candidato (Parte A).
+// Inicio del candidato (Parte A, D-036). Enseña solo lo que sirve para decidir qué sigue:
 // - Primera vez (CV en 0%): carrusel de bienvenida con el zorro; al final, "Empezar mi CV".
-// - CV a medias: lo que le falta, con un solo botón para seguir.
-// - CV listo: aviso si una empresa le escribió, carteles de las que más le quedan (85% o más) y,
-//   abajo, todas las demás de su sector para seguir bajando (RF-30).
-
-/** Desde aquí una vacante "te queda muy bien" y sube a los carteles de arriba. */
-const MUY_BIEN = 85;
+// - CV a medias: lo que le falta, con un solo botón para seguir, y abajo vacantes de su sector.
+// - CV listo: buscar, el mensaje de una empresa si hay, la vacante que más le queda y unas cuantas
+//   más hacia abajo. La lista completa está en la pestaña Vacantes.
 
 export function meta(_: Route.MetaArgs) {
   return [{ title: "Mi inicio · InariMex" }];
@@ -42,13 +47,15 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const acceso = await entrarComoCandidato(request, env);
   const { cv, vacantes } = await vacantesParaTi(request, env, acceso);
   const progreso = calcularProgreso(cv);
-  const [guardadas, postulaciones] = progreso.completo
-    ? await Promise.all([
-        guardadasDelCandidato(env, acceso).ids(),
-        postulacionesDelCandidato(env, acceso).conMensajes(),
-      ])
-    : [[], []];
-  const lista: VacanteDeInicio[] = vacantes.map((v) => ({
+  const [guardadas, postulaciones] = await Promise.all([
+    guardadasDelCandidato(env, acceso).ids(),
+    progreso.completo ? postulacionesDelCandidato(env, acceso).conMensajes() : [],
+  ]);
+  const { principal, siguientes, total } = elegirParaInicio(
+    vacantes,
+    new Set(postulaciones.map((p) => p.vacanteId)),
+  );
+  const resumen = (v: (typeof vacantes)[number]): ResumenParaTi & { guardada: boolean } => ({
     id: v.id,
     titulo: v.titulo,
     empresaNombre: v.empresaNombre,
@@ -56,45 +63,70 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     sueldoMin: v.sueldoMin,
     sueldoMax: v.sueldoMax,
     turno: v.turno,
-    publicadaEn: v.publicadaEn,
-    porcentaje: v.coincidencia.porcentaje,
-    piden: [
-      v.escolaridadMin ? NOMBRE_GRADO[v.escolaridadMin] : null,
-      v.experienciaMinMeses > 0 ? NOMBRE_EXPERIENCIA[v.experienciaMinMeses] : "Sin experiencia",
-      ...v.habilidades.slice(0, 2),
-    ].filter((x): x is string => Boolean(x)),
-    guardada: guardadas.includes(v.id),
+    // Con el CV a medias el porcentaje todavía no dice nada.
+    porcentaje: progreso.completo ? v.coincidencia.porcentaje : null,
     logoUrl: urlDeLogo(v.id, v.empresaTieneLogo),
-  }));
-  const logoPorVacante = new Map(lista.map((v) => [v.id, v.logoUrl]));
-  // Las de 85% o más van arriba en carteles; si ninguna llega, las 3 que más le quedan.
-  const muyBien = lista.filter((v) => (v.porcentaje ?? 0) >= MUY_BIEN);
-  const arriba = muyBien.length > 0 ? muyBien : lista.slice(0, 3);
+    guardada: guardadas.includes(v.id),
+  });
+  const logoPorVacante = new Map(
+    vacantes.map((v) => [v.id, urlDeLogo(v.id, v.empresaTieneLogo)] as const),
+  );
   return data(
     {
       nombre: cv.nombre,
       tieneFoto: cv.tieneFoto,
       progreso,
-      arriba,
-      todasMuyBien: muyBien.length > 0,
-      demas: lista.slice(arriba.length),
-      mensajes: postulaciones
-        .filter((p) => p.mensaje && pasoDelProceso(p.estado) < 3)
-        .map((p) => ({
-          postulacionId: p.id,
-          fecha: p.mensaje?.fecha ?? "",
-          empresaNombre: p.empresaNombre,
-          titulo: p.titulo,
-          logoUrl: logoPorVacante.get(p.vacanteId) ?? null,
-        })),
+      principal: principal && {
+        vacante: resumen(principal),
+        coincideEn: enQueCoincides(principal.coincidencia.razones),
+      },
+      siguientes: siguientes.map(resumen),
+      total,
+      atajos: atajosDeBusqueda(cv, vacantes),
+      guardadas: guardadas.length,
+      mensajes: postulaciones.flatMap((p) =>
+        p.mensaje && pasoDelProceso(p.estado) < 3
+          ? [
+              {
+                postulacionId: p.id,
+                fecha: p.mensaje.fecha,
+                nota: p.mensaje.nota,
+                empresaNombre: p.empresaNombre,
+                logoUrl: logoPorVacante.get(p.vacanteId) ?? null,
+              },
+            ]
+          : [],
+      ),
     },
     { headers: acceso.encabezados },
   );
 }
 
+type Mensaje = Route.ComponentProps["loaderData"]["mensajes"][number];
+
+/** Lo más urgente de la pantalla: una empresa le escribió. Se lee sin tener que abrirlo. */
+function AvisoMensaje({ m }: { m: Mensaje }) {
+  return (
+    <Link
+      to={`/candidato/postulaciones/${m.postulacionId}`}
+      className="presionable flex items-center gap-3 rounded-tarjeta bg-orange-200 p-4 text-navy"
+    >
+      <LogoEmpresa empresa={m.empresaNombre} logoUrl={m.logoUrl} />
+      <span className="min-w-0 flex-1">
+        <span className="block leading-snug font-semibold">{m.empresaNombre} te escribió</span>
+        <span className="line-clamp-2 text-sm">{m.nota}</span>
+      </span>
+    </Link>
+  );
+}
+
+const enlaceTodas = unir(clasesBoton("contorno", true), "presionable");
+
 export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
-  const { nombre, tieneFoto, progreso, arriba, todasMuyBien, demas, mensajes } = loaderData;
-  const primerNombre = nombre?.split(" ")[0];
+  const { nombre, tieneFoto, progreso, principal, siguientes, total, atajos, guardadas, mensajes } =
+    loaderData;
+  const primerNombre = nombre?.split(" ")[0] ?? null;
+  const saludo = primerNombre ? `Hola, ${primerNombre}.` : "Hola.";
   const siguiente = PASOS.find((p) => p.clave === progreso.siguiente) ?? PASOS[0];
   const nuevos = useMensajesNuevos(mensajes);
   const aviso = mensajes.find((m) => nuevos.has(m.postulacionId));
@@ -102,117 +134,125 @@ export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
   if (progreso.porcentaje === 0) {
     return (
       <MarcoCandidato pestana="inicio">
-        <CarruselBienvenida primerNombre={primerNombre} />
+        <CarruselBienvenida primerNombre={primerNombre ?? undefined} />
       </MarcoCandidato>
     );
   }
 
   if (!progreso.completo) {
+    const deMuestra = [principal?.vacante, ...siguientes]
+      .filter((v) => v !== undefined)
+      .slice(0, 3);
     return (
-      <MarcoCandidato pestana="inicio">
-        <h1 className="text-2xl font-semibold text-navy sm:text-3xl">
-          {primerNombre ? `Hola, ${primerNombre}` : "Hola"}
-        </h1>
-        <div className="flex flex-col gap-5 rounded-tarjeta bg-navy-900 p-5 sm:p-6">
-          <div className="flex flex-col gap-1">
-            <p className="text-sm font-semibold tracking-wide text-orange uppercase">
-              Tu CV · {progreso.porcentaje}%
-            </p>
-            <h2 className="text-xl font-semibold text-paper">
-              Te falta: {siguiente?.titulo.toLowerCase()}
-            </h2>
-            <p className="text-paper">
-              Con el CV completo te postulas en un clic, sin volver a llenar nada.
-            </p>
-          </div>
-          <Link
-            to={siguiente?.ruta ?? "/candidato/cv/datos"}
-            className={clasesBoton("principal", true)}
+      <MarcoCandidato
+        pestana="inicio"
+        amplio
+        cabecera={
+          <CabeceraInicio
+            titulo={saludo}
+            detalle={`Tu CV va en ${progreso.porcentaje}%.`}
+            nombre={primerNombre}
+            tieneFoto={tieneFoto}
           >
-            Continuar mi CV
-          </Link>
-        </div>
+            <div className="flex flex-col gap-4 rounded-tarjeta bg-paper-2 p-5 text-navy">
+              <div>
+                <h2 className="text-xl font-semibold">
+                  Te falta: {siguiente?.titulo.toLowerCase()}
+                </h2>
+                <p className="text-ink-soft">Con tu CV completo te postulas en un clic.</p>
+              </div>
+              <Link
+                to={siguiente?.ruta ?? "/candidato/cv/datos"}
+                className={unir(clasesBoton("principal", true), "presionable")}
+              >
+                Continuar mi CV
+              </Link>
+            </div>
+          </CabeceraInicio>
+        }
+      >
+        {deMuestra.length > 0 && (
+          <section className="flex flex-col gap-3" aria-labelledby="de-tu-sector">
+            <h2 id="de-tu-sector" className="text-xl font-semibold text-navy">
+              Vacantes de tu sector
+            </h2>
+            <ul className="grid gap-3 lg:grid-cols-2">
+              {deMuestra.map((v) => (
+                <li key={v.id}>
+                  <TarjetaParaTi v={v} guardada={v.guardada} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <InvitacionInstalar modo="siempre" />
       </MarcoCandidato>
     );
   }
 
-  const total = arriba.length + demas.length;
   return (
-    <MarcoCandidato pestana="inicio">
-      <header className="flex items-start justify-between gap-3">
-        <h1 className="text-[1.75rem] leading-tight font-semibold tracking-tight text-navy">
-          {primerNombre ? `Hola, ${primerNombre}.` : "Hola."}
-          <br />
-          <span className="font-medium text-ink-soft">
-            {total === 1 ? "1 vacante para ti." : `${total} vacantes para ti.`}
-          </span>
-        </h1>
-        <Link
-          to="/candidato/cv"
-          aria-label="Mi CV"
-          className="flex shrink-0 items-center gap-2 rounded-full border border-mist bg-paper-2 py-1 pr-3 pl-1 text-sm font-semibold text-navy"
+    <MarcoCandidato
+      pestana="inicio"
+      amplio
+      cabecera={
+        <CabeceraInicio
+          titulo={saludo}
+          detalle={
+            total === 0
+              ? "Busca tu próximo trabajo."
+              : total === 1
+                ? "1 vacante para ti."
+                : `${total} vacantes para ti.`
+          }
+          nombre={primerNombre}
+          tieneFoto={tieneFoto}
         >
-          {tieneFoto ? (
-            <img src="/candidato/cv/foto" alt="" className="size-8 rounded-full object-cover" />
-          ) : (
-            <span aria-hidden="true" className="size-2.5 rounded-full bg-cumple" />
+          <BuscadorInicio atajos={atajos} guardadas={guardadas} />
+        </CabeceraInicio>
+      }
+    >
+      {aviso && <AvisoMensaje m={aviso} />}
+
+      {principal ? (
+        <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[5fr_7fr] lg:items-start lg:gap-10">
+          <section className="flex flex-col gap-3 lg:sticky lg:top-8" aria-labelledby="principal">
+            <h2 id="principal" className="text-xl font-semibold text-navy">
+              La que más va contigo
+            </h2>
+            <TarjetaPrincipal
+              v={principal.vacante}
+              guardada={principal.vacante.guardada}
+              coincideEn={principal.coincideEn}
+            />
+          </section>
+          {siguientes.length > 0 && (
+            <section className="flex flex-col gap-3" aria-labelledby="siguientes">
+              <h2 id="siguientes" className="text-xl font-semibold text-navy">
+                Más para ti
+              </h2>
+              <ul className="flex flex-col gap-3">
+                {siguientes.map((v) => (
+                  <li key={v.id}>
+                    <TarjetaParaTi v={v} guardada={v.guardada} />
+                  </li>
+                ))}
+              </ul>
+              <Link to="/candidato/vacantes" className={enlaceTodas}>
+                Ver todas las vacantes
+              </Link>
+            </section>
           )}
-          CV listo
-        </Link>
-      </header>
-
-      {aviso && (
-        <Link
-          to={`/candidato/postulaciones/${aviso.postulacionId}`}
-          className="flex items-center gap-3 rounded-[16px] bg-navy-900 py-3 pr-4 pl-3 text-paper"
-        >
-          <LogoEmpresa empresa={aviso.empresaNombre} logoUrl={aviso.logoUrl} tamano="chico" borde />
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="flex items-center gap-2 font-semibold">
-              <span aria-hidden="true" className="size-2 rounded-full bg-no-cumple" />
-              Mensaje nuevo
-            </span>
-            <span className="truncate text-sm text-sky-200">
-              {aviso.empresaNombre} · {aviso.titulo}
-            </span>
-          </span>
-          <span aria-hidden="true" className="text-xl text-orange">
-            ›
-          </span>
-        </Link>
-      )}
-
-      {arriba.length === 0 ? (
-        <Tarjeta className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold text-navy">Vacantes para ti</h2>
-          <p className="text-ink-soft">
-            Aquí te mostraré las vacantes de tu sector y tu zona. En cuanto salga una, te aviso por
-            correo.
-          </p>
-        </Tarjeta>
+        </div>
       ) : (
-        <section className="flex flex-col gap-3" aria-labelledby="muy-bien">
-          <h2 id="muy-bien" className="text-lg font-semibold text-navy">
-            {todasMuyBien ? "Te quedan muy bien" : "Las que más te quedan"}
-          </h2>
-          <div className="carrusel -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-1">
-            {arriba.map((v) => (
-              <CartelParaTi key={v.id} v={v} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {demas.length > 0 && (
-        <section className="flex flex-col gap-5" aria-labelledby="mas">
-          <h2 id="mas" className="text-sm font-semibold tracking-wide text-ink-muted uppercase">
-            Más vacantes para ti
-          </h2>
-          {demas.map((v) => (
-            <PublicacionVacante key={v.id} v={v} />
-          ))}
-        </section>
+        <div className="flex flex-col gap-4">
+          <ZorroDice>
+            Por ahora no tengo vacantes nuevas de tu sector. En cuanto salga una, te aviso por
+            correo.
+          </ZorroDice>
+          <Link to="/candidato/vacantes?sector=todos" className={enlaceTodas}>
+            Ver otros sectores
+          </Link>
+        </div>
       )}
 
       {/* RF-91: siempre disponible aquí mientras no esté instalada, aunque antes dijera "Ahora no". */}

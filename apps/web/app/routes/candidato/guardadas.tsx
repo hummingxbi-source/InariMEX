@@ -3,7 +3,7 @@ import { clasesBoton } from "@inarimex/ui";
 import { data, Link } from "react-router";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { ZorroDice } from "../../features/recorrido/Zorro";
-import { BotonGuardar } from "../../features/vacantes/Guardar";
+import { urlDeLogo } from "../../features/vacantes/Marca";
 import { TarjetaParaTi } from "../../features/vacantes/ParaTi";
 import type { Route } from "./+types/guardadas";
 import {
@@ -41,8 +41,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
             sueldoMin: v.sueldoMin,
             sueldoMax: v.sueldoMax,
             turno: v.turno,
-            publicadaEn: v.publicadaEn,
+            logoUrl: urlDeLogo(v.id, v.empresaTieneLogo),
             porcentaje: v.coincidencia?.porcentaje ?? null,
+            otroSector: v.coincidencia === null,
           },
         ]
       : [];
@@ -77,14 +78,8 @@ export default function Guardadas({ loaderData }: Route.ComponentProps) {
         <>
           <ul className="flex flex-col gap-3">
             {vacantes.map((v) => (
-              <li key={v.id} className="relative">
-                <TarjetaParaTi v={v} conCorazon />
-                <BotonGuardar
-                  vacanteId={v.id}
-                  guardada
-                  titulo={v.titulo}
-                  className="absolute top-2 right-2"
-                />
+              <li key={v.id}>
+                <TarjetaParaTi v={v} guardada />
               </li>
             ))}
           </ul>

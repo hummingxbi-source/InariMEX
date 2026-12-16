@@ -14,7 +14,7 @@ import { Seleccion } from "../../features/cv/Seleccion";
 import { conComasDeMiles, ejemplosDe, NOMBRE_SECTOR, NOMBRE_TURNO } from "../../features/cv/textos";
 import { EsperaColita } from "../../features/recorrido/Esperas";
 import { ZorroDice } from "../../features/recorrido/Zorro";
-import { BotonGuardar } from "../../features/vacantes/Guardar";
+import { urlDeLogo } from "../../features/vacantes/Marca";
 import { TarjetaParaTi } from "../../features/vacantes/ParaTi";
 import { NOMBRE_CONTRATO } from "../../features/vacantes/textos";
 import type { Route } from "./+types/vacantes";
@@ -64,8 +64,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         sueldoMin: v.sueldoMin,
         sueldoMax: v.sueldoMax,
         turno: v.turno,
-        publicadaEn: v.publicadaEn,
+        logoUrl: urlDeLogo(v.id, v.empresaTieneLogo),
         porcentaje: v.coincidencia?.porcentaje ?? null,
+        otroSector: v.coincidencia === null,
       })),
     },
     { headers: acceso.encabezados },
@@ -259,14 +260,8 @@ export default function Vacantes({ loaderData }: Route.ComponentProps) {
               )}
               <ul className="flex flex-col gap-3">
                 {vacantes.map((v) => (
-                  <li key={v.id} className="relative">
-                    <TarjetaParaTi v={v} conCorazon />
-                    <BotonGuardar
-                      vacanteId={v.id}
-                      guardada={guardada.has(v.id)}
-                      titulo={v.titulo}
-                      className="absolute top-2 right-2"
-                    />
+                  <li key={v.id}>
+                    <TarjetaParaTi v={v} guardada={guardada.has(v.id)} />
                   </li>
                 ))}
               </ul>

@@ -1,10 +1,10 @@
 type Razon = { clave: string; cumple: "si" | "parcial" | "no"; texto: string };
 
-import { unir } from "@inarimex/ui";
+import { clasesBoton, unir } from "@inarimex/ui";
 import { Link } from "react-router";
 import { NOMBRE_TURNO } from "../cv/textos";
 import { BotonGuardar } from "./Guardar";
-import { claseMarca, FondoMarca, LogoEmpresa, sueldoCorto } from "./Marca";
+import { LogoEmpresa } from "./Marca";
 import { rangoDeSueldo } from "./textos";
 
 // Piezas de "Vacantes para ti" (Parte A, RF-30 y RF-32). Viven junto a las de B porque muestran
@@ -18,65 +18,123 @@ export type ResumenParaTi = {
   sueldoMin: number | null;
   sueldoMax: number | null;
   turno: keyof typeof NOMBRE_TURNO | null;
-  publicadaEn: string | null;
-  /** null: es de otro sector (salió en una búsqueda en "todos"), así que no se calcula. */
+  /** null: no se calcula (es de otro sector o el CV está a medias). */
   porcentaje: number | null;
+  /** Salió en una búsqueda en todos los sectores y no es del suyo. */
+  otroSector?: boolean;
+  /** El logo de la empresa (lo sirve el Worker), o null si no tiene. */
+  logoUrl: string | null;
 };
 
-const SIETE_DIAS = 7 * 24 * 60 * 60 * 1000;
+const NOMBRE_RAZON: Record<string, string> = {
+  zona: "zona",
+  turno: "turno",
+  sueldo: "sueldo",
+  habilidades: "habilidades",
+  experiencia: "experiencia",
+  escolaridad: "estudios",
+};
 
-export function esNueva(publicadaEn: string | null, ahora = Date.now()): boolean {
-  return publicadaEn !== null && ahora - new Date(publicadaEn).getTime() < SIETE_DIAS;
+/** "zona, turno y sueldo": en qué coincide la vacante con el CV. null si en nada. */
+export function enQueCoincides(razones: { clave: string; cumple: string }[]): string | null {
+  const si = razones.filter((r) => r.cumple === "si").map((r) => NOMBRE_RAZON[r.clave] ?? r.clave);
+  if (si.length <= 1) return si[0] ?? null;
+  return `${si.slice(0, -1).join(", ")} y ${si.at(-1)}`;
 }
 
-/** "85 % para ti": qué tanto te queda la vacante. */
-export function InsigniaCoincidencia({ porcentaje }: { porcentaje: number }) {
+const lugarYTurno = (v: ResumenParaTi) =>
+  [v.municipio, v.turno ? NOMBRE_TURNO[v.turno] : null].filter(Boolean).join(" · ");
+
+/**
+ * Tarjeta de una vacante en una lista vertical (Inicio, Vacantes y Guardadas). Cada dato va
+ * siempre en el mismo lugar para comparar bajando la vista: puesto, empresa, sueldo, lugar y turno.
+ * Toda la tarjeta abre la vacante; el corazón va aparte.
+ */
+export function TarjetaParaTi({ v, guardada }: { v: ResumenParaTi; guardada: boolean }) {
   return (
-    <span className="inline-flex items-center self-start rounded-full bg-navy px-2.5 py-0.5 text-sm font-semibold text-paper-2 tabular-nums">
-      {porcentaje}% para ti
-    </span>
+    <article className="presionable tarjeta-vacante relative flex flex-col gap-3 rounded-tarjeta border border-mist bg-paper-2 p-4">
+      <div className="flex items-start gap-3">
+        <LogoEmpresa empresa={v.empresaNombre} logoUrl={v.logoUrl} />
+        <div className="min-w-0 flex-1">
+          <h3 className="text-lg leading-snug font-semibold text-navy">
+            <Link to={`/candidato/vacantes/${v.id}`} className="after:absolute after:inset-0">
+              {v.titulo}
+            </Link>
+          </h3>
+          <p className="text-sm text-ink-soft">{v.empresaNombre}</p>
+        </div>
+        <BotonGuardar
+          vacanteId={v.id}
+          guardada={guardada}
+          titulo={v.titulo}
+          className="relative z-10 -mt-2 -mr-2"
+        />
+      </div>
+      <div>
+        <p className="font-semibold text-navy tabular-nums">
+          {rangoDeSueldo(v.sueldoMin, v.sueldoMax)}
+        </p>
+        <p className="flex flex-wrap justify-between gap-x-3 text-sm text-ink-soft">
+          <span>{lugarYTurno(v)}</span>
+          {v.porcentaje !== null && (
+            <span className="font-semibold text-orange-texto tabular-nums">
+              {v.porcentaje}% contigo
+            </span>
+          )}
+          {v.otroSector && <span>Otro sector</span>}
+        </p>
+      </div>
+    </article>
   );
 }
 
-export function TarjetaParaTi({
+/** La vacante que más le queda, en grande y con el único botón principal del Inicio. */
+export function TarjetaPrincipal({
   v,
-  conCorazon = false,
+  guardada,
+  coincideEn,
 }: {
   v: ResumenParaTi;
-  conCorazon?: boolean;
+  guardada: boolean;
+  coincideEn: string | null;
 }) {
   return (
-    <Link
-      to={`/candidato/vacantes/${v.id}`}
-      className={unir(
-        "flex flex-col gap-1.5 rounded-tarjeta border border-mist bg-paper-2 p-4 transition-colors hover:border-sky-300",
-        // Deja lugar al corazón, que va encima de la tarjeta (no adentro del enlace).
-        conCorazon && "pr-14",
+    <article className="presionable tarjeta-vacante relative flex flex-col gap-4 rounded-tarjeta bg-sky-200 p-5 text-navy lg:p-7">
+      <div className="flex items-center gap-3">
+        <LogoEmpresa empresa={v.empresaNombre} logoUrl={v.logoUrl} />
+        <p className="min-w-0 flex-1 leading-snug font-medium">{v.empresaNombre}</p>
+        <BotonGuardar
+          vacanteId={v.id}
+          guardada={guardada}
+          titulo={v.titulo}
+          className="relative z-10 -mr-2 [&_button]:text-navy"
+        />
+      </div>
+      <div className="flex flex-col gap-2">
+        <h3 className="text-2xl leading-tight font-semibold tracking-tight text-balance">
+          {v.titulo}
+        </h3>
+        <div>
+          <p className="text-lg font-semibold tabular-nums">
+            {rangoDeSueldo(v.sueldoMin, v.sueldoMax)}
+          </p>
+          <p>{lugarYTurno(v)}</p>
+        </div>
+      </div>
+      {v.porcentaje !== null && (
+        <p className="border-t border-sky-300 pt-3 text-sm">
+          <span className="font-semibold tabular-nums">{v.porcentaje}% contigo.</span>
+          {coincideEn && ` Coincide en ${coincideEn}.`}
+        </p>
       )}
-    >
-      <span className="flex flex-wrap items-center gap-2">
-        {v.porcentaje !== null ? (
-          <InsigniaCoincidencia porcentaje={v.porcentaje} />
-        ) : (
-          <span className="rounded-full border border-mist px-2.5 py-0.5 text-sm font-semibold text-ink-soft">
-            Otro sector
-          </span>
-        )}
-        {esNueva(v.publicadaEn) && (
-          <span className="rounded-full border border-orange px-2.5 py-0.5 text-sm font-semibold text-orange-texto">
-            Nueva
-          </span>
-        )}
-      </span>
-      <span className="text-lg font-semibold text-navy">{v.titulo}</span>
-      <span className="text-ink-soft">
-        {v.municipio ? `${v.empresaNombre} · ${v.municipio}` : v.empresaNombre}
-      </span>
-      <span className="text-ink-soft">
-        {rangoDeSueldo(v.sueldoMin, v.sueldoMax)}
-        {v.turno ? ` · ${NOMBRE_TURNO[v.turno]}` : ""}
-      </span>
-    </Link>
+      <Link
+        to={`/candidato/vacantes/${v.id}`}
+        aria-label={`Ver vacante: ${v.titulo}`}
+        className={unir(clasesBoton("principal", true), "after:absolute after:inset-0")}
+      >
+        Ver vacante
+      </Link>
+    </article>
   );
 }
 
@@ -108,121 +166,5 @@ export function PorQueVaContigo({ razones }: { razones: Razon[] }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-// ---------------------------------------------------------------------------------------------
-// Inicio del candidato: carteles de las que más le quedan y, abajo, todas las demás en una sola
-// columna para seguir bajando (como un muro de publicaciones).
-// ---------------------------------------------------------------------------------------------
-
-export type VacanteDeInicio = ResumenParaTi & {
-  /** Lo que piden, en corto: escolaridad, experiencia y algunas habilidades. */
-  piden: string[];
-  guardada: boolean;
-  /** El logo de la empresa (lo sirve el Worker), o null si no tiene. */
-  logoUrl: string | null;
-};
-
-const UN_DIA = 24 * 60 * 60 * 1000;
-
-/** "Hoy", "Ayer", "Hace 3 días". */
-export function haceCuanto(publicadaEn: string | null, ahora = Date.now()): string | null {
-  if (!publicadaEn) return null;
-  const dias = Math.floor((ahora - new Date(publicadaEn).getTime()) / UN_DIA);
-  if (dias <= 0) return "Hoy";
-  if (dias === 1) return "Ayer";
-  return `Hace ${dias} días`;
-}
-
-/** Cartel grande del color de la empresa, para el carrusel de "Las que más te quedan". */
-export function CartelParaTi({ v }: { v: VacanteDeInicio }) {
-  const detalle = [v.turno ? NOMBRE_TURNO[v.turno] : null, v.municipio].filter(Boolean).join(" · ");
-  return (
-    <article
-      className={unir(
-        "relative isolate flex min-h-[19rem] w-[82vw] max-w-[20rem] shrink-0 snap-start flex-col overflow-hidden rounded-[24px] p-5",
-        claseMarca(v.empresaNombre),
-      )}
-    >
-      <FondoMarca logoUrl={v.logoUrl} />
-      <Link to={`/candidato/vacantes/${v.id}`} className="flex flex-1 flex-col">
-        <span className="flex items-center justify-between">
-          <LogoEmpresa empresa={v.empresaNombre} logoUrl={v.logoUrl} borde />
-          {esNueva(v.publicadaEn) && (
-            <span className="rounded-full bg-paper-2 px-2.5 py-0.5 text-xs font-semibold text-navy">
-              Nueva
-            </span>
-          )}
-        </span>
-        <span className="mt-4 text-sm opacity-90">{v.empresaNombre}</span>
-        <span className="text-2xl leading-tight font-semibold tracking-tight">{v.titulo}</span>
-        <span className="mt-auto pt-5 text-[2.1rem] leading-none font-semibold tracking-tight whitespace-nowrap tabular-nums">
-          {sueldoCorto(v.sueldoMin, v.sueldoMax)}
-        </span>
-        <span className="mt-1.5 text-sm opacity-90">al mes{detalle ? ` · ${detalle}` : ""}</span>
-      </Link>
-      <span className="mt-4 flex items-center justify-between border-t border-paper-2/30 pt-2">
-        <span className="font-semibold tabular-nums">
-          {v.porcentaje !== null ? `Coincides ${v.porcentaje}%` : ""}
-        </span>
-        <BotonGuardar vacanteId={v.id} guardada={v.guardada} titulo={v.titulo} claro />
-      </span>
-    </article>
-  );
-}
-
-/** Una vacante en el muro: la empresa arriba, el cartel y, abajo, lo que piden. */
-export function PublicacionVacante({ v }: { v: VacanteDeInicio }) {
-  const cuando = haceCuanto(v.publicadaEn);
-  return (
-    <article className="flex flex-col gap-3 border-b border-mist pb-5">
-      <header className="flex items-center gap-3">
-        <LogoEmpresa empresa={v.empresaNombre} logoUrl={v.logoUrl} tamano="chico" />
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-semibold text-navy">{v.empresaNombre}</span>
-          <span className="text-sm text-ink-muted">
-            {[v.municipio, cuando].filter(Boolean).join(" · ")}
-          </span>
-        </span>
-        {esNueva(v.publicadaEn) && (
-          <span className="text-sm font-semibold text-orange-texto">Nueva</span>
-        )}
-      </header>
-      <Link
-        to={`/candidato/vacantes/${v.id}`}
-        className={unir(
-          "relative isolate flex aspect-[4/3] flex-col justify-end gap-2 overflow-hidden rounded-[20px] p-5",
-          claseMarca(v.empresaNombre),
-        )}
-      >
-        <FondoMarca logoUrl={v.logoUrl} />
-        <span className="text-2xl leading-tight font-semibold tracking-tight">{v.titulo}</span>
-        <span className="text-[2.1rem] leading-none font-semibold tracking-tight whitespace-nowrap tabular-nums">
-          {sueldoCorto(v.sueldoMin, v.sueldoMax)}
-        </span>
-        <span className="text-sm opacity-90">
-          al mes{v.turno ? ` · ${NOMBRE_TURNO[v.turno]}` : ""}
-        </span>
-      </Link>
-      <div className="-mt-1 flex items-center gap-2">
-        <BotonGuardar vacanteId={v.id} guardada={v.guardada} titulo={v.titulo} />
-        {v.porcentaje !== null && (
-          <span className="font-semibold text-navy tabular-nums">{v.porcentaje}% para ti</span>
-        )}
-        <Link
-          to={`/candidato/vacantes/${v.id}`}
-          className="ml-auto font-semibold text-sky-600 hover:underline"
-        >
-          Ver vacante
-        </Link>
-      </div>
-      {v.piden.length > 0 && (
-        <p className="-mt-1 text-ink-soft">
-          <span className="font-semibold text-navy">Piden: </span>
-          {v.piden.join(" · ")}
-        </p>
-      )}
-    </article>
   );
 }

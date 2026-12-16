@@ -36,7 +36,17 @@ function GuiaConBoton({ alTerminar }: { alTerminar: () => void }) {
 }
 
 /** Lo que hay que hacer para instalar, según el dispositivo. */
-function ComoInstalar({ forma, alAgregar }: { forma: FormaDeInstalar; alAgregar: () => void }) {
+function ComoInstalar({
+  forma,
+  alAgregar,
+  plegada,
+}: {
+  forma: FormaDeInstalar;
+  alAgregar: () => void;
+  /** En el Inicio, los pasos salen solo si los pide: ahí lo principal son las vacantes. */
+  plegada: boolean;
+}) {
+  const [abierta, setAbierta] = useState(!plegada);
   if (forma === "boton") {
     return (
       <Boton variante="secundario" onClick={() => void instalar()}>
@@ -45,6 +55,13 @@ function ComoInstalar({ forma, alAgregar }: { forma: FormaDeInstalar; alAgregar:
     );
   }
   if (forma === "iphone") return <GuiaConBoton alTerminar={alAgregar} />;
+  if (!abierta) {
+    return (
+      <Boton variante="contorno" onClick={() => setAbierta(true)}>
+        Ver cómo instalarla
+      </Boton>
+    );
+  }
   return (
     <ol className="flex flex-col gap-3 rounded-campo bg-sky-100 p-4 text-navy">
       <Paso numero={1}>
@@ -112,6 +129,7 @@ export function InvitacionInstalar({ modo = "logro" }: { modo?: "logro" | "siemp
 
       <ComoInstalar
         forma={forma}
+        plegada={modo === "siempre"}
         alAgregar={() => {
           marcarAgregada();
           setEstado("agregada");
