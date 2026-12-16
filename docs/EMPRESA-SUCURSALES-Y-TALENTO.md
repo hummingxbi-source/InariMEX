@@ -1,4 +1,4 @@
-# Empresa: sucursales, usuarios, sueldos y recorrido de talento
+# Empresa: organizaciones, sucursales, sueldos y recorrido de talento
 
 **Estado:** requerimientos de la Parte B definidos con Juan Pablo el 16 de diciembre de 2026.
 **Relacionado:** [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md) (verificación, reportes, encuesta) y [`PREGUNTAS-EMPRESA.md`](PREGUNTAS-EMPRESA.md) (todas las preguntas y respuestas).
@@ -8,65 +8,113 @@
 
 ---
 
-## 1. Empresa y sucursales
+## 1. Organizaciones y sucursales
 
-### La idea (decidido)
-Una **empresa** es un RFC. De ella cuelgan sus **sucursales**. Cada sucursal trabaja por separado, pero todas pertenecen a la misma empresa.
+### La idea (propuesta de Juan Pablo, 16 dic)
+Una **organización** es el nombre general: "Hospital Jardín". De ella salen sus **sucursales**: "Hospital Jardín Neza" y "Hospital Jardín Metepec". **Cada vacante se publica desde una sucursal**, y eso es lo que ve el candidato.
 
 ```
-Empresa (un RFC, una suscripción, una verificación)
-├─ Sucursal Metepec    → sus vacantes, sus postulantes, sus usuarios
-├─ Sucursal Toluca     → sus vacantes, sus postulantes, sus usuarios
-└─ Sucursal Coyoacán   → sus vacantes, sus postulantes, sus usuarios
+Organización: Hospital Jardín      (marca, dueño, plan y pagos)
+├─ RFC verificados: uno o varios
+├─ Sucursal Neza       → domicilio, RFC que usa, vacantes, postulantes, usuarios
+└─ Sucursal Metepec    → domicilio, RFC que usa, vacantes, postulantes, usuarios
 ```
 
-Quien tiene un solo local no ve la palabra "sucursal": la app crea una con su domicilio y no le pregunta nada más.
+**Qué mejora frente a la versión anterior.** Antes la empresa era un RFC y las franquicias quedaban fuera. Ahora la organización es la **marca**, y puede tener varios RFC. Sirve para grupos donde cada hospital, escuela o restaurante tiene su propia razón social.
 
-### RF-103 Sucursales (M)
-| Qué es de la empresa | Qué es de cada sucursal |
+### Pros y contras
+
+| A favor | En contra | Cómo se resuelve |
+|---|---|---|
+| El candidato sabe exactamente dónde trabajaría | Más pantallas y permisos que construir | Quien tiene un solo local no ve nada de esto |
+| La distancia sale del domicilio real de la sucursal | Hay que ubicar bien cada domicilio | Al crear la sucursal se confirma el punto en un mapa |
+| Nadie comparte contraseña | El dueño tiene que administrar usuarios | Un encargado por sucursal le quita trabajo |
+| Un solo pago y un solo lugar para ver todo | Si falla el pago, se detienen todas | 3 días de gracia y avisos al dueño (RF-53) |
+| Un problema en un local no detiene a los demás | Alguien puede usar la marca de otro | Nombres parecidos le avisan a Luis antes de aprobar |
+
+Indeed trabaja parecido: sus sedes se agrupan bajo una empresa matriz y comparten límite, y pide una publicación por cada ubicación real.
+
+### RF-103 Organización y sucursales (M)
+
+| Es de la organización | Es de cada sucursal |
 |---|---|
-| RFC, razón social, verificación | Nombre ("Metepec Centro"), domicilio y municipio |
-| Logo, nombre comercial, descripción | Teléfono y persona de contacto |
-| Plan, pagos y factura | Vacantes, postulantes y entrevistas |
-| Dueño de la cuenta | Usuarios asignados |
+| Nombre general, logo y descripción | Nombre corto ("Neza"), domicilio y punto en el mapa |
+| RFC verificados (uno o varios) | Cuál de esos RFC usa |
+| Dueño, plan y pagos | Encargado y reclutadores |
+| Límites del plan | Vacantes, postulantes y entrevistas |
 
 Criterios de aceptación:
 
-- Toda vacante pertenece a una sucursal. Su domicilio y municipio salen de ahí, sin volver a escribirlos.
-- El candidato ve empresa y sucursal: "Clínica Santa Lucía · Metepec Centro".
-- El domicilio de una sucursal nueva se revisa antes de citar entrevistas ahí (RN-28). El RFC no se vuelve a revisar.
-- El dueño filtra por sucursal o ve todas juntas.
+- El nombre se arma solo: "Hospital Jardín" + "Neza". Nadie lo escribe dos veces.
+- **Toda empresa tiene al menos una sucursal,** aunque no lo sepa. Con un solo local, la app la crea con su domicilio y no muestra la palabra "sucursal".
+- Ninguna vacante existe sin sucursal.
+- Cada RFC y cada domicilio nuevo se revisa una vez (RN-27, RN-28). Agregar una sucursal con un RFC ya verificado solo revisa el domicilio.
+- Para abrir el mismo puesto en varias sucursales hay un botón "Publicar también en…" que crea **una vacante por sucursal**, cada una con sus postulantes.
+- Un candidato puede postularse a dos sucursales. Cada una lleva su proceso.
 - Al cerrar una sucursal, sus vacantes se cierran y sus postulantes reciben aviso.
-- Se puede mover una vacante a otra sucursal solo si no tiene postulantes.
-- Los límites del plan (vacantes y perfiles) se comparten entre todas las sucursales.
+- El dueño ve todas juntas o filtra por una.
 
-**Franquicias:** si cada local tiene su propio RFC, son empresas distintas con el mismo nombre comercial. Cada una se verifica aparte.
+**Casos raros:**
+
+| Caso | Qué pasa |
+|---|---|
+| Neza se registra por su cuenta y la organización ya existe | Si coincide el RFC o el dominio del correo, la app dice "Hospital Jardín ya está en InariMex, pide que te inviten". No entra sola. |
+| Dos sucursales ya tenían cuentas separadas | Luis las une a petición de ambas. Automático, después del lanzamiento. |
+| Venden una sucursal o cambia de dueño | Se separa con sus vacantes nuevas. El historial se queda donde ocurrió. |
+| Trabajo desde casa | Se publica desde una sucursal, marcado como remoto. No se calcula distancia. |
+| El puesto se mueve entre sedes | Se publica en la sede base y se marca "trabajas en varias sedes". |
+| Oficinas corporativas | Son una sucursal más. |
 
 ### RF-104 Usuarios y permisos (M, sustituye a RF-07)
-Nadie comparte contraseña. Dos roles para el lanzamiento (propuesta):
+Con organizaciones conviene agregar un rol intermedio (propuesta):
 
-| Puede | Dueño | Reclutador |
+| Puede | Dueño | Encargado de sucursal | Reclutador |
+|---|---|---|---|
+| Ver y mover postulantes, agendar | Todas | Su sucursal | Su sucursal |
+| Publicar y editar vacantes | Todas | Su sucursal | No |
+| Recorrer talento e invitar | Sí | Sí | Sí |
+| Invitar reclutadores | Sí | A su sucursal | No |
+| Crear o cerrar sucursales | Sí | No | No |
+| Pagos, plan, RFC y facturas | Sí | No | No |
+
+- Una persona puede estar en varias sucursales.
+- La invitación llega por correo y vence en 7 días. El dueño responde por quien invita.
+- Cada acción guarda quién la hizo. Al quitar a alguien, pierde el acceso al instante.
+- Puede haber dos dueños, para que la cuenta no dependa de una persona.
+
+### RF-107 Pagos de una organización (M, propuesta; LUIS define precios)
+
+| Opción | A favor | En contra |
 |---|---|---|
-| Ver y mover postulantes, agendar entrevistas | Todas las sucursales | Solo las suyas |
-| Crear y editar vacantes | Sí | Solo en las suyas |
-| Recorrer talento e invitar | Sí | Sí, gasta del límite de la empresa |
-| Crear sucursales e invitar usuarios | Sí | No |
-| Pagar, cambiar plan, ver facturas | Sí | No |
-| Editar RFC y datos de verificación | Sí | No |
+| **A. Paga la organización y se comparte (recomendada)** | Un cobro, simple de construir y de entender | Una sucursal puede gastarse el límite de todas |
+| B. Paga cada sucursal | Cada una controla su gasto | Muchos cobros y tarjetas; una paga y otra no |
+| C. Las dos, a elegir | Flexible | Lo más complejo. Mejor después del lanzamiento |
 
-- El dueño invita por correo y elige una o varias sucursales. La invitación vence en 7 días.
-- El dueño responde por quien invita: no se pide INE a cada reclutador.
-- Cada acción guarda quién la hizo.
-- Al quitar a alguien, pierde el acceso al instante y lo que hizo se conserva.
-- Si el dueño se va, Luis verifica al nuevo (RF-96).
+Con la opción A:
 
-### Reportes cuando hay sucursales (propuesta, ajusta RF-100)
-Un reporte de peligro pausa **la sucursal**. Si llega otro de una persona distinta, o si el problema es de toda la empresa, se pausa completa. Así un caso en un local no detiene a los demás.
+- El plan incluye cierto número de sucursales, y cada sucursal extra tiene un costo mensual. Así una cadena de 40 no paga lo mismo que un solo local.
+- El dueño puede poner un tope por sucursal: "Neza, hasta 30 CV al mes".
+- La factura sale a **un** RFC que elige el dueño. Si cada sucursal necesita su propia factura, por ahora se registran como organizaciones separadas.
+- Al bajar de plan, el dueño elige qué sucursales siguen activas. Nada se borra.
+- Una organización tiene una sola prueba gratis, no una por sucursal.
 
-### Para el diseño
-- Selector de sucursal visible solo si hay más de una.
-- Pantallas nuevas: lista de sucursales, crear o editar sucursal, usuarios, invitar usuario, aceptar invitación.
-- La sucursal aparece en: publicar vacante, mis vacantes, bandeja, entrevistas.
+### RF-108 Distancia real (M)
+Juan Pablo tiene razón: sin el domicilio de la sucursal, la distancia no es confiable. Hoy se compara municipio con municipio.
+
+| Dato | De dónde sale |
+|---|---|
+| Dónde está el trabajo | Punto exacto de la sucursal, confirmado en el mapa |
+| Dónde vive el candidato | Su **código postal y colonia**. No se pide calle ni número |
+
+- Se muestra **"a unos 8 km"**, en línea recta y redondeado.
+- **No se prometen minutos.** Calcular el tiempo de traslado requiere un servicio de rutas de paga, y en la Ciudad de México cambia mucho según la hora. Corrige el ejemplo "vive a 15 minutos" que se había puesto antes.
+- La empresa ve la distancia, nunca la colonia ni el código postal del candidato.
+- Si el candidato puede llegar a otra sucursal más cercana con el mismo puesto, se le sugiere.
+- Cambia RF-01 y RF-10: se agrega el código postal (A).
+- **Por resolver (C):** proveedor del mapa y su costo, y qué catálogo de códigos postales se puede usar. El archivo de texto de Correos de México prohíbe el uso comercial; hay que confirmar la licencia de la versión publicada en datos.gob.mx.
+
+### Reportes con sucursales (decidido, ajusta RF-100)
+Un reporte de peligro pausa **la sucursal**. Si llega otro de una persona distinta, o el problema es de toda la organización, se pausa completa.
 
 ---
 
@@ -107,7 +155,7 @@ Que revisar CV sea tan fácil que la persona quiera seguir, y que encontrar gent
 **La tarjeta.** Una persona a la vez, a pantalla completa en celular y al centro en computadora:
 
 - nombre e inicial del apellido, puesto, años de experiencia, zona y disponibilidad;
-- **"Por qué te la mostramos":** "Vive a 15 minutos, busca turno matutino y tiene 3 años en urgencias";
+- **"Por qué te la mostramos":** "Está a unos 6 km, busca turno matutino y tiene 3 años en urgencias";
 - 3 habilidades que pide tu vacante;
 - tres botones: **Siguiente**, **Guardar** e **Invitar**.
 
@@ -133,6 +181,8 @@ Que revisar CV sea tan fácil que la persona quiera seguir, y que encontrar gent
 **Lo que no hacemos:** urgencia falsa ("¡3 empresas lo están viendo!"), contadores inventados, esconder cuántos perfiles te quedan, avisos por cualquier cosa ni premios al azar.
 
 ### Qué se cobra
+**Ejemplo.** Una empresa con 30 CV al mes abre el recorrido y ve pasar 100 tarjetas con el resumen de cada persona: no gasta nada. Le interesan 12 y abre su CV completo: le quedan 18.
+
 | Acción | ¿Gasta del límite del plan? |
 |---|---|
 | Ver la tarjeta con el resumen | No |
@@ -146,11 +196,29 @@ Así todos pueden recorrer y el límite aparece justo cuando hay interés real. 
 **Luis decide:** si el recorrido está en todos los planes con límite de CV (recomendado) o solo en el más grande, como decía RF-46.
 
 ### Trato justo para los candidatos
-- **Sin foto en la tarjeta (recomendado).** Deslizar rápido invita a decidir por la cara. Un experimento en México envió CV iguales con fotos distintas y encontró discriminación contra mujeres de apariencia indígena. La foto se ve al abrir el CV completo.
+- **Sin foto en la tarjeta (decidido)** y, como propuesta, sin foto en ninguna parte. Ver RF-109.
 - Nunca se muestra edad, estado civil, correo ni celular.
 - Solo aparece quien aceptó ser visible (RN-05).
 - El orden no siempre castiga a los nuevos: la selección diaria reserva lugar para perfiles recién llegados.
 - Todo funciona con botones y teclado. Deslizar es un atajo, no la única forma.
+
+### RF-109 Quitar la foto del CV (propuesta; falta Emmanuel y Luis)
+Juan Pablo propone quitarla por completo, porque se presta a discriminar.
+
+| A favor | En contra |
+|---|---|
+| Un experimento en México envió CV iguales con fotos distintas y encontró discriminación contra mujeres de apariencia indígena | Algunas empresas la van a pedir |
+| Menos datos personales que cuidar | Emmanuel ya construyó la foto: subirla, recortarla, los 3 diseños y la semilla |
+| Nadie tiene que revisar fotos inapropiadas | Los diseños del CV se tienen que ajustar |
+
+**Recomendación: quitarla de toda la app** y usar iniciales. Dejarla "opcional" no resuelve nada: quien no la pone queda como sospechoso.
+
+**¿Y el video?** También muestra a la persona, pero llega después y aporta algo que la foto no: cómo se expresa. Para reducir el riesgo:
+
+- La empresa ve primero el CV, las respuestas y la coincidencia. El video se abre después.
+- Solo se pide si la vacante lo necesita, con una pregunta sobre el trabajo.
+- En el recorrido de talento nunca hay video.
+- El candidato puede reportar una pregunta de video que no tenga que ver con el puesto.
 
 ---
 
@@ -170,6 +238,47 @@ Así todos pueden recorrer y el límite aparece justo cuando hay interés real. 
 | 24 | **Perfiles guardados al terminar el plan.** | Se conservan 90 días, bloqueados. Al pagar, regresan. | B y Luis |
 | 25 | **Pocos candidatos al inicio.** | Si no hay selección del día, la empresa deja su búsqueda guardada y recibe un correo cuando llegue alguien. | B |
 
+### Los raros y específicos
+
+**Restaurantes**
+
+| # | Tema | Recomendación | Decide |
+|---|---|---|---|
+| 26 | **Propinas.** "Ganas $15,000" puede ser $5,000 de sueldo y el resto propinas. | Dos campos: sueldo fijo y propinas aproximadas. El mínimo se revisa solo contra el sueldo fijo. Por ley, el patrón no puede quedarse con propinas. | B |
+| 27 | **Día de prueba sin pago.** Es común en cocinas. El periodo de prueba legal se paga con salario y prestaciones. | Prohibirlo en los términos y agregarlo como motivo de reporte. | B y A |
+| 28 | **Cobrar uniforme, examen médico o curso** para entrar. | Cuenta como "me pidieron dinero". | A |
+
+**Salud**
+
+| # | Tema | Recomendación | Decide |
+|---|---|---|---|
+| 29 | **Cédula profesional falsa.** Una enfermera sin título es un riesgo para pacientes. | Mostrar "cédula declarada por el candidato" con enlace al registro oficial de la SEP, que es público y gratuito. Nunca decir "verificada" si no la revisamos. | A y B |
+| 30 | **Guardias.** Los hospitales usan turnos de 12 o 24 horas que no caben en matutino, vespertino o nocturno. | Agregar "guardias" y "turnos rolados" al catálogo. Afecta la coincidencia. | A, B y C |
+
+**Escuelas**
+
+| # | Tema | Recomendación | Decide |
+|---|---|---|---|
+| 31 | **Pago por hora clase.** Muchos maestros no ganan sueldo mensual. | Permitir "por hora clase" con horas por semana y mostrar el aproximado al mes. | B |
+| 32 | **Ciclo escolar.** Se contrata en verano para empezar en agosto. | Campo "fecha de inicio", para no parecer urgente. | B |
+
+**Para todos**
+
+| # | Tema | Recomendación | Decide |
+|---|---|---|---|
+| 33 | **Listas negras.** La ley prohíbe boletinar a trabajadores para que nadie los contrate. Lo que una empresa opina de un candidato podría convertirse en eso. | Lo que conteste la empresa solo lo ve Luis. Nunca se comparte con otra empresa ni con otra sucursal. Las notas internas mueren con el proceso. | B y abogado |
+| 34 | **Empleado que busca cambiarse dentro del mismo grupo.** Trabaja en Neza y se postula a Metepec. | Solo lo ve Metepec. Neza no se entera por la app. | B y C |
+| 35 | **Ocultarse del jefe** (tema 15) con organizaciones. | Al elegir "Hospital Jardín" se oculta de todas sus sucursales. | A |
+| 36 | **"Empresa confidencial".** OCC permite vacantes sin nombre. | No permitirlo: contradice toda la verificación. | LUIS |
+| 37 | **Sueldo antes o después de impuestos.** | Decir siempre "antes de impuestos" o "libre". Elegir uno para toda la app. | B |
+| 38 | **Personas extranjeras.** Por ley, el 90% de la plantilla debe ser mexicana, con excepciones. | No pedir nacionalidad. Permitir solo "¿Tienes permiso para trabajar en México?". | Abogado |
+| 39 | **Discapacidad.** | No preguntarla. La empresa puede marcar qué facilidades tiene el lugar, como rampa o elevador. | B |
+| 40 | **Contratado que renuncia o no llega** en los primeros días. | Botón "Reabrir vacante" que recupera a los postulantes anteriores. | B |
+| 41 | **Entrevistas que se mueven muchas veces.** | Tras 2 cambios, la app pide confirmar o cancelar. | B |
+| 42 | **Nombre legal distinto al que usa la persona.** | Campo "¿Cómo te llamamos?". El nombre legal solo se usa al contratar. | A |
+| 43 | **Familias que comparten celular o correo.** | Una cuenta por correo, pero el celular se puede repetir. Cambia RF-01. | A |
+| 44 | **Contrataciones masivas,** como abrir un hospital con 80 plazas. | El tope actual es de 50 plazas por vacante. Permitir más con revisión de Luis. | B |
+
 ---
 
 ## 5. Fuentes
@@ -181,3 +290,11 @@ Consultadas el 16 de diciembre de 2026.
 - LinkedIn Recruiter, recomendaciones diarias (hasta 25): https://business.linkedin.com/content/dam/me/business/en-us/talent-solutions/resources/pdfs/35596-rl-day-1-guide-r4v1.pdf
 - Comisión Europea sobre TikTok (hallazgo preliminar): https://digital-strategy.ec.europa.eu/en/news/commission-preliminarily-finds-tiktoks-addictive-design-breach-digital-services-act
 - Fotografía y discriminación en CV, México (Arceo-Gómez y Campos-Vázquez): https://ideas.repec.org/p/emx/ceedoc/2013-03.html
+- Indeed, empresa matriz con límite compartido: https://ca.indeed.com/help/employers/articles/free-job-post-limit
+- Indeed, una publicación por ubicación: https://ca.indeed.com/help/employers/articles/job-posting-integrity-and-duplicates
+- Listas negras, LFT art. 133 fracción IX: https://idconline.mx/laboral/2018/03/14/ilegalidad-de-la-lista-negra-o-buro-laboral
+- Propinas, LFT art. 346: https://mexico.justia.com/federales/leyes/ley-federal-del-trabajo/titulo-sexto/capitulo-xiv/
+- Periodo de prueba, LFT art. 39-A: https://www.conceptosjuridicos.com/mx/conceptos/periodo-de-prueba/
+- Consulta de cédulas, SEP: https://cedulaprofesional.sep.gob.mx
+- Trabajadores extranjeros, LFT art. 7: https://www.conceptosjuridicos.com/mx/articulos/ley-federal-del-trabajo-articulo-7/
+- Licencia del catálogo de códigos postales: https://github.com/Angle/mexico-postal-codes

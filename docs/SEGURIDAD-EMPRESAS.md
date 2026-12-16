@@ -45,7 +45,7 @@ Se piden en el primer ingreso, después del perfil (D-021), en una sola pantalla
 
 Criterios de aceptación:
 
-- El RFC es obligatorio, se valida su formato y **sirve para una sola empresa**.
+- El RFC es obligatorio, se valida su formato y **sirve para una sola organización**. Una organización puede registrar varios RFC (D-045).
 - Son datos privados: los ven la propia empresa y el administrador, nunca el candidato. Van en su propia tabla, no en `empresas` (D-018).
 - Si algo no coincide, el mensaje dice qué corregir, sin perder lo capturado.
 
@@ -119,7 +119,7 @@ No hay forma de impedir al 100% los reportes falsos. Lo que hacen las plataforma
    | **Engaño** | Le pidieron dinero, el puesto no era el anunciado | Se pausa **esa vacante** |
    | **Otro** | Mal trato, datos equivocados | No se pausa, entra a la cola |
 
-   Dos reportes de engaño de personas distintas pausan toda la empresa. Si la empresa tiene sucursales, un reporte de peligro pausa primero esa sucursal (propuesta, ver `EMPRESA-SUCURSALES-Y-TALENTO.md`, sección 1).
+   Dos reportes de engaño de personas distintas pausan toda la empresa. Si la empresa tiene sucursales, un reporte de peligro pausa primero esa sucursal (decidido, ver `EMPRESA-SUCURSALES-Y-TALENTO.md`, sección 1).
 3. **Solo quien tuvo contacto.** Para reportar una entrevista o un trato hay que haberse postulado a esa empresa. Una vacante sospechosa la puede reportar cualquier persona con cuenta.
 4. **Contar los hechos.** Se pide qué pasó y cuándo. La evidencia es opcional: nunca se frena un reporte de peligro por no traerla.
 5. **La pausa no acusa.** Los candidatos ven "No disponible por ahora". Quien tiene entrevista agendada recibe aviso de que está en pausa y de no acudir hasta que se confirme.
@@ -155,7 +155,7 @@ No hay forma de impedir al 100% los reportes falsos. Lo que hacen las plataforma
 
 Quince días después se hace una más: **¿Te dieron una respuesta?** (Sí / No). También cuenta.
 
-**A la empresa se le preguntan dos cosas:** ¿la persona asistió?, ¿la información de su CV era correcta? **Nunca es público.** Emmanuel revisa este lado.
+**A la empresa se le preguntan dos cosas:** ¿la persona asistió?, ¿la información de su CV era correcta? **Solo lo ve Luis.** No se comparte con otras empresas ni sucursales, porque la ley prohíbe las listas negras de trabajadores (LFT, art. 133, fracción IX). Emmanuel revisa este lado.
 
 **Cómo se calcula (propuesta).** Lo hace la app sola, con las respuestas de los últimos 12 meses. Se recomienda mostrar **hechos y no estrellas**:
 

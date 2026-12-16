@@ -7,7 +7,7 @@
 - **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
 - **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
 
-Última actualización: 16 dic 2026 (rama `b/empresa`: D-038 a D-048; todas las preguntas y respuestas de la parte Empresa están en [`PREGUNTAS-EMPRESA.md`](PREGUNTAS-EMPRESA.md)).
+Última actualización: 16 dic 2026 (rama `b/empresa`: D-038 a D-050; todas las preguntas y respuestas de la parte Empresa están en [`PREGUNTAS-EMPRESA.md`](PREGUNTAS-EMPRESA.md)).
 
 ---
 
@@ -27,10 +27,12 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-050 | 16 dic | Juan Pablo (B) propone; **Emmanuel y Luis deciden** | **Quitar la foto del CV** por discriminación (cambia RN-04 y RF-11, ya construidos en #13). En la tarjeta del recorrido ya se decidió que no va. [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md), RF-109 | `b/empresa` |
+| D-049 | 16 dic | Juan Pablo (B); **Emmanuel y Curiel revisan** | **Distancia desde la sucursal** hasta el código postal del candidato, en kilómetros aproximados y sin prometer minutos. [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md), RF-108 | `b/empresa` |
 | D-048 | 16 dic | Juan Pablo (B) lo pide; **propuesta por confirmar, Luis decide qué plan lo incluye** | **Recorrido de talento** (sustituye a RF-46): una persona a la vez, hasta 25 al día por vacante, con el motivo de cada una. Gasta límite solo al abrir el CV completo. [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md), sección 3 | `b/empresa` |
 | D-047 | 16 dic | Juan Pablo (B); **Luis aprueba** | **Una vacante se pausa si nadie abre sus postulaciones en 14 días**, con recordatorio a los 7. Solo ese anuncio, no la empresa | `b/empresa` |
 | D-046 | 16 dic | Juan Pablo (B); **Luis aprueba** | **No se publican vacantes de tiempo completo debajo del salario mínimo** ($10,588.65 al mes en 2027), y se le explica a la empresa antes de que escriba el sueldo. [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md), sección 2 | `b/empresa` |
-| D-045 | 16 dic | Juan Pablo (B); **Luis aprueba y Curiel revisa** | **Sucursales y usuarios desde el lanzamiento** (RF-07 sube de S a M). Una empresa es un RFC; sus sucursales tienen sus vacantes, postulantes y usuarios, y comparten plan, pagos y verificación. [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md), sección 1 | `b/empresa` |
+| D-045 | 16 dic | Juan Pablo (B); **Luis aprueba y Curiel revisa** | **Organizaciones y sucursales desde el lanzamiento.** "Hospital Jardín" es la organización; "Neza" y "Metepec" son sucursales, y toda vacante sale de una. La organización puede tener varios RFC. Ajusta D-038 (un RFC por empresa) y sube RF-07 a M. Pagos, roles y facturación son propuesta. [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md), sección 1 | `b/empresa` |
 | D-044 | 16 dic | Juan Pablo (B); **cada tema dice quién decide** | **Otros 14 temas por resolver** (sueldo mínimo, jornada de 46 horas, cadenas con un solo RFC, beneficio de lanzamiento, conservación de CV y más). Son recomendaciones, no decisiones. [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), sección 8 | `b/empresa` |
 | D-043 | 16 dic | Juan Pablo (B); **el equipo decide si le pregunta a Luis** | **Trámite de la STPS para agencias de colocación.** Dudoso para la plataforma (OCC no está registrada y declara que no es agencia), más probable para el headhunting. [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), sección 7 | `b/empresa` |
 | D-042 | 16 dic | Juan Pablo (B) | **Rama `b/empresa`** como base de todo lo de B: sale de `a/inicio-rediseno` (la versión más completa) y junta su trabajo. Cada tarea sigue en su rama corta `b/…` y se une ahí con PR. Es una excepción a "menos de 3 días" (CONTRIBUTING 2) mientras se fusionan las cadenas a `main` | `b/empresa` |
@@ -92,6 +94,8 @@
 
 ### Para Curiel (C)
 
+- [ ] **Organizaciones y distancia (D-045, D-049):** la organización puede tener varios RFC y varias sucursales, así que `privado.mi_empresa()` ya no alcanza para los permisos: hay que saber también qué sucursales ve cada usuario. Para la distancia faltan PostGIS, el proveedor del mapa y el catálogo de códigos postales con licencia que permita uso comercial. ¿Te da tiempo antes del 5 de febrero? (Juan Pablo, 16 dic)
+
 - [ ] **Sucursales y usuarios (D-045):** lee `EMPRESA-SUCURSALES-Y-TALENTO.md`, sección 1. Cambia el RLS de vacantes, postulaciones y CV: un reclutador solo ve lo de sus sucursales. También `config` para el salario mínimo y el máximo de horas, y la tarea diaria que pausa vacantes sin atender. (Juan Pablo, 16 dic)
 
 - [ ] **Empresas verificadas (D-038, D-039):** lee `SEGURIDAD-EMPRESAS.md`, secciones 2, 4, 8 y 9. Te toca la cola de revisión de empresas y de reportes en el panel, la tabla `reportes`, los documentos en un bucket privado, los correos de resultado y que **suspender a una empresa corte todo a la vez** (vacantes, postulaciones y acceso a los CV). Di si te da tiempo para febrero. (Juan Pablo, 16 dic)
@@ -152,6 +156,8 @@
 - [ ] Para la bandeja: hoy RLS no deja que una empresa lea `candidatos`, `experiencias` ni `formaciones`. El acceso llega con `puede_ver_perfil` de C, más una política nueva en las tablas de A que A agrega. Pídanlo aquí cuando lo necesiten. (Emmanuel, 8 dic)
 
 ### Para Emmanuel (A)
+
+- [ ] **Foto y código postal (D-049, D-050):** ¿estás de acuerdo en quitar la foto del CV? Sabemos que ya la construiste (#13); lee los pros y contras en `EMPRESA-SUCURSALES-Y-TALENTO.md`, RF-109. También se necesita pedir código postal y colonia en el paso 1 del CV para calcular la distancia. Revisa los temas 15 a 44 que dicen "A". (Juan Pablo, 16 dic)
 
 - [ ] **Recorrido de talento y privacidad (D-048):** lee `EMPRESA-SUCURSALES-Y-TALENTO.md`, secciones 3 y 4. Te toca que el candidato pueda ocultarse de ciertas empresas (por ejemplo, su jefe actual), limitar invitaciones y mostrar empresa y sucursal en la vacante. (Juan Pablo, 16 dic)
 

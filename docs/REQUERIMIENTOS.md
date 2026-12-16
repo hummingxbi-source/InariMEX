@@ -141,7 +141,7 @@ Una persona tiene un solo rol por cuenta. Si alguien quiere ser candidato y tamb
 
 **RF-06 Mi cuenta (M).** Cambiar correo (con verificación), contraseña, celular, preferencias de avisos, descargar mis datos (S), borrar mi cuenta (M, por ley).
 
-> **Cambió (D-045, 16 dic 2026):** RF-07 sube a **M** y se amplía con sucursales en RF-103 y RF-104, [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md).
+> **Cambió (D-045, 16 dic 2026):** RF-07 sube a **M** y se amplía con organizaciones y sucursales en RF-103 y RF-104, [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md).
 
 **RF-07 Invitar reclutadores (S).** El dueño de la cuenta invita por correo; el reclutador ve y gestiona vacantes pero no pagos. Límite de usuarios según plan.
 
@@ -654,7 +654,7 @@ La división del trabajo entre los tres socios y lo que debe estar listo en cada
 
 ---
 
-> **RN-27, RN-28 y RF-95 a RF-102** (empresas verificadas, entrevistas seguras, reportes, encuesta y preguntas de descarte) están en [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), con lo que falta aprobar con Luis. **RF-103 a RF-106** (sucursales, usuarios, recorrido de talento y sueldo mínimo) están en [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md).
+> **RN-27, RN-28 y RF-95 a RF-102** (empresas verificadas, entrevistas seguras, reportes, encuesta y preguntas de descarte) están en [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), con lo que falta aprobar con Luis. **RF-103 a RF-109** (organizaciones, usuarios, recorrido de talento, sueldo mínimo, pagos, distancia y foto) están en [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md).
 
 ---
 
