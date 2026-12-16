@@ -1,6 +1,6 @@
 import { Logo } from "@inarimex/ui";
 import { type ReactNode, useState } from "react";
-import { BarraCandidato, type Pestana } from "../recorrido/BarraCandidato";
+import { BarraCandidato, MenuCandidato, type Pestana } from "../recorrido/BarraCandidato";
 import "../recorrido/instalar";
 import { Form, Link } from "react-router";
 import { EsperaNavegacion } from "../recorrido/Esperas";
@@ -9,7 +9,7 @@ import { PantallaDeCarga, seMuestraPantallaDeCarga } from "../recorrido/Pantalla
 
 /**
  * Marco de las pantallas del candidato: barra superior y contenido angosto, pensado para 360 px.
- * Con `pestana`, muestra la barra de pestañas de abajo (secciones principales). Sin ella, es una
+ * Con `pestana`, muestra las secciones principales: abajo en celular y arriba en computadora. Sin ella, es una
  * pantalla de tarea (el asistente de CV): solo el paso y su botón principal.
  */
 export function MarcoCandidato({
@@ -35,10 +35,11 @@ export function MarcoCandidato({
       {conCarga && <PantallaDeCarga />}
       {cabecera ?? (
         <header className="border-b border-mist bg-paper-2">
-          <div className={`mx-auto flex items-center justify-between px-4 py-3 ${ancho}`}>
+          <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3 lg:max-w-6xl lg:px-10">
             <Link to="/candidato" aria-label="Ir a mi inicio">
               <Logo />
             </Link>
+            {pestana && <MenuCandidato actual={pestana} />}
             <Form method="post" action="/salir">
               <button
                 type="submit"
@@ -53,7 +54,7 @@ export function MarcoCandidato({
         </header>
       )}
       <main
-        className={`mx-auto flex flex-col gap-6 px-4 py-6 sm:py-10 ${ancho} ${pestana ? "pb-28" : ""} ${conCarga ? "entrada-tras-carga" : "entrada-pantalla"}`}
+        className={`mx-auto flex flex-col gap-6 px-4 py-6 sm:py-10 ${ancho} ${pestana ? "pb-28 lg:pb-16" : ""} ${conCarga ? "entrada-tras-carga" : "entrada-pantalla"}`}
       >
         {children}
       </main>

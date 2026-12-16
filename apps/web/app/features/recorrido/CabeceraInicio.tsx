@@ -1,6 +1,7 @@
 import { Logo } from "@inarimex/ui";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { MenuCandidato } from "./BarraCandidato";
 import { Estrellas, PaisajeVolcanes } from "./Paisaje";
 import { Zorro } from "./Zorro";
 
@@ -33,6 +34,7 @@ export function CabeceraInicio({
           <Link to="/candidato" aria-label="Ir a mi inicio" className="flex min-h-11 items-center">
             <Logo fondo="oscuro" />
           </Link>
+          <MenuCandidato actual="inicio" fondo="oscuro" />
           <Link
             to="/candidato/cv"
             aria-label="Mi CV"

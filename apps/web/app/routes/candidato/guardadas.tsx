@@ -57,7 +57,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 export default function Guardadas({ loaderData }: Route.ComponentProps) {
   const { vacantes, cerradas } = loaderData;
   return (
-    <MarcoCandidato pestana="vacantes">
+    <MarcoCandidato pestana="vacantes" amplio>
       <Link to="/candidato/vacantes" className="self-start text-sky-600 hover:underline">
         ← Vacantes para ti
       </Link>
@@ -76,7 +76,7 @@ export default function Guardadas({ loaderData }: Route.ComponentProps) {
         </div>
       ) : (
         <>
-          <ul className="flex flex-col gap-3">
+          <ul className="grid gap-3 lg:grid-cols-2">
             {vacantes.map((v) => (
               <li key={v.id}>
                 <TarjetaParaTi v={v} guardada />

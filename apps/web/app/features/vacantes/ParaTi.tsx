@@ -52,7 +52,7 @@ const lugarYTurno = (v: ResumenParaTi) =>
  */
 export function TarjetaParaTi({ v, guardada }: { v: ResumenParaTi; guardada: boolean }) {
   return (
-    <article className="presionable tarjeta-vacante relative flex flex-col gap-3 rounded-tarjeta border border-mist bg-paper-2 p-4">
+    <article className="presionable tarjeta-vacante relative flex h-full flex-col gap-3 rounded-tarjeta border border-mist bg-paper-2 p-4">
       <div className="flex items-start gap-3">
         <LogoEmpresa empresa={v.empresaNombre} logoUrl={v.logoUrl} />
         <div className="min-w-0 flex-1">

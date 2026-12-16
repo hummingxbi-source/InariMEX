@@ -127,7 +127,7 @@ function Buscador({
             ▾
           </span>
         </summary>
-        <div className="grid gap-3 px-4 sm:grid-cols-2">
+        <div className="grid gap-3 px-4 sm:grid-cols-2 lg:grid-cols-1">
           <Seleccion
             etiqueta="Sector"
             name="sector"
@@ -197,7 +197,7 @@ export default function Vacantes({ loaderData }: Route.ComponentProps) {
   const guardada = new Set(guardadas);
   const sinSector = tuSector === null && !filtros.sector;
   return (
-    <MarcoCandidato pestana="vacantes">
+    <MarcoCandidato pestana="vacantes" amplio>
       <header className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-semibold text-navy">
@@ -225,49 +225,54 @@ export default function Vacantes({ loaderData }: Route.ComponentProps) {
           </Link>
         </div>
       ) : (
-        <>
+        // En computadora, el buscador a la izquierda y los resultados a la derecha (D-037).
+        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-10">
           <Buscador filtros={filtros} tuSector={tuSector} municipios={municipios} />
+          <div className="flex flex-col gap-6">
+            {buscando && (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="font-semibold text-navy" aria-live="polite">
+                  {vacantes.length === 1 ? "1 vacante" : `${vacantes.length} vacantes`}
+                </p>
+                <Link
+                  to="/candidato/vacantes"
+                  className="font-semibold text-sky-600 hover:underline"
+                >
+                  Quitar filtros
+                </Link>
+              </div>
+            )}
 
-          {buscando && (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-semibold text-navy" aria-live="polite">
-                {vacantes.length === 1 ? "1 vacante" : `${vacantes.length} vacantes`}
-              </p>
-              <Link to="/candidato/vacantes" className="font-semibold text-sky-600 hover:underline">
-                Quitar filtros
-              </Link>
-            </div>
-          )}
-
-          {vacantes.length === 0 ? (
-            buscando ? (
-              <ZorroDice>
-                No encontré vacantes con esos filtros. Prueba quitando alguno o buscando en todos
-                los sectores.
-              </ZorroDice>
-            ) : (
-              <ZorroDice>
-                Por ahora no hay vacantes de tu sector. En cuanto salga una que te quede, te aviso
-                por correo.
-              </ZorroDice>
-            )
-          ) : (
-            <>
-              {!completo && (
+            {vacantes.length === 0 ? (
+              buscando ? (
                 <ZorroDice>
-                  Termina tu CV y te muestro mejor qué tanto te queda cada vacante.
+                  No encontré vacantes con esos filtros. Prueba quitando alguno o buscando en todos
+                  los sectores.
                 </ZorroDice>
-              )}
-              <ul className="flex flex-col gap-3">
-                {vacantes.map((v) => (
-                  <li key={v.id}>
-                    <TarjetaParaTi v={v} guardada={guardada.has(v.id)} />
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </>
+              ) : (
+                <ZorroDice>
+                  Por ahora no hay vacantes de tu sector. En cuanto salga una que te quede, te aviso
+                  por correo.
+                </ZorroDice>
+              )
+            ) : (
+              <>
+                {!completo && (
+                  <ZorroDice>
+                    Termina tu CV y te muestro mejor qué tanto te queda cada vacante.
+                  </ZorroDice>
+                )}
+                <ul className="grid gap-3 xl:grid-cols-2">
+                  {vacantes.map((v) => (
+                    <li key={v.id}>
+                      <TarjetaParaTi v={v} guardada={guardada.has(v.id)} />
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        </div>
       )}
     </MarcoCandidato>
   );
