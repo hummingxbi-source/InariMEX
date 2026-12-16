@@ -107,7 +107,7 @@ Una persona tiene un solo rol por cuenta. Si alguien quiere ser candidato y tamb
 | **RN-17** | Una persona solo puede postularse una vez a la misma vacante. Puede retirar su postulación mientras no esté en "Contratado". |
 | **RN-18** | Estados de la postulación: Enviada → Vista → En revisión → Entrevista → Contratado, o Descartado en cualquier punto. El candidato ve un nombre amable de cada estado. "Descartado" se le muestra como "La empresa siguió con otros perfiles". |
 | **RN-19** | No discriminación (LFT art. 133 y Ley Federal para Prevenir y Eliminar la Discriminación): las vacantes no pueden pedir edad, sexo, estado civil, embarazo, apariencia, religión ni condiciones de salud no relacionadas con el puesto. El formulario no tiene esos campos y el texto libre pasa por un filtro de palabras que manda la vacante a revisión. |
-| **RN-20** | Moderación: la **primera vacante** de cada empresa nueva pasa por revisión de un administrador (meta: menos de 4 horas hábiles). Las siguientes se publican al instante, salvo que el filtro de RN-19 o un reporte las marque. |
+| **RN-20** | Moderación: la **primera vacante** de cada empresa nueva pasa por revisión de un administrador (meta: menos de 4 horas hábiles). Las siguientes se publican al instante, salvo que el filtro de RN-19 o un reporte las marque. **Cambio por aprobar con Luis (D-038):** ninguna empresa publica hasta estar verificada; ver [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md). |
 | **RN-21** | Base de talentos: según el plan, la empresa ve un número limitado de perfiles completos al mes o todos. Lo que cambia entre planes se configura (RF-55). Luis pidió que el plan mayor tenga una experiencia de exploración continua tipo feed. |
 | **RN-22** | Headhunting es un servicio aparte, cotizado por Luis. En v1 la plataforma recibe la solicitud, la asigna y presenta la terna; el cobro del headhunting se hace fuera de la plataforma. **PENDIENTE P-05.** |
 | **RN-23** | Facturación: v1 **no emite CFDI** automáticamente. Las empresas que pidan factura la solicitan desde su cuenta (RF-47) y Luis la emite por fuera. **PENDIENTE P-07:** las empresas suelen necesitar CFDI para deducir; recomendamos integrar un servicio de facturación en v1.1. |
@@ -127,7 +127,7 @@ Una persona tiene un solo rol por cuenta. Si alguien quiere ser candidato y tamb
 - CA: Turnstile (anti-bots de Cloudflare) protege el formulario.
 - CA: si el correo coincide con un pre-registro de candidato, la cuenta hereda su número de pre-registro y su beneficio (RN-12).
 
-**RF-02 Registro de empresa (M).** Nombre comercial, sector principal, tipo (PYME, cadena o franquicia, clínica u hospital, escuela, otro), nombre de quien registra, puesto, celular, correo, contraseña, municipio o alcaldía. RFC y razón social opcionales.
+**RF-02 Registro de empresa (M).** Nombre comercial, sector principal, tipo (PYME, cadena o franquicia, clínica u hospital, escuela, otro), nombre de quien registra, puesto, celular, correo, contraseña, municipio o alcaldía. **RFC y razón social obligatorios** (pedido por Luis el 15 dic 2026, D-038); se capturan en el primer ingreso, no en `/registro`. Verificación completa en [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md).
 - CA: mismas reglas de verificación y anti-bots que RF-01.
 - CA: el pre-registro de empresa se reconoce por correo y aplica el beneficio de lanzamiento.
 
@@ -647,6 +647,10 @@ La división del trabajo entre los tres socios y lo que debe estar listo en cada
 | P-14 | Quién modera la primera vacante de cada empresa (RN-20 promete menos de 4 horas hábiles) | 18 dic |
 | P-15 | Política de reembolsos (CV que sale mal, cobro duplicado, cancelación de suscripción) | 8 ene |
 | P-16 | Costo del ambiente de staging (segundo proyecto de Supabase): confirmar que entra en los servicios que paga Luis | 4 dic |
+
+---
+
+> **RN-27, RN-28 y RF-95 a RF-102** (empresas verificadas, entrevistas seguras, reportes, calificaciones y preguntas de descarte) están en [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), con lo que falta aprobar con Luis.
 
 ---
 
