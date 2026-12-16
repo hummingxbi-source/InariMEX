@@ -141,6 +141,8 @@ Una persona tiene un solo rol por cuenta. Si alguien quiere ser candidato y tamb
 
 **RF-06 Mi cuenta (M).** Cambiar correo (con verificación), contraseña, celular, preferencias de avisos, descargar mis datos (S), borrar mi cuenta (M, por ley).
 
+> **Cambió (D-045, 16 dic 2026):** RF-07 sube a **M** y se amplía con sucursales en RF-103 y RF-104, [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md).
+
 **RF-07 Invitar reclutadores (S).** El dueño de la cuenta invita por correo; el reclutador ve y gestiona vacantes pero no pagos. Límite de usuarios según plan.
 
 ### Módulo B · Perfil y CV del candidato (diseñado para celular)
@@ -239,6 +241,8 @@ Las preguntas de descarte no cambian el porcentaje; se muestran aparte como "Cum
 **RF-45 Base de talentos (M).** Búsqueda por palabras clave (sin importar acentos ni mayúsculas), sector, zona, distancia, turno, experiencia, escolaridad, disponibilidad y habilidades. Resultados: los que cumplen todo primero; a los demás se les marca qué les falta. Acciones: ver perfil (cuenta contra el límite del plan), guardar en lista, **invitar a postularse** a una vacante (el candidato recibe correo y decide).
 - CA: nunca muestra correo ni celular (RN-06).
 - CA: la vista de un mismo perfil en el mismo mes cuenta una sola vez.
+
+> **Propuesta (D-048, 16 dic 2026):** RF-105 sustituye a RF-46, [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md), sección 3.
 
 **RF-46 Exploración continua (S, pedido de Luis).** En el plan mayor, vista de tarjetas de perfil a pantalla completa que se recorren deslizando, con "Guardar", "Invitar" y "Siguiente". Respeta las mismas reglas de privacidad.
 
@@ -650,7 +654,7 @@ La división del trabajo entre los tres socios y lo que debe estar listo en cada
 
 ---
 
-> **RN-27, RN-28 y RF-95 a RF-102** (empresas verificadas, entrevistas seguras, reportes, encuesta y preguntas de descarte) están en [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), con lo que falta aprobar con Luis.
+> **RN-27, RN-28 y RF-95 a RF-102** (empresas verificadas, entrevistas seguras, reportes, encuesta y preguntas de descarte) están en [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), con lo que falta aprobar con Luis. **RF-103 a RF-106** (sucursales, usuarios, recorrido de talento y sueldo mínimo) están en [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md).
 
 ---
 

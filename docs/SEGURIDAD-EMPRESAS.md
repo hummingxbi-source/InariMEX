@@ -23,10 +23,11 @@ Cómo leer este documento:
 | 5 | **Sin entrevistas en casas particulares.** Solo en un domicilio de la empresa, por llamada o por videollamada. | Por aprobar |
 | 6 | **La persona que registra demuestra que trabaja ahí:** correo de la empresa, INE o llamada. La INE se borra al terminar la revisión. | Por aprobar |
 | 7 | **Un reporte grave pausa de inmediato,** y Luis decide qué pasa con cada uno. | Por aprobar |
-| 8 | **Encuesta después de la entrevista desde febrero,** sin publicar calificaciones hasta tener suficientes (sección 5). | Propuesta nueva, falta que la confirme Juan Pablo |
+| 8 | **Encuesta después de la entrevista desde febrero,** sin publicar calificaciones hasta tener suficientes (sección 5). | Aprobado por Juan Pablo; por aprobar |
 | 9 | **No se pide edad.** La app le explica a la empresa por qué y le sugiere preguntar por la capacidad (sección 6). | Aprobado por Juan Pablo; por aprobar |
-| 10 | **Trámite de la STPS** (sección 7). Lo hace Luis, porque él opera la plataforma. | **Avisarle ya, sin esperar a la junta** |
-| 11 | **Quién cubre a Luis** cuando no pueda revisar (vacaciones, fines de semana). | Por decidir |
+| 10 | **Trámite de la STPS** (sección 7). Lo hace Luis, porque él opera la plataforma. | El equipo lo platica y decide si le pregunta a Luis, lo antes posible |
+| 11 | **Sueldo mínimo, sucursales, pausa de vacantes y recorrido de talento.** Están en [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md). | Por aprobar |
+| 12 | **Quién cubre a Luis** cuando no pueda revisar (vacaciones, fines de semana). | Por decidir |
 
 ---
 
@@ -118,7 +119,7 @@ No hay forma de impedir al 100% los reportes falsos. Lo que hacen las plataforma
    | **Engaño** | Le pidieron dinero, el puesto no era el anunciado | Se pausa **esa vacante** |
    | **Otro** | Mal trato, datos equivocados | No se pausa, entra a la cola |
 
-   Dos reportes de engaño de personas distintas pausan toda la empresa.
+   Dos reportes de engaño de personas distintas pausan toda la empresa. Si la empresa tiene sucursales, un reporte de peligro pausa primero esa sucursal (propuesta, ver `EMPRESA-SUCURSALES-Y-TALENTO.md`, sección 1).
 3. **Solo quien tuvo contacto.** Para reportar una entrevista o un trato hay que haberse postulado a esa empresa. Una vacante sospechosa la puede reportar cualquier persona con cuenta.
 4. **Contar los hechos.** Se pide qué pasó y cuándo. La evidencia es opcional: nunca se frena un reporte de peligro por no traerla.
 5. **La pausa no acusa.** Los candidatos ven "No disponible por ahora". Quien tiene entrevista agendada recibe aviso de que está en pausa y de no acudir hasta que se confirme.
@@ -128,28 +129,52 @@ No hay forma de impedir al 100% los reportes falsos. Lo que hacen las plataforma
 
 ---
 
-## 5. Calificaciones
+## 5. Encuesta y calificaciones
 
-### RF-101 Encuesta después de la entrevista (M para febrero, propuesta por confirmar)
-**La duda:** alguien puede poner mala calificación por resentimiento, y cuidar las calificaciones es más trabajo.
+### RF-101 Encuesta después de la entrevista (M)
+**Decidido por Juan Pablo (16 dic):** en febrero hay encuesta y solo la ve Luis. Las calificaciones se publican después. **Solo contesta quien tuvo una entrevista**, no cualquier persona como en Google Maps.
 
-**Qué tanto ayudan:** sirven, pero no al inicio. La meta del piloto es de 3 empresas y 50 candidatos en tres meses. Con tan pocas respuestas, una sola persona enojada cambia el promedio. La protección real viene de la verificación y los reportes.
+**Por qué en dos etapas.** La meta del piloto es de 3 empresas y 50 candidatos en tres meses. Con tan pocas respuestas, una sola persona enojada cambia el resultado.
 
-**Propuesta, en dos etapas:**
-
-| Etapa | Qué pasa |
+| Etapa | Quién ve los resultados |
 |---|---|
-| **Febrero** | Se hace la encuesta y **solo la ve Luis**. No hay estrellas ni comentarios públicos. |
-| **Después** | Se publica el promedio de una empresa cuando tenga al menos 10 respuestas. Luis decide cuándo encenderlo, sin programar de nuevo. |
+| **1. Febrero** | Solo Luis |
+| **2. La empresa tiene 5 respuestas** | También la empresa, en privado y sin nombres ni fechas |
+| **3. La empresa tiene 10 respuestas** y Luis lo enciende | También los candidatos |
 
-**Reglas que limitan el resentimiento:**
+**Preguntas al candidato** (propuesta; un día después de la entrevista, menos de un minuto):
 
-- Solo contesta quien tuvo una entrevista agendada en InariMex y cuya fecha ya pasó. **Quien no fue seleccionado para entrevista no puede calificar.**
-- Se preguntan **hechos**, no opiniones: ¿la entrevista fue en el lugar acordado?, ¿el puesto y el sueldo eran los anunciados?, ¿te pidieron dinero?, ¿te dieron respuesta?
-- Una respuesta por persona y por proceso.
-- "¿Te sentiste seguro?" va aparte. Un "no" abre un reporte.
-- La empresa también contesta: ¿asistió?, ¿la información de su CV era correcta? **Nunca es pública**, para no cerrarle puertas a alguien por una mala experiencia. Emmanuel revisa este lado.
-- Ninguno ve lo que contestó el otro. En un experimento de Airbnb, ocultar las calificaciones hasta que ambos contestaran redujo las represalias.
+| # | Pregunta | Respuestas | ¿Cuenta para el resultado público? |
+|---|---|---|---|
+| 1 | ¿Se hizo la entrevista? | Sí / La empresa no llegó / Yo no fui | Sí, si la empresa faltó |
+| 2 | ¿Fue en el lugar o por el medio acordado? | Sí / No | Un "no" le avisa a Luis |
+| 3 | ¿El puesto y el sueldo eran como se anunciaron? | Sí / Cambió algo / No | Sí |
+| 4 | ¿Te trataron con respeto? | Sí / Más o menos / No | Sí |
+| 5 | ¿Te pidieron dinero o quedarse con tus documentos? | No / Sí | Un "sí" abre un reporte |
+| 6 | ¿Te sentiste seguro? | Sí / No | Un "no" abre un reporte |
+
+Quince días después se hace una más: **¿Te dieron una respuesta?** (Sí / No). También cuenta.
+
+**A la empresa se le preguntan dos cosas:** ¿la persona asistió?, ¿la información de su CV era correcta? **Nunca es público.** Emmanuel revisa este lado.
+
+**Cómo se calcula (propuesta).** Lo hace la app sola, con las respuestas de los últimos 12 meses. Se recomienda mostrar **hechos y no estrellas**:
+
+> Según 24 personas entrevistadas
+> 9 de cada 10 dicen que el puesto era como se anunció
+> 8 de cada 10 recibieron respuesta
+
+Una empresa puede mejorar ese dato cambiando algo concreto. Con "3.4 estrellas" no sabe qué arreglar.
+
+**Para que ninguna empresa se sorprenda (propuesta):**
+
+1. Se avisa desde el registro y en los términos: "Después de cada entrevista le preguntamos al candidato cómo le fue".
+2. La empresa ve sus resultados en privado antes que nadie.
+3. Se le avisa 30 días antes de hacerlos públicos.
+4. Puede responder y pedir que se revise una respuesta que crea falsa. Luis decide.
+5. Sin respuestas suficientes dice "Aún no hay suficientes respuestas", que no es una mala nota.
+6. Pagar un plan mayor **no** mejora ni esconde el resultado.
+
+**Reglas que limitan el resentimiento:** una respuesta por persona y por proceso, preguntas de hechos, sin comentarios abiertos, y ninguno ve lo que contestó el otro. En un experimento de Airbnb, ocultar las calificaciones hasta que ambos contestaran redujo las represalias.
 
 ---
 
@@ -192,7 +217,14 @@ No hace falta un modelo ni que Luis lea cada pregunta. Son tres filtros:
 
 **Qué es.** El Reglamento de Agencias de Colocación de Trabajadores pide autorización y registro a quien cobra por conectar a personas con empleos. Su artículo 14 incluye a quienes usan medios electrónicos cuyo objeto principal sea reclutar o localizar vacantes para terceros.
 
-**¿Aplica a InariMex?** Por el texto, probablemente sí: cobra a las empresas y el headhunting es colocación. No es seguro: en el registro oficial de marzo de 2024 no encontramos a OCC, Computrabajo ni Indeed, y sí a Adecco. **Lo confirma la STPS o un abogado.**
+**¿Aplica a InariMex?** No está claro, y hay que separar dos cosas:
+
+- **La plataforma (publicar vacantes y ver CV): dudoso.** OCC, Computrabajo e Indeed no aparecen en el registro de marzo de 2024, ni por marca ni, en el caso de OCC, por su razón social. OCC declara en sus términos que no es agencia de colocación: solo renta un espacio para que las empresas publiquen.
+- **El headhunting: más probable.** Ahí Luis busca, elige y presenta a la persona, y cobra por eso. Es lo que hacen Adecco y Randstad, que sí están registradas.
+
+No estar en la lista no demuestra que OCC esté exenta, solo que no está registrada. **Lo confirma la STPS o un abogado.** El equipo lo platica y decide si le pregunta a Luis (Juan Pablo, 16 dic).
+
+**Pase lo que pase,** los términos de InariMex deben decir qué es y qué no es la plataforma, como hace OCC.
 
 | Punto | Dato |
 |---|---|
@@ -219,7 +251,7 @@ Salieron al revisar la ley y el flujo completo. Las recomendaciones son propuest
 
 | # | Tema | Recomendación | Decide |
 |---|---|---|---|
-| 1 | **Sueldo menor al mínimo.** Desde el 1 de enero de 2027 el mínimo general es de $10,588.65 al mes. El formulario acepta desde $1,000. | Agregar "tiempo completo o medio tiempo". En tiempo completo, no aceptar menos del mínimo. El monto vive en `config`. | B |
+| 1 | **Sueldo menor al mínimo.** Desde el 1 de enero de 2027 el mínimo general es de $10,588.65 al mes. El formulario acepta desde $1,000. | Agregar "tiempo completo o medio tiempo". En tiempo completo, no aceptar menos del mínimo y explicarlo. **Decidido.** Detalle en RF-106. | B |
 | 2 | **Jornada.** El máximo baja a 46 horas por semana en 2027 y sigue bajando hasta 40 en 2030. | Pedir horas por semana y avisar si se pasa. El límite vive en `config`. | B |
 | 3 | **Renovación de la suscripción.** La Ley de Protección al Consumidor pide avisar 5 días naturales antes y poder cancelar de inmediato. NT-14 decía 3 días. | Avisar 5 días antes y cancelar con un botón. Confirmar si aplica cuando el cliente es una empresa; cumplirlo de todos modos. | B y C |
 | 4 | **Carta de antecedentes no penales.** La Suprema Corte la ha considerado discriminatoria como requisito general, con excepciones. Las escuelas la van a querer pedir. | Incluirla en la lista de palabras y preguntar al abogado por las escuelas. | Luis |
@@ -228,12 +260,12 @@ Salieron al revisar la ley y el flujo completo. Las recomendaciones son propuest
 
 | # | Tema | Recomendación | Decide |
 |---|---|---|---|
-| 5 | **Cadenas con varias sucursales y un solo RFC.** Si cada RFC es una cuenta, todos compartirían contraseña. | Una empresa con varios domicilios y varios usuarios. Subir RF-07 (invitar reclutadores) de "S" a "M". | B |
+| 5 | **Cadenas con varias sucursales y un solo RFC.** Si cada RFC es una cuenta, todos compartirían contraseña. | Una empresa con sucursales y usuarios. **Decidido.** Detalle en RF-103 y RF-104. | B |
 | 6 | **Beneficio de lanzamiento.** Las 50 empresas pre-registradas lo pierden si no publican en 14 días, y ahora antes deben verificarse. Además, en el pre-registro no se les pidió RFC. | Abrirles la verificación desde el 1 de febrero, avisarles del RFC y contar la fecha en que enviaron sus datos. | Luis |
 | 7 | **Prueba gratis de 14 días.** Si corre desde el registro, se gasta mientras esperan revisión. | Que empiece cuando la empresa queda verificada. | Luis |
 | 8 | **Qué promete "Empresa verificada".** Si se promete seguridad total y algo pasa, es un problema legal. | Explicar qué se revisó. Nunca decir "100% segura". | Luis y abogado |
 | 9 | **Cuánto tiempo conserva la empresa los CV.** | Hasta 90 días después de cerrar la vacante, igual que el video. Sin descarga masiva. | A, B y C |
-| 10 | **Empresas que no contestan.** | Recordatorio a los 7 días sin abrir postulaciones y pausa de la vacante a los 14. | B |
+| 10 | **Vacantes sin atender.** | Recordatorio a los 7 días sin abrir postulaciones y pausa de **esa vacante** a los 14. La empresa y sus demás vacantes siguen activas, y la pausada se reactiva con un botón. **Decidido.** | B |
 | 11 | **Persona que deja la empresa** y conserva el acceso. | El dueño quita usuarios. Si se va el dueño, Luis verifica al nuevo. | B y C |
 | 12 | **Borrar la cuenta con un reporte abierto.** Se perdería la evidencia. | Conservar lo mínimo del caso mientras esté abierto y decirlo en el Aviso de privacidad. | C y abogado |
 | 13 | **Si una fiscalía pide información.** | Definir quién responde y qué se entrega, antes del lanzamiento. | Luis y abogado |

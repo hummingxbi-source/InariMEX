@@ -7,7 +7,7 @@
 - **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
 - **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
 
-Última actualización: 16 dic 2026 (rama `b/empresa`: D-038 a D-044, empresas verificadas, reportes, calificaciones y preguntas de descarte).
+Última actualización: 16 dic 2026 (rama `b/empresa`: D-038 a D-048; todas las preguntas y respuestas de la parte Empresa están en [`PREGUNTAS-EMPRESA.md`](PREGUNTAS-EMPRESA.md)).
 
 ---
 
@@ -27,11 +27,15 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-048 | 16 dic | Juan Pablo (B) lo pide; **propuesta por confirmar, Luis decide qué plan lo incluye** | **Recorrido de talento** (sustituye a RF-46): una persona a la vez, hasta 25 al día por vacante, con el motivo de cada una. Gasta límite solo al abrir el CV completo. [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md), sección 3 | `b/empresa` |
+| D-047 | 16 dic | Juan Pablo (B); **Luis aprueba** | **Una vacante se pausa si nadie abre sus postulaciones en 14 días**, con recordatorio a los 7. Solo ese anuncio, no la empresa | `b/empresa` |
+| D-046 | 16 dic | Juan Pablo (B); **Luis aprueba** | **No se publican vacantes de tiempo completo debajo del salario mínimo** ($10,588.65 al mes en 2027), y se le explica a la empresa antes de que escriba el sueldo. [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md), sección 2 | `b/empresa` |
+| D-045 | 16 dic | Juan Pablo (B); **Luis aprueba y Curiel revisa** | **Sucursales y usuarios desde el lanzamiento** (RF-07 sube de S a M). Una empresa es un RFC; sus sucursales tienen sus vacantes, postulantes y usuarios, y comparten plan, pagos y verificación. [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md), sección 1 | `b/empresa` |
 | D-044 | 16 dic | Juan Pablo (B); **cada tema dice quién decide** | **Otros 14 temas por resolver** (sueldo mínimo, jornada de 46 horas, cadenas con un solo RFC, beneficio de lanzamiento, conservación de CV y más). Son recomendaciones, no decisiones. [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), sección 8 | `b/empresa` |
-| D-043 | 16 dic | Juan Pablo (B); **lo hace Luis** | **Avisarle ya a Luis del trámite de la STPS** para agencias de colocación, sin esperar a la junta. Falta confirmar que aplique. [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), sección 7 | `b/empresa` |
+| D-043 | 16 dic | Juan Pablo (B); **el equipo decide si le pregunta a Luis** | **Trámite de la STPS para agencias de colocación.** Dudoso para la plataforma (OCC no está registrada y declara que no es agencia), más probable para el headhunting. [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), sección 7 | `b/empresa` |
 | D-042 | 16 dic | Juan Pablo (B) | **Rama `b/empresa`** como base de todo lo de B: sale de `a/inicio-rediseno` (la versión más completa) y junta su trabajo. Cada tarea sigue en su rama corta `b/…` y se une ahí con PR. Es una excepción a "menos de 3 días" (CONTRIBUTING 2) mientras se fusionan las cadenas a `main` | `b/empresa` |
 | D-041 | 16 dic | Juan Pablo (B); **Luis por aprobar el filtro de palabras** | **Preguntas de descarte** (completa RN-15): no se pueden cambiar cuando ya hay postulantes, y al candidato no se le dice que no cumplió ni se manda el dato a su navegador. **La edad sigue sin poder pedirse** (RN-19, LFT art. 133); la experiencia sí. Se platica con Luis. Detalle en [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), sección 6. La app explica por qué no se puede preguntar la edad y sugiere otra redacción; se detecta con una lista de palabras, sin inteligencia artificial | `b/empresa` |
-| D-040 | 16 dic | Juan Pablo (B) por confirmar; **Emmanuel revisa su lado y Luis aprueba** | **Encuesta después de la entrevista desde febrero.** Juan Pablo había decidido calificaciones públicas en el lanzamiento y el mismo día le surgió la duda por las calificaciones hechas por resentimiento. Propuesta nueva: en febrero solo las ve Luis, y se publican cuando una empresa tenga al menos 10. [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), sección 5 | `b/empresa` |
+| D-040 | 16 dic | Juan Pablo (B); **Emmanuel revisa su lado y Luis aprueba** | **Encuesta después de la entrevista desde febrero, calificación pública después.** Solo contesta quien tuvo entrevista. En febrero la ve solo Luis; se publica cuando la empresa tenga 10 respuestas. Las preguntas y cómo se muestra el resultado son propuesta. [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), sección 5 | `b/empresa` |
 | D-039 | 16 dic | Juan Pablo (B); **Curiel revisa y Luis aprueba** | **Un reporte grave pausa de inmediato** mientras Luis revisa, con protección para la empresa contra reportes hechos por enojo: motivos cerrados, pausa según la gravedad, derecho a responder y revisión humana (propuesta). [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), sección 4 | `b/empresa` |
 | D-038 | 16 dic | Juan Pablo (B), a partir de lo que pidió Luis el 15 dic; **Luis aprueba y Curiel revisa** | **Empresas verificadas antes de publicar.** RFC obligatorio (cambia RF-02), nadie publica sin verificar (cambia RN-20, que solo revisaba la primera vacante), se comprueba que la persona trabaja ahí, sin agencias que reclutan para terceros y sin entrevistas en casas particulares. Revisa Luis desde su panel y a la empresa se le dice un tiempo estimado. El RFC va en tabla privada, como ya decía D-018. [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), secciones 2 y 3 | `b/empresa` |
 | D-037 | 15 dic | Juan Pablo (con permiso de Emmanuel para el diseño de A); **Emmanuel revisa** | **En computadora, el menú del candidato va arriba** (desde 1024 px), junto al logo, en todas las pantallas con pestañas: `MenuCandidato`, con el mismo contador de mensajes. En celular y tablet la barra sigue abajo, donde llega el pulgar. El asistente del CV sigue sin menú. La barra de arriba usa el mismo ancho en todas las pantallas para que el logo y el menú no salten al cambiar de sección. **Vacantes** usa el ancho de la computadora: buscador a la izquierda y resultados a la derecha; **Guardadas**, en dos columnas | `a/inicio-rediseno` |
@@ -87,6 +91,8 @@
 ## 4. Pedidos entre partes
 
 ### Para Curiel (C)
+
+- [ ] **Sucursales y usuarios (D-045):** lee `EMPRESA-SUCURSALES-Y-TALENTO.md`, sección 1. Cambia el RLS de vacantes, postulaciones y CV: un reclutador solo ve lo de sus sucursales. También `config` para el salario mínimo y el máximo de horas, y la tarea diaria que pausa vacantes sin atender. (Juan Pablo, 16 dic)
 
 - [ ] **Empresas verificadas (D-038, D-039):** lee `SEGURIDAD-EMPRESAS.md`, secciones 2, 4, 8 y 9. Te toca la cola de revisión de empresas y de reportes en el panel, la tabla `reportes`, los documentos en un bucket privado, los correos de resultado y que **suspender a una empresa corte todo a la vez** (vacantes, postulaciones y acceso a los CV). Di si te da tiempo para febrero. (Juan Pablo, 16 dic)
 
@@ -146,6 +152,8 @@
 - [ ] Para la bandeja: hoy RLS no deja que una empresa lea `candidatos`, `experiencias` ni `formaciones`. El acceso llega con `puede_ver_perfil` de C, más una política nueva en las tablas de A que A agrega. Pídanlo aquí cuando lo necesiten. (Emmanuel, 8 dic)
 
 ### Para Emmanuel (A)
+
+- [ ] **Recorrido de talento y privacidad (D-048):** lee `EMPRESA-SUCURSALES-Y-TALENTO.md`, secciones 3 y 4. Te toca que el candidato pueda ocultarse de ciertas empresas (por ejemplo, su jefe actual), limitar invitaciones y mostrar empresa y sucursal en la vacante. (Juan Pablo, 16 dic)
 
 - [ ] **Seguridad del candidato (D-039, D-040, D-041):** lee `SEGURIDAD-EMPRESAS.md`, secciones 3 a 6, 8 y 9. Te toca contestar las preguntas de descarte al postularse (sin decirle al candidato que no cumplió), reportar, compartir la entrevista con alguien de confianza y la encuesta después de la entrevista. Opina sobre todo de lo que contesta la empresa sobre el candidato: la propuesta es que nunca sea público. (Juan Pablo, 16 dic)
 
