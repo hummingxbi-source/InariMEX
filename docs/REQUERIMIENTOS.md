@@ -394,7 +394,7 @@ Remitente: `InariMex <avisos@inarimex.com>`. Respuesta a: correo de contacto (PE
 | NT-11 | Empresa | Vacante vence en 5, 3 y 0 días | Días restantes · "Renovar 30 días" | No |
 | NT-12 | Empresa | Primera vacante aprobada / requiere cambios | Resultado de moderación | No |
 | NT-13 | Empresa | Prueba termina en 3 días y el último día | Qué pasa al terminar · "Elegir plan" | No |
-| NT-14 | Empresa | Suscripción se renueva en 3 días | Monto y fecha | No |
+| NT-14 | Empresa | Suscripción se renueva en 5 días naturales (antes 3; lo pide la Ley Federal de Protección al Consumidor, art. 76 Bis) | Monto y fecha | No |
 | NT-15 | Empresa | Pago rechazado / días de gracia | Qué hacer · "Actualizar pago" | No |
 | NT-16 | Empresa | Pago confirmado | Comprobante | No |
 | NT-17 | Ambos | Mensaje nuevo sin leer después de 15 min (RF-44) | Fragmento · "Responder" | Sí |
@@ -650,7 +650,7 @@ La división del trabajo entre los tres socios y lo que debe estar listo en cada
 
 ---
 
-> **RN-27, RN-28 y RF-95 a RF-102** (empresas verificadas, entrevistas seguras, reportes, calificaciones y preguntas de descarte) están en [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), con lo que falta aprobar con Luis.
+> **RN-27, RN-28 y RF-95 a RF-102** (empresas verificadas, entrevistas seguras, reportes, encuesta y preguntas de descarte) están en [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), con lo que falta aprobar con Luis.
 
 ---
 
