@@ -29,7 +29,7 @@ Todo lo que se preguntó y se contestó sobre la parte de empresas, para no volv
 10. Encuesta después de la entrevista desde febrero. Calificación pública más adelante.
 11. Una organización puede tener varias sucursales y usuarios, y cada vacante sale de una sucursal.
 12. Una vacante se pausa si nadie abre sus postulaciones en 14 días.
-13. El CV no lleva foto (si Emmanuel está de acuerdo).
+13. El CV no lleva foto, y el video se abre después del primer filtro.
 14. No se permiten vacantes de "empresa confidencial".
 
 ### Contestar
@@ -41,6 +41,7 @@ Todo lo que se preguntó y se contestó sobre la parte de empresas, para no volv
 6. ¿Cuántas sucursales y usuarios incluye cada plan, y cuánto cuesta cada sucursal extra?
 7. ¿La factura sale a un solo RFC por organización?
 8. Trámite de la STPS por el headhunting: lo platica primero el equipo.
+9. ¿Habrá un plan accesible para un solo local? Según INEGI y CANIRAC, 96 de cada 100 restaurantes tienen hasta 10 empleados.
 
 ---
 
@@ -71,20 +72,44 @@ Todo lo que se preguntó y se contestó sobre la parte de empresas, para no volv
 | ¿Qué significa pausar una vacante? | **Se pausa ese anuncio, no la empresa.** Deja de recibir postulaciones, y la empresa sigue en la app con sus demás vacantes. Pasa si nadie abre las postulaciones en 14 días, con recordatorio a los 7. Se reactiva con un botón. | **LUIS** |
 | ¿Entrevistas en casas particulares? | No. | **LUIS** |
 
-## Organizaciones, sucursales y pagos
+## Registro y organizaciones
 
 | Pregunta | Respuesta | Estado |
 |---|---|---|
 | ¿Cómo se registra una cadena? | Como organización ("Hospital Jardín") con sus sucursales ("Neza", "Metepec"). | **LUIS** |
-| ¿Desde dónde se publica una vacante? | Siempre desde una sucursal, y el candidato ve "Hospital Jardín Neza". | Decidido |
-| ¿Qué pasa con quien tiene un solo local? | Nada cambia: la app crea su sucursal sola y no la menciona. | Equipo |
+| ¿Cómo evitamos que alguien con un solo local se registre como organización? | No elige. Se le pregunta "¿Cuántos locales tiene tu empresa?". Si dice "Uno", nunca ve la palabra. | Equipo |
+| ¿Y si después abre otra sucursal? | Botón "¿Abriste otra sucursal?". Conserva todo lo que tenía. | Decidido |
+| ¿A fuerza se registra primero el dueño? | No. Puede ser cualquier persona autorizada, como Recursos Humanos. | Equipo |
+| ¿Cómo entra un encargado? | Con invitación. Si se registra solo y la organización existe, pide acceso. | Decidido |
 | ¿Y si cada sucursal tiene otro RFC? | Caben en la misma organización. Cada RFC se verifica. | Equipo |
-| ¿Quién paga? | Recomendado: la organización, con un plan compartido y costo por sucursal extra. | **LUIS** |
+| ¿Desde dónde se publica una vacante? | Siempre desde una sucursal, y el candidato ve "Hospital Jardín Neza". | Decidido |
+| ¿Qué roles hay? | Dueño de la cuenta y encargado de sucursal. Reclutador es opcional. | Dueño y encargado: Decidido. Reclutador: Equipo |
+| ¿El dueño y el encargado pueden reclutar? | Sí, los dos. El reclutador es para cuando hay alguien más que ayuda. | Equipo |
+| ¿Qué pasa si un médico de Neza se postula a Metepec? | Neza no se entera. Solo lo ven Metepec y el dueño de la cuenta, y se le avisa al candidato. | Equipo |
+| ¿Cómo se calcula la distancia? | Del domicilio de la sucursal al código postal del candidato, en kilómetros aproximados. | Equipo |
+| ¿Un reporte en una sucursal detiene a todas? | Se pausa esa sucursal. Con un segundo reporte de otra persona, toda la organización. | Decidido |
+
+## Pagos
+
+| Pregunta | Respuesta | Estado |
+|---|---|---|
+| ¿Quién paga? | La organización, con un plan compartido por todas sus sucursales. | **LUIS** |
+| ¿Qué significa compartido? | Una sola bolsa de vacantes y CV de la que toman todas. | Decidido |
 | ¿Cómo se evita que una sucursal se gaste todo? | El dueño puede poner un tope por sucursal. | Equipo |
 | ¿A quién se factura? | A un RFC que elige el dueño. | **LUIS** |
-| ¿Cómo se calcula la distancia? | Del domicilio de la sucursal al código postal del candidato, en kilómetros aproximados. | Equipo |
-| ¿Qué roles hay? | Recomendado: dueño, encargado de sucursal y reclutador. | Equipo |
-| ¿Un reporte en una sucursal detiene a todas? | Se pausa esa sucursal. Con un segundo reporte de otra persona, toda la organización. | Decidido |
+
+## Vacantes por sector
+
+| Pregunta | Respuesta | Estado |
+|---|---|---|
+| ¿Todos los sectores ven los mismos campos? | No. Cada uno ve lo suyo, según el sector de la vacante. | Decidido |
+| ¿Cómo se muestran las propinas? | "$12,000 al mes + propinas", solo en restaurantes. | Decidido |
+| ¿Guardias? | Solo en salud. | Decidido |
+| ¿Pago por hora clase? | Solo en escuelas, con horas por semana obligatorias. | Decidido |
+| ¿Sueldo antes o después de impuestos? | Antes de impuestos. | Decidido |
+| ¿Se verifica la cédula? | No la verificamos. Se muestra como declarada, con enlace al registro de la SEP. | Decidido |
+| ¿Días de prueba sin pago? | Prohibidos. El periodo de prueba se paga desde el primer día. | Equipo |
+| ¿Vacantes con "Empresa confidencial"? | Recomendado que no. | Equipo y **LUIS** |
 
 ## Reportes
 
@@ -101,7 +126,8 @@ Todo lo que se preguntó y se contestó sobre la parte de empresas, para no volv
 | ¿Cuándo se publican? | En febrero solo las ve Luis. Después, cuando una empresa tenga 10 respuestas. | **LUIS** |
 | ¿Qué se pregunta? | Seis preguntas de hechos. Están en `SEGURIDAD-EMPRESAS.md`, sección 5. | Equipo |
 | ¿La app asigna la calificación sola? | Sí, se calcula con las respuestas. Nadie la escribe a mano. | Decidido |
-| ¿Se muestra con estrellas, como Google Maps? | Recomendado que no. En vez de "3.4 estrellas", una frase: "9 de cada 10 dicen que el puesto era como se anunció". | Equipo |
+| ¿Se muestra con estrellas, como Google Maps? | No. En vez de "3.4 estrellas", una frase: "9 de cada 10 dicen que el puesto era como se anunció". | Decidido |
+| ¿La empresa califica al candidato? | No. La ley prohíbe las listas negras, así que no serviría de nada. | Decidido |
 | ¿Las empresas se van a sentir sorprendidas? | No si se avisa desde el registro, ven primero sus resultados y se les avisa 30 días antes de publicarlos. | Equipo |
 
 ## Recorrido de talento
@@ -111,7 +137,8 @@ Todo lo que se preguntó y se contestó sobre la parte de empresas, para no volv
 | ¿Cómo lo hacemos enganchador sin engañar? | Rápido, con las mejores coincidencias primero, una selección nueva cada día y el motivo de cada persona. Sin urgencia falsa. | Equipo |
 | ¿Es infinito? | No. Hasta 25 personas al día por vacante, y siempre se puede buscar a mano. | Equipo |
 | ¿Qué gasta el límite del plan? | Abrir el CV completo. Ver la tarjeta o a tus postulantes no gasta. | **LUIS** |
-| ¿Se ve la foto? | No en la tarjeta. Juan Pablo propone quitarla de todo el CV, y es lo recomendado. | Tarjeta: Decidido. CV: **LUIS** y Emmanuel |
+| ¿Se ve la foto? | No en la tarjeta. Juan Pablo propone quitarla de todo el CV, y es lo recomendado. | Tarjeta: Decidido. CV: el equipo está de acuerdo, falta **LUIS** |
+| ¿Tiene sentido quitar la foto si hay video? | Sí, si el video se abre hasta que la empresa pasó a la persona a "En revisión". | Equipo |
 
 ## Legal
 

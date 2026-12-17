@@ -654,7 +654,7 @@ La división del trabajo entre los tres socios y lo que debe estar listo en cada
 
 ---
 
-> **RN-27, RN-28 y RF-95 a RF-102** (empresas verificadas, entrevistas seguras, reportes, encuesta y preguntas de descarte) están en [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), con lo que falta aprobar con Luis. **RF-103 a RF-109** (organizaciones, usuarios, recorrido de talento, sueldo mínimo, pagos, distancia y foto) están en [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md).
+> **RN-27, RN-28 y RF-95 a RF-102** (empresas verificadas, entrevistas seguras, reportes, encuesta y preguntas de descarte) están en [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), con lo que falta aprobar con Luis. **RF-103 a RF-109** (organizaciones, usuarios, recorrido de talento, sueldo mínimo, pagos, distancia y foto) están en [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md). **RF-110** (registro y organización) está en [`EMPRESA-REGISTRO.md`](EMPRESA-REGISTRO.md) y **RF-111** (campos por sector) en [`VACANTES-POR-SECTOR.md`](VACANTES-POR-SECTOR.md).
 
 ---
 

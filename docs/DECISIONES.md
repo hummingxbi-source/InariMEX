@@ -7,7 +7,7 @@
 - **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
 - **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
 
-Última actualización: 16 dic 2026 (rama `b/empresa`: D-038 a D-050; todas las preguntas y respuestas de la parte Empresa están en [`PREGUNTAS-EMPRESA.md`](PREGUNTAS-EMPRESA.md)).
+Última actualización: 16 dic 2026 (rama `b/empresa`: D-038 a D-053; todas las preguntas y respuestas de la parte Empresa están en [`PREGUNTAS-EMPRESA.md`](PREGUNTAS-EMPRESA.md)).
 
 ---
 
@@ -27,7 +27,10 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
-| D-050 | 16 dic | Juan Pablo (B) propone; **Emmanuel y Luis deciden** | **Quitar la foto del CV** por discriminación (cambia RN-04 y RF-11, ya construidos en #13). En la tarjeta del recorrido ya se decidió que no va. [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md), RF-109 | `b/empresa` |
+| D-053 | 16 dic | Juan Pablo (B) | **La empresa no califica al candidato.** Cambia la encuesta de D-040: solo contesta el candidato. La ley prohíbe las listas negras y no tendría utilidad. [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), sección 5 | `b/empresa` |
+| D-052 | 16 dic | Juan Pablo (B); **Emmanuel y Curiel revisan el catálogo** | **Cada sector ve sus propios campos:** propinas en restaurantes, guardias en salud y hora clase en escuelas. Sueldos siempre antes de impuestos. Cambia el catálogo de turnos de D-020. [`VACANTES-POR-SECTOR.md`](VACANTES-POR-SECTOR.md) | `b/empresa` |
+| D-051 | 16 dic | Juan Pablo (B); **Curiel revisa el registro** | **Registro con una pregunta: "¿Cuántos locales tiene tu empresa?"** Todos tienen organización por dentro, pero quien tiene un local no la ve. Entrar a una organización existente requiere invitación o pedir acceso. [`EMPRESA-REGISTRO.md`](EMPRESA-REGISTRO.md) | `b/empresa` |
+| D-050 | 16 dic | Juan Pablo (B); **el equipo está de acuerdo, falta Luis** | **Quitar la foto del CV** por discriminación (cambia RN-04 y RF-11, ya construidos en #13). Propuesta para que sirva aunque haya video: el video se abre hasta que la empresa pasa a la persona a "En revisión". [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md), RF-109 | `b/empresa` |
 | D-049 | 16 dic | Juan Pablo (B); **Emmanuel y Curiel revisan** | **Distancia desde la sucursal** hasta el código postal del candidato, en kilómetros aproximados y sin prometer minutos. [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md), RF-108 | `b/empresa` |
 | D-048 | 16 dic | Juan Pablo (B) lo pide; **propuesta por confirmar, Luis decide qué plan lo incluye** | **Recorrido de talento** (sustituye a RF-46): una persona a la vez, hasta 25 al día por vacante, con el motivo de cada una. Gasta límite solo al abrir el CV completo. [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md), sección 3 | `b/empresa` |
 | D-047 | 16 dic | Juan Pablo (B); **Luis aprueba** | **Una vacante se pausa si nadie abre sus postulaciones en 14 días**, con recordatorio a los 7. Solo ese anuncio, no la empresa | `b/empresa` |
@@ -157,11 +160,11 @@
 
 ### Para Emmanuel (A)
 
-- [ ] **Foto y código postal (D-049, D-050):** ¿estás de acuerdo en quitar la foto del CV? Sabemos que ya la construiste (#13); lee los pros y contras en `EMPRESA-SUCURSALES-Y-TALENTO.md`, RF-109. También se necesita pedir código postal y colonia en el paso 1 del CV para calcular la distancia. Revisa los temas 15 a 44 que dicen "A". (Juan Pablo, 16 dic)
+- [ ] **Foto y código postal (D-049, D-050):** el equipo quiere quitar la foto del CV, falta Luis. Espera su respuesta antes de borrarla (#13). Detalle en `EMPRESA-SUCURSALES-Y-TALENTO.md`, RF-109. El CV también necesita los campos por sector de `VACANTES-POR-SECTOR.md`, para que la coincidencia compare lo mismo. También se necesita pedir código postal y colonia en el paso 1 del CV para calcular la distancia. Revisa los temas 15 a 44 que dicen "A". (Juan Pablo, 16 dic)
 
 - [ ] **Recorrido de talento y privacidad (D-048):** lee `EMPRESA-SUCURSALES-Y-TALENTO.md`, secciones 3 y 4. Te toca que el candidato pueda ocultarse de ciertas empresas (por ejemplo, su jefe actual), limitar invitaciones y mostrar empresa y sucursal en la vacante. (Juan Pablo, 16 dic)
 
-- [ ] **Seguridad del candidato (D-039, D-040, D-041):** lee `SEGURIDAD-EMPRESAS.md`, secciones 3 a 6, 8 y 9. Te toca contestar las preguntas de descarte al postularse (sin decirle al candidato que no cumplió), reportar, compartir la entrevista con alguien de confianza y la encuesta después de la entrevista. Opina sobre todo de lo que contesta la empresa sobre el candidato: la propuesta es que nunca sea público. (Juan Pablo, 16 dic)
+- [ ] **Seguridad del candidato (D-039, D-040, D-041):** lee `SEGURIDAD-EMPRESAS.md`, secciones 3 a 6, 8 y 9. Te toca contestar las preguntas de descarte al postularse (sin decirle al candidato que no cumplió), reportar, compartir la entrevista con alguien de confianza y la encuesta después de la entrevista. (Juan Pablo, 16 dic)
 
 - [x] ✅ Hecho en `a/postulaciones` (D-027, Emmanuel, 9 dic). **Ya puedes hacer "Postularme" (RF-33) y "Mis postulaciones" (RF-36)** (D-026). Postularse: `rpc('postularme', { p_vacante_id })` con `clienteDeUsuario`; devuelve el id. El candidato sale de la sesión: no mandes `candidato_id`. Errores por su pista (`hint`): `cv_incompleto`, `vacante_no_disponible` (pausada, cerrada, vencida o borrador), `ya_postulado` (código 23505) y `sin_permiso`. Retirar: `rpc('cambiar_estado_postulacion', { p_postulacion_id, p_nuevo_estado: 'retirada' })`, solo antes de contratado. Leer: RLS deja ver solo las suyas (`postulaciones`: `vacante_id`, `estado`, `coincidencia`, `creado_en`, `actualizado_en`…) y su línea de tiempo en `postulacion_eventos` (`de_estado`, `a_estado`, `nota`, `actor_rol`, `creado_en`; ordena por `creado_en`). Muestra nombres amables (RN-18): "descartado" = "La empresa siguió con otros perfiles". No le enseñes `actor_id`. **La coincidencia guardada usa tu fórmula** (`servicios/coincidencia.ts`) copiada en SQL: si la cambias, avisa para cambiar `privado.calcular_coincidencia`. Respuestas de descarte y video (`respuestas_descarte`, `video_uid`) ya tienen columna; las llenas tú cuando hagas ese flujo (con una migración que ajuste `postularme`). (Emmanuel por C, 9 dic, #32)
 - [ ] **Usa `servicioDeVacantesPublicadas(sesion, env).listar()`** de `server/dominios/empresa` (B, #28) después de `autorizar(sesion, reglasEmpresa.verVacantesPublicadas)`. Devuelve `VacanteParaCandidato`: sin dirección si la empresa la ocultó y sin datos internos. Hasta 100, de la más nueva a la más vieja; tú ordenas por coincidencia. **No cambies** `Chips`, `Seleccion`, `Zorro`, `Esperas`, `PantallaDeCarga` ni `features/cv/textos.ts` sin avisar: B los importa. (Emmanuel por B, 9 dic)

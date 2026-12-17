@@ -10,7 +10,7 @@
 
 ## 1. Organizaciones y sucursales
 
-### La idea (propuesta de Juan Pablo, 16 dic)
+### La idea (decidido, de Juan Pablo, 16 dic)
 Una **organización** es el nombre general: "Hospital Jardín". De ella salen sus **sucursales**: "Hospital Jardín Neza" y "Hospital Jardín Metepec". **Cada vacante se publica desde una sucursal**, y eso es lo que ve el candidato.
 
 ```
@@ -58,7 +58,7 @@ Criterios de aceptación:
 
 | Caso | Qué pasa |
 |---|---|
-| Neza se registra por su cuenta y la organización ya existe | Si coincide el RFC o el dominio del correo, la app dice "Hospital Jardín ya está en InariMex, pide que te inviten". No entra sola. |
+| Neza se registra por su cuenta y la organización ya existe | No entra sola, tiene que pedir acceso (decidido). Ver `EMPRESA-REGISTRO.md`, camino 5. |
 | Dos sucursales ya tenían cuentas separadas | Luis las une a petición de ambas. Automático, después del lanzamiento. |
 | Venden una sucursal o cambia de dueño | Se separa con sus vacantes nuevas. El historial se queda donde ocurrió. |
 | Trabajo desde casa | Se publica desde una sucursal, marcado como remoto. No se calcula distancia. |
@@ -66,21 +66,7 @@ Criterios de aceptación:
 | Oficinas corporativas | Son una sucursal más. |
 
 ### RF-104 Usuarios y permisos (M, sustituye a RF-07)
-Con organizaciones conviene agregar un rol intermedio (propuesta):
-
-| Puede | Dueño | Encargado de sucursal | Reclutador |
-|---|---|---|---|
-| Ver y mover postulantes, agendar | Todas | Su sucursal | Su sucursal |
-| Publicar y editar vacantes | Todas | Su sucursal | No |
-| Recorrer talento e invitar | Sí | Sí | Sí |
-| Invitar reclutadores | Sí | A su sucursal | No |
-| Crear o cerrar sucursales | Sí | No | No |
-| Pagos, plan, RFC y facturas | Sí | No | No |
-
-- Una persona puede estar en varias sucursales.
-- La invitación llega por correo y vence en 7 días. El dueño responde por quien invita.
-- Cada acción guarda quién la hizo. Al quitar a alguien, pierde el acceso al instante.
-- Puede haber dos dueños, para que la cuenta no dependa de una persona.
+Dueño de la cuenta, encargado de sucursal y reclutador **opcional**. El dueño y el encargado también reclutan. La tabla completa, los caminos de registro y lo que se puede hacer dentro de la organización están en [`EMPRESA-REGISTRO.md`](EMPRESA-REGISTRO.md).
 
 ### RF-107 Pagos de una organización (M, propuesta; LUIS define precios)
 
@@ -89,6 +75,8 @@ Con organizaciones conviene agregar un rol intermedio (propuesta):
 | **A. Paga la organización y se comparte (recomendada)** | Un cobro, simple de construir y de entender | Una sucursal puede gastarse el límite de todas |
 | B. Paga cada sucursal | Cada una controla su gasto | Muchos cobros y tarjetas; una paga y otra no |
 | C. Las dos, a elegir | Flexible | Lo más complejo. Mejor después del lanzamiento |
+
+**Decidido por Juan Pablo: opción A.** Ejemplo con números en [`EMPRESA-REGISTRO.md`](EMPRESA-REGISTRO.md), sección 5.
 
 Con la opción A:
 
@@ -180,7 +168,7 @@ Que revisar CV sea tan fácil que la persona quiera seguir, y que encontrar gent
 
 **Lo que no hacemos:** urgencia falsa ("¡3 empresas lo están viendo!"), contadores inventados, esconder cuántos perfiles te quedan, avisos por cualquier cosa ni premios al azar.
 
-### Qué se cobra
+### Qué se cobra (decidido; Luis define en qué planes)
 **Ejemplo.** Una empresa con 30 CV al mes abre el recorrido y ve pasar 100 tarjetas con el resumen de cada persona: no gasta nada. Le interesan 12 y abre su CV completo: le quedan 18.
 
 | Acción | ¿Gasta del límite del plan? |
@@ -213,9 +201,9 @@ Juan Pablo propone quitarla por completo, porque se presta a discriminar.
 
 **Recomendación: quitarla de toda la app** y usar iniciales. Dejarla "opcional" no resuelve nada: quien no la pone queda como sospechoso.
 
-**¿Y el video?** También muestra a la persona, pero llega después y aporta algo que la foto no: cómo se expresa. Para reducir el riesgo:
+**¿Y el video?** Juan Pablo y el equipo notaron que quitar la foto pierde sentido si luego hay un video con la cara. Es cierto: un estudio encontró que la apariencia influye en la calificación de las entrevistas en video. Pero la foto la ven **todas** las empresas que recorren talento, y el video solo una empresa a la que la persona decidió postularse. Para que quitar la foto sirva:
 
-- La empresa ve primero el CV, las respuestas y la coincidencia. El video se abre después.
+- **El video está cerrado hasta que la empresa pasa a la persona a "En revisión".** Así decide con el CV, y la cara no influye en el primer filtro.
 - Solo se pide si la vacante lo necesita, con una pregunta sobre el trabajo.
 - En el recorrido de talento nunca hay video.
 - El candidato puede reportar una pregunta de video que no tenga que ver con el puesto.
@@ -244,33 +232,33 @@ Juan Pablo propone quitarla por completo, porque se presta a discriminar.
 
 | # | Tema | Recomendación | Decide |
 |---|---|---|---|
-| 26 | **Propinas.** "Ganas $15,000" puede ser $5,000 de sueldo y el resto propinas. | Dos campos: sueldo fijo y propinas aproximadas. El mínimo se revisa solo contra el sueldo fijo. Por ley, el patrón no puede quedarse con propinas. | B |
-| 27 | **Día de prueba sin pago.** Es común en cocinas. El periodo de prueba legal se paga con salario y prestaciones. | Prohibirlo en los términos y agregarlo como motivo de reporte. | B y A |
+| 26 | **Propinas.** "Ganas $15,000" puede ser $5,000 de sueldo y el resto propinas. | **Decidido:** "$12,000 al mes + propinas", solo en restaurantes. Ver [`VACANTES-POR-SECTOR.md`](VACANTES-POR-SECTOR.md). | B |
+| 27 | **Día de prueba sin pago.** Es común en cocinas. | Prohibirlo en los términos y agregarlo como motivo de reporte. Explicado en `VACANTES-POR-SECTOR.md`, sección 3. | B y A |
 | 28 | **Cobrar uniforme, examen médico o curso** para entrar. | Cuenta como "me pidieron dinero". | A |
 
 **Salud**
 
 | # | Tema | Recomendación | Decide |
 |---|---|---|---|
-| 29 | **Cédula profesional falsa.** Una enfermera sin título es un riesgo para pacientes. | Mostrar "cédula declarada por el candidato" con enlace al registro oficial de la SEP, que es público y gratuito. Nunca decir "verificada" si no la revisamos. | A y B |
-| 30 | **Guardias.** Los hospitales usan turnos de 12 o 24 horas que no caben en matutino, vespertino o nocturno. | Agregar "guardias" y "turnos rolados" al catálogo. Afecta la coincidencia. | A, B y C |
+| 29 | **Cédula profesional falsa.** Una enfermera sin título es un riesgo para pacientes. | **Decidido:** "cédula declarada por el candidato" con enlace al registro de la SEP. Nunca decir "verificada" si no la revisamos. | A y B |
+| 30 | **Guardias.** Los hospitales usan turnos de 12 horas que no caben en matutino, vespertino o nocturno. | **Decidido:** solo en salud. Detalle en `VACANTES-POR-SECTOR.md`, sección 2. | A, B y C |
 
 **Escuelas**
 
 | # | Tema | Recomendación | Decide |
 |---|---|---|---|
-| 31 | **Pago por hora clase.** Muchos maestros no ganan sueldo mensual. | Permitir "por hora clase" con horas por semana y mostrar el aproximado al mes. | B |
+| 31 | **Pago por hora clase.** Muchos maestros no ganan sueldo mensual. | **Decidido:** solo en escuelas. Detalle en `VACANTES-POR-SECTOR.md`, sección 4. | B |
 | 32 | **Ciclo escolar.** Se contrata en verano para empezar en agosto. | Campo "fecha de inicio", para no parecer urgente. | B |
 
 **Para todos**
 
 | # | Tema | Recomendación | Decide |
 |---|---|---|---|
-| 33 | **Listas negras.** La ley prohíbe boletinar a trabajadores para que nadie los contrate. Lo que una empresa opina de un candidato podría convertirse en eso. | Lo que conteste la empresa solo lo ve Luis. Nunca se comparte con otra empresa ni con otra sucursal. Las notas internas mueren con el proceso. | B y abogado |
-| 34 | **Empleado que busca cambiarse dentro del mismo grupo.** Trabaja en Neza y se postula a Metepec. | Solo lo ve Metepec. Neza no se entera por la app. | B y C |
+| 33 | **Listas negras.** La ley prohíbe boletinar a trabajadores para que nadie los contrate. | **Decidido: la empresa no califica al candidato.** Si no le sirve a otra empresa ni se puede compartir, no se pregunta. Queda solo "No se presentó", dentro de ese proceso, y reportar una falta grave. | B |
+| 34 | **Empleado que busca cambiarse dentro del mismo grupo.** Trabaja en Neza y se postula a Metepec. | Neza no se entera: cada sucursal solo ve lo suyo. Explicado en `EMPRESA-REGISTRO.md`, sección 4. | B y C |
 | 35 | **Ocultarse del jefe** (tema 15) con organizaciones. | Al elegir "Hospital Jardín" se oculta de todas sus sucursales. | A |
-| 36 | **"Empresa confidencial".** OCC permite vacantes sin nombre. | No permitirlo: contradice toda la verificación. | LUIS |
-| 37 | **Sueldo antes o después de impuestos.** | Decir siempre "antes de impuestos" o "libre". Elegir uno para toda la app. | B |
+| 36 | **Vacante confidencial.** El candidato ve "Empresa confidencial" en lugar del nombre. OCC la permite; no estaba en nuestros requerimientos. | No permitirla: nadie debería ir a una entrevista sin saber con quién. | Juan Pablo y LUIS |
+| 37 | **Sueldo antes o después de impuestos.** | **Decidido:** siempre antes de impuestos, y se dice junto al monto. | B |
 | 38 | **Personas extranjeras.** Por ley, el 90% de la plantilla debe ser mexicana, con excepciones. | No pedir nacionalidad. Permitir solo "¿Tienes permiso para trabajar en México?". | Abogado |
 | 39 | **Discapacidad.** | No preguntarla. La empresa puede marcar qué facilidades tiene el lugar, como rampa o elevador. | B |
 | 40 | **Contratado que renuncia o no llega** en los primeros días. | Botón "Reabrir vacante" que recupera a los postulantes anteriores. | B |
@@ -298,3 +286,4 @@ Consultadas el 16 de diciembre de 2026.
 - Consulta de cédulas, SEP: https://cedulaprofesional.sep.gob.mx
 - Trabajadores extranjeros, LFT art. 7: https://www.conceptosjuridicos.com/mx/articulos/ley-federal-del-trabajo-articulo-7/
 - Licencia del catálogo de códigos postales: https://github.com/Angle/mexico-postal-codes
+- Apariencia en entrevistas en video: https://ifp.nyu.edu/2019/journal-article-abstracts/s0747563219301529/

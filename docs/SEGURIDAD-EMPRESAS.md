@@ -116,7 +116,7 @@ No hay forma de impedir al 100% los reportes falsos. Lo que hacen las plataforma
    | Nivel | Ejemplos | Qué pasa al instante |
    |---|---|---|
    | **Peligro** | Amenazas, acoso, sospecha de trata, lo citaron en otro lugar | Se pausa **toda la empresa** |
-   | **Engaño** | Le pidieron dinero, el puesto no era el anunciado | Se pausa **esa vacante** |
+   | **Engaño** | Le pidieron dinero, el puesto no era el anunciado, lo hicieron trabajar sin pago | Se pausa **esa vacante** |
    | **Otro** | Mal trato, datos equivocados | No se pausa, entra a la cola |
 
    Dos reportes de engaño de personas distintas pausan toda la empresa. Si la empresa tiene sucursales, un reporte de peligro pausa primero esa sucursal (decidido, ver `EMPRESA-SUCURSALES-Y-TALENTO.md`, sección 1).
@@ -155,9 +155,9 @@ No hay forma de impedir al 100% los reportes falsos. Lo que hacen las plataforma
 
 Quince días después se hace una más: **¿Te dieron una respuesta?** (Sí / No). También cuenta.
 
-**A la empresa se le preguntan dos cosas:** ¿la persona asistió?, ¿la información de su CV era correcta? **Solo lo ve Luis.** No se comparte con otras empresas ni sucursales, porque la ley prohíbe las listas negras de trabajadores (LFT, art. 133, fracción IX). Emmanuel revisa este lado.
+**La empresa no califica al candidato (decidido, 16 dic).** La ley prohíbe las listas negras de trabajadores (LFT, art. 133, fracción IX), así que esa opinión no se podría compartir con nadie y no tendría utilidad. Solo queda marcar "No se presentó" dentro de ese proceso, y reportar una falta grave.
 
-**Cómo se calcula (propuesta).** Lo hace la app sola, con las respuestas de los últimos 12 meses. Se recomienda mostrar **hechos y no estrellas**:
+**Cómo se calcula.** Lo hace la app sola, con las respuestas de los últimos 12 meses. **Se muestran frases y no estrellas (decidido):**
 
 > Según 24 personas entrevistadas
 > 9 de cada 10 dicen que el puesto era como se anunció
@@ -174,7 +174,7 @@ Una empresa puede mejorar ese dato cambiando algo concreto. Con "3.4 estrellas" 
 5. Sin respuestas suficientes dice "Aún no hay suficientes respuestas", que no es una mala nota.
 6. Pagar un plan mayor **no** mejora ni esconde el resultado.
 
-**Reglas que limitan el resentimiento:** una respuesta por persona y por proceso, preguntas de hechos, sin comentarios abiertos, y ninguno ve lo que contestó el otro. En un experimento de Airbnb, ocultar las calificaciones hasta que ambos contestaran redujo las represalias.
+**Reglas que limitan el resentimiento:** una respuesta por persona y por proceso, preguntas de hechos y sin comentarios abiertos. La empresa nunca ve quién contestó qué.
 
 ---
 
@@ -277,7 +277,7 @@ Salieron al revisar la ley y el flujo completo. Las recomendaciones son propuest
 
 | Parte | Qué |
 |---|---|
-| **B · Juan Pablo** | Datos de verificación, estado de la empresa, vacante en espera, domicilios, preguntas de descarte, entrevistas, calificación desde la empresa |
+| **B · Juan Pablo** | Datos de verificación, estado de la empresa, vacante en espera, domicilios, preguntas de descarte, entrevistas, registro con sucursales, campos por sector |
 | **A · Emmanuel** | Contestar el descarte, compartir entrevista, reportar, calificar desde el candidato, mostrar empresa verificada |
 | **C · Curiel** | Cola de revisión y de reportes en el panel, suspensión completa, documentos privados, tabla `reportes`, correos, validación con el SAT |
 
@@ -294,7 +294,6 @@ Consultadas el 16 de diciembre de 2026. Esto no es asesoría legal: lo confirma 
 - Uber, protección contra acusaciones falsas: https://www.uber.com/do/en/drive/driver-app/deactivation-review/
 - Airbnb, reseñas por represalia: https://www.airbnb.ca/help/article/548/
 - Ley de Servicios Digitales, artículo 23: https://prighter.com/resources/laws/dsa/articles/article-23
-- Experimento de calificaciones a ciegas (Fradkin, Grewal y Holtz, 2021): https://papers.ssrn.com/abstract=2939064
 - Artículo 133 de la LFT, resumen: https://idconline.mx/laboral/2021/06/08/que-les-esta-prohibido-a-los-patrones
 - Ley Federal del Trabajo: https://www.diputados.gob.mx/LeyesBiblio/pdf/LFT.pdf
 - Reglamento de Agencias de Colocación de Trabajadores (texto con reforma de 2014): https://tabasco.gob.mx/leyes/federales/reglamento/pdf/1384
