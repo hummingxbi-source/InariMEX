@@ -81,7 +81,8 @@ Dueño de la cuenta, encargado de sucursal y reclutador **opcional**. El dueño 
 Con la opción A:
 
 - El plan incluye cierto número de sucursales, y cada sucursal extra tiene un costo mensual. Así una cadena de 40 no paga lo mismo que un solo local.
-- El dueño puede poner un tope por sucursal: "Neza, hasta 30 CV al mes".
+- El dueño puede repartir el plan entre sus sucursales (RF-113).
+- No se vende "ilimitado": el límite crece con las sucursales que se pagan (propuesta). Razones en `EMPRESA-REGISTRO.md`, sección 5.
 - La factura sale a **un** RFC que elige el dueño. Si cada sucursal necesita su propia factura, por ahora se registran como organizaciones separadas.
 - Al bajar de plan, el dueño elige qué sucursales siguen activas. Nada se borra.
 - Una organización tiene una sola prueba gratis, no una por sucursal.
@@ -203,7 +204,7 @@ Juan Pablo propone quitarla por completo, porque se presta a discriminar.
 
 **¿Y el video?** Juan Pablo y el equipo notaron que quitar la foto pierde sentido si luego hay un video con la cara. Es cierto: un estudio encontró que la apariencia influye en la calificación de las entrevistas en video. Pero la foto la ven **todas** las empresas que recorren talento, y el video solo una empresa a la que la persona decidió postularse. Para que quitar la foto sirva:
 
-- **El video está cerrado hasta que la empresa pasa a la persona a "En revisión".** Así decide con el CV, y la cara no influye en el primer filtro.
+- **(Decidido) El video está cerrado hasta que la empresa pasa a la persona a "En revisión".** Así decide con el CV, y la cara no influye en el primer filtro.
 - Solo se pide si la vacante lo necesita, con una pregunta sobre el trabajo.
 - En el recorrido de talento nunca hay video.
 - El candidato puede reportar una pregunta de video que no tenga que ver con el puesto.
@@ -233,7 +234,7 @@ Juan Pablo propone quitarla por completo, porque se presta a discriminar.
 | # | Tema | Recomendación | Decide |
 |---|---|---|---|
 | 26 | **Propinas.** "Ganas $15,000" puede ser $5,000 de sueldo y el resto propinas. | **Decidido:** "$12,000 al mes + propinas", solo en restaurantes. Ver [`VACANTES-POR-SECTOR.md`](VACANTES-POR-SECTOR.md). | B |
-| 27 | **Día de prueba sin pago.** Es común en cocinas. | Prohibirlo en los términos y agregarlo como motivo de reporte. Explicado en `VACANTES-POR-SECTOR.md`, sección 3. | B y A |
+| 27 | **Día de prueba sin pago.** Es común en cocinas. | **Decidido: no se permite.** Va en los términos y como motivo de reporte. | B y A |
 | 28 | **Cobrar uniforme, examen médico o curso** para entrar. | Cuenta como "me pidieron dinero". | A |
 
 **Salud**
@@ -255,9 +256,9 @@ Juan Pablo propone quitarla por completo, porque se presta a discriminar.
 | # | Tema | Recomendación | Decide |
 |---|---|---|---|
 | 33 | **Listas negras.** La ley prohíbe boletinar a trabajadores para que nadie los contrate. | **Decidido: la empresa no califica al candidato.** Si no le sirve a otra empresa ni se puede compartir, no se pregunta. Queda solo "No se presentó", dentro de ese proceso, y reportar una falta grave. | B |
-| 34 | **Empleado que busca cambiarse dentro del mismo grupo.** Trabaja en Neza y se postula a Metepec. | Neza no se entera: cada sucursal solo ve lo suyo. Explicado en `EMPRESA-REGISTRO.md`, sección 4. | B y C |
+| 34 | **Empleado que busca cambiarse dentro del mismo grupo.** Muy común en escuelas. | **Decidido:** se permite y su sede actual no se entera. Ver `EMPRESA-REGISTRO.md`, RF-112. | B y C |
 | 35 | **Ocultarse del jefe** (tema 15) con organizaciones. | Al elegir "Hospital Jardín" se oculta de todas sus sucursales. | A |
-| 36 | **Vacante confidencial.** El candidato ve "Empresa confidencial" en lugar del nombre. OCC la permite; no estaba en nuestros requerimientos. | No permitirla: nadie debería ir a una entrevista sin saber con quién. | Juan Pablo y LUIS |
+| 36 | **Vacante confidencial.** El candidato ve "Empresa confidencial" en lugar del nombre. OCC la permite. | **Decidido: no se permite**, rompe nuestras reglas de seguridad. | B |
 | 37 | **Sueldo antes o después de impuestos.** | **Decidido:** siempre antes de impuestos, y se dice junto al monto. | B |
 | 38 | **Personas extranjeras.** Por ley, el 90% de la plantilla debe ser mexicana, con excepciones. | No pedir nacionalidad. Permitir solo "¿Tienes permiso para trabajar en México?". | Abogado |
 | 39 | **Discapacidad.** | No preguntarla. La empresa puede marcar qué facilidades tiene el lugar, como rampa o elevador. | B |

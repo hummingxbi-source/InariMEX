@@ -17,7 +17,7 @@ Todo lo que se preguntó y se contestó sobre la parte de empresas, para no volv
 ## Lo que Luis tiene que revisar
 
 ### Solo aprobar (ya lo decidimos nosotros)
-1. Sin RFC no se entra, aunque deje fuera a negocios informales.
+1. El RFC es obligatorio mientras no diga lo contrario (ver la pregunta 9).
 2. Nadie publica hasta que él verifica a la empresa.
 3. A la empresa se le dice "hasta 1 día hábil". Su meta interna es de 4 horas hábiles.
 4. Sin agencias que reclutan para terceros.
@@ -38,10 +38,13 @@ Todo lo que se preguntó y se contestó sobre la parte de empresas, para no volv
 3. ¿Quién lo cubre cuando no pueda revisar empresas o reportes?
 4. ¿Las empresas pre-registradas pueden verificarse desde el 1 de febrero para no perder su beneficio?
 5. ¿La prueba gratis empieza cuando la empresa queda verificada?
-6. ¿Cuántas sucursales y usuarios incluye cada plan, y cuánto cuesta cada sucursal extra?
+6. ¿Cuántas sucursales y usuarios incluye cada plan, y cuánto cuesta cada sucursal extra? Recomendamos no vender "ilimitado".
 7. ¿La factura sale a un solo RFC por organización?
 8. Trámite de la STPS por el headhunting: lo platica primero el equipo.
-9. ¿Habrá un plan accesible para un solo local? Según INEGI y CANIRAC, 96 de cada 100 restaurantes tienen hasta 10 empleados.
+9. **¿Prefiere más seguridad o más clientes?** El RFC deja fuera a muchos negocios: más del 71% de los establecimientos restauranteros son informales (Censos Económicos 2019). Opciones: (A) RFC obligatorio y ayudar a sacarlo, que es gratis y en línea (recomendada); (B) aceptar otros documentos, con más revisión para él; (C) quitar el requisito.
+10. ¿Habrá un plan accesible para un solo local? Según INEGI y CANIRAC, 96 de cada 100 restaurantes tienen hasta 10 empleados.
+11. ¿Agregamos puestos administrativos y de servicios generales **dentro** de los tres sectores, como la contadora de un hospital? No está en el alcance actual.
+12. Si una sucursal ya pagó su plan y se une a su organización, ¿se le abona lo que no usó?
 
 ---
 
@@ -49,7 +52,7 @@ Todo lo que se preguntó y se contestó sobre la parte de empresas, para no volv
 
 | Pregunta | Respuesta | Estado |
 |---|---|---|
-| ¿Un negocio sin RFC puede entrar? | No. InariMex apunta a empresas medianas y grandes. | **LUIS** |
+| ¿Un negocio sin RFC puede entrar? | Por ahora no. Se le ayuda a sacarlo y se guarda su avance. Luis decide si prefiere abrirlo. | **LUIS** |
 | ¿Quién revisa a las empresas? | Luis, desde su panel. | **LUIS** |
 | ¿Cuánto tarda? | Se promete hasta 1 día hábil. | **LUIS** |
 | ¿Cómo sabemos que la persona trabaja ahí? | Correo de la empresa. Si no tiene, INE. Si queda duda, Luis llama al teléfono público. | **LUIS** |
@@ -77,15 +80,19 @@ Todo lo que se preguntó y se contestó sobre la parte de empresas, para no volv
 | Pregunta | Respuesta | Estado |
 |---|---|---|
 | ¿Cómo se registra una cadena? | Como organización ("Hospital Jardín") con sus sucursales ("Neza", "Metepec"). | **LUIS** |
-| ¿Cómo evitamos que alguien con un solo local se registre como organización? | No elige. Se le pregunta "¿Cuántos locales tiene tu empresa?". Si dice "Uno", nunca ve la palabra. | Equipo |
+| ¿Cómo evitamos que alguien con un solo local se registre como organización? | No elige. Se le pregunta "¿Para cuántos locales vas a contratar?". Si dice "Solo uno", nunca ve la palabra. | Equipo |
+| ¿Y si entra alguien solo de Neza, que es parte de una cadena? | Contesta "Solo uno" y se registra como empresa normal. Puede decir a qué marca pertenece. | Decidido |
+| ¿Quién junta las sucursales sueltas? | El dueño, al crear la organización. La app le muestra las que parecen suyas y cada una acepta. | Decidido. Que acepten: Equipo |
+| ¿Qué pasa si nadie contesta a quien pidió acceso? | A los 3 días hábiles lo revisa Luis, para que nadie se quede atorado. | Equipo |
 | ¿Y si después abre otra sucursal? | Botón "¿Abriste otra sucursal?". Conserva todo lo que tenía. | Decidido |
 | ¿A fuerza se registra primero el dueño? | No. Puede ser cualquier persona autorizada, como Recursos Humanos. | Equipo |
 | ¿Cómo entra un encargado? | Con invitación. Si se registra solo y la organización existe, pide acceso. | Decidido |
 | ¿Y si cada sucursal tiene otro RFC? | Caben en la misma organización. Cada RFC se verifica. | Equipo |
 | ¿Desde dónde se publica una vacante? | Siempre desde una sucursal, y el candidato ve "Hospital Jardín Neza". | Decidido |
-| ¿Qué roles hay? | Dueño de la cuenta y encargado de sucursal. Reclutador es opcional. | Dueño y encargado: Decidido. Reclutador: Equipo |
+| ¿Qué roles hay? | Dueño de la cuenta, encargado de sucursal y reclutador opcional. | Dueño y encargado: Decidido. Reclutador: Equipo |
+| ¿El encargado publica sin permiso del dueño? | Sí. | Decidido |
 | ¿El dueño y el encargado pueden reclutar? | Sí, los dos. El reclutador es para cuando hay alguien más que ayuda. | Equipo |
-| ¿Qué pasa si un médico de Neza se postula a Metepec? | Neza no se entera. Solo lo ven Metepec y el dueño de la cuenta, y se le avisa al candidato. | Equipo |
+| ¿Alguien de Neza puede postularse a Metepec? | Sí, y Neza no se entera. Solo lo ven Metepec y el dueño de la cuenta, y se le avisa al candidato. | Decidido |
 | ¿Cómo se calcula la distancia? | Del domicilio de la sucursal al código postal del candidato, en kilómetros aproximados. | Equipo |
 | ¿Un reporte en una sucursal detiene a todas? | Se pausa esa sucursal. Con un segundo reporte de otra persona, toda la organización. | Decidido |
 
@@ -95,7 +102,9 @@ Todo lo que se preguntó y se contestó sobre la parte de empresas, para no volv
 |---|---|---|
 | ¿Quién paga? | La organización, con un plan compartido por todas sus sucursales. | **LUIS** |
 | ¿Qué significa compartido? | Una sola bolsa de vacantes y CV de la que toman todas. | Decidido |
-| ¿Cómo se evita que una sucursal se gaste todo? | El dueño puede poner un tope por sucursal. | Equipo |
+| ¿Cómo se evita que una sucursal se gaste todo? | El dueño reparte el plan entre sus sucursales, o lo deja compartido. | Decidido |
+| ¿Más sucursales cuestan más? | Sí. Cada sucursal extra cuesta y suma CV a la bolsa. | Decidido; montos: **LUIS** |
+| ¿El plan más alto aplica a todas las sucursales? | Sí, pero sin ser "ilimitado": afectaría el ingreso, invitaría a compartir cuentas y expondría los CV. | Equipo y **LUIS** |
 | ¿A quién se factura? | A un RFC que elige el dueño. | **LUIS** |
 
 ## Vacantes por sector
@@ -108,8 +117,11 @@ Todo lo que se preguntó y se contestó sobre la parte de empresas, para no volv
 | ¿Pago por hora clase? | Solo en escuelas, con horas por semana obligatorias. | Decidido |
 | ¿Sueldo antes o después de impuestos? | Antes de impuestos. | Decidido |
 | ¿Se verifica la cédula? | No la verificamos. Se muestra como declarada, con enlace al registro de la SEP. | Decidido |
-| ¿Días de prueba sin pago? | Prohibidos. El periodo de prueba se paga desde el primer día. | Equipo |
-| ¿Vacantes con "Empresa confidencial"? | Recomendado que no. | Equipo y **LUIS** |
+| ¿Días de prueba sin pago? | No se permiten. Van en los términos y como motivo de reporte. | Decidido |
+| ¿Guardias de 24 horas? | No se ofrecen: rebasan el tope diario de la ley. | Decidido |
+| ¿Quién pone el pago por hora y las horas a la semana? | La escuela, al publicar. El profesor solo pone sus materias y horas libres. | Equipo |
+| ¿Un hospital puede buscar cocinero? | Sí. El sector se elige en cada vacante. | Decidido |
+| ¿Vacantes con "Empresa confidencial"? | No. Rompen nuestras reglas de seguridad. | Decidido |
 
 ## Reportes
 
@@ -138,7 +150,7 @@ Todo lo que se preguntó y se contestó sobre la parte de empresas, para no volv
 | ¿Es infinito? | No. Hasta 25 personas al día por vacante, y siempre se puede buscar a mano. | Equipo |
 | ¿Qué gasta el límite del plan? | Abrir el CV completo. Ver la tarjeta o a tus postulantes no gasta. | **LUIS** |
 | ¿Se ve la foto? | No en la tarjeta. Juan Pablo propone quitarla de todo el CV, y es lo recomendado. | Tarjeta: Decidido. CV: el equipo está de acuerdo, falta **LUIS** |
-| ¿Tiene sentido quitar la foto si hay video? | Sí, si el video se abre hasta que la empresa pasó a la persona a "En revisión". | Equipo |
+| ¿Tiene sentido quitar la foto si hay video? | Sí, si el video se abre hasta que la empresa pasó a la persona a "En revisión". | Decidido |
 
 ## Legal
 

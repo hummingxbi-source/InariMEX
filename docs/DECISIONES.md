@@ -7,7 +7,7 @@
 - **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
 - **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
 
-Última actualización: 16 dic 2026 (rama `b/empresa`: D-038 a D-053; todas las preguntas y respuestas de la parte Empresa están en [`PREGUNTAS-EMPRESA.md`](PREGUNTAS-EMPRESA.md)).
+Última actualización: 16 dic 2026 (rama `b/empresa`: D-038 a D-055; todas las preguntas y respuestas de la parte Empresa están en [`PREGUNTAS-EMPRESA.md`](PREGUNTAS-EMPRESA.md)).
 
 ---
 
@@ -27,6 +27,8 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-055 | 16 dic | Juan Pablo (B); **Luis define montos, Curiel revisa el tope** | **El dueño reparte el plan entre sus sucursales, y más sucursales cuestan más.** Propuesta: no vender "ilimitado" y poner un tope diario de CV por usuario. [`EMPRESA-REGISTRO.md`](EMPRESA-REGISTRO.md), sección 5 | `b/empresa` |
+| D-054 | 16 dic | Juan Pablo (B); **Curiel revisa** | **Una sede puede registrarse sola y después el dueño las une** (camino 6). La pregunta del registro cambia a "¿Para cuántos locales vas a contratar?" (ajusta D-051). También: cambio de sede sin que se entere la actual, sin vacantes confidenciales, sin días de prueba sin pago y sin guardias de 24 horas. [`EMPRESA-REGISTRO.md`](EMPRESA-REGISTRO.md) | `b/empresa` |
 | D-053 | 16 dic | Juan Pablo (B) | **La empresa no califica al candidato.** Cambia la encuesta de D-040: solo contesta el candidato. La ley prohíbe las listas negras y no tendría utilidad. [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), sección 5 | `b/empresa` |
 | D-052 | 16 dic | Juan Pablo (B); **Emmanuel y Curiel revisan el catálogo** | **Cada sector ve sus propios campos:** propinas en restaurantes, guardias en salud y hora clase en escuelas. Sueldos siempre antes de impuestos. Cambia el catálogo de turnos de D-020. [`VACANTES-POR-SECTOR.md`](VACANTES-POR-SECTOR.md) | `b/empresa` |
 | D-051 | 16 dic | Juan Pablo (B); **Curiel revisa el registro** | **Registro con una pregunta: "¿Cuántos locales tiene tu empresa?"** Todos tienen organización por dentro, pero quien tiene un local no la ve. Entrar a una organización existente requiere invitación o pedir acceso. [`EMPRESA-REGISTRO.md`](EMPRESA-REGISTRO.md) | `b/empresa` |
@@ -97,6 +99,7 @@
 
 ### Para Curiel (C)
 
+- [ ] **Unir sucursales y repartir el plan (D-054, D-055):** lee `EMPRESA-REGISTRO.md`, secciones 2 y 5. Hace falta poder mover una empresa suelta a una organización sin perder datos, contar el uso por sucursal y un tope diario de CV abiertos por usuario. (Juan Pablo, 16 dic)
 - [ ] **Organizaciones y distancia (D-045, D-049):** la organización puede tener varios RFC y varias sucursales, así que `privado.mi_empresa()` ya no alcanza para los permisos: hay que saber también qué sucursales ve cada usuario. Para la distancia faltan PostGIS, el proveedor del mapa y el catálogo de códigos postales con licencia que permita uso comercial. ¿Te da tiempo antes del 5 de febrero? (Juan Pablo, 16 dic)
 
 - [ ] **Sucursales y usuarios (D-045):** lee `EMPRESA-SUCURSALES-Y-TALENTO.md`, sección 1. Cambia el RLS de vacantes, postulaciones y CV: un reclutador solo ve lo de sus sucursales. También `config` para el salario mínimo y el máximo de horas, y la tarea diaria que pausa vacantes sin atender. (Juan Pablo, 16 dic)

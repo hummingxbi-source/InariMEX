@@ -16,7 +16,7 @@ Cómo leer este documento:
 
 | # | Decisión | Estado |
 |---|---|---|
-| 1 | **Sin RFC no se entra.** InariMex apunta a empresas medianas y grandes. Se acepta perder a los negocios informales. | Luis pidió el RFC; falta que apruebe dejar fuera a quien no lo tenga |
+| 1 | **RFC obligatorio por ahora.** Luis elige entre mantenerlo y ayudar a sacarlo (recomendado), aceptar otros documentos o quitarlo. Opciones en la sección 2. | Por decidir |
 | 2 | **Luis revisa** las empresas y los reportes desde su panel de administrador. | Por aprobar |
 | 3 | **A la empresa se le dice cuánto tarda la revisión:** "hasta 1 día hábil". Meta de Luis: 4 horas hábiles. | Aprobado por Juan Pablo; por aprobar |
 | 4 | **Sin agencias que reclutan para terceros** en el lanzamiento. | Por aprobar |
@@ -50,6 +50,20 @@ Criterios de aceptación:
 - Si algo no coincide, el mensaje dice qué corregir, sin perder lo capturado.
 
 ### RF-96 La persona trabaja ahí (M, decidido; el orden es propuesta)
+**¿Y quien no tiene RFC?** Por ahora no entra. Lo decide Luis el 11 de enero, con estas opciones:
+
+| Opción | A favor | En contra |
+|---|---|---|
+| **A. RFC obligatorio, con ayuda para sacarlo (recomendada)** | Mantiene el filtro. Una persona física puede tramitarlo gratis y en línea con su CURP | Alguien puede abandonar el registro |
+| B. "No cuento con RFC" y comprobar con INE, foto del local, comprobante de domicilio y permiso municipal | Entran más negocios | Más documentos personales que cuidar, más trabajo para Luis y papeles fáciles de falsificar |
+| C. Quitar el requisito | Más registros | Se pierde el filtro que Luis pidió |
+
+Con la opción A, la pantalla tiene un enlace "Todavía no tengo RFC" que explica cómo sacarlo en el SAT y **guarda el avance** para volver después.
+
+Por qué no se recomienda B: quien contrata personal debe registrarse como patrón en el IMSS. Un negocio que ni siquiera tiene RFC difícilmente dará seguro social, y eso es justo lo que el candidato espera. Si Luis elige B, que sea con una sola vacante a la vez, revisión a mano siempre y sin recorrer talento.
+
+El dato en contra: según los Censos Económicos 2019, más del 71% de los establecimientos restauranteros son informales. El RFC deja fuera a una parte grande de ese sector.
+
 El RFC prueba que la empresa existe, pero no que quien se registra trabaja ahí: viene en cualquier factura. Por eso se comprueba aparte, de lo más fácil a lo más pesado:
 
 1. **Correo de la empresa.** Si el dominio es el de su sitio web, se confirma con un código. No cuentan Gmail, Outlook ni similares.
@@ -308,3 +322,7 @@ Consultadas el 16 de diciembre de 2026. Esto no es asesoría legal: lo confirma 
 - Suscripciones, aviso de 5 días: https://sidof.segob.gob.mx/notas/docFuente/5775999
 - Multa por datos biométricos: https://www.bakermckenzie.com/en/insight/publications/2026/07/mexico-record-usd-2-14-million-fine-for-biometric-data-processing
 - Antecedentes no penales, criterio de la Corte: https://idconline.mx/laboral/2020/02/25/inconstitucional-pedir-cartas-de-antecedentes-no-penales-para-contratar
+- SAT, inscripción de persona física con CURP: https://www.sat.gob.mx/gobmx/Paginas/ficha_3_cff.html
+- Trámite del RFC gratuito y en línea: https://news.culturacolectiva.com/noticias/mexico/como-sacar-rfc-por-primera-vez-curp-sin-cita/amp/
+- Obligación de registrarse como patrón: https://runahr.com/mx/recursos/nomina/tarjeta-patronal-imss/
+- Informalidad en restaurantes (Censos Económicos 2019): https://www.razon.com.mx/mexico/71-establecimientos-restauranteros-son-informales-mexico-401509

@@ -9,27 +9,29 @@
 
 **Nadie elige entre "empresa" y "organización".** La app pregunta algo que cualquiera sabe contestar:
 
-> ¿Cuántos locales tiene tu empresa?  **Uno**  /  **Dos o más**
+> ¿Para cuántos locales vas a contratar?  **Solo uno**  /  **Varios**
 
-Por dentro, todos tienen una organización con al menos una sucursal. Quien contesta "Uno" nunca ve esas palabras. Así, crecer no obliga a empezar de nuevo: solo se agrega otra sucursal.
+**Por qué cambió la pregunta.** La primera versión era "¿Cuántos locales tiene tu empresa?". Juan Pablo notó el problema: la encargada de Neza diría "varios" aunque solo administra el suyo, y acabaría creando la organización completa. Preguntar para cuántos va a **contratar** lleva a cada quien a su camino.
+
+Por dentro, todos tienen una organización con al menos una sucursal. Quien contesta "Solo uno" nunca ve esas palabras. Así, crecer no obliga a empezar de nuevo: solo se agrega otra sucursal.
 
 Square hace lo mismo: al abrir la cuenta crea sola la primera ubicación, y las demás se agregan después.
 
 ---
 
-## 2. Los cinco caminos
+## 2. Los caminos
 
 ### RF-110 Registro de empresa (M)
 
 **Camino 1. Un solo local**
 1. "Busco personal", correo, contraseña y código.
-2. "¿Cuántos locales tiene tu empresa?" → **Uno**.
-3. Nombre, sector, domicilio en el mapa y tus datos.
+2. "¿Para cuántos locales vas a contratar?" → **Solo uno**.
+3. Nombre, sector, domicilio en el mapa y tus datos. Hay una pregunta opcional: "¿Tu local es parte de una marca con más sucursales?". Si dice que sí, escribe la marca ("Hospital Jardín") y su sede ("Neza"). **No crea la organización**, solo ayuda a encontrarla después.
 4. RFC, razón social y constancia.
 5. Mientras la revisan, prepara su primera vacante.
 
-**Camino 2. Dos o más locales**
-1. Igual que el anterior, y contesta **Dos o más**.
+**Camino 2. Varios locales**
+1. Igual que el anterior, y contesta **Varios**.
 2. Nombre general: "Hospital Jardín".
 3. RFC, uno o varios.
 4. Primera sucursal: nombre corto ("Neza") y domicilio. La app muestra cómo se verá: "Hospital Jardín Neza".
@@ -61,12 +63,36 @@ Alguien de Neza intenta registrarse y Hospital Jardín ya existe. Se detecta por
 1. La app dice: "Hospital Jardín ya está en InariMex. Pide que te den acceso".
 2. Con un botón se manda la solicitud al dueño de la cuenta. No se muestra quién es.
 3. El dueño acepta y elige sucursal y rol.
-4. Si nadie contesta en 3 días hábiles, la revisa Luis.
+4. Si nadie contesta en 3 días hábiles, la revisa Luis (propuesta). Evita que alguien se quede atorado porque el dueño está de vacaciones o ya no trabaja ahí. Luis puede llamar al hospital, aceptar o rechazar.
 
 ### ¿El dueño tiene que registrarse primero?
 No. Pedir que el director de un hospital abra la cuenta la detendría semanas. Puede abrirla **cualquier persona autorizada**, como Recursos Humanos. "Dueño de la cuenta" significa quien la administra, no quien es dueño del negocio.
 
-Si un encargado se adelanta y registra solo Neza, entra por el camino 1. Cuando después llegue la organización, **se unen las cuentas** si las dos partes aceptan. En el lanzamiento lo hace Luis.
+### Camino 6. Unir una sucursal que ya estaba registrada (idea de Juan Pablo)
+
+Neza se registró sola y después llega quien administra todo Hospital Jardín. **Juntar las cuentas es responsabilidad del dueño de la organización**, no de cada sede.
+
+1. El dueño crea su organización y Luis la verifica.
+2. La app le muestra las sedes sueltas que parecen suyas, por RFC, dominio del correo o marca: "Encontramos Hospital Jardín Neza. ¿Es tuya?".
+3. El dueño manda la invitación y **Neza acepta**. Su administrador pasa a ser encargado de Neza.
+4. Si Neza no contesta o se niega, el dueño pide ayuda a Luis.
+
+Por qué Neza tiene que aceptar: si bastara con decir "es mía", cualquiera podría quedarse con las vacantes y los CV de otra empresa.
+
+| Al unirse | Qué pasa |
+|---|---|
+| Vacantes, postulantes y entrevistas | Siguen igual, dentro de Neza |
+| Plan que Neza ya pagó | Se abona lo que no usó al plan de la organización (LUIS) |
+| Prueba gratis | No se repite |
+| Reportes y encuestas de Neza | Se quedan con Neza. Unirse no borra un mal historial |
+| Quién ve los CV | También el dueño de la cuenta. Si el RFC es distinto, se avisa a los postulantes antes (Abogado) |
+
+**¿Y si el dueño nunca llega?** Las sedes pueden seguir separadas. Cada una paga su plan, así que no nos perjudica.
+
+**Dos sedes sueltas con el mismo RFC.** Metepec se registra con el RFC que ya usó Neza y no hay organización. Se le pregunta "¿Es otra sede de la misma empresa?". Si dice que sí, se permite, Luis la revisa y comparten **una sola prueba gratis**. Sin esta regla, una cadena podría tener una prueba gratis por sede.
+
+### Salirse de la organización
+Si una sede se vende o se separa, el dueño la da de baja. Sus vacantes se cierran avisando a los postulantes, y los CV no pasan al nuevo dueño: la gente se postuló a Hospital Jardín, no a quien lo compró. El nuevo dueño se registra aparte.
 
 ### Casos que hay que cuidar
 
@@ -75,10 +101,10 @@ Si un encargado se adelanta y registra solo Neza, entra por el camino 1. Cuando 
 | El invitado ya tiene cuenta de candidato con ese correo | Cada cuenta tiene un solo rol, así que usa su correo del trabajo. El mensaje lo explica. |
 | El invitado usa Gmail | Se permite. El dueño confirma que lo conoce. |
 | La invitación llegó al correo equivocado | Vence en 7 días y se puede cancelar. |
-| Dos personas crean la misma organización el mismo día | El mismo RFC no se repite. A la segunda se le ofrece pedir acceso. |
+| Dos personas crean la misma organización el mismo día | Dos organizaciones no pueden tener el mismo RFC. A la segunda se le ofrece pedir acceso. |
 | Un nombre muy parecido con otro RFC | No se bloquea: se marca para que Luis lo revise. |
 | El dueño de la cuenta renuncia | Por eso puede haber dos dueños. Si no hay otro, Luis verifica al nuevo. |
-| Contestó "Uno" por error | Usa el camino 4. No tiene que volver a registrarse. |
+| Contestó "Solo uno" por error | Usa el camino 4. No tiene que volver a registrarse. |
 
 ---
 
@@ -143,17 +169,64 @@ La organización paga **un solo plan** y todas las sucursales toman de la misma 
 
 - Si Neza y Metepec abren el CV de la misma persona en el mismo mes, cuenta **una vez**.
 - Los postulantes propios nunca cuentan.
-- El dueño puede apartar: "Neza, máximo 30 CV". Sin topes, gana quien llega primero.
-- Cuando la bolsa está por acabarse, se le avisa al dueño, no a cada sucursal.
+- Cuando la bolsa llega al 80%, se le avisa al dueño, no a cada sucursal.
 - Los límites se reinician cada mes y no se acumulan.
 - Una sucursal extra se agrega al mismo plan, con su costo. 7shifts cobra así.
 
+### RF-113 Repartir el plan entre sucursales (S, idea de Juan Pablo)
+
+El dueño elige cómo se usa la bolsa:
+
+| Modo | Cómo funciona |
+|---|---|
+| **Compartido** (así empieza) | Todas toman de la misma bolsa |
+| **Repartido** | El dueño escribe cuánto le toca a cada una. Lo que no reparte queda como reserva |
+
+Reglas:
+- Lo repartido no puede sumar más que el plan.
+- Se puede cambiar a medio mes, pero no por debajo de lo que una sede ya usó.
+- Una sede sin saldo puede tocar "Pedir más", y el dueño decide.
+- Si una sede se da de baja, lo que no usó regresa a la reserva.
+- Con una sola sucursal, esta pantalla no existe.
+
+### ¿El plan más alto aplica a todas las sucursales?
+Sí, aplica a todas. **Y sí nos afecta si dice "ilimitado":**
+
+1. **Ingreso.** Una cadena de 40 pagaría lo mismo que una de 2.
+2. **Trampa.** Tres restaurantes de dueños distintos podrían registrarse como "sucursales" para pagar un solo plan.
+3. **Datos.** Una cuenta podría abrir y descargar los CV de toda la base.
+
+**Recomendación: no vender "ilimitado".** El límite crece con las sucursales que se pagan. Con números inventados:
+
+> Plan grande: 5 sucursales y 200 CV al mes. Cada sucursal extra cuesta más y **suma 30 CV** a la bolsa.
+
+- Para cadenas muy grandes, plan a la medida que cotiza Luis.
+- Toda sucursal nueva se revisa: domicilio real, y la misma marca o el mismo RFC. Eso frena la trampa del punto 2.
+- Aunque el plan sea grande, hay un tope diario de CV abiertos por usuario y un aviso a Luis si alguien abre muchos de golpe (C).
+
+Cobrar por sucursal es común: 7shifts y Homebase lo hacen. También existe el "ilimitado": elempleo, en Costa Rica, lo ofrece, pero con un máximo de 4 usuarios.
+
 ---
 
-## 6. Fuentes
+## 6. Cambio de sede dentro de la misma organización
+
+### RF-112 Cambio de sede (S, idea de Juan Pablo)
+Pasa seguido en escuelas: un profesor vive más cerca de otro plantel, o en otro plantel falta alguien de su materia.
+
+- Cualquiera puede postularse a otra sede, y **su sede actual no se entera**.
+- Al postularse, puede marcar si quiere: "Ya trabajo en otra sede de Hospital Jardín". Solo lo ven la sede a la que se postula y el dueño de la cuenta.
+- La empresa puede marcar una vacante como "También para quienes ya trabajan aquí".
+- La app nunca le avisa al jefe actual. Eso lo platica la persona.
+- Si lo contratan, cuenta como cambio de sede y no como contratación nueva, para no inflar las métricas.
+
+---
+
+## 7. Fuentes
 Consultadas el 16 de diciembre de 2026.
 
 - Square, la primera ubicación se crea sola: https://squareup.com/help/us/en/article/5580-manage-multiple-locations-with-square
 - 7shifts, agregar local o abrir otra cuenta: https://kb.7shifts.com/hc/en-us/articles/50286730306195-How-to-choose-between-adding-a-location-or-opening-a-new-7shifts-account
 - Indeed, dueño, administradores y usuarios: https://www.indeed.com/hire/resources/howtohub/indeed-account-settings
 - Indeed, pedir unirse a una cuenta: https://www.indeed.com/hire/resources/howtohub/create-an-indeed-account
+- Homebase y 7shifts, cobro por local: https://joinhomebase.com/7shifts
+- elempleo, plan con CV ilimitados y 4 usuarios: https://www.elempleo.com/cr/cross/productos-servicios/plan-basico

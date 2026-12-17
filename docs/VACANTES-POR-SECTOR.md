@@ -29,7 +29,7 @@ Una misma enfermera puede ver "matutino de 7 a 15", "nocturno de 20 a 8, trabaja
 
 **Guardias y la ley.** La ley no menciona los turnos 12 x 36: cuenta horas. Pone un tope de 12 horas al día contando extras y de 46 ordinarias a la semana en 2027.
 - 12 x 36 promedia 42 horas por semana: puede caber.
-- 24 x 24 y 24 x 48 rebasan las 12 horas al día. **Propuesta:** no ofrecerlas como opción. Si un hospital las pide, lo revisa el abogado, por el caso de médicos residentes.
+- 24 x 24 y 24 x 48 rebasan las 12 horas al día. **Decidido:** no se ofrecen. Falta que el abogado revise el caso de los médicos residentes.
 
 **Cédula (decidido).** El candidato escribe su número y la empresa ve "Cédula declarada por el candidato" con enlace al registro oficial de la SEP, que es público y gratuito.
 
@@ -52,11 +52,11 @@ Reglas:
 
 **Días de prueba sin pago.** Pasa así: "Ven a trabajar tres días para ver cómo te desenvuelves", y al final no pagan ni contratan. La ley sí permite un periodo de prueba, normalmente de hasta 30 días, pero **con sueldo y prestaciones desde el primer día**.
 
-Qué hace la app:
-1. En los términos, la empresa acepta no pedir días sin pago.
-2. Junto al contrato hay una pregunta: "¿Hay periodo de prueba?". Si dice que sí, aparece "Se paga desde el primer día".
-3. El candidato puede reportarlo: "Me pidieron trabajar sin pagarme". Cuenta como engaño y pausa la vacante.
-4. Una prueba corta de habilidad durante la entrevista, como preparar un platillo, sí se vale.
+**Decidido: no se permite.** Para que sea sencillo:
+1. La empresa lo acepta en los términos.
+2. El candidato puede reportarlo: "Me pidieron trabajar sin pagarme".
+
+No se agrega ninguna pregunta al formulario. Una prueba corta durante la entrevista, como preparar un platillo, sí se vale.
 
 ---
 
@@ -73,6 +73,12 @@ Los docentes suelen contratarse por hora. Hay vacantes desde $133 hasta $350 la 
 | **Cuándo empieza** | Fecha o "ciclo escolar 2027-2028" |
 | **Duración** | Ciclo completo, semestre, cubrir una incapacidad, indefinido |
 
+**Quién llena qué.** Estos campos los llena **la escuela** al publicar. Al profesor no se le pide cuánto cobra: en su CV pone su nivel, sus materias y las horas que tiene libres, y con eso se comparan.
+
+> Lo que ve el profesor: "$200 por hora, 12 horas a la semana, aproximadamente $10,400 al mes antes de impuestos".
+
+El aproximado es pago por hora x horas a la semana x 52 / 12. La app aclara si las vacaciones se pagan o no, porque cambia el resultado.
+
 - Sin las horas por semana no se puede publicar: "$300 la hora" no dice nada si son 2 horas.
 - Se aclara si la preparación de clases y las juntas se pagan (propuesta).
 
@@ -82,8 +88,8 @@ Los docentes suelen contratarse por hora. Hay vacantes desde $133 hasta $350 la 
 
 | # | Caso | Recomendación |
 |---|---|---|
-| 45 | Hospital con cafetería, escuela con enfermería | El sector se elige en cada vacante. |
-| 46 | Puesto que no es del sector: contador, sistemas, limpieza | Agregar "Administrativo y servicios generales" a los tres sectores. |
+| 45 | Hospital que busca cocinero para la comida de sus pacientes | **Decidido:** el sector se elige en cada vacante. |
+| 46 | Puestos de apoyo dentro de los tres sectores: la contadora de un hospital, el intendente de una escuela | **Por platicar con Luis.** No sería un cuarto sector ni buscaría empresas nuevas: solo una opción "Administrativo y servicios generales" dentro de los mismos tres. Mientras tanto no se construye, porque no está en el alcance. |
 | 47 | Persona que sabe de dos sectores: cocinero que trabajó en un hospital | Un sector principal y uno secundario en el CV (A). |
 | 48 | Se agrega un sector nuevo, como hoteles | Se copia el más parecido y se ajusta en el panel. |
 | 49 | **Muchos restaurantes son muy chicos.** Según INEGI y CANIRAC, 96 de cada 100 son microempresas con hasta 10 empleados. | Pedir RFC deja fuera a los informales, y el sector casi no tiene empresas grandes. Conviene que Luis lo sepa antes de fijar precios, y que exista un plan accesible para un solo local. |
