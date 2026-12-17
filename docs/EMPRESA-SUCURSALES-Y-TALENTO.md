@@ -82,7 +82,7 @@ Con la opción A:
 
 - El plan incluye cierto número de sucursales, y cada sucursal extra tiene un costo mensual. Así una cadena de 40 no paga lo mismo que un solo local.
 - El dueño puede repartir el plan entre sus sucursales (RF-113).
-- No se vende "ilimitado": el límite crece con las sucursales que se pagan (propuesta). Razones en `EMPRESA-REGISTRO.md`, sección 5.
+- No se vende "ilimitado": el límite crece con las sucursales que se pagan (decidido, falta Luis). Hay planes para organizaciones (RF-114). Detalle en `EMPRESA-REGISTRO.md`, sección 5.
 - La factura sale a **un** RFC que elige el dueño. Si cada sucursal necesita su propia factura, por ahora se registran como organizaciones separadas.
 - Al bajar de plan, el dueño elige qué sucursales siguen activas. Nada se borra.
 - Una organización tiene una sola prueba gratis, no una por sucursal.

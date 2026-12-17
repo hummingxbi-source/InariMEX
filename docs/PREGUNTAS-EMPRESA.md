@@ -31,6 +31,7 @@ Todo lo que se preguntó y se contestó sobre la parte de empresas, para no volv
 12. Una vacante se pausa si nadie abre sus postulaciones en 14 días.
 13. El CV no lleva foto, y el video se abre después del primer filtro.
 14. No se permiten vacantes de "empresa confidencial".
+15. Si una sucursal ya pagó y se une a su organización, se le abona lo que no usó. Solo para su conocimiento.
 
 ### Contestar
 1. ¿Qué precios y límites tienen los planes, y qué plan lleva la prueba gratis?
@@ -38,13 +39,13 @@ Todo lo que se preguntó y se contestó sobre la parte de empresas, para no volv
 3. ¿Quién lo cubre cuando no pueda revisar empresas o reportes?
 4. ¿Las empresas pre-registradas pueden verificarse desde el 1 de febrero para no perder su beneficio?
 5. ¿La prueba gratis empieza cuando la empresa queda verificada?
-6. ¿Cuántas sucursales y usuarios incluye cada plan, y cuánto cuesta cada sucursal extra? Recomendamos no vender "ilimitado".
+6. ¿Cuántas sucursales y usuarios incluye cada plan, y cuánto cuesta cada sucursal extra? Proponemos planes separados para un local y para organizaciones.
 7. ¿La factura sale a un solo RFC por organización?
 8. Trámite de la STPS por el headhunting: lo platica primero el equipo.
 9. **¿Prefiere más seguridad o más clientes?** El RFC deja fuera a muchos negocios: más del 71% de los establecimientos restauranteros son informales (Censos Económicos 2019). Opciones: (A) RFC obligatorio y ayudar a sacarlo, que es gratis y en línea (recomendada); (B) aceptar otros documentos, con más revisión para él; (C) quitar el requisito.
 10. ¿Habrá un plan accesible para un solo local? Según INEGI y CANIRAC, 96 de cada 100 restaurantes tienen hasta 10 empleados.
 11. ¿Agregamos puestos administrativos y de servicios generales **dentro** de los tres sectores, como la contadora de un hospital? No está en el alcance actual.
-12. Si una sucursal ya pagó su plan y se une a su organización, ¿se le abona lo que no usó?
+12. ¿Está de acuerdo en no vender planes "ilimitados"? Una cadena de 40 pagaría lo mismo que una de 2, y una cuenta podría llevarse los CV de toda la base.
 
 ---
 
@@ -80,10 +81,13 @@ Todo lo que se preguntó y se contestó sobre la parte de empresas, para no volv
 | Pregunta | Respuesta | Estado |
 |---|---|---|
 | ¿Cómo se registra una cadena? | Como organización ("Hospital Jardín") con sus sucursales ("Neza", "Metepec"). | **LUIS** |
-| ¿Cómo evitamos que alguien con un solo local se registre como organización? | No elige. Se le pregunta "¿Para cuántos locales vas a contratar?". Si dice "Solo uno", nunca ve la palabra. | Equipo |
+| ¿Cómo evitamos que alguien con un solo local se registre como organización? | No elige. Se le pregunta "¿Para cuántos locales vas a contratar?". Si dice "Solo uno", nunca ve la palabra. | Decidido |
 | ¿Y si entra alguien solo de Neza, que es parte de una cadena? | Contesta "Solo uno" y se registra como empresa normal. Puede decir a qué marca pertenece. | Decidido |
-| ¿Quién junta las sucursales sueltas? | El dueño, al crear la organización. La app le muestra las que parecen suyas y cada una acepta. | Decidido. Que acepten: Equipo |
-| ¿Qué pasa si nadie contesta a quien pidió acceso? | A los 3 días hábiles lo revisa Luis, para que nadie se quede atorado. | Equipo |
+| ¿Quién junta las sucursales sueltas? | El dueño, al crear la organización. La app le muestra las que parecen suyas y cada una acepta. | Decidido |
+| Si una sucursal ya pagó y se une, ¿pierde su dinero? | No. Se le abona lo que no usó. | Decidido |
+| ¿Dos sedes con el mismo RFC tienen dos pruebas gratis? | No, comparten una. | Decidido |
+| Si se vende una sucursal, ¿de quién son los CV? | Se quedan con la organización original. | Decidido |
+| ¿Qué pasa si nadie contesta a quien pidió acceso? | Es responsabilidad del dueño, y la app le recuerda. Tras 3 días hábiles también lo ve Luis, como prioridad baja. | Decidido |
 | ¿Y si después abre otra sucursal? | Botón "¿Abriste otra sucursal?". Conserva todo lo que tenía. | Decidido |
 | ¿A fuerza se registra primero el dueño? | No. Puede ser cualquier persona autorizada, como Recursos Humanos. | Equipo |
 | ¿Cómo entra un encargado? | Con invitación. Si se registra solo y la organización existe, pide acceso. | Decidido |
@@ -104,7 +108,8 @@ Todo lo que se preguntó y se contestó sobre la parte de empresas, para no volv
 | ¿Qué significa compartido? | Una sola bolsa de vacantes y CV de la que toman todas. | Decidido |
 | ¿Cómo se evita que una sucursal se gaste todo? | El dueño reparte el plan entre sus sucursales, o lo deja compartido. | Decidido |
 | ¿Más sucursales cuestan más? | Sí. Cada sucursal extra cuesta y suma CV a la bolsa. | Decidido; montos: **LUIS** |
-| ¿El plan más alto aplica a todas las sucursales? | Sí, pero sin ser "ilimitado": afectaría el ingreso, invitaría a compartir cuentas y expondría los CV. | Equipo y **LUIS** |
+| ¿El plan más alto aplica a todas las sucursales? | Sí, pero no se vende "ilimitado". | Decidido; falta **LUIS** |
+| ¿Hay planes para organizaciones? | Sí, separados de los de un solo local. | Decidido; montos: **LUIS** |
 | ¿A quién se factura? | A un RFC que elige el dueño. | **LUIS** |
 
 ## Vacantes por sector
@@ -119,7 +124,7 @@ Todo lo que se preguntó y se contestó sobre la parte de empresas, para no volv
 | ¿Se verifica la cédula? | No la verificamos. Se muestra como declarada, con enlace al registro de la SEP. | Decidido |
 | ¿Días de prueba sin pago? | No se permiten. Van en los términos y como motivo de reporte. | Decidido |
 | ¿Guardias de 24 horas? | No se ofrecen: rebasan el tope diario de la ley. | Decidido |
-| ¿Quién pone el pago por hora y las horas a la semana? | La escuela, al publicar. El profesor solo pone sus materias y horas libres. | Equipo |
+| ¿Quién pone el pago por hora y las horas a la semana? | La escuela, al publicar. El profesor solo pone sus materias y horas libres. | Decidido |
 | ¿Un hospital puede buscar cocinero? | Sí. El sector se elige en cada vacante. | Decidido |
 | ¿Vacantes con "Empresa confidencial"? | No. Rompen nuestras reglas de seguridad. | Decidido |
 

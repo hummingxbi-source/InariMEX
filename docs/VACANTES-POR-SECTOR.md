@@ -73,7 +73,7 @@ Los docentes suelen contratarse por hora. Hay vacantes desde $133 hasta $350 la 
 | **Cuándo empieza** | Fecha o "ciclo escolar 2027-2028" |
 | **Duración** | Ciclo completo, semestre, cubrir una incapacidad, indefinido |
 
-**Quién llena qué.** Estos campos los llena **la escuela** al publicar. Al profesor no se le pide cuánto cobra: en su CV pone su nivel, sus materias y las horas que tiene libres, y con eso se comparan.
+**Quién llena qué (decidido).** Estos campos los llena **la escuela** al publicar. Al profesor no se le pide cuánto cobra: en su CV pone su nivel, sus materias y las horas que tiene libres, y con eso se comparan.
 
 > Lo que ve el profesor: "$200 por hora, 12 horas a la semana, aproximadamente $10,400 al mes antes de impuestos".
 

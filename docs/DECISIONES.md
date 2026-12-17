@@ -27,7 +27,7 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
-| D-055 | 16 dic | Juan Pablo (B); **Luis define montos, Curiel revisa el tope** | **El dueño reparte el plan entre sus sucursales, y más sucursales cuestan más.** Propuesta: no vender "ilimitado" y poner un tope diario de CV por usuario. [`EMPRESA-REGISTRO.md`](EMPRESA-REGISTRO.md), sección 5 | `b/empresa` |
+| D-055 | 16 dic | Juan Pablo (B); **Luis aprueba y define montos, Curiel revisa el tope** | **Planes separados para un local y para organizaciones, sin "ilimitado".** Más sucursales cuestan más, el dueño reparte el plan y se abona lo no usado al unir una sede. Propuesta: tope diario de CV por usuario. [`EMPRESA-REGISTRO.md`](EMPRESA-REGISTRO.md), sección 5 | `b/empresa` |
 | D-054 | 16 dic | Juan Pablo (B); **Curiel revisa** | **Una sede puede registrarse sola y después el dueño las une** (camino 6). La pregunta del registro cambia a "¿Para cuántos locales vas a contratar?" (ajusta D-051). También: cambio de sede sin que se entere la actual, sin vacantes confidenciales, sin días de prueba sin pago y sin guardias de 24 horas. [`EMPRESA-REGISTRO.md`](EMPRESA-REGISTRO.md) | `b/empresa` |
 | D-053 | 16 dic | Juan Pablo (B) | **La empresa no califica al candidato.** Cambia la encuesta de D-040: solo contesta el candidato. La ley prohíbe las listas negras y no tendría utilidad. [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), sección 5 | `b/empresa` |
 | D-052 | 16 dic | Juan Pablo (B); **Emmanuel y Curiel revisan el catálogo** | **Cada sector ve sus propios campos:** propinas en restaurantes, guardias en salud y hora clase en escuelas. Sueldos siempre antes de impuestos. Cambia el catálogo de turnos de D-020. [`VACANTES-POR-SECTOR.md`](VACANTES-POR-SECTOR.md) | `b/empresa` |
