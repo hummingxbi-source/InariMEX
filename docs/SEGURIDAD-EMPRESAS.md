@@ -156,7 +156,7 @@ No hay forma de impedir al 100% los reportes falsos. Lo que hacen las plataforma
 | **2. La empresa tiene 5 respuestas** | También la empresa, en privado y sin nombres ni fechas |
 | **3. La empresa tiene 10 respuestas** y Luis lo enciende | También los candidatos |
 
-**Preguntas al candidato** (propuesta; un día después de la entrevista, menos de un minuto):
+**Preguntas al candidato** (decidido; un día después de la entrevista, menos de un minuto):
 
 | # | Pregunta | Respuestas | ¿Cuenta para el resultado público? |
 |---|---|---|---|

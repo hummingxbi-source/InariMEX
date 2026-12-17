@@ -29,7 +29,7 @@ Organización: Hospital Jardín      (marca, dueño, plan y pagos)
 | El candidato sabe exactamente dónde trabajaría | Más pantallas y permisos que construir | Quien tiene un solo local no ve nada de esto |
 | La distancia sale del domicilio real de la sucursal | Hay que ubicar bien cada domicilio | Al crear la sucursal se confirma el punto en un mapa |
 | Nadie comparte contraseña | El dueño tiene que administrar usuarios | Un encargado por sucursal le quita trabajo |
-| Un solo pago y un solo lugar para ver todo | Si falla el pago, se detienen todas | 3 días de gracia y avisos al dueño (RF-53) |
+| Un solo pago y un solo lugar para ver todo | Si falla el pago, se detienen todas | 5 días de gracia y avisos al dueño (RF-53) |
 | Un problema en un local no detiene a los demás | Alguien puede usar la marca de otro | Nombres parecidos le avisan a Luis antes de aprobar |
 
 Indeed trabaja parecido: sus sedes se agrupan bajo una empresa matriz y comparten límite, y pide una publicación por cada ubicación real.
@@ -84,10 +84,11 @@ Con la opción A:
 - El dueño puede repartir el plan entre sus sucursales (RF-113).
 - No se vende "ilimitado": el límite crece con las sucursales que se pagan (decidido, falta Luis). Hay planes para organizaciones (RF-114). Detalle en `EMPRESA-REGISTRO.md`, sección 5.
 - La factura sale a **un** RFC que elige el dueño. Si cada sucursal necesita su propia factura, por ahora se registran como organizaciones separadas.
-- Al bajar de plan, el dueño elige qué sucursales siguen activas. Nada se borra.
+- **Bajar de plan (decidido):** el dueño elige qué sucursales siguen activas y las demás se pausan. Nada se borra.
+- **Pago rechazado (decidido):** 5 días de gracia. Se avisa al dueño el mismo día, al tercero y al quinto. Después se pausan las vacantes, pero la empresa sigue viendo a sus postulantes para poder contestarles.
 - Una organización tiene una sola prueba gratis, no una por sucursal.
 
-### RF-108 Distancia real (M)
+### RF-108 Distancia real (M, decidido)
 Juan Pablo tiene razón: sin el domicilio de la sucursal, la distancia no es confiable. Hoy se compara municipio con municipio.
 
 | Dato | De dónde sale |
@@ -161,7 +162,7 @@ Que revisar CV sea tan fácil que la persona quiera seguir, y que encontrar gent
 | Retomar | Al volver, sigue donde te quedaste |
 | Respuesta | "Ana aceptó tu invitación" es el mejor motivo para regresar |
 
-**Selección diaria, no infinita.** Hasta 25 personas al día por vacante, el mismo tope que documentó LinkedIn para sus recomendaciones. Al terminar: "Ya viste a todas las de hoy. Mañana te traigo más", con la opción de buscar a mano. Razones:
+**Selección diaria, no infinita (decidido).** Hasta 25 personas al día por vacante, el mismo tope que documentó LinkedIn para sus recomendaciones. Al terminar: "Ya viste a todas las de hoy. Mañana te traigo más", con la opción de buscar a mano. Razones:
 
 1. Al inicio habrá pocos candidatos: un recorrido infinito se acabaría el primer día y la app se vería vacía.
 2. Da un motivo para volver mañana.

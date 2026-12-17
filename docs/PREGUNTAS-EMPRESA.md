@@ -32,6 +32,7 @@ Todo lo que se preguntó y se contestó sobre la parte de empresas, para no volv
 13. El CV no lleva foto, y el video se abre después del primer filtro.
 14. No se permiten vacantes de "empresa confidencial".
 15. Si una sucursal ya pagó y se une a su organización, se le abona lo que no usó. Solo para su conocimiento.
+16. Si un pago es rechazado, hay 5 días de gracia antes de pausar las vacantes (antes eran 3).
 
 ### Contestar
 1. ¿Qué precios y límites tienen los planes, y qué plan lleva la prueba gratis?
@@ -97,7 +98,7 @@ Todo lo que se preguntó y se contestó sobre la parte de empresas, para no volv
 | ¿El encargado publica sin permiso del dueño? | Sí. | Decidido |
 | ¿El dueño y el encargado pueden reclutar? | Sí, los dos. El reclutador es para cuando hay alguien más que ayuda. | Equipo |
 | ¿Alguien de Neza puede postularse a Metepec? | Sí, y Neza no se entera. Solo lo ven Metepec y el dueño de la cuenta, y se le avisa al candidato. | Decidido |
-| ¿Cómo se calcula la distancia? | Del domicilio de la sucursal al código postal del candidato, en kilómetros aproximados. | Equipo |
+| ¿Cómo se calcula la distancia? | Del domicilio de la sucursal al código postal del candidato, en kilómetros aproximados. | Decidido |
 | ¿Un reporte en una sucursal detiene a todas? | Se pausa esa sucursal. Con un segundo reporte de otra persona, toda la organización. | Decidido |
 
 ## Pagos
@@ -110,6 +111,8 @@ Todo lo que se preguntó y se contestó sobre la parte de empresas, para no volv
 | ¿Más sucursales cuestan más? | Sí. Cada sucursal extra cuesta y suma CV a la bolsa. | Decidido; montos: **LUIS** |
 | ¿El plan más alto aplica a todas las sucursales? | Sí, pero no se vende "ilimitado". | Decidido; falta **LUIS** |
 | ¿Hay planes para organizaciones? | Sí, separados de los de un solo local. | Decidido; montos: **LUIS** |
+| ¿Qué pasa al bajar de plan? | El dueño elige qué sucursales siguen y las demás se pausan. Nada se borra. | Decidido |
+| ¿Y si no pasa el pago? | 5 días de gracia con avisos. Después se pausan las vacantes, sin perder a los postulantes. | Decidido; falta **LUIS** |
 | ¿A quién se factura? | A un RFC que elige el dueño. | **LUIS** |
 
 ## Vacantes por sector
@@ -141,7 +144,7 @@ Todo lo que se preguntó y se contestó sobre la parte de empresas, para no volv
 |---|---|---|
 | ¿Quién puede calificar? | Solo quien tuvo una entrevista en InariMex. | Decidido |
 | ¿Cuándo se publican? | En febrero solo las ve Luis. Después, cuando una empresa tenga 10 respuestas. | **LUIS** |
-| ¿Qué se pregunta? | Seis preguntas de hechos. Están en `SEGURIDAD-EMPRESAS.md`, sección 5. | Equipo |
+| ¿Qué se pregunta? | Seis preguntas de hechos un día después, y "¿Te dieron una respuesta?" a los 15 días. Están en `SEGURIDAD-EMPRESAS.md`, sección 5. | Decidido |
 | ¿La app asigna la calificación sola? | Sí, se calcula con las respuestas. Nadie la escribe a mano. | Decidido |
 | ¿Se muestra con estrellas, como Google Maps? | No. En vez de "3.4 estrellas", una frase: "9 de cada 10 dicen que el puesto era como se anunció". | Decidido |
 | ¿La empresa califica al candidato? | No. La ley prohíbe las listas negras, así que no serviría de nada. | Decidido |
@@ -152,7 +155,7 @@ Todo lo que se preguntó y se contestó sobre la parte de empresas, para no volv
 | Pregunta | Respuesta | Estado |
 |---|---|---|
 | ¿Cómo lo hacemos enganchador sin engañar? | Rápido, con las mejores coincidencias primero, una selección nueva cada día y el motivo de cada persona. Sin urgencia falsa. | Equipo |
-| ¿Es infinito? | No. Hasta 25 personas al día por vacante, y siempre se puede buscar a mano. | Equipo |
+| ¿Es infinito? | No. Hasta 25 personas al día por vacante, y siempre se puede buscar a mano. | Decidido |
 | ¿Qué gasta el límite del plan? | Abrir el CV completo. Ver la tarjeta o a tus postulantes no gasta. | **LUIS** |
 | ¿Se ve la foto? | No en la tarjeta. Juan Pablo propone quitarla de todo el CV, y es lo recomendado. | Tarjeta: Decidido. CV: el equipo está de acuerdo, falta **LUIS** |
 | ¿Tiene sentido quitar la foto si hay video? | Sí, si el video se abre hasta que la empresa pasó a la persona a "En revisión". | Decidido |

@@ -256,7 +256,7 @@ Las preguntas de descarte no cambian el porcentaje; se muestran aparte como "Cum
 
 **RF-52 Cobro recurrente (M).** Suscripción mensual con la pasarela de pago (tarjeta). Pago con OXXO o SPEI como pago de un mes sin renovación automática (S). Cambio de plan: subir aplica de inmediato con cobro proporcional; bajar aplica al siguiente periodo.
 
-**RF-53 Webhooks y estados (M).** El servidor recibe las notificaciones de la pasarela de pago, verifica la firma, guarda el evento crudo y actualiza el estado de la suscripción de forma idempotente. Estados: prueba, activa, pago pendiente (3 días de gracia con reintentos), vencida, cancelada.
+**RF-53 Webhooks y estados (M).** El servidor recibe las notificaciones de la pasarela de pago, verifica la firma, guarda el evento crudo y actualiza el estado de la suscripción de forma idempotente. Estados: prueba, activa, pago pendiente (5 días de gracia con reintentos), vencida, cancelada. *(Antes 3 días de gracia; cambiado el 16 dic, D-056, por aprobar con Luis.)*
 
 **RF-54 Historial de pagos (M).** Empresa y candidato ven sus pagos con comprobante descargable (no fiscal).
 

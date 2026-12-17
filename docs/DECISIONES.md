@@ -7,7 +7,7 @@
 - **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
 - **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
 
-Última actualización: 16 dic 2026 (rama `b/empresa`: D-038 a D-055; todas las preguntas y respuestas de la parte Empresa están en [`PREGUNTAS-EMPRESA.md`](PREGUNTAS-EMPRESA.md)).
+Última actualización: 16 dic 2026 (rama `b/empresa`: D-038 a D-056; todas las preguntas y respuestas de la parte Empresa están en [`PREGUNTAS-EMPRESA.md`](PREGUNTAS-EMPRESA.md)).
 
 ---
 
@@ -27,6 +27,7 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-056 | 16 dic | Juan Pablo (B); **Luis aprueba los 5 días, Curiel ajusta RF-53** | **Pago rechazado: 5 días de gracia** (RF-53 decía 3). Al bajar de plan se eligen las sucursales activas. Quedan decididas la encuesta, las 25 personas al día y la distancia por código postal. [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md) | `b/empresa` |
 | D-055 | 16 dic | Juan Pablo (B); **Luis aprueba y define montos, Curiel revisa el tope** | **Planes separados para un local y para organizaciones, sin "ilimitado".** Más sucursales cuestan más, el dueño reparte el plan y se abona lo no usado al unir una sede. Propuesta: tope diario de CV por usuario. [`EMPRESA-REGISTRO.md`](EMPRESA-REGISTRO.md), sección 5 | `b/empresa` |
 | D-054 | 16 dic | Juan Pablo (B); **Curiel revisa** | **Una sede puede registrarse sola y después el dueño las une** (camino 6). La pregunta del registro cambia a "¿Para cuántos locales vas a contratar?" (ajusta D-051). También: cambio de sede sin que se entere la actual, sin vacantes confidenciales, sin días de prueba sin pago y sin guardias de 24 horas. [`EMPRESA-REGISTRO.md`](EMPRESA-REGISTRO.md) | `b/empresa` |
 | D-053 | 16 dic | Juan Pablo (B) | **La empresa no califica al candidato.** Cambia la encuesta de D-040: solo contesta el candidato. La ley prohíbe las listas negras y no tendría utilidad. [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), sección 5 | `b/empresa` |
