@@ -155,7 +155,7 @@ La división es **por dominio, de punta a punta**: cada quien hace sus pantallas
 - Solicitud de headhunting y vista de la terna.
 - Datos de facturación de la empresa.
 
-**Tablas:** `organizaciones`, `sucursales`, `organizacion_rfc`, `miembros`, `miembro_sucursales`, `organizacion_plan`, `verificaciones`, `seguridad_eventos`, `invitaciones_equipo`, `solicitudes_acceso`, `vacantes`, `vacante_etiquetas`, `cambios_por_revisar`, `vacante_vistas`, `preguntas_descarte`, `postulacion_descartes`, `entrevistas`, `notas_internas`, `invitaciones`, `vistas_perfil`, `listas_guardadas`, `headhunting_solicitudes`, `headhunting_ternas`, `solicitudes_factura`.
+**Tablas:** `organizaciones`, `sucursales`, `organizacion_rfc`, `miembros`, `miembro_sucursales`, `organizacion_plan`, `verificaciones`, `seguridad_eventos`, `invitaciones_equipo`, `solicitudes_acceso`, `vacantes`, `vacante_etiquetas`, `cambios_por_revisar`, `vacante_vistas`, `preguntas_descarte`, `postulacion_descartes`, `entrevistas`, `notas_internas`, `invitaciones`, `vistas_perfil`, `listas_guardadas`, `headhunting_solicitudes`, `headhunting_ternas`, `solicitudes_factura`. Por crear: `mensajes` (Fase 3) y `reportes` (Fase 4), acordado en D-064.
 
 ### Parte C · Plataforma y seguridad (Curiel)
 - Repo, CI/CD, ambientes (local, staging, producción), dominios, secretos.
@@ -170,7 +170,7 @@ La división es **por dominio, de punta a punta**: cada quien hace sus pantallas
 - Panel de administración: tablero, usuarios, moderación, catálogos, bitácora, exportar, importar pre-registros.
 - Observabilidad (Sentry, registros), respaldos, pruebas de carga, revisión de seguridad antes del lanzamiento.
 
-**Tablas:** `perfiles`, `postulaciones` y `postulacion_eventos` (las usan A y B; C define estados y transiciones), `mensajes`, `planes`, `suscripciones`, `pagos`, `eventos_pago`, `cupones`, `sectores`, `puestos_sugeridos`, `etiquetas`, `municipios`, `avisos`, `correo_outbox`, `preferencias_aviso`, `preregistros_importados`, `reportes`, `auditoria`, `config`.
+**Tablas:** `perfiles`, `postulaciones` y `postulacion_eventos` (las usan A y B; C define estados y transiciones), `planes`, `suscripciones`, `pagos`, `eventos_pago`, `cupones`, `sectores`, `puestos_sugeridos`, `etiquetas`, `municipios`, `avisos`, `correo_outbox`, `preferencias_aviso`, `preregistros_importados`, `auditoria`, `config`.
 
 > **Por qué C concentra pagos y seguridad:** es lo que más daño hace si sale mal y conviene una sola forma de hacerlo. A y B solo llaman funciones ya probadas.
 > **Riesgo que hay que cuidar:** C es la parte de la que más dependen las otras dos. Por eso su primera entrega (semana 0) son interfaces y simuladores, no implementaciones completas.
