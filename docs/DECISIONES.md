@@ -7,7 +7,7 @@
 - **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
 - **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
 
-Última actualización: 16 dic 2026 (rama `b/empresa`: D-038 a D-056; todas las preguntas y respuestas de la parte Empresa están en [`PREGUNTAS-EMPRESA.md`](PREGUNTAS-EMPRESA.md)).
+Última actualización: 19 dic 2026 (rama `b/empresa`: D-057 a D-060; el cierre de la parte Empresa está en [`EMPRESA-CIERRE.md`](EMPRESA-CIERRE.md) y lo que cambia para A y C en [`PEDIDOS-DE-B-PARA-A-Y-C.md`](PEDIDOS-DE-B-PARA-A-Y-C.md)).
 
 ---
 
@@ -27,6 +27,10 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-060 | 17 dic | Juan Pablo (B); **Curiel revisa `privado` y `postulaciones`** | **La Parte B empieza por las tablas (Fase 0):** organizaciones, RFC, sucursales, miembros y estados, con RLS por sucursal, antes de cualquier pantalla. Después: registro y verificación, vacantes, postulantes (11 de enero) y lo demás antes del 5 de febrero. | `EMPRESA-CIERRE.md`, sección 11 |
+| D-059 | 17 dic | Juan Pablo (B); **Luis aprueba, Curiel construye** | **Pagos y fraude:** no se cobra antes de verificar; durante la gracia no se abren CV nuevos y hay máximo 2 gracias al año; una disputa del banco congela la cuenta; el plan se activa solo con la confirmación de la pasarela; solo se factura a un RFC verificado. **Factura manual mejorada:** la solicitud se crea sola al pagar y Luis sube PDF y XML al panel. Precios a empresas "más IVA". Confirmar que la pasarela soporta cobro proporcional, cantidades, saldo a favor y SPEI conciliado antes de cerrar el ADR-006. | `EMPRESA-CIERRE.md`, sección 5 |
+| D-058 | 17 dic | Juan Pablo (B) | **Estados de la empresa en tres semáforos** (verificación, plan y seguridad); manda el más restrictivo. Dos reportes del mismo nivel en 90 días y en la misma sucursal la pausan completa. Una sucursal pausada por peligro deja de ver CV, contacto y mensajes. Al cerrar la cuenta se conservan los datos 90 días, o más si hay un reporte abierto. No se vuelve a verificar a todas cada cierto tiempo: se revisa por cambios, por la lista 69-B cada mes y por reportes. | `EMPRESA-CIERRE.md`, secciones 2 y 3 |
+| D-057 | 17 dic | Juan Pablo (B); **Luis aprueba el 11 de enero; Emmanuel y Curiel ajustan** | **El celular y el correo del candidato se muestran hasta que confirma una entrevista** (cambia RN-06 y la matriz 6.1). **Los mensajes pasan a obligatorios** (RF-44) y falta decidir quién los construye. La empresa no descarga CV y el dueño ve quién abrió cuál. Se quita el contrato "prácticas"; "honorarios" lleva aviso. Sucursales solo en CDMX y Estado de México, con nombre propio opcional. Varias entrevistas por postulación; videollamada solo por Meet, Zoom o Teams. Motivos de descarte internos de lista cerrada. La coincidencia usa el mínimo del rango de sueldo. Invitación a postularse con vencimiento a 14 días. | `EMPRESA-CIERRE.md`, secciones 1, 4 y 6 |
 | D-056 | 16 dic | Juan Pablo (B); **Luis aprueba los 5 días, Curiel ajusta RF-53** | **Pago rechazado: 5 días de gracia** (RF-53 decía 3). Al bajar de plan se eligen las sucursales activas. Quedan decididas la encuesta, las 25 personas al día y la distancia por código postal. [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md) | `b/empresa` |
 | D-055 | 16 dic | Juan Pablo (B); **Luis aprueba y define montos, Curiel revisa el tope** | **Planes separados para un local y para organizaciones, sin "ilimitado".** Más sucursales cuestan más, el dueño reparte el plan y se abona lo no usado al unir una sede. Propuesta: tope diario de CV por usuario. [`EMPRESA-REGISTRO.md`](EMPRESA-REGISTRO.md), sección 5 | `b/empresa` |
 | D-054 | 16 dic | Juan Pablo (B); **Curiel revisa** | **Una sede puede registrarse sola y después el dueño las une** (camino 6). La pregunta del registro cambia a "¿Para cuántos locales vas a contratar?" (ajusta D-051). También: cambio de sede sin que se entere la actual, sin vacantes confidenciales, sin días de prueba sin pago y sin guardias de 24 horas. [`EMPRESA-REGISTRO.md`](EMPRESA-REGISTRO.md) | `b/empresa` |
@@ -100,6 +104,7 @@
 
 ### Para Curiel (C)
 
+- [ ] **Cierre de la Parte B (D-057 a D-060):** lee [`PEDIDOS-DE-B-PARA-A-Y-C.md`](PEDIDOS-DE-B-PARA-A-Y-C.md), sección 2. Lo urgente: visto bueno al esquema de organizaciones y sucursales (2.1), permisos de contacto y video (2.2), pasarela (2.4) y cola de verificación (2.5). Contesta también quién hace los mensajes (2.7). La lista de señales de riesgo no está en el repo: Juan Pablo la pasa por fuera para cargarla en `config`. (Juan Pablo, 17 dic)
 - [ ] **Unir sucursales y repartir el plan (D-054, D-055):** lee `EMPRESA-REGISTRO.md`, secciones 2 y 5. Hace falta poder mover una empresa suelta a una organización sin perder datos, contar el uso por sucursal y un tope diario de CV abiertos por usuario. (Juan Pablo, 16 dic)
 - [ ] **Organizaciones y distancia (D-045, D-049):** la organización puede tener varios RFC y varias sucursales, así que `privado.mi_empresa()` ya no alcanza para los permisos: hay que saber también qué sucursales ve cada usuario. Para la distancia faltan PostGIS, el proveedor del mapa y el catálogo de códigos postales con licencia que permita uso comercial. ¿Te da tiempo antes del 5 de febrero? (Juan Pablo, 16 dic)
 
@@ -164,6 +169,7 @@
 
 ### Para Emmanuel (A)
 
+- [ ] **Cierre de la Parte B (D-057 a D-060):** lee [`PEDIDOS-DE-B-PARA-A-Y-C.md`](PEDIDOS-DE-B-PARA-A-Y-C.md), sección 3. Lo que más cambia en tu parte: "Confirmo" de la entrevista ahora comparte el contacto del candidato con la empresa, los mensajes son obligatorios, y hay invitaciones, reportes y encuesta nuevos. Contesta las preguntas de la sección 4. (Juan Pablo, 17 dic)
 - [ ] **Foto y código postal (D-049, D-050):** el equipo quiere quitar la foto del CV, falta Luis. Espera su respuesta antes de borrarla (#13). Detalle en `EMPRESA-SUCURSALES-Y-TALENTO.md`, RF-109. El CV también necesita los campos por sector de `VACANTES-POR-SECTOR.md`, para que la coincidencia compare lo mismo. También se necesita pedir código postal y colonia en el paso 1 del CV para calcular la distancia. Revisa los temas 15 a 44 que dicen "A". (Juan Pablo, 16 dic)
 
 - [ ] **Recorrido de talento y privacidad (D-048):** lee `EMPRESA-SUCURSALES-Y-TALENTO.md`, secciones 3 y 4. Te toca que el candidato pueda ocultarse de ciertas empresas (por ejemplo, su jefe actual), limitar invitaciones y mostrar empresa y sucursal en la vacante. (Juan Pablo, 16 dic)
