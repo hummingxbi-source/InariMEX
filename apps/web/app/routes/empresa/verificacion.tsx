@@ -1,17 +1,12 @@
-import { esquemaDatosFiscales, esquemaDomicilio } from "@inarimex/esquemas";
-import { Aviso, Boton, Campo, clasesBoton, IconoFlecha, Tarjeta } from "@inarimex/ui";
-import type { ReactNode } from "react";
+import { esquemaDatosFiscales } from "@inarimex/esquemas";
+import { Aviso, Boton, Campo, clasesBoton, Tarjeta } from "@inarimex/ui";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
-import { servicioDeVerificacion, TAMANO_MAXIMO_CONSTANCIA } from "../../../server/dominios/empresa";
-import {
-  datosDeFormulario,
-  EntradaInvalida,
-  validar,
-  verificarOrigen,
-} from "../../../server/nucleo";
-import { CamposDomicilio } from "../../features/registro-empresa/CamposDomicilio";
+import { servicioDeVerificacion } from "../../../server/dominios/empresa";
+import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
+import { AvisoRevision } from "../../features/registro-empresa/AvisoRevision";
+import { ListaSucursales } from "../../features/registro-empresa/ListaSucursales";
 import { PasoRegistro } from "../../features/registro-empresa/PasoRegistro";
-import { SubirConstancia } from "../../features/registro-empresa/SubirConstancia";
+import { SubirDocumento } from "../../features/registro-empresa/SubirDocumento";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
 import { NotaZorro } from "../../features/vacantes/NotaZorro";
 import type { Route } from "./+types/verificacion";
@@ -21,12 +16,13 @@ import {
   errorConEncabezados,
   errorDeCarga,
 } from "./acceso.server";
+import { archivoDe, formularioConArchivos } from "./documentos.server";
 
-// RF-95 · Datos de verificación en una sola pantalla: constancia, RFC y domicilio. La misma ruta
-// enseña en qué va la revisión (EMPRESA-CIERRE 3.1). Solo el dueño de la cuenta la abre.
+// RF-95 · Verificación, primera pantalla: constancia y RFC. Cuando ya no se puede editar, la misma
+// ruta enseña en qué va la revisión (EMPRESA-CIERRE 3.1). Solo el dueño de la cuenta la abre.
 
-export function meta(_: Route.MetaArgs) {
-  return [{ title: "Verifica tu empresa · InariMex" }];
+export function meta({ data }: Route.MetaArgs) {
+  return [{ title: `${data?.editable ? "Datos fiscales" : "Verificación"} · InariMex` }];
 }
 
 export const headers = encabezadosPrivados;
@@ -41,7 +37,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         empresa: e.empresa.nombreComercial,
         estado: e.empresa.estadoVerificacion,
         editable: e.editable,
-        varios: e.varios,
+        varias: e.varias,
+        conIdentificacion: e.pideIdentificacion,
         motivo: e.motivo,
         puedeReintentarEl: e.puedeReintentarEl,
         // Sin la ruta del archivo: al navegador solo le llega si ya hay uno.
@@ -51,13 +48,13 @@ export async function loader({ request, context }: Route.LoaderArgs) {
           cpFiscal: e.rfc?.cpFiscal ?? "",
           conConstancia: Boolean(e.rfc?.constanciaRuta),
         },
-        locales: e.locales.map((l) => ({
-          id: l.id,
-          nombreCorto: l.nombreCorto,
-          domicilio: l.domicilio ?? "",
-          municipio: l.municipio ?? "",
-          cp: l.cp ?? "",
-          estado: l.estadoVerificacion,
+        sucursales: e.sucursales.map((s) => ({
+          id: s.id,
+          nombreCorto: s.nombreCorto,
+          domicilio: s.domicilio ?? "",
+          municipio: s.municipio ?? "",
+          cp: s.cp ?? "",
+          estado: s.estadoVerificacion,
         })),
       },
       { headers: encabezados },
@@ -67,33 +64,6 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   }
 }
 
-/** Junta los errores de los dos bloques para enseñarlos de una vez. */
-function leerCaptura(formulario: Record<string, string>, parcial: boolean) {
-  const campos: Record<string, string> = {};
-  const leer = <T,>(fn: () => T): T | null => {
-    try {
-      return fn();
-    } catch (error) {
-      if (!(error instanceof EntradaInvalida)) throw error;
-      Object.assign(campos, error.campos);
-      return null;
-    }
-  };
-  const escribio = (...claves: string[]) => claves.some((c) => formulario[c]?.trim());
-
-  // Al guardar un avance, un bloque que ni se empezó no estorba.
-  const fiscales =
-    parcial && !escribio("rfc", "razonSocial", "cpFiscal")
-      ? null
-      : leer(() => validar(esquemaDatosFiscales, formulario));
-  const domicilio =
-    !("domicilio" in formulario) || (parcial && !escribio("domicilio", "cp"))
-      ? null
-      : leer(() => validar(esquemaDomicilio, formulario));
-  if (Object.keys(campos).length > 0) throw new EntradaInvalida(campos);
-  return { fiscales, domicilio };
-}
-
 export async function action({ request, context }: Route.ActionArgs) {
   const env = context.cloudflare.env;
   let encabezados: Headers | null = null;
@@ -101,34 +71,20 @@ export async function action({ request, context }: Route.ActionArgs) {
     verificarOrigen(request);
     const acceso = await entrarComoEmpresa(request, env);
     encabezados = acceso.encabezados;
-
-    // Corta antes de leer el cuerpo si anuncia ser demasiado grande (margen para el formulario).
-    const largo = Number(request.headers.get("Content-Length") ?? "0");
-    const pesado = { constancia: "El archivo pesa más de 10 MB. Sube uno más ligero." };
-    if (largo > TAMANO_MAXIMO_CONSTANCIA + 64 * 1024) throw new EntradaInvalida(pesado);
-
-    const formulario = await request.formData();
-    const enviar = formulario.get("intento") === "enviar";
-    const { fiscales, domicilio } = leerCaptura(datosDeFormulario(formulario), !enviar);
-    const archivo = formulario.get("constancia");
-    const conArchivo = archivo instanceof Blob && archivo.size > 0;
-    if (conArchivo && archivo.size > TAMANO_MAXIMO_CONSTANCIA) throw new EntradaInvalida(pesado);
-    const constancia = conArchivo ? new Uint8Array(await archivo.arrayBuffer()) : null;
-
-    const servicio = servicioDeVerificacion(acceso.sesion, env);
-    if (enviar && fiscales) {
-      await servicio.enviar(acceso.usuario.id, { fiscales, domicilio, constancia });
-      return redirect("/empresa/verificacion", { headers: encabezados });
-    }
-    const { locales } = await servicio.guardar(acceso.usuario.id, {
+    const formulario = await formularioConArchivos(request, 1);
+    const datos = datosDeFormulario(formulario);
+    // "Guardar y salir" acepta la pantalla vacía; si ya empezó, los tres datos van juntos.
+    const salir = datos.intento === "salir";
+    const empezo = ["rfc", "razonSocial", "cpFiscal"].some((campo) => datos[campo]?.trim());
+    const fiscales = salir && !empezo ? null : validar(esquemaDatosFiscales, datos);
+    await servicioDeVerificacion(acceso.sesion, env).guardarFiscales(acceso.usuario.id, {
       fiscales,
-      domicilio,
-      constancia,
+      constancia: await archivoDe(formulario, "constancia"),
+      parcial: salir,
     });
-    if (formulario.get("intento") === "varios" && locales[0]) {
-      return redirect(`/empresa/locales/${locales[0].id}`, { headers: encabezados });
-    }
-    return redirect("/empresa?avance=guardado", { headers: encabezados });
+    return redirect(salir ? "/empresa?avance=guardado" : "/empresa/verificacion/domicilio", {
+      headers: encabezados,
+    });
   } catch (error) {
     return errorConEncabezados(error, encabezados);
   }
@@ -144,73 +100,105 @@ const fechaLarga = (iso: string) =>
     timeZone: "America/Mexico_City",
   });
 
-function Bloque({
-  titulo,
-  texto,
-  children,
-}: {
-  titulo: string;
-  texto: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-4 border-t border-mist pt-6">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-xl font-semibold text-navy">{titulo}</h2>
-        <p className="text-ink-soft">{texto}</p>
-      </div>
-      {children}
-    </section>
-  );
-}
+function Formulario({ d, respuesta }: { d: Datos; respuesta: Route.ComponentProps["actionData"] }) {
+  const navegacion = useNavigation();
+  const intento =
+    navegacion.state === "submitting" ? navegacion.formData?.get("intento") : undefined;
+  const campos: Record<string, string> = respuesta?.campos ?? {};
 
-function ListaLocales({ d, agregar }: { d: Datos; agregar: boolean }) {
   return (
-    <div className="flex flex-col gap-3">
-      <ul className="flex flex-col divide-y divide-mist rounded-tarjeta border border-mist bg-paper-2">
-        {d.locales.map((l) => {
-          const completo = Boolean(l.domicilio && l.cp && l.nombreCorto);
-          return (
-            <li key={l.id}>
-              <Link
-                to={`/empresa/locales/${l.id}`}
-                className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-sky-100"
-              >
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="font-semibold text-navy">{l.nombreCorto ?? "Primer local"}</span>
-                  <span
-                    className={
-                      completo ? "truncate text-sm text-ink-muted" : "text-sm text-orange-texto"
-                    }
-                  >
-                    {completo ? `${l.domicilio}, ${l.municipio}` : "Falta completar sus datos"}
-                  </span>
-                </span>
-                <IconoFlecha tamano={18} className="shrink-0 text-sky-600" />
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-      {agregar && (
-        <Link to="/empresa/locales/nuevo" className={clasesBoton("contorno", true)}>
-          Agregar otro local
-        </Link>
-      )}
-    </div>
+    <Form method="post" encType="multipart/form-data" noValidate className="flex flex-col gap-6">
+      {respuesta?.error && <Aviso tono="error">{respuesta.error}</Aviso>}
+      <div className="flex flex-col">
+        <SubirDocumento
+          nombre="constancia"
+          etiqueta="Constancia de Situación Fiscal"
+          guardado={d.fiscales.conConstancia}
+          textoGuardado="Constancia guardada"
+          error={campos.constancia}
+        />
+        {d.fiscales.conConstancia && (
+          <a
+            href="/empresa/verificacion/constancia"
+            className="inline-flex min-h-11 items-center self-start text-sm text-sky-600 underline-offset-4 hover:underline"
+          >
+            Descargar la que guardé
+          </a>
+        )}
+      </div>
+      <Campo
+        etiqueta="RFC"
+        name="rfc"
+        autoCapitalize="characters"
+        autoCorrect="off"
+        spellCheck={false}
+        maxLength={16}
+        placeholder="Ej. ABC010203XY1"
+        defaultValue={d.fiscales.rfc}
+        error={campos.rfc}
+      />
+      <Campo
+        etiqueta="Nombre o razón social"
+        name="razonSocial"
+        placeholder="Ej. Clínica Santa Lucía SA de CV"
+        defaultValue={d.fiscales.razonSocial}
+        error={campos.razonSocial}
+      />
+      <Campo
+        etiqueta="Código postal fiscal"
+        name="cpFiscal"
+        inputMode="numeric"
+        maxLength={5}
+        placeholder="Ej. 50000"
+        defaultValue={d.fiscales.cpFiscal}
+        error={campos.cpFiscal}
+      />
+      <p className="text-sm text-ink-muted">
+        Estos datos solo los ven quienes administran la cuenta y el equipo de InariMex. Si eres
+        persona física, borramos tu constancia al terminar la revisión.
+      </p>
+      <details className="text-ink-soft">
+        <summary className="flex min-h-11 cursor-pointer items-center text-sky-600">
+          Todavía no tengo RFC
+        </summary>
+        <p>
+          Tramítalo gratis en sat.gob.mx con tu CURP. Toca "Guardar y salir" y regresa cuando lo
+          tengas.
+        </p>
+      </details>
+      <div className="flex flex-col gap-3">
+        <Boton
+          type="submit"
+          name="intento"
+          value="seguir"
+          anchoCompleto
+          cargando={intento === "seguir"}
+        >
+          Guardar y seguir
+        </Boton>
+        <Boton
+          type="submit"
+          name="intento"
+          value="salir"
+          variante="contorno"
+          anchoCompleto
+          cargando={intento === "salir"}
+        >
+          Guardar y salir
+        </Boton>
+      </div>
+    </Form>
   );
 }
 
 /** Lo que se mandó a revisión, sin poder cambiarlo. */
 function Resumen({ d }: { d: Datos }) {
-  const local = d.locales[0];
+  const unica = d.varias ? undefined : d.sucursales[0];
   const renglones = [
     ["RFC", d.fiscales.rfc],
     ["Razón social", d.fiscales.razonSocial],
     ["Código postal fiscal", d.fiscales.cpFiscal],
-    ...(d.varios || !local
-      ? []
-      : [["Domicilio", `${local.domicilio}, ${local.municipio}, ${local.cp}`]]),
+    ...(unica ? [["Domicilio", `${unica.domicilio}, ${unica.municipio}, ${unica.cp}`]] : []),
   ];
   return (
     <Tarjeta>
@@ -218,122 +206,11 @@ function Resumen({ d }: { d: Datos }) {
         {renglones.map(([nombre, valor]) => (
           <div key={nombre} className="flex flex-col">
             <dt className="text-sm text-ink-muted">{nombre}</dt>
-            <dd className="font-medium break-words text-navy">{valor}</dd>
+            <dd className="font-medium break-words text-navy">{valor || "Sin capturar"}</dd>
           </div>
         ))}
       </dl>
     </Tarjeta>
-  );
-}
-
-function Formulario({ d, respuesta }: { d: Datos; respuesta: Route.ComponentProps["actionData"] }) {
-  const navegacion = useNavigation();
-  const intento =
-    navegacion.state === "submitting" ? navegacion.formData?.get("intento") : undefined;
-  const campos: Record<string, string> = respuesta?.campos ?? {};
-  const unico = d.varios ? undefined : d.locales[0];
-
-  return (
-    <Form method="post" encType="multipart/form-data" noValidate className="flex flex-col gap-8">
-      {respuesta?.error && <Aviso tono="error">{respuesta.error}</Aviso>}
-
-      {d.varios && (
-        <Bloque titulo="Tus locales" texto="Donde va a trabajar la gente y donde la entrevistas.">
-          <ListaLocales d={d} agregar />
-          {campos.locales && (
-            <p className="text-sm font-semibold text-orange-texto">{campos.locales}</p>
-          )}
-        </Bloque>
-      )}
-
-      <Bloque
-        titulo="Datos fiscales"
-        texto="Cópialos igual que en tu constancia. Solo los ven quienes administran la cuenta y el equipo de InariMex."
-      >
-        <SubirConstancia guardada={d.fiscales.conConstancia} error={campos.constancia} />
-        <Campo
-          etiqueta="RFC"
-          name="rfc"
-          autoCapitalize="characters"
-          autoCorrect="off"
-          spellCheck={false}
-          maxLength={16}
-          placeholder="Ej. ABC010203XY1"
-          defaultValue={d.fiscales.rfc}
-          error={campos.rfc}
-        />
-        <Campo
-          etiqueta="Nombre o razón social"
-          name="razonSocial"
-          placeholder="Ej. Clínica Santa Lucía SA de CV"
-          defaultValue={d.fiscales.razonSocial}
-          error={campos.razonSocial}
-        />
-        <Campo
-          etiqueta="Código postal fiscal"
-          name="cpFiscal"
-          inputMode="numeric"
-          maxLength={5}
-          placeholder="Ej. 50000"
-          defaultValue={d.fiscales.cpFiscal}
-          error={campos.cpFiscal}
-        />
-        <p className="text-sm text-ink-muted">
-          Si eres persona física, borramos tu constancia al terminar la revisión.
-        </p>
-        <details className="text-ink-soft">
-          <summary className="flex min-h-11 cursor-pointer items-center text-sky-600">
-            Todavía no tengo RFC
-          </summary>
-          <p>
-            Tramítalo gratis en sat.gob.mx con tu CURP. Toca "Guardar y seguir después" y regresa
-            cuando lo tengas.
-          </p>
-        </details>
-      </Bloque>
-
-      {unico && (
-        <Bloque
-          titulo="Domicilio de tu local"
-          texto="Aquí serán las entrevistas. Los candidatos lo verán en tus vacantes. No puede ser una casa particular."
-        >
-          <CamposDomicilio valores={unico} campos={campos} />
-          {/* Guarda lo escrito antes de pasar a la pantalla del local. */}
-          <Boton
-            type="submit"
-            name="intento"
-            value="varios"
-            variante="texto"
-            className="-ml-5 self-start"
-            cargando={intento === "varios"}
-          >
-            Contrato para más de un local
-          </Boton>
-        </Bloque>
-      )}
-
-      <div className="flex flex-col gap-3 border-t border-mist pt-6">
-        <Boton
-          type="submit"
-          name="intento"
-          value="enviar"
-          anchoCompleto
-          cargando={intento === "enviar"}
-        >
-          Enviar a revisión
-        </Boton>
-        <Boton
-          type="submit"
-          name="intento"
-          value="guardar"
-          variante="contorno"
-          anchoCompleto
-          cargando={intento === "guardar"}
-        >
-          Guardar y seguir después
-        </Boton>
-      </div>
-    </Form>
   );
 }
 
@@ -342,35 +219,41 @@ export default function Verificacion({ loaderData: d, actionData }: Route.Compon
     return (
       <MarcoEmpresa empresa={d.empresa}>
         <PasoRegistro
-          paso="verificacion"
-          descripcion="Revisamos a cada empresa antes de que publique. Así cuidamos a quien busca trabajo y a las empresas reales."
+          paso="fiscales"
+          conIdentificacion={d.conIdentificacion}
+          descripcion="Revisamos a cada empresa antes de que publique. Cópialos igual que en tu constancia."
         />
-        {d.estado === "correccion_pedida" && (
-          <Aviso tono="atencion" titulo="Nos falta que corrijas algo">
-            {d.motivo}
-          </Aviso>
-        )}
-        {d.estado === "rechazada" && (
-          <Aviso tono="atencion" titulo="Ya puedes volver a solicitar">
-            La vez pasada no pudimos verificarte por esto: {d.motivo}
-          </Aviso>
-        )}
+        <AvisoRevision estado={d.estado} motivo={d.motivo} />
         <Formulario d={d} respuesta={actionData} />
       </MarcoEmpresa>
     );
   }
 
   const enRevision = d.estado === "en_revision";
-  const rechazada = d.estado === "rechazada";
+  if (d.estado === "rechazada") {
+    return (
+      <MarcoEmpresa empresa={d.empresa}>
+        <h1 className="text-2xl font-semibold text-navy sm:text-3xl">
+          No pudimos verificar tu empresa
+        </h1>
+        <Aviso tono="atencion" titulo="Motivo">
+          {d.motivo}
+          {d.puedeReintentarEl && (
+            <p className="mt-2">
+              Puedes volver a solicitar a partir del {fechaLarga(d.puedeReintentarEl)}, con datos
+              corregidos.
+            </p>
+          )}
+        </Aviso>
+      </MarcoEmpresa>
+    );
+  }
+
   return (
     <MarcoEmpresa empresa={d.empresa}>
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold text-navy sm:text-3xl">
-          {enRevision
-            ? "Estamos revisando tu empresa"
-            : rechazada
-              ? "No pudimos verificar tu empresa"
-              : "Tu empresa está verificada"}
+          {enRevision ? "Estamos revisando tu empresa" : "Tu empresa está verificada"}
         </h1>
         {enRevision && (
           <p className="text-ink-soft">
@@ -378,7 +261,6 @@ export default function Verificacion({ loaderData: d, actionData }: Route.Compon
           </p>
         )}
       </header>
-
       {enRevision && (
         <>
           <NotaZorro>
@@ -389,30 +271,20 @@ export default function Verificacion({ loaderData: d, actionData }: Route.Compon
           </Link>
         </>
       )}
-      {rechazada && (
-        <Aviso tono="atencion" titulo="Motivo">
-          {d.motivo}
-          {d.puedeReintentarEl && (
-            <p className="mt-2">
-              Puedes volver a solicitar a partir del {fechaLarga(d.puedeReintentarEl)}, con datos
-              corregidos.
-            </p>
-          )}
-        </Aviso>
-      )}
-
-      {!rechazada && (
+      <section className="flex flex-col gap-4">
+        <h2 className="text-xl font-semibold text-navy">
+          {enRevision ? "Lo que enviaste" : "Datos fiscales"}
+        </h2>
+        <Resumen d={d} />
+      </section>
+      {(d.varias || !enRevision) && (
         <section className="flex flex-col gap-4">
-          <h2 className="text-xl font-semibold text-navy">
-            {enRevision ? "Lo que enviaste" : "Datos fiscales"}
-          </h2>
-          <Resumen d={d} />
-        </section>
-      )}
-      {!rechazada && d.varios && (
-        <section className="flex flex-col gap-4">
-          <h2 className="text-xl font-semibold text-navy">Tus locales</h2>
-          <ListaLocales d={d} agregar={!enRevision} />
+          <h2 className="text-xl font-semibold text-navy">Tus sucursales</h2>
+          <ListaSucursales
+            sucursales={d.sucursales}
+            agregar={!enRevision}
+            mostrarEstado={!enRevision}
+          />
         </section>
       )}
     </MarcoEmpresa>

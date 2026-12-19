@@ -2,7 +2,7 @@ import type { DatosDomicilio, DatosFiscales } from "@inarimex/esquemas";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Sesion } from "../../../nucleo";
 import { clienteDeUsuario } from "../../../nucleo/supabase/usuario";
-import type { Local, Resolucion, RfcDeEmpresa } from "../tipos";
+import type { Resolucion, RfcDeEmpresa, Sucursal } from "../tipos";
 
 /** La base no aceptó el cambio. `pista` dice qué regla falló (hint), o "repetido" si ya existe. */
 export class VerificacionRechazada extends Error {
@@ -12,7 +12,7 @@ export class VerificacionRechazada extends Error {
   }
 }
 
-export type CamposLocal = DatosDomicilio & { nombreCorto?: string };
+export type CamposSucursal = DatosDomicilio & { nombreCorto?: string };
 
 /** Datos de verificación con el token del usuario: RLS solo deja leer y escribir al dueño. */
 export type RepositorioVerificacion = {
@@ -22,14 +22,17 @@ export type RepositorioVerificacion = {
   actualizarRfc(id: string, datos: DatosFiscales): Promise<void>;
   ponerConstancia(rfcId: string, ruta: string): Promise<void>;
   /** Locales activos, del más antiguo al más nuevo. */
-  locales(empresaId: string): Promise<Local[]>;
-  crearLocal(id: string, empresaId: string, campos: CamposLocal): Promise<void>;
-  actualizarLocal(id: string, campos: CamposLocal): Promise<void>;
+  sucursales(empresaId: string): Promise<Sucursal[]>;
+  crearSucursal(id: string, empresaId: string, campos: CamposSucursal): Promise<void>;
+  actualizarSucursal(id: string, campos: CamposSucursal): Promise<void>;
+  nombrarSucursal(id: string, nombreCorto: string): Promise<void>;
   ultimaResolucion(empresaId: string): Promise<Resolucion | null>;
+  /** El correo de la cuenta es genérico (lo decide la base con el de Auth). */
+  necesitaIdentificacion(): Promise<boolean>;
   enviar(): Promise<void>;
 };
 
-const MAXIMO_LOCALES = 100;
+const MAXIMO_SUCURSALES = 100;
 
 function fallo(operacion: string, error: { code?: string; hint?: string | null }): never {
   if (error.code === "23505") throw new VerificacionRechazada("repetido");
@@ -45,7 +48,7 @@ const columnasFiscales = (d: DatosFiscales) => ({
   cp_fiscal: d.cpFiscal,
 });
 
-const columnasLocal = (c: CamposLocal) => ({
+const columnasSucursal = (c: CamposSucursal) => ({
   domicilio: c.domicilio,
   municipio: c.municipio,
   cp: c.cp,
@@ -102,7 +105,7 @@ export function crearRepositorioVerificacion(
       if (error) fallo("poner_constancia", error);
     },
 
-    async locales(empresaId) {
+    async sucursales(empresaId) {
       const { data, error } = await cliente
         .from("sucursales")
         .select("id, nombre_corto, domicilio, municipio, cp, estado_verificacion")
@@ -110,28 +113,45 @@ export function crearRepositorioVerificacion(
         .eq("estado", "activa")
         .order("creado_en", { ascending: true })
         .order("id", { ascending: true })
-        .limit(MAXIMO_LOCALES);
-      if (error) fallo("locales", error);
+        .limit(MAXIMO_SUCURSALES);
+      if (error) fallo("sucursales", error);
       return (data ?? []).map((l) => ({
         id: l.id,
         nombreCorto: l.nombre_corto,
         domicilio: l.domicilio,
         municipio: l.municipio,
         cp: l.cp,
-        estadoVerificacion: l.estado_verificacion as Local["estadoVerificacion"],
+        estadoVerificacion: l.estado_verificacion as Sucursal["estadoVerificacion"],
       }));
     },
 
-    async crearLocal(id, empresaId, campos) {
+    async crearSucursal(id, empresaId, campos) {
       const { error } = await cliente
         .from("sucursales")
-        .insert({ id, organizacion_id: empresaId, ...columnasLocal(campos) });
-      if (error) fallo("crear_local", error);
+        .insert({ id, organizacion_id: empresaId, ...columnasSucursal(campos) });
+      if (error) fallo("crear_sucursal", error);
     },
 
-    async actualizarLocal(id, campos) {
-      const { error } = await cliente.from("sucursales").update(columnasLocal(campos)).eq("id", id);
-      if (error) fallo("actualizar_local", error);
+    async actualizarSucursal(id, campos) {
+      const { error } = await cliente
+        .from("sucursales")
+        .update(columnasSucursal(campos))
+        .eq("id", id);
+      if (error) fallo("actualizar_sucursal", error);
+    },
+
+    async nombrarSucursal(id, nombreCorto) {
+      const { error } = await cliente
+        .from("sucursales")
+        .update({ nombre_corto: nombreCorto })
+        .eq("id", id);
+      if (error) fallo("nombrar_sucursal", error);
+    },
+
+    async necesitaIdentificacion() {
+      const { data, error } = await cliente.rpc("necesita_identificacion");
+      if (error) fallo("necesita_identificacion", error);
+      return data === true;
     },
 
     async ultimaResolucion(empresaId) {

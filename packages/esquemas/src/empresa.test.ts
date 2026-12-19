@@ -3,8 +3,8 @@ import {
   esquemaAccionVacante,
   esquemaDatosFiscales,
   esquemaDomicilio,
-  esquemaLocal,
   esquemaPerfilEmpresa,
+  esquemaSucursal,
   esquemaVacanteCondiciones,
   esquemaVacantePuesto,
   esquemaVacanteRequisitos,
@@ -70,14 +70,14 @@ describe("datos de verificación (RF-95)", () => {
     expect(r.error?.issues[0]?.message).toBe(mensaje);
   });
 
-  it("el local solo puede estar en Ciudad de México o Estado de México; el domicilio fiscal, donde sea", () => {
-    const local = { domicilio: "Calle Ficticia 1, Centro", municipio: "Toluca", cp: "50000" };
-    expect(esquemaDomicilio.safeParse(local).success).toBe(true);
+  it("la sucursal solo puede estar en Ciudad de México o Estado de México; el domicilio fiscal, donde sea", () => {
+    const domicilio = { domicilio: "Calle Ficticia 1, Centro", municipio: "Toluca", cp: "50000" };
+    expect(esquemaDomicilio.safeParse(domicilio).success).toBe(true);
     for (const cp of ["64000", "17000", "58000", "00100"]) {
-      expect(errores(esquemaDomicilio.safeParse({ ...local, cp }))).toEqual(["cp"]);
+      expect(errores(esquemaDomicilio.safeParse({ ...domicilio, cp }))).toEqual(["cp"]);
     }
     expect(esquemaDatosFiscales.safeParse({ ...fiscales, cpFiscal: "64000" }).success).toBe(true);
-    expect(errores(esquemaLocal.safeParse(local))).toEqual(["nombreCorto"]);
+    expect(errores(esquemaSucursal.safeParse(domicilio))).toEqual(["nombreCorto"]);
   });
 });
 

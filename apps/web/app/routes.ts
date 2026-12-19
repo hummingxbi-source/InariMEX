@@ -39,9 +39,11 @@ export default [
     route("empezar", "routes/empresa/empezar.tsx"),
     route("perfil", "routes/empresa/perfil.tsx"),
     route("verificacion", "routes/empresa/verificacion.tsx"),
+    route("verificacion/domicilio", "routes/empresa/verificacion-domicilio.tsx"),
+    route("verificacion/identificacion", "routes/empresa/verificacion-identificacion.tsx"),
     route("verificacion/constancia", "routes/empresa/constancia.ts"),
-    route("locales/nuevo", "routes/empresa/local.tsx", { id: "empresa-local-nuevo" }),
-    route("locales/:id", "routes/empresa/local.tsx", { id: "empresa-local" }),
+    route("sucursales/nueva", "routes/empresa/sucursal.tsx", { id: "empresa-sucursal-nueva" }),
+    route("sucursales/:id", "routes/empresa/sucursal.tsx", { id: "empresa-sucursal" }),
     route("vacantes/nueva", "routes/empresa/vacante-puesto.tsx", { id: "empresa-vacante-nueva" }),
     route("vacantes/:id", "routes/empresa/vacante.tsx"),
     route("vacantes/:id/puesto", "routes/empresa/vacante-puesto.tsx", {

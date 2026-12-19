@@ -114,9 +114,15 @@ export const esquemaPerfilEmpresa = z.object({
   sector: z.enum(SECTORES, { error: "Elige el sector" }),
   municipio: texto("el municipio o alcaldía", 2, 120),
   descripcion: textoOpcional(600, 10),
+  /** "¿Tu sucursal es parte de una marca?" Opcional (RF-110). */
+  marca: textoOpcional(120, 2),
+  sede: textoOpcional(60, 2),
   puesto: texto("tu puesto", 2, 120),
   celular,
 });
+
+/** Un encargado o reclutador solo edita sus datos de contacto. */
+export const esquemaContactoEquipo = esquemaPerfilEmpresa.pick({ puesto: true, celular: true });
 
 // ------------------------------------------------------------------------------------------------
 // Registro y verificación (RF-95, RF-110). Mismas reglas que la base (20261219120000).
@@ -157,23 +163,25 @@ export const esquemaDatosFiscales = z.object({
   cpFiscal: codigoPostal("el código postal fiscal"),
 });
 
-/** Domicilio de un local. Solo Ciudad de México (01 a 16) y Estado de México (50 a 57). */
+/** Domicilio de una sucursal. Solo Ciudad de México (01 a 16) y Estado de México (50 a 57). */
 export const esquemaDomicilio = z.object({
   domicilio: texto("la calle, el número y la colonia", 5, 200),
   municipio: texto("el municipio o alcaldía", 2, 120),
   cp: codigoPostal("el código postal").refine(
     (v) => !/^[0-9]{5}$/.test(v) || /^(0[1-9]|1[0-6]|5[0-7])/.test(v),
-    "Por ahora solo trabajamos con locales en Ciudad de México y Estado de México",
+    "Por ahora solo trabajamos con sucursales en Ciudad de México y Estado de México",
   ),
 });
 
-/** Un local de una empresa con varios: lleva nombre corto ("Neza"). */
-export const esquemaLocal = esquemaDomicilio.extend({
-  nombreCorto: texto("cómo le dicen a este local", 2, 60),
+/** Una sucursal de una empresa con varias: lleva nombre corto ("Neza"). */
+export const esquemaSucursal = esquemaDomicilio.extend({
+  nombreCorto: texto("cómo le dicen a esta sucursal", 2, 60),
+  /** Al abrir la segunda: cómo le dicen a la que ya tenía. */
+  nombreActual: textoOpcional(60, 2),
 });
 
-/** Id de un local que llega en la URL. */
-export const esquemaIdLocal = z.uuid({ error: "No encontramos ese local" });
+/** Id de una sucursal que llega en la URL. */
+export const esquemaIdSucursal = z.uuid({ error: "No encontramos esa sucursal" });
 
 // ------------------------------------------------------------------------------------------------
 // Publicar vacante (RF-20). Cada paso guarda el borrador.
@@ -271,8 +279,9 @@ export type DatosMoverPostulante = z.output<typeof esquemaMoverPostulante>;
 
 export type DatosPerfilEmpresa = z.output<typeof esquemaPerfilEmpresa>;
 export type DatosFiscales = z.output<typeof esquemaDatosFiscales>;
+export type DatosContactoEquipo = z.output<typeof esquemaContactoEquipo>;
 export type DatosDomicilio = z.output<typeof esquemaDomicilio>;
-export type DatosLocal = z.output<typeof esquemaLocal>;
+export type DatosSucursal = z.output<typeof esquemaSucursal>;
 export type DatosVacantePuesto = z.output<typeof esquemaVacantePuesto>;
 export type DatosVacanteCondiciones = z.output<typeof esquemaVacanteCondiciones>;
 export type DatosVacanteRequisitos = z.output<typeof esquemaVacanteRequisitos>;

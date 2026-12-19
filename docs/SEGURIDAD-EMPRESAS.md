@@ -37,7 +37,7 @@ Cómo leer este documento:
 Mientras la revisan, la empresa puede entrar, llenar su perfil y preparar su vacante. La vacante se publica hasta que la empresa está verificada. Sustituye la parte de RN-20 que solo revisaba la primera vacante.
 
 ### RF-95 Datos de verificación (M, decidido)
-Se piden en el primer ingreso, después del perfil (D-021), en una sola pantalla:
+Se piden en el primer ingreso, después del perfil (D-021), en pantallas cortas (D-066):
 
 - RFC, razón social y código postal fiscal.
 - Constancia de Situación Fiscal (PDF o foto).

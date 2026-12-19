@@ -18,6 +18,8 @@ export function empresaDe(id = CLINICA): MiEmpresa {
     sector: "salud",
     municipio: "Metepec",
     descripcion: null,
+    marca: null,
+    sede: null,
     verificada: true,
     estadoVerificacion: "verificada",
     rol: "dueno",

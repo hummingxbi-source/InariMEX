@@ -27,6 +27,9 @@ export type Empresa = {
   sector: Sector;
   municipio: string;
   descripcion: string | null;
+  /** Una sucursal suelta de una marca con más sedes (RF-110). */
+  marca: string | null;
+  sede: string | null;
   verificada: boolean;
 };
 
@@ -51,10 +54,10 @@ export type RfcDeEmpresa = {
   verificado: boolean;
 };
 
-/** Una sucursal. En la interfaz se le dice "local". */
-export type Local = {
+/** Una sucursal (D-045). Toda empresa tiene al menos una, aunque no se lo digamos. */
+export type Sucursal = {
   id: string;
-  /** "Neza". Nulo mientras la empresa contrata para un solo local. */
+  /** "Neza". Nulo mientras la empresa contrata para un solo sucursal. */
   nombreCorto: string | null;
   domicilio: string | null;
   municipio: string | null;
@@ -101,7 +104,7 @@ export type Vacante = {
 /** Lo que el repositorio acepta guardar: nunca estado, fechas, slug ni empresa. */
 export type CamposVacante = Partial<
   Omit<Vacante, "id" | "empresaId" | "estado" | "publicadaEn" | "venceEn" | "slug" | "creadoEn">
->;
+> & { sucursalId?: string };
 
 /** Estados de la postulación (ARQUITECTURA 6.3). Los define C (D-026). */
 export type EstadoPostulacion =

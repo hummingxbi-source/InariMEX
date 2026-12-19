@@ -1,4 +1,4 @@
-import { esquemaIdLocal, esquemaIdVacante } from "@inarimex/esquemas";
+import { esquemaIdSucursal, esquemaIdVacante } from "@inarimex/esquemas";
 import { data, redirect } from "react-router";
 import {
   type MiEmpresa,
@@ -65,9 +65,9 @@ export function idDeVacante(params: { id?: string }): string {
   return resultado.data;
 }
 
-/** Id del local que viene en la URL. Si no es un UUID, es "no encontrado" (404). */
-export function idDeLocal(params: { id?: string }): string {
-  const resultado = esquemaIdLocal.safeParse(params.id);
+/** Id del sucursal que viene en la URL. Si no es un UUID, es "no encontrado" (404). */
+export function idDeSucursal(params: { id?: string }): string {
+  const resultado = esquemaIdSucursal.safeParse(params.id);
   if (!resultado.success) throw new NoEncontrado();
   return resultado.data;
 }

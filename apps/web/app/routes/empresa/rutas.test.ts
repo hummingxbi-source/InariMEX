@@ -4,16 +4,21 @@ import { entornoDePrueba, ID_BETO, tokensDe } from "../../../server/nucleo/prueb
 import { loader as cargarConstancia } from "./constancia";
 import { loader as cargarEmpezar } from "./empezar";
 import { loader as cargarInicio } from "./inicio";
-import { action as accionLocal, loader as cargarLocal } from "./local";
 import { action as accionPerfil, loader as cargarPerfil } from "./perfil";
 import { action as accionPostulante, loader as cargarPostulante } from "./postulante";
 import { loader as cargarPostulantes } from "./postulantes";
+import { action as accionSucursal, loader as cargarSucursal } from "./sucursal";
 import { action as accionVacante } from "./vacante";
 import { action as accionCondiciones } from "./vacante-condiciones";
 import { action as accionPuesto, loader as cargarPuesto } from "./vacante-puesto";
 import { action as accionRequisitos } from "./vacante-requisitos";
 import { action as accionRevisar } from "./vacante-revisar";
 import { action as accionVerificacion, loader as cargarVerificacion } from "./verificacion";
+import { action as accionDomicilio, loader as cargarDomicilio } from "./verificacion-domicilio";
+import {
+  action as accionIdentificacion,
+  loader as cargarIdentificacion,
+} from "./verificacion-identificacion";
 
 // Las rutas de la empresa rechazan sin sesión, con rol equivocado, desde otro origen y con
 // entrada inválida, antes de llegar a la base (CONTRIBUTING 6). Ninguna de estas pruebas
@@ -374,13 +379,15 @@ describe("bandeja de postulantes (RF-40 a RF-42)", () => {
 });
 
 describe("registro y verificación (RF-95, RF-110)", () => {
-  const ID_LOCAL = "e4000000-0000-4000-8000-000000000011";
+  const ID_SUCURSAL = "e4000000-0000-4000-8000-000000000011";
 
   it.each([
     ["/empresa/empezar", cargarEmpezar],
     ["/empresa/verificacion", cargarVerificacion],
+    ["/empresa/verificacion/domicilio", cargarDomicilio],
+    ["/empresa/verificacion/identificacion", cargarIdentificacion],
     ["/empresa/verificacion/constancia", cargarConstancia],
-    ["/empresa/locales/nuevo", cargarLocal],
+    ["/empresa/sucursales/nueva", cargarSucursal],
   ] as const)(
     "%s: sin sesión manda a /entrar y un candidato regresa a su inicio",
     async (r, cargar) => {
@@ -406,48 +413,71 @@ describe("registro y verificación (RF-95, RF-110)", () => {
       ),
     );
 
-  it("no se envía desde otro sitio (CSRF)", async () => {
-    const r = await enviar(formulario({ intento: "enviar" }), {
-      origen: "https://sitio-malo.test",
-    });
-    expect(r.estado).toBe(403);
+  it("ninguna pantalla guarda desde otro sitio (CSRF)", async () => {
+    for (const accion of [
+      accionVerificacion,
+      accionDomicilio,
+      accionIdentificacion,
+      accionSucursal,
+    ]) {
+      const r = await correr(async () =>
+        accion(
+          argumentos("/empresa/verificacion", {
+            cookie: await cookieDe("empresa"),
+            cuerpo: formulario({ intento: "enviar" }),
+            origen: "https://sitio-malo.test",
+          }),
+        ),
+      );
+      expect(resultado(r).estado).toBe(403);
+    }
   });
 
-  it("enviar vacío dice todo lo que falta de una vez", async () => {
-    const r = await enviar(formulario({ intento: "enviar", domicilio: "", municipio: "", cp: "" }));
+  it("seguir con datos fiscales vacíos dice todo lo que falta de una vez", async () => {
+    const r = await enviar(formulario({ intento: "seguir" }));
     expect(r.estado).toBe(400);
-    expect(Object.keys(r.cuerpo.campos as object).sort()).toEqual(
-      ["cp", "cpFiscal", "domicilio", "municipio", "razonSocial", "rfc"].sort(),
-    );
-  });
-
-  it("guardar un avance solo revisa el bloque que se empezó", async () => {
-    const r = await enviar(
-      formulario({ intento: "guardar", rfc: "MAL", domicilio: "", municipio: "Toluca", cp: "" }),
-    );
     expect(Object.keys(r.cuerpo.campos as object).sort()).toEqual(
       ["cpFiscal", "razonSocial", "rfc"].sort(),
     );
   });
 
+  it("guardar y salir a medias pide completar los tres datos fiscales", async () => {
+    const r = await enviar(formulario({ intento: "salir", rfc: "HFJ010101AA1" }));
+    expect(Object.keys(r.cuerpo.campos as object).sort()).toEqual(["cpFiscal", "razonSocial"]);
+  });
+
+  it("el domicilio revisa sus campos antes de enviar", async () => {
+    const r = await correr(async () =>
+      accionDomicilio(
+        argumentos("/empresa/verificacion/domicilio", {
+          cookie: await cookieDe("empresa"),
+          cuerpo: formulario({ domicilio: "", municipio: "", cp: "64000", intento: "enviar" }),
+        }),
+      ),
+    );
+    expect(Object.keys(resultado(r).cuerpo.campos as object).sort()).toEqual(
+      ["cp", "domicilio", "municipio"].sort(),
+    );
+  });
+
   it("un archivo de más de 10 MB se rechaza", async () => {
-    const f = formulario({ intento: "guardar" });
+    const f = formulario({ intento: "salir" });
     f.append("constancia", new File([new Uint8Array(10 * 1024 * 1024 + 1)], "c.pdf"));
     expect((await enviar(f)).cuerpo.campos).toHaveProperty("constancia");
   });
 
-  it("un local pide sus datos y un id que no es UUID es 404", async () => {
+  it("una sucursal pide sus datos y un id que no es UUID es 404", async () => {
     const guardar = (id: string) =>
       correr(async () =>
-        accionLocal(
-          argumentos(`/empresa/locales/${id}`, {
+        accionSucursal(
+          argumentos(`/empresa/sucursales/${id}`, {
             cookie: await cookieDe("empresa"),
             cuerpo: formulario({ nombreCorto: "" }),
             params: { id },
           }),
         ),
       );
-    expect(resultado(await guardar(ID_LOCAL)).cuerpo.campos).toHaveProperty("nombreCorto");
+    expect(resultado(await guardar(ID_SUCURSAL)).cuerpo.campos).toHaveProperty("nombreCorto");
     expect(resultado(await guardar("../x")).estado).toBe(404);
   });
 });

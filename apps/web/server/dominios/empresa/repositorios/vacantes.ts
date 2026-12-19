@@ -84,6 +84,7 @@ export function aVacante(f: Fila): Vacante {
 /** Solo las columnas que vienen en `campos` (undefined = no se toca). */
 export function aColumnas(c: CamposVacante): Record<string, unknown> {
   const columnas: Record<string, unknown> = {
+    sucursal_id: c.sucursalId,
     titulo: c.titulo,
     sector: c.sector,
     area: c.area,

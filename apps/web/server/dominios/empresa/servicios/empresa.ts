@@ -1,4 +1,5 @@
-import type { DatosPerfilEmpresa } from "@inarimex/esquemas";
+import type { DatosContactoEquipo, DatosPerfilEmpresa } from "@inarimex/esquemas";
+import { Prohibido } from "../../../nucleo";
 import type { RepositorioEmpresa } from "../repositorios/empresa";
 import { type MiEmpresa, SinEmpresa } from "../tipos";
 
@@ -29,12 +30,19 @@ export function crearServicioEmpresa(deps: { repo: RepositorioEmpresa; nuevoId?:
       const { puesto, celular, ...perfil } = datos;
       const actual = await repo.obtenerMia(usuarioId);
       if (actual) {
+        if (actual.rol !== "dueno") throw new Prohibido();
         await repo.actualizar(actual.id, perfil);
       } else {
         await repo.crear(nuevoId(), perfil);
       }
       await repo.actualizarContacto(usuarioId, { puesto, celular });
       return { creada: !actual };
+    },
+
+    /** Puesto y celular de quien pide, con cualquier rol. */
+    async guardarContacto(usuarioId: string, contacto: DatosContactoEquipo): Promise<void> {
+      await this.exigirMia(usuarioId);
+      await repo.actualizarContacto(usuarioId, contacto);
     },
   };
 }

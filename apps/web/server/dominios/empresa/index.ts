@@ -1,6 +1,6 @@
 // Dominio empresa (Parte B). Lo que las rutas y otros dominios pueden usar.
 import type { Sesion } from "../../nucleo";
-import { crearRepositorioConstancias } from "./repositorios/constancias";
+import { crearRepositorioDocumentos } from "./repositorios/documentos";
 import { crearRepositorioEmpresa } from "./repositorios/empresa";
 import { crearRepositorioLogos } from "./repositorios/logos";
 import { crearRepositorioPostulantes } from "./repositorios/postulantes";
@@ -41,18 +41,19 @@ export {
 } from "./servicios/vacantes";
 export {
   type Expediente,
+  type Pendiente,
   type ServicioVerificacion,
-  TAMANO_MAXIMO_CONSTANCIA,
+  TAMANO_MAXIMO_DOCUMENTO,
 } from "./servicios/verificacion";
 export type {
   ContactoDePostulante,
   CvDePostulante,
   Empresa,
   EstadoPostulacion,
-  Local,
   MiEmpresa,
   PasoDelProceso,
   Postulante,
+  Sucursal,
   Vacante,
 } from "./tipos";
 export { SinEmpresa } from "./tipos";
@@ -62,12 +63,12 @@ export function servicioDeEmpresa(sesion: Sesion, env: object) {
   return crearServicioEmpresa({ repo: crearRepositorioEmpresa(sesion, env) });
 }
 
-/** Datos fiscales, constancia y locales de la empresa (RF-95), con el cliente del usuario. */
+/** Datos fiscales, documentos y sucursales de la empresa (RF-95), con el cliente del usuario. */
 export function servicioDeVerificacion(sesion: Sesion, env: object) {
   return crearServicioVerificacion({
     empresas: crearRepositorioEmpresa(sesion, env),
     repo: crearRepositorioVerificacion(sesion, env),
-    constancias: crearRepositorioConstancias(sesion, env),
+    documentos: crearRepositorioDocumentos(sesion, env),
   });
 }
 

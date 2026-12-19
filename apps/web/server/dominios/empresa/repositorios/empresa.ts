@@ -33,6 +33,8 @@ const aColumnas = (d: Omit<Empresa, "id" | "verificada">) => ({
   sector: d.sector,
   municipio: d.municipio,
   descripcion: d.descripcion,
+  marca: d.marca,
+  sede: d.sede,
 });
 
 export function crearRepositorioEmpresa(
@@ -45,7 +47,7 @@ export function crearRepositorioEmpresa(
       const { data, error } = await cliente
         .from("miembros")
         .select(
-          "rol, puesto, celular, organizaciones ( id, nombre_comercial, tipo, sector, municipio, descripcion, estado_verificacion )",
+          "rol, puesto, celular, organizaciones ( id, nombre_comercial, tipo, sector, municipio, descripcion, marca, sede, estado_verificacion )",
         )
         .eq("perfil_id", usuarioId)
         .maybeSingle();
@@ -60,6 +62,8 @@ export function crearRepositorioEmpresa(
         sector: empresa.sector as Empresa["sector"],
         municipio: empresa.municipio as string,
         descripcion: (empresa.descripcion as string | null) ?? null,
+        marca: (empresa.marca as string | null) ?? null,
+        sede: (empresa.sede as string | null) ?? null,
         verificada: empresa.estado_verificacion === "verificada",
         estadoVerificacion: empresa.estado_verificacion as MiEmpresa["estadoVerificacion"],
         rol: fila.rol as MiEmpresa["rol"],

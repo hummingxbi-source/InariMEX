@@ -1,5 +1,10 @@
-import { esquemaPerfilEmpresa, SECTORES, TIPOS_EMPRESA } from "@inarimex/esquemas";
-import { Aviso, Boton, Campo } from "@inarimex/ui";
+import {
+  esquemaContactoEquipo,
+  esquemaPerfilEmpresa,
+  SECTORES,
+  TIPOS_EMPRESA,
+} from "@inarimex/esquemas";
+import { Aviso, Boton, Campo, unir } from "@inarimex/ui";
 import { useState } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { servicioDeEmpresa, servicioDeVerificacion } from "../../../server/dominios/empresa";
@@ -12,7 +17,7 @@ import type { Route } from "./+types/perfil";
 import { encabezadosPrivados, entrarComoEmpresa, errorConEncabezados } from "./acceso.server";
 
 // RF-02 · Perfil de la empresa. La primera vez que entra una cuenta de empresa llega aquí
-// después de decir para cuántos locales contrata (/empresa/empezar). Después sirve para editarlo.
+// después de decir para cuántas sucursales contrata (/empresa/empezar). Después sirve para editarlo.
 
 export function meta({ data }: Route.MetaArgs) {
   return [{ title: `${data?.primeraVez ? "Tu empresa" : "Perfil de tu empresa"} · InariMex` }];
@@ -24,21 +29,26 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const { usuario, sesion, encabezados } = await entrarComoEmpresa(request, env);
   const empresa = await servicioDeEmpresa(sesion, env).obtenerMia(usuario.id);
-  const locales = new URL(request.url).searchParams.get("locales");
-  if (!empresa && locales !== "uno" && locales !== "varios") {
+  const cuantas = new URL(request.url).searchParams.get("sucursales");
+  if (!empresa && cuantas !== "una" && cuantas !== "varias") {
     throw redirect("/empresa/empezar", { headers: encabezados });
   }
   return data(
     {
-      varios: locales === "varios",
+      varias: cuantas === "varias",
       esDueno: empresa?.rol === "dueno",
       primeraVez: !empresa,
+      conIdentificacion: empresa
+        ? false
+        : await servicioDeVerificacion(sesion, env).pideIdentificacion(),
       valores: {
         nombreComercial: empresa?.nombreComercial ?? "",
         tipo: empresa?.tipo ?? "",
         sector: empresa?.sector ?? "",
         municipio: empresa?.municipio ?? "",
         descripcion: empresa?.descripcion ?? "",
+        marca: empresa?.marca ?? "",
+        sede: empresa?.sede ?? "",
         puesto: empresa?.puesto ?? "",
         celular: empresa?.celular ?? "",
       },
@@ -55,19 +65,30 @@ export async function action({ request, context }: Route.ActionArgs) {
     verificarOrigen(request);
     const acceso = await entrarComoEmpresa(request, env);
     encabezados = acceso.encabezados;
-    const datos = validar(esquemaPerfilEmpresa, datosDeFormulario(await request.formData()));
+    const formulario = datosDeFormulario(await request.formData());
+    // Encargado y reclutador solo ven sus datos de contacto. Si un dueño mandara este formulario
+    // corto, también cambiaría solo su contacto.
+    if (!("nombreComercial" in formulario)) {
+      await servicioDeEmpresa(acceso.sesion, env).guardarContacto(
+        acceso.usuario.id,
+        validar(esquemaContactoEquipo, formulario),
+      );
+      return redirect("/empresa?perfil=guardado", { headers: encabezados });
+    }
+    const datos = validar(esquemaPerfilEmpresa, formulario);
     const { creada } = await servicioDeEmpresa(acceso.sesion, env).guardarPerfil(
       acceso.usuario.id,
       datos,
     );
     if (!creada) return redirect("/empresa?perfil=guardado", { headers: encabezados });
-    // Con varios locales sigue el primero; con uno, todo se completa en verificación.
-    if (new URL(request.url).searchParams.get("locales") === "varios") {
-      const { locales } = await servicioDeVerificacion(acceso.sesion, env).expediente(
+    // Con varias sucursales sigue la primera; con una, todo se completa en verificación.
+    if (new URL(request.url).searchParams.get("sucursales") === "varias") {
+      const { sucursales } = await servicioDeVerificacion(acceso.sesion, env).expediente(
         acceso.usuario.id,
       );
-      if (locales[0])
-        return redirect(`/empresa/locales/${locales[0].id}`, { headers: encabezados });
+      if (sucursales[0]) {
+        return redirect(`/empresa/sucursales/${sucursales[0].id}`, { headers: encabezados });
+      }
     }
     return redirect("/empresa/verificacion", { headers: encabezados });
   } catch (error) {
@@ -77,7 +98,8 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export default function PerfilEmpresa({ loaderData, actionData }: Route.ComponentProps) {
   const enviando = useNavigation().state === "submitting";
-  const { valores, primeraVez, varios } = loaderData;
+  const { valores, primeraVez, varias } = loaderData;
+  const soloContacto = !primeraVez && !loaderData.esDueno;
   const campos = actionData?.campos ?? {};
   const [descripcion, setDescripcion] = useState(valores.descripcion);
 
@@ -87,22 +109,29 @@ export default function PerfilEmpresa({ loaderData, actionData }: Route.Componen
         <PasoRegistro
           paso="empresa"
           regresar="/empresa/empezar"
+          conIdentificacion={loaderData.conIdentificacion}
           descripcion={
-            varios
-              ? "Empieza por los datos generales. Después agregas cada local."
+            varias
+              ? "Empieza por los datos generales. Después agregas cada sucursal."
               : "Así te verán los candidatos."
           }
         />
       ) : (
         <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold text-navy sm:text-3xl">Perfil de tu empresa</h1>
-          <p className="text-ink-soft">Así te presentas con los candidatos.</p>
+          <h1 className="text-2xl font-semibold text-navy sm:text-3xl">
+            {soloContacto ? "Tus datos" : "Perfil de tu empresa"}
+          </h1>
+          <p className="text-ink-soft">
+            {soloContacto
+              ? "Los demás datos los cambia quien administra la cuenta."
+              : "Así te presentas con los candidatos."}
+          </p>
           {loaderData.esDueno && (
             <Link
               to="/empresa/verificacion"
               className="inline-flex min-h-11 items-center self-start text-sky-600 underline-offset-4 hover:underline"
             >
-              Ver datos fiscales y locales
+              Ver datos fiscales y sucursales
             </Link>
           )}
         </header>
@@ -111,59 +140,100 @@ export default function PerfilEmpresa({ loaderData, actionData }: Route.Componen
       <Form method="post" noValidate className="flex flex-col gap-6">
         {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
 
-        <Campo
-          etiqueta={varios ? "Nombre general de la empresa" : "Nombre comercial"}
-          name="nombreComercial"
-          autoComplete="organization"
-          placeholder={varios ? "Ej. Hospital Jardín" : "Ej. Clínica Santa Lucía"}
-          ayuda={varios ? "El que comparten todos tus locales, sin la sede." : undefined}
-          defaultValue={valores.nombreComercial}
-          error={campos.nombreComercial}
-        />
-        <Seleccion
-          etiqueta="Tipo de empresa"
-          name="tipo"
-          defaultValue={valores.tipo}
-          opciones={TIPOS_EMPRESA.map((t) => ({ valor: t, texto: NOMBRE_TIPO_EMPRESA[t] }))}
-          error={campos.tipo}
-        />
-        <Chips
-          leyenda="Sector principal"
-          nombre="sector"
-          tipo="radio"
-          opciones={SECTORES.map((s) => ({ valor: s, texto: NOMBRE_SECTOR[s] }))}
-          marcadas={[valores.sector]}
-          error={campos.sector}
-        />
-        <Campo
-          etiqueta="Municipio o alcaldía"
-          name="municipio"
-          placeholder="Ej. Metepec"
-          defaultValue={valores.municipio}
-          error={campos.municipio}
-        />
+        {!soloContacto && (
+          <>
+            <Campo
+              etiqueta={varias ? "Nombre general de la empresa" : "Nombre comercial"}
+              name="nombreComercial"
+              autoComplete="organization"
+              placeholder={varias ? "Ej. Hospital Jardín" : "Ej. Clínica Santa Lucía"}
+              ayuda={varias ? "El que comparten todas tus sucursales, sin la sede." : undefined}
+              defaultValue={valores.nombreComercial}
+              error={campos.nombreComercial}
+            />
+            <Seleccion
+              etiqueta="Tipo de empresa"
+              name="tipo"
+              defaultValue={valores.tipo}
+              opciones={TIPOS_EMPRESA.map((t) => ({ valor: t, texto: NOMBRE_TIPO_EMPRESA[t] }))}
+              error={campos.tipo}
+            />
+            <Chips
+              leyenda="Sector principal"
+              nombre="sector"
+              tipo="radio"
+              opciones={SECTORES.map((s) => ({ valor: s, texto: NOMBRE_SECTOR[s] }))}
+              marcadas={[valores.sector]}
+              error={campos.sector}
+            />
+            <Campo
+              etiqueta="Municipio o alcaldía"
+              name="municipio"
+              placeholder="Ej. Metepec"
+              defaultValue={valores.municipio}
+              error={campos.municipio}
+            />
 
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium text-ink-soft">Sobre tu empresa (opcional)</span>
-          <textarea
-            name="descripcion"
-            rows={3}
-            maxLength={600}
-            value={descripcion}
-            onChange={(e) => setDescripcion(e.currentTarget.value)}
-            placeholder="Ej. Clínica con urgencias y consulta externa. Equipo de 40 personas."
-            aria-describedby="descripcion-cuenta"
-            className="rounded-campo border border-mist bg-paper-2 px-4 py-3 text-base text-navy placeholder:text-sky-600 placeholder:italic focus:border-navy focus:outline-none focus:ring-3 focus:ring-sky-200"
-          />
-          <span id="descripcion-cuenta" className="self-end text-sm text-ink-muted tabular-nums">
-            {descripcion.length}/600
-          </span>
-          {campos.descripcion && (
-            <span className="text-sm font-semibold text-orange-texto">{campos.descripcion}</span>
-          )}
-        </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-medium text-ink-soft">Sobre tu empresa (opcional)</span>
+              <textarea
+                name="descripcion"
+                rows={3}
+                maxLength={600}
+                value={descripcion}
+                onChange={(e) => setDescripcion(e.currentTarget.value)}
+                placeholder="Ej. Clínica con urgencias y consulta externa. Equipo de 40 personas."
+                aria-describedby="descripcion-cuenta"
+                className="rounded-campo border border-mist bg-paper-2 px-4 py-3 text-base text-navy placeholder:text-sky-600 placeholder:italic focus:border-navy focus:outline-none focus:ring-3 focus:ring-sky-200"
+              />
+              <span
+                id="descripcion-cuenta"
+                className="self-end text-sm text-ink-muted tabular-nums"
+              >
+                {descripcion.length}/600
+              </span>
+              {campos.descripcion && (
+                <span className="text-sm font-semibold text-orange-texto">
+                  {campos.descripcion}
+                </span>
+              )}
+            </label>
 
-        <fieldset className="flex flex-col gap-4 border-t border-mist pt-6">
+            {!varias && (
+              <details
+                className="text-ink-soft"
+                open={Boolean(valores.marca || campos.marca || campos.sede)}
+              >
+                <summary className="flex min-h-11 cursor-pointer items-center text-sky-600">
+                  ¿Tu sucursal es parte de una marca? (opcional)
+                </summary>
+                <div className="flex flex-col gap-4 pt-2">
+                  <p>
+                    Nos ayuda a encontrarte si después se registra quien administra toda la marca.
+                  </p>
+                  <Campo
+                    etiqueta="Marca"
+                    name="marca"
+                    placeholder="Ej. Hospital Jardín"
+                    defaultValue={valores.marca}
+                    error={campos.marca}
+                  />
+                  <Campo
+                    etiqueta="Tu sede"
+                    name="sede"
+                    placeholder="Ej. Neza"
+                    defaultValue={valores.sede}
+                    error={campos.sede}
+                  />
+                </div>
+              </details>
+            )}
+          </>
+        )}
+
+        <fieldset
+          className={unir("flex flex-col gap-4", !soloContacto && "border-t border-mist pt-6")}
+        >
           <legend className="sr-only">Tus datos de contacto</legend>
           <p className="text-sm text-ink-muted">
             Tus datos de contacto solo los ve tu empresa y el equipo de InariMex.

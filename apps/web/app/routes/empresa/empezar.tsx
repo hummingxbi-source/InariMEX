@@ -1,6 +1,6 @@
 import { IconoFlecha } from "@inarimex/ui";
 import { data, Link, redirect } from "react-router";
-import { servicioDeEmpresa } from "../../../server/dominios/empresa";
+import { servicioDeEmpresa, servicioDeVerificacion } from "../../../server/dominios/empresa";
 import { PasoRegistro } from "../../features/registro-empresa/PasoRegistro";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
 import { NotaZorro } from "../../features/vacantes/NotaZorro";
@@ -8,7 +8,7 @@ import type { Route } from "./+types/empezar";
 import { encabezadosPrivados, entrarComoEmpresa } from "./acceso.server";
 
 // RF-110 · Primer ingreso: una sola pregunta que decide las pantallas que siguen (D-051, D-054).
-// No se guarda: si alguien se equivoca, agrega otro local después sin volver a registrarse.
+// No se guarda: si alguien se equivoca, agrega otra sucursal después sin volver a registrarse.
 
 export function meta(_: Route.MetaArgs) {
   return [{ title: "Empecemos · InariMex" }];
@@ -22,38 +22,41 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   if (await servicioDeEmpresa(sesion, env).obtenerMia(usuario.id)) {
     throw redirect("/empresa", { headers: encabezados });
   }
-  return data(null, { headers: encabezados });
+  return data(
+    { conIdentificacion: await servicioDeVerificacion(sesion, env).pideIdentificacion() },
+    { headers: encabezados },
+  );
 }
 
 const OPCIONES = [
   {
-    valor: "uno",
-    titulo: "Solo uno",
-    texto: "Contratas para un restaurante, clínica o escuela, aunque sea parte de una cadena.",
+    valor: "una",
+    titulo: "Solo una",
+    texto: "Un restaurante, una clínica o una escuela, aunque sea parte de una cadena.",
   },
   {
-    valor: "varios",
-    titulo: "Varios",
-    texto: "Llevas la contratación de dos o más locales de la misma empresa.",
+    valor: "varias",
+    titulo: "Varias",
+    texto: "Llevas la contratación de dos o más sucursales de la misma empresa.",
   },
 ] as const;
 
-export default function Empezar() {
+export default function Empezar({ loaderData }: Route.ComponentProps) {
   return (
     <MarcoEmpresa>
       <NotaZorro>
-        Te doy la bienvenida a InariMex. Son tres pasos para dejar lista tu empresa.
+        Te doy la bienvenida a InariMex. En unos minutos dejamos lista tu empresa.
       </NotaZorro>
       <PasoRegistro
-        paso="locales"
-        titulo="¿Para cuántos locales vas a contratar?"
-        descripcion="Cuenta solo los que tú vas a manejar. Puedes agregar más después."
+        paso="sucursales"
+        conIdentificacion={loaderData.conIdentificacion}
+        descripcion="Cuenta solo las que tú vas a manejar. Puedes agregar más después."
       />
       <ul className="flex flex-col gap-3">
         {OPCIONES.map((o) => (
           <li key={o.valor}>
             <Link
-              to={`/empresa/perfil?locales=${o.valor}`}
+              to={`/empresa/perfil?sucursales=${o.valor}`}
               className="flex items-center gap-4 rounded-tarjeta border border-mist bg-paper-2 p-5 hover:border-navy focus-visible:outline-3 focus-visible:outline-sky-500"
             >
               <span className="flex flex-1 flex-col gap-1">

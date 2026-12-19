@@ -1,10 +1,19 @@
-import { esquemaVacantePuesto, SECTORES } from "@inarimex/esquemas";
+import { esquemaIdSucursal, esquemaVacantePuesto, SECTORES } from "@inarimex/esquemas";
 import { Aviso, Boton, Campo } from "@inarimex/ui";
 import { useState } from "react";
 import { data, Form, redirect, useNavigation } from "react-router";
-import { pasosCompletos, servicioDeVacantes } from "../../../server/dominios/empresa";
-import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
-import { Chips } from "../../features/cv/Seleccion";
+import {
+  pasosCompletos,
+  servicioDeVacantes,
+  servicioDeVerificacion,
+} from "../../../server/dominios/empresa";
+import {
+  datosDeFormulario,
+  EntradaInvalida,
+  validar,
+  verificarOrigen,
+} from "../../../server/nucleo";
+import { Chips, Seleccion } from "../../features/cv/Seleccion";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
 import { PasoVacante } from "../../features/vacantes/PasoVacante";
 import { EJEMPLOS_VACANTE, NOMBRE_SECTOR, rutaPaso } from "../../features/vacantes/textos";
@@ -44,6 +53,12 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       {
         id: vacante?.id ?? null,
         empresa: empresa.nombreComercial,
+        // Solo se pregunta al crearla y si atiende varias: un borrador ya tiene la suya.
+        sucursales: nueva
+          ? (await servicioDeVerificacion(acceso.sesion, env).misSucursales(acceso.usuario.id)).map(
+              (s) => ({ valor: s.id, texto: s.nombreCorto ?? empresa.nombreComercial }),
+            )
+          : [],
         completos: vacante ? pasosCompletos(vacante) : {},
         valores: {
           titulo: vacante?.titulo ?? "",
@@ -67,11 +82,19 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     verificarOrigen(request);
     const acceso = await entrarComoEmpresa(request, env);
     encabezados = acceso.encabezados;
-    const datos = validar(esquemaVacantePuesto, datosDeFormulario(await request.formData()));
+    const formulario = datosDeFormulario(await request.formData());
+    const datos = validar(esquemaVacantePuesto, formulario);
     const servicio = servicioDeVacantes(acceso.sesion, env);
     let id: string;
     if (params.id === undefined) {
-      id = await servicio.crear(acceso.usuario.id, datos);
+      // Que la sucursal sea suya lo revisa RLS.
+      let sucursalId: string | undefined;
+      if ("sucursalId" in formulario) {
+        const elegida = esquemaIdSucursal.safeParse(formulario.sucursalId);
+        if (!elegida.success) throw new EntradaInvalida({ sucursalId: "Elige la sucursal" });
+        sucursalId = elegida.data;
+      }
+      id = await servicio.crear(acceso.usuario.id, datos, sucursalId);
     } else {
       id = idDeVacante(params);
       await servicio.guardarPuesto(acceso.usuario.id, id, datos);
@@ -101,6 +124,16 @@ export default function VacantePuesto({ loaderData, actionData }: Route.Componen
         <Form method="post" noValidate className="flex flex-col gap-6">
           {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
 
+          {loaderData.sucursales.length > 1 && (
+            <Seleccion
+              etiqueta="¿Para qué sucursal es?"
+              name="sucursalId"
+              defaultValue=""
+              vacio="Elige la sucursal"
+              opciones={loaderData.sucursales}
+              error={campos.sucursalId}
+            />
+          )}
           <Campo
             etiqueta="Nombre del puesto"
             name="titulo"
