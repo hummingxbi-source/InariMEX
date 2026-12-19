@@ -3,6 +3,7 @@ import {
   esquemaAccionVacante,
   esquemaDatosFiscales,
   esquemaDomicilio,
+  esquemaInvitar,
   esquemaPerfilEmpresa,
   esquemaSucursal,
   esquemaVacanteCondiciones,
@@ -78,6 +79,25 @@ describe("datos de verificación (RF-95)", () => {
     }
     expect(esquemaDatosFiscales.safeParse({ ...fiscales, cpFiscal: "64000" }).success).toBe(true);
     expect(errores(esquemaSucursal.safeParse(domicilio))).toEqual(["nombreCorto"]);
+  });
+});
+
+describe("equipo (RF-104)", () => {
+  const id = "e4000000-0000-4000-8000-000000000011";
+
+  it("limpia el correo, quita sucursales repetidas y al dueño no le asigna ninguna", () => {
+    const r = esquemaInvitar.parse({
+      correo: " Nora@Prueba.test ",
+      rol: "encargado",
+      sucursales: [id, id],
+    });
+    expect(r).toEqual({ correo: "nora@prueba.test", rol: "encargado", sucursales: [id] });
+    expect(esquemaInvitar.parse({ ...r, rol: "dueno" }).sucursales).toEqual([]);
+  });
+
+  it("no acepta roles inventados ni sucursales que no son un id", () => {
+    const r = esquemaInvitar.safeParse({ correo: "x", rol: "admin", sucursales: ["1"] });
+    expect(errores(r)).toEqual(expect.arrayContaining(["correo", "rol", "sucursales.0"]));
   });
 });
 

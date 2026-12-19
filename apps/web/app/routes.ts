@@ -37,7 +37,11 @@ export default [
   ...prefix("empresa", [
     index("routes/empresa/inicio.tsx"),
     route("empezar", "routes/empresa/empezar.tsx"),
+    route("acceso", "routes/empresa/acceso.tsx"),
     route("perfil", "routes/empresa/perfil.tsx"),
+    route("equipo", "routes/empresa/equipo.tsx"),
+    route("equipo/invitar", "routes/empresa/equipo-invitar.tsx"),
+    route("equipo/:id", "routes/empresa/equipo-persona.tsx"),
     route("verificacion", "routes/empresa/verificacion.tsx"),
     route("verificacion/domicilio", "routes/empresa/verificacion-domicilio.tsx"),
     route("verificacion/identificacion", "routes/empresa/verificacion-identificacion.tsx"),

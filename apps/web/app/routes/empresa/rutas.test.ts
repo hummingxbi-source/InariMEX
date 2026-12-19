@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { cookieDeSesion, sesionDesdeTokens } from "../../../server/nucleo";
 import { entornoDePrueba, ID_BETO, tokensDe } from "../../../server/nucleo/pruebas/apoyo";
+import { action as accionAcceso, loader as cargarAcceso } from "./acceso";
 import { loader as cargarConstancia } from "./constancia";
-import { loader as cargarEmpezar } from "./empezar";
+import { action as accionEmpezar, loader as cargarEmpezar } from "./empezar";
+import { action as accionEquipo, loader as cargarEquipo } from "./equipo";
+import { action as accionInvitar, loader as cargarInvitar } from "./equipo-invitar";
+import { action as accionPersona, loader as cargarPersona } from "./equipo-persona";
 import { loader as cargarInicio } from "./inicio";
 import { action as accionPerfil, loader as cargarPerfil } from "./perfil";
 import { action as accionPostulante, loader as cargarPostulante } from "./postulante";
@@ -479,5 +483,80 @@ describe("registro y verificación (RF-95, RF-110)", () => {
       );
     expect(resultado(await guardar(ID_SUCURSAL)).cuerpo.campos).toHaveProperty("nombreCorto");
     expect(resultado(await guardar("../x")).estado).toBe(404);
+  });
+});
+
+describe("equipo y acceso (RF-104, RF-110)", () => {
+  const ID = "e0000000-0000-4000-8000-000000000012";
+  const acciones = [
+    ["empezar", accionEmpezar],
+    ["acceso", accionAcceso],
+    ["equipo", accionEquipo],
+    ["equipo/invitar", accionInvitar],
+    [`equipo/${ID}`, accionPersona],
+  ] as const;
+  const mandar = async (
+    accion: (typeof acciones)[number][1],
+    cuerpo: FormData,
+    extra: { rol?: "candidato" | "empresa"; origen?: string; params?: object } = {},
+  ) =>
+    correr(async () =>
+      accion(
+        argumentos("/empresa/equipo", {
+          cookie: await cookieDe(extra.rol ?? "empresa"),
+          cuerpo,
+          ...extra,
+        }),
+      ),
+    );
+
+  it.each([
+    ["acceso", cargarAcceso],
+    ["equipo", cargarEquipo],
+    ["equipo/invitar", cargarInvitar],
+    [`equipo/${ID}`, cargarPersona],
+  ] as const)(
+    "/empresa/%s: sin sesión manda a /entrar y un candidato no entra",
+    async (r, cargar) => {
+      const args = { params: { id: ID } };
+      const sin = (await correr(() => cargar(argumentos(`/empresa/${r}`, args)))) as Response;
+      expect(sin.headers.get("Location")).toContain("/entrar?siguiente=");
+      const candidato = (await correr(async () =>
+        cargar(argumentos(`/empresa/${r}`, { ...args, cookie: await cookieDe("candidato") })),
+      )) as Response;
+      expect(candidato.headers.get("Location")).toBe("/candidato");
+    },
+  );
+
+  it.each(acciones)("%s: rechaza otro origen y a un candidato", async (_n, accion) => {
+    const params = { id: ID };
+    const ajeno = await mandar(accion, formulario({}), {
+      origen: "https://sitio-malo.test",
+      params,
+    });
+    expect(resultado(ajeno).estado).toBe(403);
+    const candidato = (await mandar(accion, formulario({}), {
+      rol: "candidato",
+      params,
+    })) as Response;
+    expect(candidato.headers.get("Location")).toBe("/candidato");
+  });
+
+  it("invitar pide correo y rol válidos", async () => {
+    const r = resultado(await mandar(accionInvitar, formulario({ correo: "x", rol: "admin" })));
+    expect(Object.keys(r.cuerpo.campos as object).sort()).toEqual(["correo", "rol"]);
+  });
+
+  it("no acepta ids que no son UUID ni acciones inventadas", async () => {
+    const malo = formulario({ invitacion: "1", id: "1", accion: "cancelar" });
+    expect(resultado(await mandar(accionEmpezar, malo)).estado).toBe(404);
+    expect(resultado(await mandar(accionEquipo, malo)).estado).toBe(404);
+    const inventada = formulario({ id: ID, accion: "hacer_dueno" });
+    expect(resultado(await mandar(accionEquipo, inventada)).estado).toBe(400);
+  });
+
+  it("pedir acceso revisa el RFC antes de preguntarle a la base", async () => {
+    const r = resultado(await mandar(accionAcceso, formulario({ rfc: "123" })));
+    expect(r.cuerpo.campos).toHaveProperty("rfc");
   });
 });

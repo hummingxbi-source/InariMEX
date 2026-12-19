@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { GRADOS, SECTORES, TURNOS } from "./candidato";
-import { casilla } from "./comunes";
+import { casilla, correo } from "./comunes";
 
 // Contratos de la Parte B (empresa). Entradas del perfil de empresa (RF-02) y de publicar
 // vacante (RF-20). Sin campos de edad, sexo, estado civil ni apariencia (RN-19).
@@ -184,6 +184,36 @@ export const esquemaSucursal = esquemaDomicilio.extend({
 export const esquemaIdSucursal = z.uuid({ error: "No encontramos esa sucursal" });
 
 // ------------------------------------------------------------------------------------------------
+// Equipo y acceso (RF-104, RF-110, caminos 3 y 5)
+// ------------------------------------------------------------------------------------------------
+export const ROLES_EQUIPO = ["dueno", "encargado", "reclutador"] as const;
+export type RolEquipo = (typeof ROLES_EQUIPO)[number];
+
+const rolEquipo = z.enum(ROLES_EQUIPO, { error: "Elige qué podrá hacer" });
+const sucursalesElegidas = z
+  .array(z.uuid({ error: "Elige una sucursal de la lista" }))
+  .max(100)
+  .default([])
+  .transform((ids) => [...new Set(ids)]);
+
+/** El dueño ve todo: no lleva sucursales. */
+const conSucursales = <T extends { rol: RolEquipo; sucursales: string[] }>(d: T): T =>
+  d.rol === "dueno" ? { ...d, sucursales: [] } : d;
+
+export const esquemaInvitar = z
+  .object({ correo, rol: rolEquipo, sucursales: sucursalesElegidas })
+  .transform(conSucursales);
+
+export const esquemaAsignar = z
+  .object({ rol: rolEquipo, sucursales: sucursalesElegidas })
+  .transform(conSucursales);
+
+export const esquemaPedirAcceso = esquemaDatosFiscales.pick({ rfc: true });
+
+/** Id de una persona, invitación o solicitud. */
+export const esquemaIdEquipo = z.uuid({ error: "No encontramos a esa persona" });
+
+// ------------------------------------------------------------------------------------------------
 // Publicar vacante (RF-20). Cada paso guarda el borrador.
 // ------------------------------------------------------------------------------------------------
 export const esquemaVacantePuesto = z.object({
@@ -280,6 +310,8 @@ export type DatosMoverPostulante = z.output<typeof esquemaMoverPostulante>;
 export type DatosPerfilEmpresa = z.output<typeof esquemaPerfilEmpresa>;
 export type DatosFiscales = z.output<typeof esquemaDatosFiscales>;
 export type DatosContactoEquipo = z.output<typeof esquemaContactoEquipo>;
+export type DatosInvitar = z.output<typeof esquemaInvitar>;
+export type DatosAsignar = z.output<typeof esquemaAsignar>;
 export type DatosDomicilio = z.output<typeof esquemaDomicilio>;
 export type DatosSucursal = z.output<typeof esquemaSucursal>;
 export type DatosVacantePuesto = z.output<typeof esquemaVacantePuesto>;

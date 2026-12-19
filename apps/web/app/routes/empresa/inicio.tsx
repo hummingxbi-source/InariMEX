@@ -1,9 +1,10 @@
-import { clasesBoton } from "@inarimex/ui";
+import { Aviso, clasesBoton } from "@inarimex/ui";
 import { data, Link } from "react-router";
 import {
   diasRestantes,
   estadoVisible,
   semaforo,
+  servicioDeEquipo,
   servicioDeVacantes,
 } from "../../../server/dominios/empresa";
 import { EstadoEmpresa } from "../../features/registro-empresa/EstadoEmpresa";
@@ -52,6 +53,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         empresa: empresa.nombreComercial,
         estado: empresa.estadoVerificacion,
         esDueno: empresa.rol === "dueno",
+        pidenEntrar: await servicioDeEquipo(acceso.sesion, env).solicitudesPendientes(empresa),
         avanceGuardado: parametros.get("avance") === "guardado",
         perfilGuardado: parametros.get("perfil") === "guardado",
         activas: resumen.filter((v) => ["publicada", "en_revision", "pausada"].includes(v.estado)),
@@ -100,6 +102,14 @@ export default function InicioEmpresa({ loaderData }: Route.ComponentProps) {
         <p className="text-sm text-ink-muted">Guardé tu avance. Sigue cuando quieras.</p>
       )}
       {perfilGuardado && <p className="text-sm text-ink-muted">Guardé los cambios de tu perfil.</p>}
+
+      {loaderData.pidenEntrar > 0 && (
+        <Aviso tono="atencion" titulo="Alguien pide entrar a tu empresa">
+          <Link to="/empresa/equipo" className="font-semibold underline">
+            Revisar {loaderData.pidenEntrar === 1 ? "la solicitud" : "las solicitudes"}
+          </Link>
+        </Aviso>
+      )}
 
       <EstadoEmpresa estado={estado} esDueno={esDueno} />
 

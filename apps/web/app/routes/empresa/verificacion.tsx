@@ -137,6 +137,14 @@ function Formulario({ d, respuesta }: { d: Datos; respuesta: Route.ComponentProp
         defaultValue={d.fiscales.rfc}
         error={campos.rfc}
       />
+      {campos.rfc?.includes("ya está registrado") && (
+        <Link
+          to="/empresa/acceso"
+          className="-mt-4 inline-flex min-h-11 items-center self-start text-sky-600 underline underline-offset-4"
+        >
+          Es mi empresa, pedir acceso
+        </Link>
+      )}
       <Campo
         etiqueta="Nombre o razón social"
         name="razonSocial"

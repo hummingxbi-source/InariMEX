@@ -4,6 +4,7 @@ import type {
   EstadoVerificacion,
   Grado,
   Prestacion,
+  RolEquipo,
   Sector,
   TipoEmpresa,
   Turno,
@@ -32,8 +33,6 @@ export type Empresa = {
   sede: string | null;
   verificada: boolean;
 };
-
-export type RolEquipo = "dueno" | "encargado" | "reclutador";
 
 /** La empresa vista por uno de sus miembros: incluye sus propios datos de contacto. */
 export type MiEmpresa = Empresa & {
@@ -64,6 +63,38 @@ export type Sucursal = {
   cp: string | null;
   estadoVerificacion: "pendiente" | "verificada" | "rechazada";
 };
+
+export type PersonaDeEquipo = {
+  id: string;
+  nombre: string | null;
+  correo: string;
+  rol: RolEquipo;
+  puesto: string | null;
+  sucursales: string[];
+  soyYo: boolean;
+};
+
+/** Invitación que mandó la empresa y sigue sin aceptarse. */
+export type InvitacionEnviada = {
+  id: string;
+  correo: string;
+  rol: RolEquipo;
+  sucursalId: string | null;
+  venceEn: string;
+};
+
+/** Invitación para quien tiene la sesión. */
+export type InvitacionRecibida = {
+  id: string;
+  empresa: string;
+  sucursal: string | null;
+  rol: RolEquipo;
+  venceEn: string;
+};
+
+export type SolicitudRecibida = { id: string; nombre: string | null; correo: string };
+
+export type MiSolicitud = { empresa: string; estado: "pendiente" | "aceptada" | "rechazada" };
 
 /** La última respuesta de InariMex sobre la empresa completa. */
 export type Resolucion = {

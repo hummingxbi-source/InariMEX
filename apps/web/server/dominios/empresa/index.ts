@@ -2,11 +2,13 @@
 import type { Sesion } from "../../nucleo";
 import { crearRepositorioDocumentos } from "./repositorios/documentos";
 import { crearRepositorioEmpresa } from "./repositorios/empresa";
+import { crearRepositorioEquipo } from "./repositorios/equipo";
 import { crearRepositorioLogos } from "./repositorios/logos";
 import { crearRepositorioPostulantes } from "./repositorios/postulantes";
 import { crearRepositorioVacantes } from "./repositorios/vacantes";
 import { crearRepositorioVerificacion } from "./repositorios/verificacion";
 import { crearServicioEmpresa } from "./servicios/empresa";
+import { crearServicioEquipo } from "./servicios/equipo";
 import { crearServicioPostulantes } from "./servicios/postulantes";
 import { crearServicioVacantesPublicadas } from "./servicios/publicadas";
 import { crearServicioVacantes } from "./servicios/vacantes";
@@ -69,6 +71,15 @@ export function servicioDeVerificacion(sesion: Sesion, env: object) {
     empresas: crearRepositorioEmpresa(sesion, env),
     repo: crearRepositorioVerificacion(sesion, env),
     documentos: crearRepositorioDocumentos(sesion, env),
+  });
+}
+
+/** Equipo, invitaciones y solicitudes de acceso (RF-104), con el cliente del usuario. */
+export function servicioDeEquipo(sesion: Sesion, env: object) {
+  return crearServicioEquipo({
+    empresas: crearRepositorioEmpresa(sesion, env),
+    sucursales: crearRepositorioVerificacion(sesion, env),
+    repo: crearRepositorioEquipo(sesion, env),
   });
 }
 

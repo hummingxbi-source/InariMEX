@@ -1,4 +1,4 @@
-import { esquemaIdSucursal, esquemaIdVacante } from "@inarimex/esquemas";
+import { esquemaIdEquipo, esquemaIdSucursal, esquemaIdVacante } from "@inarimex/esquemas";
 import { data, redirect } from "react-router";
 import {
   type MiEmpresa,
@@ -68,6 +68,13 @@ export function idDeVacante(params: { id?: string }): string {
 /** Id del sucursal que viene en la URL. Si no es un UUID, es "no encontrado" (404). */
 export function idDeSucursal(params: { id?: string }): string {
   const resultado = esquemaIdSucursal.safeParse(params.id);
+  if (!resultado.success) throw new NoEncontrado();
+  return resultado.data;
+}
+
+/** Id de una persona, invitación o solicitud. Si no es un UUID, es "no encontrado" (404). */
+export function idDeEquipo(valor: unknown): string {
+  const resultado = esquemaIdEquipo.safeParse(valor);
   if (!resultado.success) throw new NoEncontrado();
   return resultado.data;
 }

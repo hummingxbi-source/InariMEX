@@ -37,6 +37,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     {
       varias: cuantas === "varias",
       esDueno: empresa?.rol === "dueno",
+      conEquipo: empresa?.rol === "dueno" || empresa?.rol === "encargado",
       primeraVez: !empresa,
       conIdentificacion: empresa
         ? false
@@ -96,6 +97,8 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
 }
 
+const ENLACE = "inline-flex min-h-11 items-center text-sky-600 underline-offset-4 hover:underline";
+
 export default function PerfilEmpresa({ loaderData, actionData }: Route.ComponentProps) {
   const enviando = useNavigation().state === "submitting";
   const { valores, primeraVez, varias } = loaderData;
@@ -126,14 +129,18 @@ export default function PerfilEmpresa({ loaderData, actionData }: Route.Componen
               ? "Los demás datos los cambia quien administra la cuenta."
               : "Así te presentas con los candidatos."}
           </p>
-          {loaderData.esDueno && (
-            <Link
-              to="/empresa/verificacion"
-              className="inline-flex min-h-11 items-center self-start text-sky-600 underline-offset-4 hover:underline"
-            >
-              Ver datos fiscales y sucursales
-            </Link>
-          )}
+          <nav aria-label="Mi empresa" className="flex flex-wrap gap-x-5">
+            {loaderData.esDueno && (
+              <Link to="/empresa/verificacion" className={ENLACE}>
+                Datos fiscales y sucursales
+              </Link>
+            )}
+            {loaderData.conEquipo && (
+              <Link to="/empresa/equipo" className={ENLACE}>
+                Equipo
+              </Link>
+            )}
+          </nav>
         </header>
       )}
 

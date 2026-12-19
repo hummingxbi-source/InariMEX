@@ -7,7 +7,7 @@
 - **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
 - **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
 
-Última actualización: 19 dic 2026 (D-064 a D-067: Fase 1 de la Parte B). El cierre de la parte Empresa está en [`EMPRESA-CIERRE.md`](EMPRESA-CIERRE.md) y lo que cambia para A y C en [`PEDIDOS-DE-B-PARA-A-Y-C.md`](PEDIDOS-DE-B-PARA-A-Y-C.md).
+Última actualización: 19 dic 2026 (D-064 a D-068: Fase 1 de la Parte B). El cierre de la parte Empresa está en [`EMPRESA-CIERRE.md`](EMPRESA-CIERRE.md) y lo que cambia para A y C en [`PEDIDOS-DE-B-PARA-A-Y-C.md`](PEDIDOS-DE-B-PARA-A-Y-C.md).
 
 ---
 
@@ -27,6 +27,7 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-068 | 19 dic | Juan Pablo (B), con el visto bueno de Curiel y Emmanuel | **Equipo y acceso (RF-104, caminos 3 y 5). Con esto termina la Fase 1 de B.**<br>• **Invitar:** el dueño a cualquiera y el encargado a reclutadores. Quien recibe la invitación la ve al entrar con ese correo y la acepta sin dar RFC ni INE.<br>• **Pedir acceso** por RFC a una empresa verificada. El dueño acepta con rol y sucursal, y ve el aviso en su inicio.<br>• Si alguien registró a medias una empresa que ya existe, `descartar_y_pedir_acceso` cambia su registro por la solicitud, todo o nada.<br>• Nombre y correo del equipo salen de `mi_equipo()` y `solicitudes_de_mi_equipo()`, sin abrir las políticas de `perfiles`.<br>• Cómo probar la fase: [`PRUEBAS-FASE-1-EMPRESA.md`](PRUEBAS-FASE-1-EMPRESA.md) | `b/equipo-y-acceso` |
 | D-067 | 19 dic | Juan Pablo (B), con el visto bueno de Curiel y Emmanuel | **Identificación de quien registra (RF-96).** Solo se pide si el correo es genérico (Gmail, Outlook y similares; la lista está en `privado.correo_generico`). INE por los dos lados en el bucket privado `identificaciones`, rutas `<organizacion_id>/frente` y `/reverso`, sin selfie.<br>• La base no deja enviar a revisión sin ella (pista `falta_identificacion`). Con correo propio, anota el dominio en `verificaciones` (`correo_empresa`) para que Luis lo compare.<br>• **El administrador la borra al resolver.** Cambia lo que decía D-065 sobre no pedir la INE todavía: se construye ya, pero **no se lanza sin el borrado en el panel**.<br>• `organizaciones` gana `marca` y `sede` (opcionales), para encontrar sucursales sueltas de una marca | `b/registro-verificacion` |
 | D-066 | 19 dic | Juan Pablo (B); **Curiel revisa `packages/esquemas`** | **Registro y verificación de la empresa (RF-95, RF-110, caminos 1, 2 y 4).** Pasos: sucursales, empresa, datos fiscales, domicilio y, solo con correo genérico, identificación.<br>• **En la interfaz se dice "sucursal"** (Juan Pablo, 19 dic). Quien contrata para una no ve nombres cortos ni listas.<br>• **La verificación va en pantallas cortas**, no en una sola. Cambia RF-95. Cada una guarda; se puede salir y regresar.<br>• Solo el dueño la ve. En revisión o verificada, los datos quedan fijos. Ya verificada, puede abrir otra sucursal y se revisa solo ese domicilio.<br>• Mientras no esté verificada, el inicio dice "Preparar una vacante" y no "Publicar" (RN-27).<br>• Una vacante nueva pregunta la sucursal si la persona atiende varias | `b/registro-verificacion` |
 | D-065 | 19 dic | Juan Pablo (B); **Curiel revisa (RLS y Storage)** | **Constancias en un lugar privado:** bucket `constancias-fiscales`, un archivo por RFC en `<organizacion_id>/<rfc_id>`. PDF, JPG, PNG o WebP de hasta 10 MB; el Worker revisa el formato por sus primeros bytes.<br>• **Dueño:** lee la suya y la cambia solo mientras el RFC está pendiente y nadie lo revisa. El encargado y el reclutador no la ven.<br>• **Administrador con segundo factor:** lee todas y borra solo la de una persona física ya revisada (EMPRESA-CIERRE, decisión 16). Después llama a `constancia_borrada(rfc_id)`.<br>• La INE todavía no se pide en la app: primero debe existir quien la borre desde el panel | `b/constancias-privadas` |
@@ -115,6 +116,7 @@
   - **Revisa** `20261219160000_constancias_fiscales.sql`: políticas de Storage y `constancia_borrada`.
   - **Panel:** abre la constancia con el token del administrador (`organizacion_rfc.constancia_path`). Al resolver, si `tipo_persona = 'fisica'`, bórrala con la API de Storage y luego llama a `rpc('constancia_borrada', { p_rfc_id })`. La app ya le promete a la empresa que se borra.
   - **INE (D-067):** está en el bucket `identificaciones`, `<organizacion_id>/frente` y `/reverso`. Ábrela con el token del administrador y bórrala con la API de Storage al aprobar o rechazar. Es requisito para lanzar.
+  - **Correos NT-33 y NT-34** (invitación y solicitud de acceso): salen de `invitaciones_equipo` y `solicitudes_acceso`. Mientras no existan, la pantalla le pide al dueño avisar por su cuenta.
   - **Correo NT-32** (aprobada, corrección o rechazada): la pantalla ya dice "Te avisamos por correo".
 
 - [x] ✅ Aprobada por Curiel (19 dic) y en `main`. **Revisa la Fase 0 de B (D-061 a D-063).** Empieza por `20261219140000_permisos_de_postulantes.sql`, que cambia tus funciones `postularme`, `cambiar_estado_postulacion` y `mi_empresa_ve` (ahora `veo_al_candidato`), y los permisos de `postulaciones`. Lo que te deja listo: (Juan Pablo, 19 dic)
@@ -227,6 +229,7 @@
 | `/candidato/vacantes` (con filtros en la URL), `/candidato/vacantes/:id` | A | #30 (D-024), `a/buscar-filtrar` (D-025) |
 | `/candidato/postulaciones`, `/candidato/postulaciones/:id` | A | `a/postulaciones` (D-027) |
 | `/empresa` (mis vacantes), `/empresa/perfil` (primer ingreso y perfil) | B | #28 |
+| `/empresa/equipo`, `/empresa/equipo/{invitar,:id}`, `/empresa/acceso` | B | `b/equipo-y-acceso` (D-068) |
 | `/empresa/empezar`, `/empresa/verificacion`, `/empresa/verificacion/{domicilio,identificacion,constancia}`, `/empresa/sucursales/{nueva,:id}` | B | `b/registro-verificacion` (D-066) |
 | `/empresa/vacantes/nueva`, `/empresa/vacantes/:id/{puesto,condiciones,requisitos,revisar,publicada}` | B | #28 |
 | `/empresa/vacantes/:id` (vacante, vigencia y acciones) | B | `b/mis-vacantes` |
@@ -261,5 +264,7 @@ Contraseña de todas: `prueba-inarimex-local` (solo existen en la base local, `s
 | `encargada@prueba.test` | empresa | Nora, encargada de Neza: solo ve Neza |
 | `reclutador@prueba.test` | empresa | Raúl, reclutador de Metepec: prepara borradores, no publica |
 | `en-revision@prueba.test` | empresa | Óscar, Escuela Ejemplo Horizonte, en espera de verificación |
+| `invitada@prueba.test` | empresa | Irene, con una invitación como encargada de Metepec sin aceptar |
+| `solicita@prueba.test` | empresa | Saúl, pidió entrar a Hospital Ficticio Jardín y espera respuesta |
 | `empresa-nueva@prueba.test` | empresa | Mario, cuenta sin empresa: para enseñar el primer ingreso y que no publica hasta que la verifiquen (RN-27) |
 | `admin@prueba.test` | admin | Sin segundo factor, así que no actúa como admin |
