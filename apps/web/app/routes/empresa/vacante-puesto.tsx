@@ -2,11 +2,7 @@ import { esquemaIdSucursal, esquemaVacanteNueva, esquemaVacantePuesto } from "@i
 import { Aviso, Boton, Campo } from "@inarimex/ui";
 import { useState } from "react";
 import { data, Form, redirect, useNavigation } from "react-router";
-import {
-  pasosCompletos,
-  servicioDeVacantes,
-  servicioDeVerificacion,
-} from "../../../server/dominios/empresa";
+import { servicioDeVacantes, servicioDeVerificacion } from "../../../server/dominios/empresa";
 import {
   datosDeFormulario,
   EntradaInvalida,
@@ -64,7 +60,6 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
               (s) => ({ valor: s.id, texto: s.nombreCorto ?? empresa.nombreComercial }),
             )
           : [],
-        completos: vacante ? pasosCompletos(vacante) : {},
         tarjeta: {
           titulo: vacante?.titulo ?? "",
           sueldoMin: vacante?.sueldoMin ?? null,
@@ -135,11 +130,7 @@ export default function VacantePuesto({ loaderData, actionData }: Route.Componen
       empresa={loaderData.empresa}
       paso="puesto"
       id={loaderData.id}
-      completos={loaderData.completos}
       descripcion="Es lo primero que verán los candidatos. Guardamos tu avance en cada paso."
-      junto={
-        <TarjetaEnVivo empresa={loaderData.empresa} datos={vivo.datos} className="hidden lg:flex" />
-      }
     >
       <Form method="post" {...formulario} onInput={vivo.alEscribir} className="flex flex-col gap-6">
         {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
@@ -200,7 +191,7 @@ export default function VacantePuesto({ loaderData, actionData }: Route.Componen
           />
         </Seccion>
 
-        <TarjetaEnVivo empresa={loaderData.empresa} datos={vivo.datos} className="lg:hidden" />
+        <TarjetaEnVivo empresa={loaderData.empresa} datos={vivo.datos} />
         <Boton type="submit" anchoCompleto cargando={enviando}>
           Guardar y seguir
         </Boton>

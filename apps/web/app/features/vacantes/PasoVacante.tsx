@@ -17,17 +17,13 @@ export function PasoVacante({
   empresa,
   paso,
   id,
-  completos,
   descripcion,
-  junto,
   children,
 }: {
   empresa: string;
   paso: ClavePasoVacante;
   id: string | null;
-  completos: Partial<Record<ClavePasoVacante, boolean>>;
   descripcion: ReactNode;
-  junto?: ReactNode;
   children: ReactNode;
 }) {
   const indice = PASOS_PUBLICAR.findIndex((p) => p.clave === paso);
@@ -42,14 +38,11 @@ export function PasoVacante({
           ? { a: rutaPaso(id, anterior.clave), texto: anterior.titulo }
           : { a: "/empresa", texto: "Mis vacantes" }
       }
-      nombrePasos="Pasos para publicar la vacante"
-      pasos={PASOS_PUBLICAR.map((p, i) => ({
-        clave: p.clave,
-        titulo: p.titulo,
-        estado: i === indice ? "actual" : i < indice && completos[p.clave] ? "hecho" : "pendiente",
-        a: id && i !== indice && completos[p.clave] ? rutaPaso(id, p.clave) : undefined,
-      }))}
-      junto={junto}
+      avance={{
+        nombre: "Pasos para publicar la vacante",
+        pasos: PASOS_PUBLICAR.map((p) => p.titulo),
+        actual: indice,
+      }}
     >
       {children}
     </MarcoEmpresa>

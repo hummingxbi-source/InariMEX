@@ -18,6 +18,19 @@ pnpm dev
 
 Usa solo archivos de mentira: cualquier PDF o foto sirve de constancia o de INE. Para probar con dos cuentas a la vez, abre una en una ventana de incógnito. Para repetir todo desde cero, corre otra vez `db reset`.
 
+## 0. Lo nuevo del diseño (repaso rápido)
+
+Con `empresa-nueva@prueba.test`, recién hecho el `db reset`:
+
+1. **Barra de pasos:** en cada pantalla, arriba dice "Paso X de 4" y cuál sigue. No hay panel a la izquierda y la cabecera no cambia de lugar entre pantallas.
+2. **Celular:** escribe `5512345678`, queda `55 1234 5678`. Escribe `7221234567`, queda `722 123 4567`. Borra un número de en medio: el cursor no salta al final.
+3. **Errores:** deja el celular en 9 números y cambia de campo: vibra y dice qué falta. Agrega el que falta: el error se quita y sale la palomita.
+4. **Marca:** abre la sección, escribe solo `x`, ciérrala y guarda. Se abre sola y marca el error.
+5. **Subir:** arrastra una foto y luego prueba con el botón. Quítala, sube un PDF, recarga la página: sigue ahí. Un `.txt` y un archivo de más de 10 MB se rechazan.
+6. **Cancelar:** en Chrome, F12, Red (Network), elige "3G". Sube una foto de varios MB y toca la X a la mitad: vuelve la zona para subir.
+7. **En revisión:** al enviar sale la línea de etapas y la ficha "Lo que enviaste". "Descargar" baja tu constancia.
+8. **Vacante:** en Condiciones pon "Desde" 15,000 y "Hasta" 12,000: marca el máximo. Baja "Desde" a 11,000: el error se quita solo. La tarjeta del final cambia mientras escribes.
+
 ## 1. Una sucursal, con correo de empresa
 
 Entra con `empresa-nueva@prueba.test`.

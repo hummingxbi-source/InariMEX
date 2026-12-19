@@ -1,5 +1,6 @@
 import { clasesBoton, IconoFlecha } from "@inarimex/ui";
 import { Link } from "react-router";
+import { IconoSucursal } from "../vacantes/iconos";
 
 export type SucursalEnLista = {
   id: string;
@@ -32,6 +33,9 @@ export function ListaSucursales({
                 to={`/empresa/sucursales/${s.id}`}
                 className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-sky-100"
               >
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sky-100 text-navy">
+                  <IconoSucursal tamano={22} />
+                </span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="font-semibold text-navy">
                     {s.nombreCorto ?? (mostrarEstado ? "Tu sucursal" : "Primera sucursal")}

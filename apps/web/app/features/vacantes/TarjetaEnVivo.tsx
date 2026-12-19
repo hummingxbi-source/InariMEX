@@ -42,21 +42,11 @@ function Dato({ Icono, children }: { Icono: typeof IconoReloj; children: ReactNo
 }
 
 /** Cómo se va viendo la vacante en la lista del candidato. */
-export function TarjetaEnVivo({
-  empresa,
-  datos: d,
-  className,
-}: {
-  empresa: string;
-  datos: DatosTarjeta;
-  className?: string;
-}) {
+export function TarjetaEnVivo({ empresa, datos: d }: { empresa: string; datos: DatosTarjeta }) {
   const conSueldo = d.sueldoMin !== null || d.sueldoMax !== null;
   return (
-    <section aria-label="Así se va viendo" className={unir("flex flex-col gap-2", className)}>
-      <p className="text-sm font-medium text-ink-muted lg:text-sky-200">
-        Así la verán los candidatos
-      </p>
+    <section aria-label="Así se va viendo" className="flex flex-col gap-2">
+      <p className="text-sm font-medium text-ink-muted">Así la verán los candidatos</p>
       <div className="flex flex-col gap-3 rounded-tarjeta border border-mist bg-paper-2 p-4">
         <div className="flex items-center gap-3">
           <LogoEmpresa empresa={empresa} />

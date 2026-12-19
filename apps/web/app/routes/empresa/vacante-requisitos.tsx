@@ -2,7 +2,7 @@ import { EXPERIENCIAS, esquemaVacanteRequisitos, GRADOS } from "@inarimex/esquem
 import { Aviso, Boton, Campo, Casilla } from "@inarimex/ui";
 import { useState } from "react";
 import { data, Form, redirect, useNavigation } from "react-router";
-import { pasosCompletos, servicioDeVacantes } from "../../../server/dominios/empresa";
+import { servicioDeVacantes } from "../../../server/dominios/empresa";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
 import { Seleccion } from "../../features/cv/Seleccion";
 import { Opciones } from "../../features/formularios/Opciones";
@@ -51,7 +51,6 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
         id: v.id,
         empresa: empresa.nombreComercial,
         sector: v.sector,
-        completos: pasosCompletos(v),
         tarjeta: {
           titulo: v.titulo,
           sueldoMin: v.sueldoMin,
@@ -102,11 +101,7 @@ export default function VacanteRequisitos({ loaderData, actionData }: Route.Comp
       empresa={loaderData.empresa}
       paso="requisitos"
       id={loaderData.id}
-      completos={loaderData.completos}
       descripcion="Solo lo indispensable: así te llegan más personas que sí cumplen."
-      junto={
-        <TarjetaEnVivo empresa={loaderData.empresa} datos={vivo.datos} className="hidden lg:flex" />
-      }
     >
       <Form method="post" {...formulario} onInput={vivo.alEscribir} className="flex flex-col gap-6">
         {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
@@ -159,7 +154,7 @@ export default function VacanteRequisitos({ loaderData, actionData }: Route.Comp
           )}
         </Seccion>
 
-        <TarjetaEnVivo empresa={loaderData.empresa} datos={vivo.datos} className="lg:hidden" />
+        <TarjetaEnVivo empresa={loaderData.empresa} datos={vivo.datos} />
         <Boton type="submit" anchoCompleto cargando={enviando}>
           Guardar y revisar
         </Boton>

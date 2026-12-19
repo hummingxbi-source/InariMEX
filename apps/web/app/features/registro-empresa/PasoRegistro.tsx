@@ -39,12 +39,11 @@ export function PasoRegistro({
       titulo={titulo ?? pasos[indice]?.titulo}
       detalle={descripcion}
       regresar={regresar ? { a: regresar, texto: "Regresar" } : undefined}
-      nombrePasos="Pasos del registro"
-      pasos={pasos.map((p, i) => ({
-        clave: p.clave,
-        titulo: p.corto,
-        estado: i < indice ? "hecho" : i === indice ? "actual" : "pendiente",
-      }))}
+      avance={{
+        nombre: "Pasos del registro",
+        pasos: pasos.map((p) => p.corto),
+        actual: indice,
+      }}
     >
       {children}
     </MarcoEmpresa>

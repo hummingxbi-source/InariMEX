@@ -1,7 +1,7 @@
 import { CONTRATOS, esquemaVacanteCondiciones, PRESTACIONES, TURNOS } from "@inarimex/esquemas";
 import { Aviso, Boton, Campo, Casilla } from "@inarimex/ui";
 import { data, Form, redirect, useNavigation } from "react-router";
-import { pasosCompletos, servicioDeVacantes } from "../../../server/dominios/empresa";
+import { servicioDeVacantes } from "../../../server/dominios/empresa";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
 import { Opciones } from "../../features/formularios/Opciones";
 import { Seccion } from "../../features/formularios/Seccion";
@@ -60,7 +60,6 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       {
         id: v.id,
         empresa: empresa.nombreComercial,
-        completos: pasosCompletos(v),
         tarjeta: {
           titulo: v.titulo,
           sueldoMin: v.sueldoMin,
@@ -132,11 +131,7 @@ export default function VacanteCondiciones({ loaderData, actionData }: Route.Com
       empresa={loaderData.empresa}
       paso="condiciones"
       id={loaderData.id}
-      completos={loaderData.completos}
       descripcion="Un sueldo claro atrae más postulaciones."
-      junto={
-        <TarjetaEnVivo empresa={loaderData.empresa} datos={vivo.datos} className="hidden lg:flex" />
-      }
     >
       <Form method="post" {...formulario} onInput={vivo.alEscribir} className="flex flex-col gap-6">
         {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
@@ -234,7 +229,7 @@ export default function VacanteCondiciones({ loaderData, actionData }: Route.Com
           />
         </Seccion>
 
-        <TarjetaEnVivo empresa={loaderData.empresa} datos={vivo.datos} className="lg:hidden" />
+        <TarjetaEnVivo empresa={loaderData.empresa} datos={vivo.datos} />
         <Boton type="submit" anchoCompleto cargando={enviando}>
           Guardar y seguir
         </Boton>

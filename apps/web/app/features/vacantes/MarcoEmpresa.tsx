@@ -1,4 +1,4 @@
-import { IconoPalomita, IconoRegresar, Logo, unir } from "@inarimex/ui";
+import { IconoRegresar, Logo, unir } from "@inarimex/ui";
 import { type ReactNode, useState } from "react";
 import { Form, Link } from "react-router";
 import { EsperaNavegacion } from "../recorrido/Esperas";
@@ -8,81 +8,38 @@ import { PantallaDeCarga, seMuestraPantallaDeCarga } from "../recorrido/Pantalla
 import { inicialesEmpresa } from "./Marca";
 import "./empresa.css";
 
-export type Paso = {
-  clave: string;
-  titulo: string;
-  estado: "hecho" | "actual" | "pendiente";
-  /** Si ya se puede volver a él. */
-  a?: string | undefined;
-};
+export type Avance = { nombre: string; pasos: readonly string[]; actual: number };
 
-/** En celular: un tramo por paso. En computadora: la lista con sus nombres. */
-function Pasos({ pasos, nombre, juntos }: { pasos: Paso[]; nombre: string; juntos: boolean }) {
-  const actual = pasos.findIndex((p) => p.estado === "actual");
+/**
+ * En qué paso va y cuál sigue. No repite el nombre del paso actual: ese es el título. Se ve igual en
+ * celular y en computadora.
+ */
+function BarraDePasos({ nombre, pasos, actual }: Avance) {
+  const sigue = pasos[actual + 1];
   return (
-    <nav aria-label={nombre}>
-      <p className="text-sm font-medium text-sky-200 lg:hidden">
-        Paso {actual + 1} de {pasos.length}
+    <nav aria-label={nombre} className="flex flex-col gap-2.5">
+      <p className="flex justify-between gap-4 text-sm text-sky-200">
+        <span className="shrink-0 font-semibold text-paper-2">
+          Paso {actual + 1} de {pasos.length}
+        </span>
+        <span className="text-right">{sigue ? `Sigue: ${sigue}` : "Es el último"}</span>
       </p>
-      <ol className="mt-2 flex gap-1.5 lg:mt-0 lg:flex-col lg:gap-0">
-        {pasos.map((p, i) => {
-          const texto = (
-            <span
-              className={unir(
-                "sr-only lg:not-sr-only lg:leading-8",
-                p.estado === "actual" ? "lg:font-semibold lg:text-paper-2" : "lg:text-sky-200",
-              )}
-            >
-              {p.titulo}
-              {p.estado === "hecho" && <span className="sr-only">, listo</span>}
+      <ol className="flex gap-1.5">
+        {pasos.map((paso, i) => (
+          <li key={paso} aria-current={i === actual ? "step" : undefined} className="flex-1">
+            <span className="sr-only">
+              {paso}
+              {i < actual && ", listo"}
             </span>
-          );
-          return (
-            <li
-              key={p.clave}
-              aria-current={p.estado === "actual" ? "step" : undefined}
+            <span
+              aria-hidden="true"
               className={unir(
-                "relative flex-1 lg:flex lg:flex-none lg:gap-4",
-                juntos ? "lg:min-h-11" : "lg:min-h-14",
+                "block h-1.5 rounded-full",
+                i <= actual ? "bg-orange" : "bg-navy-700",
               )}
-            >
-              <span
-                aria-hidden="true"
-                className={unir(
-                  "block h-1.5 rounded-full lg:hidden",
-                  p.estado === "pendiente" ? "bg-navy-700" : "bg-orange",
-                )}
-              />
-              {i < pasos.length - 1 && (
-                <span
-                  aria-hidden="true"
-                  className={unir(
-                    "absolute top-8 bottom-0 left-[15px] hidden w-0.5 lg:block",
-                    p.estado === "hecho" ? "bg-orange" : "bg-navy-700",
-                  )}
-                />
-              )}
-              <span
-                aria-hidden="true"
-                className={unir(
-                  "hidden size-8 shrink-0 items-center justify-center rounded-full border-2 text-sm font-semibold tabular-nums lg:flex",
-                  p.estado === "hecho" && "border-orange bg-orange text-navy-900",
-                  p.estado === "actual" && "border-orange text-paper-2",
-                  p.estado === "pendiente" && "border-navy-700 text-sky-200",
-                )}
-              >
-                {p.estado === "hecho" ? <IconoPalomita tamano={18} /> : i + 1}
-              </span>
-              {p.a ? (
-                <Link to={p.a} className="enlace-paso">
-                  {texto}
-                </Link>
-              ) : (
-                texto
-              )}
-            </li>
-          );
-        })}
+            />
+          </li>
+        ))}
       </ol>
     </nav>
   );
@@ -90,8 +47,8 @@ function Pasos({ pasos, nombre, juntos }: { pasos: Paso[]; nombre: string; junto
 
 /**
  * Marco de las pantallas de la empresa (Parte B): la noche de inarimex.com arriba, con el título, y
- * lo que se llena o se lee abajo, en claro (D-070). Con `pasos`, en computadora la cabecera se vuelve
- * un panel fijo a la izquierda. Sin `titulo` queda solo la barra.
+ * lo que se llena o se lee abajo, en claro (D-070). Es el mismo en todas, con o sin pasos (D-071).
+ * Sin `titulo` queda solo la barra.
  */
 export function MarcoEmpresa({
   children,
@@ -99,8 +56,7 @@ export function MarcoEmpresa({
   titulo,
   detalle,
   regresar,
-  pasos,
-  nombrePasos = "Pasos",
+  avance,
   junto,
 }: {
   children: ReactNode;
@@ -108,48 +64,23 @@ export function MarcoEmpresa({
   titulo?: ReactNode;
   detalle?: ReactNode;
   regresar?: { a: string; texto: string } | undefined;
-  pasos?: Paso[] | undefined;
-  nombrePasos?: string;
+  avance?: Avance | undefined;
   /** Bajo el título, dentro de la cabecera. */
   junto?: ReactNode;
 }) {
   const [conCarga] = useState(seMuestraPantallaDeCarga);
-  const lateral = Boolean(pasos);
   return (
-    <div
-      className={unir(
-        "min-h-dvh bg-paper",
-        lateral && "lg:grid lg:grid-cols-[minmax(22rem,30%)_1fr]",
-      )}
-    >
+    <div className="min-h-dvh bg-paper">
       <EsperaNavegacion />
       {conCarga && <PantallaDeCarga />}
-      <header
-        className={unir(
-          "relative isolate overflow-hidden bg-navy-900 pt-[env(safe-area-inset-top)] text-paper-2",
-          lateral && "lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto",
-        )}
-      >
+      <header className="relative isolate overflow-hidden bg-navy-900 pt-[env(safe-area-inset-top)] text-paper-2">
         {titulo && (
           <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
             <Estrellas />
-            <PaisajeVolcanes
-              className={unir(
-                "h-14 object-top",
-                lateral
-                  ? unir("sm:h-20", junto ? "lg:h-24" : "lg:h-44")
-                  : "sm:top-[calc(100%-7rem)] sm:bottom-auto sm:h-auto",
-              )}
-            />
+            <PaisajeVolcanes className="h-14 object-top sm:top-[calc(100%-7rem)] sm:bottom-auto sm:h-auto" />
           </div>
         )}
-        <div
-          className={unir(
-            "mx-auto flex max-w-2xl flex-col px-4",
-            lateral && "lg:min-h-full lg:max-w-none lg:px-8",
-            lateral && (junto ? "lg:pb-24" : "lg:pb-44"),
-          )}
-        >
+        <div className="mx-auto flex max-w-2xl flex-col px-4">
           <div className="flex items-center justify-between gap-3 py-2.5 lg:py-4">
             <Link
               to="/empresa"
@@ -165,15 +96,10 @@ export function MarcoEmpresa({
                   aria-label={`Perfil de ${empresa}`}
                   className="flex min-h-11 min-w-0 items-center rounded-campo px-1 text-sm sm:px-3 font-medium text-sky-200 hover:bg-navy-700 hover:text-paper-2"
                 >
-                  <span className={unir("hidden truncate sm:inline", lateral && "lg:hidden")}>
-                    {empresa}
-                  </span>
+                  <span className="hidden truncate sm:inline">{empresa}</span>
                   <span
                     aria-hidden="true"
-                    className={unir(
-                      "flex size-9 items-center justify-center rounded-full bg-navy-700 font-semibold text-paper-2 sm:hidden",
-                      lateral && "lg:flex",
-                    )}
+                    className="flex size-9 items-center justify-center rounded-full bg-navy-700 font-semibold text-paper-2 sm:hidden"
                   >
                     {inicialesEmpresa(empresa)}
                   </span>
@@ -192,7 +118,7 @@ export function MarcoEmpresa({
             </div>
           </div>
           {titulo && (
-            <div className={unir("flex flex-col pb-16 sm:pb-24", lateral && "lg:pt-6 lg:pb-0")}>
+            <div className="flex flex-col pb-16 sm:pb-24">
               {regresar && (
                 <Link
                   to={regresar.a}
@@ -202,8 +128,8 @@ export function MarcoEmpresa({
                   {regresar.texto}
                 </Link>
               )}
-              <div className={unir("flex flex-col gap-4", pasos && "lg:flex-col-reverse lg:gap-9")}>
-                {pasos && <Pasos pasos={pasos} nombre={nombrePasos} juntos={Boolean(junto)} />}
+              <div className="flex flex-col gap-5">
+                {avance && <BarraDePasos {...avance} />}
                 <div className="flex flex-col gap-1.5">
                   <h1 className="text-2xl font-semibold tracking-tight text-balance break-words sm:text-3xl">
                     {titulo}
@@ -217,13 +143,7 @@ export function MarcoEmpresa({
         </div>
       </header>
       {/* La hoja clara se monta sobre la noche: da profundidad sin sombras. */}
-      <main
-        className={unir(
-          "relative bg-paper",
-          Boolean(titulo) && "-mt-4 rounded-t-[20px]",
-          lateral && "lg:mt-0 lg:rounded-none",
-        )}
-      >
+      <main className={unir("relative bg-paper", Boolean(titulo) && "-mt-4 rounded-t-[20px]")}>
         <div
           className={unir(
             "mx-auto flex max-w-2xl flex-col gap-6 px-4 py-6 sm:py-10",

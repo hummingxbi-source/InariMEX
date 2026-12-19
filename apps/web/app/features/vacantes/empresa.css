@@ -1,13 +1,5 @@
 /* Pantallas de empresa (Parte B). Todo se apaga con "reducir movimiento" (estilos base). */
 
-.enlace-paso {
-  text-underline-offset: 4px;
-}
-.enlace-paso:hover {
-  text-decoration: underline;
-  text-decoration-color: var(--color-sky-200);
-}
-
 /* Sección que se abre y se cierra (Desplegable.tsx). */
 .desplegable {
   interpolate-size: allow-keywords;

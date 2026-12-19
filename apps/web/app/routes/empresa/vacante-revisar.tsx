@@ -100,7 +100,6 @@ export default function VacanteRevisar({ loaderData, actionData }: Route.Compone
       empresa={loaderData.empresa}
       paso="revisar"
       id={id}
-      completos={loaderData.completos}
       descripcion={
         esBorrador
           ? "Así la verán los candidatos. Revísala antes de publicar."
