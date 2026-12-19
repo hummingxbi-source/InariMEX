@@ -8,6 +8,8 @@ import {
 import { datosDeFormulario, verificarOrigen } from "../../../server/nucleo";
 import { PasoRegistro } from "../../features/registro-empresa/PasoRegistro";
 import { NOMBRE_ROL } from "../../features/registro-empresa/RolYSucursales";
+import { IconoSucursal, IconoSucursales } from "../../features/vacantes/iconos";
+import { LogoEmpresa } from "../../features/vacantes/Marca";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
 import { NotaZorro } from "../../features/vacantes/NotaZorro";
 import type { Route } from "./+types/empezar";
@@ -60,11 +62,13 @@ export async function action({ request, context }: Route.ActionArgs) {
 const OPCIONES = [
   {
     valor: "una",
+    Icono: IconoSucursal,
     titulo: "Solo una",
     texto: "Un restaurante, una clínica o una escuela, aunque sea parte de una cadena.",
   },
   {
     valor: "varias",
+    Icono: IconoSucursales,
     titulo: "Varias",
     texto: "Llevas la contratación de dos o más sucursales de la misma empresa.",
   },
@@ -76,20 +80,22 @@ export default function Empezar({ loaderData, actionData }: Route.ComponentProps
 
   if (invitaciones.length > 0) {
     return (
-      <MarcoEmpresa>
-        <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold text-navy sm:text-3xl">Te están esperando</h1>
-          <p className="text-ink-soft">Acepta la invitación y entras directo, sin más datos.</p>
-        </header>
+      <MarcoEmpresa
+        titulo="Te están esperando"
+        detalle="Acepta la invitación y entras directo, sin más datos."
+      >
         {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
         {invitaciones.map((i, n) => (
           <Tarjeta key={i.id} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1">
-              <h2 className="text-lg font-semibold text-navy">{i.empresa}</h2>
-              <p className="text-ink-soft">
-                {NOMBRE_ROL[i.rol]}
-                {i.sucursal && ` · ${i.sucursal}`}
-              </p>
+            <div className="flex items-center gap-4">
+              <LogoEmpresa empresa={i.empresa} tamano="grande" />
+              <div className="flex min-w-0 flex-col">
+                <h2 className="text-lg font-semibold text-navy">{i.empresa}</h2>
+                <p className="text-ink-soft">
+                  {NOMBRE_ROL[i.rol]}
+                  {i.sucursal && `, ${i.sucursal}`}
+                </p>
+              </div>
             </div>
             <Form method="post">
               <input type="hidden" name="invitacion" value={i.id} />
@@ -115,7 +121,11 @@ export default function Empezar({ loaderData, actionData }: Route.ComponentProps
   }
 
   return (
-    <MarcoEmpresa>
+    <PasoRegistro
+      paso="sucursales"
+      conIdentificacion={loaderData.conIdentificacion}
+      descripcion="Cuenta solo las que tú vas a manejar. Puedes agregar más después."
+    >
       {solicitud?.estado === "pendiente" ? (
         <Aviso tono="info" titulo={`Pediste acceso a ${solicitud.empresa}`}>
           En cuanto te acepten, entras con esta misma cuenta. Si tardan, avísale a quien la
@@ -130,18 +140,16 @@ export default function Empezar({ loaderData, actionData }: Route.ComponentProps
           Te doy la bienvenida a InariMex. En unos minutos dejamos lista tu empresa.
         </NotaZorro>
       )}
-      <PasoRegistro
-        paso="sucursales"
-        conIdentificacion={loaderData.conIdentificacion}
-        descripcion="Cuenta solo las que tú vas a manejar. Puedes agregar más después."
-      />
       <ul className="flex flex-col gap-3">
         {OPCIONES.map((o) => (
           <li key={o.valor}>
             <Link
               to={`/empresa/perfil?sucursales=${o.valor}`}
-              className="flex items-center gap-4 rounded-tarjeta border border-mist bg-paper-2 p-5 hover:border-navy focus-visible:outline-3 focus-visible:outline-sky-500"
+              className="presionable flex items-center gap-4 rounded-tarjeta border border-mist bg-paper-2 p-4 hover:border-navy focus-visible:outline-3 focus-visible:outline-sky-500 sm:p-5"
             >
+              <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sky-100 text-navy">
+                <o.Icono tamano={28} />
+              </span>
               <span className="flex flex-1 flex-col gap-1">
                 <span className="text-lg font-semibold text-navy">{o.titulo}</span>
                 <span className="text-ink-soft">{o.texto}</span>
@@ -159,6 +167,6 @@ export default function Empezar({ loaderData, actionData }: Route.ComponentProps
           Mi empresa ya está en InariMex
         </Link>
       )}
-    </MarcoEmpresa>
+    </PasoRegistro>
   );
 }

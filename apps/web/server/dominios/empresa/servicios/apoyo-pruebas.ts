@@ -14,7 +14,6 @@ export function empresaDe(id = CLINICA): MiEmpresa {
   return {
     id,
     nombreComercial: "Clínica Ficticia",
-    tipo: "clinica_hospital",
     sector: "salud",
     municipio: "Metepec",
     descripcion: null,

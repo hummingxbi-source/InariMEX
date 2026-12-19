@@ -6,7 +6,6 @@ import type {
   Prestacion,
   RolEquipo,
   Sector,
-  TipoEmpresa,
   Turno,
 } from "@inarimex/esquemas";
 
@@ -24,7 +23,6 @@ export class SinEmpresa extends Error {
 export type Empresa = {
   id: string;
   nombreComercial: string;
-  tipo: TipoEmpresa;
   sector: Sector;
   municipio: string;
   descripcion: string | null;

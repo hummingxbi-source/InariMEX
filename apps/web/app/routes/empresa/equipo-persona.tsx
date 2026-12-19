@@ -1,8 +1,9 @@
 import { esquemaAsignar } from "@inarimex/esquemas";
-import { Aviso, Boton, IconoRegresar } from "@inarimex/ui";
-import { data, Form, Link, redirect, useNavigation } from "react-router";
+import { Aviso, Boton } from "@inarimex/ui";
+import { data, Form, redirect, useNavigation } from "react-router";
 import { servicioDeEquipo } from "../../../server/dominios/empresa";
 import { validar, verificarOrigen } from "../../../server/nucleo";
+import { Desplegable } from "../../features/formularios/Desplegable";
 import { NOMBRE_ROL, RolYSucursales } from "../../features/registro-empresa/RolYSucursales";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
 import type { Route } from "./+types/equipo-persona";
@@ -85,21 +86,17 @@ export default function PersonaDelEquipo({ loaderData: d, actionData }: Route.Co
   const campos: Record<string, string> = actionData?.campos ?? {};
   const { persona } = d;
   return (
-    <MarcoEmpresa empresa={d.empresa}>
-      <Link
-        to="/empresa/equipo"
-        className="inline-flex min-h-11 items-center gap-1.5 self-start text-sky-600 hover:underline"
-      >
-        <IconoRegresar tamano={18} />
-        Equipo
-      </Link>
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold break-words text-navy sm:text-3xl">
-          {persona.nombre}
-        </h1>
-        <p className="break-words text-ink-soft">{persona.correo}</p>
-        {!d.esDueno && <p className="text-ink-soft">{NOMBRE_ROL[persona.rol]}</p>}
-      </header>
+    <MarcoEmpresa
+      empresa={d.empresa}
+      titulo={persona.nombre}
+      detalle={
+        <>
+          <p className="break-words">{persona.correo}</p>
+          {!d.esDueno && <p>{NOMBRE_ROL[persona.rol]}</p>}
+        </>
+      }
+      regresar={{ a: "/empresa/equipo", texto: "Equipo" }}
+    >
       {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
       {d.esDueno && (
         <Form method="post" noValidate className="flex flex-col gap-6">
@@ -122,11 +119,8 @@ export default function PersonaDelEquipo({ loaderData: d, actionData }: Route.Co
           </Boton>
         </Form>
       )}
-      <details className="border-t border-mist pt-4">
-        <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-orange-texto">
-          Quitar del equipo
-        </summary>
-        <Form method="post" className="flex flex-col gap-3 pt-2">
+      <Desplegable titulo="Quitar del equipo">
+        <Form method="post" className="flex flex-col gap-3">
           <p className="text-ink-soft">
             Deja de ver la empresa y a sus postulantes al instante. Sus vacantes se quedan.
           </p>
@@ -141,7 +135,7 @@ export default function PersonaDelEquipo({ loaderData: d, actionData }: Route.Co
             Sí, quitar
           </Boton>
         </Form>
-      </details>
+      </Desplegable>
     </MarcoEmpresa>
   );
 }

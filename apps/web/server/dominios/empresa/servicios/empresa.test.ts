@@ -6,7 +6,6 @@ import { crearServicioEmpresa } from "./empresa";
 
 const DATOS = {
   nombreComercial: "Fonda Ficticia",
-  tipo: "pyme" as const,
   sector: "restaurantes" as const,
   municipio: "Toluca",
   descripcion: null,

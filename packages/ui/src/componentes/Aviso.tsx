@@ -15,12 +15,12 @@ const tonos: Record<TonoAviso, { clases: string; icono: string; Icono: typeof Ic
   info: { clases: "border-sky-300 bg-sky-100 text-navy", icono: "text-sky-600", Icono: IconoInfo },
   exito: { clases: "border-navy bg-navy text-paper-2", icono: "text-orange", Icono: IconoListo },
   atencion: {
-    clases: "border-mist border-l-4 border-l-orange bg-paper-2 text-navy",
+    clases: "border-orange bg-paper-2 text-navy",
     icono: "text-orange-texto",
     Icono: IconoAlerta,
   },
   error: {
-    clases: "border-orange-texto border-l-4 bg-paper-2 text-navy",
+    clases: "border-orange-texto bg-paper-2 text-navy",
     icono: "text-orange-texto",
     Icono: IconoAlerta,
   },

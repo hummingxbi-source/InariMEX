@@ -45,6 +45,7 @@ export default [
     route("verificacion", "routes/empresa/verificacion.tsx"),
     route("verificacion/domicilio", "routes/empresa/verificacion-domicilio.tsx"),
     route("verificacion/identificacion", "routes/empresa/verificacion-identificacion.tsx"),
+    route("verificacion/documento", "routes/empresa/documento.ts"),
     route("verificacion/constancia", "routes/empresa/constancia.ts"),
     route("sucursales/nueva", "routes/empresa/sucursal.tsx", { id: "empresa-sucursal-nueva" }),
     route("sucursales/:id", "routes/empresa/sucursal.tsx", { id: "empresa-sucursal" }),

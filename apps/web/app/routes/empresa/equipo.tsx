@@ -1,5 +1,5 @@
 import { esquemaAsignar } from "@inarimex/esquemas";
-import { Aviso, Boton, clasesBoton, IconoFlecha, Tarjeta } from "@inarimex/ui";
+import { Aviso, Boton, clasesBoton, IconoFlecha, Tarjeta, unir } from "@inarimex/ui";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { servicioDeEquipo } from "../../../server/dominios/empresa";
 import {
@@ -8,7 +8,9 @@ import {
   validar,
   verificarOrigen,
 } from "../../../server/nucleo";
+import { Desplegable } from "../../features/formularios/Desplegable";
 import { NOMBRE_ROL, RolYSucursales } from "../../features/registro-empresa/RolYSucursales";
+import { inicialesEmpresa } from "../../features/vacantes/Marca";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
 import type { Route } from "./+types/equipo";
 import {
@@ -108,11 +110,12 @@ export default function Equipo({ loaderData: d, actionData }: Route.ComponentPro
   const ocupado = useNavigation().state !== "idle";
   const campos: Record<string, string> = actionData?.campos ?? {};
   return (
-    <MarcoEmpresa empresa={d.empresa}>
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-navy sm:text-3xl">Equipo</h1>
-        <p className="text-ink-soft">Quién publica, revisa postulantes y maneja la cuenta.</p>
-      </header>
+    <MarcoEmpresa
+      empresa={d.empresa}
+      titulo="Equipo"
+      detalle="Quién publica, revisa postulantes y maneja la cuenta."
+      regresar={{ a: "/empresa", texto: "Mis vacantes" }}
+    >
       {d.invitada && (
         <Aviso tono="info" titulo="Invitación lista">
           Pídele que entre a InariMex con ese correo y elija "Busco personal". Ahí verá tu
@@ -133,31 +136,30 @@ export default function Equipo({ loaderData: d, actionData }: Route.ComponentPro
               <p className="mt-2 text-sm text-ink-soft">
                 Acepta solo si conoces a esta persona: verá datos de tus postulantes.
               </p>
-              <details className="mt-3">
-                <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-sky-600">
-                  Aceptar a esta persona
-                </summary>
-                <Form method="post" className="flex flex-col gap-4 pt-3">
-                  <input type="hidden" name="id" value={s.id} />
-                  <RolYSucursales
-                    roles={["encargado", "reclutador", "dueno"]}
-                    rolInicial="encargado"
-                    sucursales={d.sucursales}
-                    variasALaVez={false}
-                    campos={campos}
-                  />
-                  <Boton
-                    type="submit"
-                    name="accion"
-                    value="aceptar"
-                    variante="secundario"
-                    anchoCompleto
-                    disabled={ocupado}
-                  >
-                    Dar acceso
-                  </Boton>
-                </Form>
-              </details>
+              <div className="mt-3">
+                <Desplegable titulo="Aceptar a esta persona">
+                  <Form method="post" className="flex flex-col gap-4">
+                    <input type="hidden" name="id" value={s.id} />
+                    <RolYSucursales
+                      roles={["encargado", "reclutador", "dueno"]}
+                      rolInicial="encargado"
+                      sucursales={d.sucursales}
+                      variasALaVez={false}
+                      campos={campos}
+                    />
+                    <Boton
+                      type="submit"
+                      name="accion"
+                      value="aceptar"
+                      variante="secundario"
+                      anchoCompleto
+                      disabled={ocupado}
+                    >
+                      Dar acceso
+                    </Boton>
+                  </Form>
+                </Desplegable>
+              </div>
               <Form method="post">
                 <input type="hidden" name="id" value={s.id} />
                 <Boton
@@ -183,16 +185,27 @@ export default function Equipo({ loaderData: d, actionData }: Route.ComponentPro
       <ul className="flex flex-col divide-y divide-mist rounded-tarjeta border border-mist bg-paper-2">
         {d.personas.map((p) => {
           const contenido = (
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="font-semibold text-navy">
-                {p.nombre}
-                {p.soyYo && <span className="font-normal text-ink-muted"> (tú)</span>}
+            <>
+              <span
+                aria-hidden="true"
+                className={unir(
+                  "flex size-11 shrink-0 items-center justify-center rounded-full font-semibold",
+                  p.soyYo ? "bg-navy text-paper-2" : "bg-sky-200 text-navy",
+                )}
+              >
+                {inicialesEmpresa(p.nombre)}
               </span>
-              <span className="text-sm text-ink-soft">
-                {detalle(p.rol, p.sucursales, d.variasSucursales)}
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="font-semibold text-navy">
+                  {p.nombre}
+                  {p.soyYo && <span className="font-normal text-ink-muted"> (tú)</span>}
+                </span>
+                <span className="text-sm text-ink-soft">
+                  {detalle(p.rol, p.sucursales, d.variasSucursales)}
+                </span>
+                <span className="truncate text-sm text-ink-muted">{p.correo}</span>
               </span>
-              <span className="truncate text-sm text-ink-muted">{p.correo}</span>
-            </span>
+            </>
           );
           const clases = "flex min-h-16 items-center gap-3 px-4 py-3";
           return (

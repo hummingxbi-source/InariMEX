@@ -6,7 +6,6 @@ import { casilla, correo } from "./comunes";
 // vacante (RF-20). Sin campos de edad, sexo, estado civil ni apariencia (RN-19).
 // El servidor valida siempre, aunque el navegador ya lo haya hecho.
 
-export const TIPOS_EMPRESA = ["pyme", "cadena", "clinica_hospital", "escuela", "otro"] as const;
 export const CONTRATOS = ["planta", "temporal", "por_proyecto", "honorarios"] as const;
 export const PRESTACIONES = [
   "de_ley",
@@ -40,7 +39,6 @@ export const ESTADOS_VERIFICACION = [
 ] as const;
 
 export type EstadoVerificacion = (typeof ESTADOS_VERIFICACION)[number];
-export type TipoEmpresa = (typeof TIPOS_EMPRESA)[number];
 export type Contrato = (typeof CONTRATOS)[number];
 export type Prestacion = (typeof PRESTACIONES)[number];
 export type EstadoVacante = (typeof ESTADOS_VACANTE)[number];
@@ -110,7 +108,6 @@ const celular = z
 // ------------------------------------------------------------------------------------------------
 export const esquemaPerfilEmpresa = z.object({
   nombreComercial: texto("el nombre de tu empresa", 2, 120),
-  tipo: z.enum(TIPOS_EMPRESA, { error: "Elige el tipo de empresa" }),
   sector: z.enum(SECTORES, { error: "Elige el sector" }),
   municipio: texto("el municipio o alcaldía", 2, 120),
   descripcion: textoOpcional(600, 10),
@@ -180,6 +177,11 @@ export const esquemaSucursal = esquemaDomicilio.extend({
   nombreActual: textoOpcional(60, 2),
 });
 
+/** Cuando la que ya tenía todavía no tiene nombre, las dos lo necesitan para distinguirse. */
+export const esquemaSucursalConActual = esquemaSucursal.extend({
+  nombreActual: texto("cómo le dicen a la que ya tienes", 2, 60),
+});
+
 /** Id de una sucursal que llega en la URL. */
 export const esquemaIdSucursal = z.uuid({ error: "No encontramos esa sucursal" });
 
@@ -245,6 +247,11 @@ export const esquemaVacanteCondiciones = z
   })
   .refine((d) => d.sueldoMin <= d.sueldoMax, {
     path: ["sueldoMax"],
+    // Con los dos sueldos ya se puede saber, aunque falte el resto.
+    when: ({ value }) => {
+      const d = value as { sueldoMin?: unknown; sueldoMax?: unknown };
+      return Number(d.sueldoMin) >= 1000 && Number(d.sueldoMax) >= 1000;
+    },
     message: "El máximo debe ser mayor o igual al mínimo",
   })
   .refine((d) => d.contrato === "honorarios" || d.prestaciones.length > 0, {
@@ -277,6 +284,11 @@ export const esquemaVacanteRequisitos = z
     message: "Escribe la pregunta que contestarán en el video",
   })
   .transform((d) => (d.pideVideo ? d : { ...d, preguntaVideo: null }));
+
+/** Vacante nueva de quien atiende varias sucursales: además, en cuál. */
+export const esquemaVacanteNueva = esquemaVacantePuesto.extend({
+  sucursalId: z.uuid({ error: "Elige la sucursal" }),
+});
 
 /** Id de una vacante que llega en la URL. */
 export const esquemaIdVacante = z.uuid({ error: "No encontramos esa vacante" });

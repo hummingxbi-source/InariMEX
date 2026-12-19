@@ -3,6 +3,7 @@ import { cookieDeSesion, sesionDesdeTokens } from "../../../server/nucleo";
 import { entornoDePrueba, ID_BETO, tokensDe } from "../../../server/nucleo/pruebas/apoyo";
 import { action as accionAcceso, loader as cargarAcceso } from "./acceso";
 import { loader as cargarConstancia } from "./constancia";
+import { action as accionDocumento } from "./documento";
 import { action as accionEmpezar, loader as cargarEmpezar } from "./empezar";
 import { action as accionEquipo, loader as cargarEquipo } from "./equipo";
 import { action as accionInvitar, loader as cargarInvitar } from "./equipo-invitar";
@@ -155,14 +156,7 @@ describe("rutas de la empresa con entrada inválida", () => {
     const { estado, cuerpo } = resultado(r);
     expect(estado).toBe(400);
     expect(Object.keys(cuerpo.campos as object)).toEqual(
-      expect.arrayContaining([
-        "nombreComercial",
-        "tipo",
-        "sector",
-        "municipio",
-        "puesto",
-        "celular",
-      ]),
+      expect.arrayContaining(["nombreComercial", "sector", "municipio", "puesto", "celular"]),
     );
   });
 
@@ -464,10 +458,41 @@ describe("registro y verificación (RF-95, RF-110)", () => {
     );
   });
 
-  it("un archivo de más de 10 MB se rechaza", async () => {
-    const f = formulario({ intento: "salir" });
-    f.append("constancia", new File([new Uint8Array(10 * 1024 * 1024 + 1)], "c.pdf"));
-    expect((await enviar(f)).cuerpo.campos).toHaveProperty("constancia");
+  const subir = async (cuerpo: FormData, extra: object = {}) =>
+    (await correr(async () =>
+      accionDocumento(
+        argumentos("/empresa/verificacion/documento", {
+          cookie: await cookieDe("empresa"),
+          cuerpo,
+          ...extra,
+        }),
+      ),
+    )) as Response;
+
+  it("un documento se rechaza si pesa de más, viene vacío o no lo conocemos", async () => {
+    const pesado = formulario({ documento: "constancia" });
+    pesado.append("archivo", new File([new Uint8Array(10 * 1024 * 1024 + 1)], "c.pdf"));
+    const casos = [
+      [pesado, /10 MB/],
+      [formulario({ documento: "constancia" }), /Elige un archivo/],
+      [formulario({ documento: "../otra-empresa" }), /No reconocemos/],
+    ] as const;
+    for (const [cuerpo, mensaje] of casos) {
+      const r = await subir(cuerpo);
+      expect(r.status).toBe(400);
+      expect(((await r.json()) as { error: string }).error).toMatch(mensaje);
+    }
+  });
+
+  it("los documentos no se suben ni quitan desde otro sitio, sin sesión o como candidato", async () => {
+    const quitar = () => formulario({ documento: "constancia", accion: "quitar" });
+    expect((await subir(quitar(), { origen: "https://sitio-malo.test" })).status).toBe(403);
+    expect((await subir(quitar(), { cookie: undefined })).headers.get("Location")).toContain(
+      "/entrar",
+    );
+    expect(
+      (await subir(quitar(), { cookie: await cookieDe("candidato") })).headers.get("Location"),
+    ).toBe("/candidato");
   });
 
   it("una sucursal pide sus datos y un id que no es UUID es 404", async () => {

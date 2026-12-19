@@ -1,11 +1,11 @@
 # Probar la Fase 1 de empresa en tu computadora
 
-Rama: `b/equipo-y-acceso` (trae toda la Fase 1). Contraseña de todas las cuentas: `prueba-inarimex-local`.
+Rama: `b/rediseno-registro` (trae toda la Fase 1 y el rediseño). Contraseña de todas las cuentas: `prueba-inarimex-local`.
 
 ## Preparar
 
 ```bash
-git fetch && git checkout b/equipo-y-acceso
+git fetch && git checkout b/rediseno-registro
 pnpm install
 pnpm exec supabase start      # si ya estaba corriendo, no hace nada
 pnpm exec supabase db reset   # aplica las tablas nuevas; borra lo que tengas en tu base LOCAL
@@ -23,13 +23,13 @@ Usa solo archivos de mentira: cualquier PDF o foto sirve de constancia o de INE.
 Entra con `empresa-nueva@prueba.test`.
 
 1. "¿Para cuántas sucursales vas a contratar?": **Solo una**. Debe decir "Paso 1 de 4".
-2. Deja vacío "Tu empresa" y guarda: marca cada campo. Llénalo con el nombre **Clínica de Prueba**. Abre "¿Tu sucursal es parte de una marca?".
+2. Deja vacío "Tu empresa" y guarda: marca cada campo. Escribe un celular con 9 números y pasa al siguiente campo: dice qué falta y vibra; complétalo y el error se quita solo. Llénalo con el nombre **Clínica de Prueba**. Abre "¿Tu sucursal es parte de una marca?".
 3. Datos fiscales. Prueba estos RFC:
    - `ABC`: dice cuántos caracteres lleva.
    - `XAXX010101000`: dice que es genérico.
    - `HFJ010101AA1`: ya está registrado y ofrece pedir acceso.
    - `CPR010203AB1`: correcto.
-4. Sube un archivo `.txt` como constancia: lo rechaza. Sube un PDF y toca **Guardar y salir**. Regresa con "Verificar mi empresa": todo sigue ahí.
+4. Sube un archivo `.txt` como constancia: lo rechaza. Sube un PDF o una foto: se ve el avance. Quítalo, súbelo otra vez y toca **Guardar y salir**. Regresa con "Verificar mi empresa": todo sigue ahí.
 5. Domicilio con código postal `64000`: dice que solo Ciudad de México y Estado de México. Usa `50000` y envía.
 6. Debe decir "Estamos revisando tu empresa". Toca "Preparar una vacante", llénala y trata de publicarla: se queda en borrador.
 

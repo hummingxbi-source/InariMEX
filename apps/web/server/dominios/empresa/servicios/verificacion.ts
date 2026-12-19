@@ -1,6 +1,10 @@
 import type { DatosDomicilio, DatosFiscales, DatosSucursal } from "@inarimex/esquemas";
 import { EntradaInvalida, NoEncontrado, Prohibido } from "../../../nucleo";
-import type { RepositorioDocumentos, TipoDocumento } from "../repositorios/documentos";
+import type {
+  DocumentoGuardado,
+  RepositorioDocumentos,
+  TipoDocumento,
+} from "../repositorios/documentos";
 import type { RepositorioEmpresa } from "../repositorios/empresa";
 import { type RepositorioVerificacion, VerificacionRechazada } from "../repositorios/verificacion";
 import { type MiEmpresa, type RfcDeEmpresa, SinEmpresa, type Sucursal } from "../tipos";
@@ -27,15 +31,22 @@ export type Expediente = {
   varias: boolean;
   /** Se registró con un correo genérico (Gmail…): hay que pedirle identificación. */
   pideIdentificacion: boolean;
-  identificacion: { frente: boolean; reverso: boolean };
+  /** Lo que ya está guardado, o null. */
+  constancia: DocumentoGuardado | null;
+  identificacion: { frente: DocumentoGuardado | null; reverso: DocumentoGuardado | null };
   faltan: Pendiente[];
   /** Lo que dijo InariMex si pidió una corrección o rechazó. */
   motivo: string | null;
   /** Rechazada: desde cuándo puede volver a solicitar. Null si ya puede. */
   puedeReintentarEl: string | null;
+  /** Cuándo la envió a revisión. */
+  enviadaEl: string | null;
   /** Los datos de verificación se pueden cambiar hoy. */
   editable: boolean;
 };
+
+/** Documentos que sube el dueño (RF-95, RF-96). */
+export type DocumentoDeVerificacion = "constancia" | "frente" | "reverso";
 
 /** Identifica el formato por sus primeros bytes, no por lo que diga el navegador. */
 export function tipoDeDocumento(bytes: Uint8Array): TipoDocumento | null {
@@ -92,12 +103,21 @@ export function crearServicioVerificacion(deps: {
       estado === "correccion_pedida" ||
       (estado === "rechazada" && puedeReintentarEl === null);
 
-    const archivos =
-      pideIdentificacion && editable ? await documentos.listar("identificaciones", empresa.id) : [];
-    const identificacion = {
-      frente: archivos.includes("frente"),
-      reverso: archivos.includes("reverso"),
-    };
+    const [constancias, identificaciones] = await Promise.all([
+      documentos.listar("constancias-fiscales", empresa.id),
+      pideIdentificacion && editable ? documentos.listar("identificaciones", empresa.id) : [],
+    ]);
+    const lado = (nombre: string) => identificaciones.find((d) => d.nombre === nombre) ?? null;
+    const identificacion = { frente: lado("frente"), reverso: lado("reverso") };
+    // Sin RFC guardado puede haber una constancia ya subida: su nombre será el id del RFC. Las de un
+    // RFC rechazado no cuentan.
+    let constancia = rfc?.constanciaRuta
+      ? (constancias.find((d) => d.nombre === rfc.id) ?? null)
+      : null;
+    if (!rfc && editable && constancias.length > 0) {
+      const usados = new Set(await repo.idsDeRfc(empresa.id));
+      constancia = constancias.find((d) => !usados.has(d.nombre)) ?? null;
+    }
     const varias = sucursales.length > 1 || sucursales.some((s) => s.nombreCorto !== null);
 
     const faltan: Pendiente[] = [];
@@ -115,8 +135,10 @@ export function crearServicioVerificacion(deps: {
       sucursales,
       varias,
       pideIdentificacion,
+      constancia,
       identificacion,
       faltan,
+      enviadaEl: resolucion?.resultado === "enviada" ? resolucion.fecha : null,
       motivo:
         estado === "correccion_pedida" || estado === "rechazada"
           ? (resolucion?.nota ?? null)
@@ -141,41 +163,60 @@ export function crearServicioVerificacion(deps: {
     /** Si el registro tendrá el paso de identificación (para contar los pasos). */
     pideIdentificacion: () => repo.necesitaIdentificacion(),
 
+    /** Guarda un documento en cuanto se elige. La ruta la pone el servidor. */
+    async subirDocumento(
+      usuarioId: string,
+      documento: DocumentoDeVerificacion,
+      bytes: Uint8Array,
+    ): Promise<void> {
+      const e = await exigirEditable(usuarioId);
+      const tipo = revisarDocumento(documento, bytes);
+      if (documento !== "constancia") {
+        await documentos.guardar("identificaciones", `${e.empresa.id}/${documento}`, bytes, tipo);
+        return;
+      }
+      const id = e.rfc?.id ?? e.constancia?.nombre ?? nuevoId();
+      const ruta = `${e.empresa.id}/${id}`;
+      await documentos.guardar("constancias-fiscales", ruta, bytes, tipo);
+      if (e.rfc) await repo.ponerConstancia(id, ruta);
+    },
+
+    async quitarDocumento(usuarioId: string, documento: DocumentoDeVerificacion): Promise<void> {
+      const e = await exigirEditable(usuarioId);
+      if (documento !== "constancia") {
+        await documentos.quitar("identificaciones", [`${e.empresa.id}/${documento}`]);
+        return;
+      }
+      const id = e.rfc?.id ?? e.constancia?.nombre;
+      if (!id) return;
+      if (e.rfc) await repo.ponerConstancia(id, null);
+      await documentos.quitar("constancias-fiscales", [`${e.empresa.id}/${id}`]);
+    },
+
     /**
-     * RFC y constancia. Con `parcial` guarda lo que haya ("Guardar y salir"); sin él, la constancia
-     * es obligatoria. El archivo se revisa antes de escribir nada.
+     * Datos fiscales. Con `parcial` guarda lo que haya ("Guardar y salir"); sin él, la constancia ya
+     * tiene que estar subida.
      */
     async guardarFiscales(
       usuarioId: string,
-      captura: { fiscales: DatosFiscales | null; constancia: Uint8Array | null; parcial: boolean },
+      captura: { fiscales: DatosFiscales | null; parcial: boolean },
     ): Promise<void> {
       const e = await exigirEditable(usuarioId);
-      const { fiscales, constancia } = captura;
-      const tipo = constancia ? revisarDocumento("constancia", constancia) : null;
-      if (!captura.parcial && !constancia && !e.rfc?.constanciaRuta) {
+      if (!captura.parcial && !e.constancia) {
         throw new EntradaInvalida({ constancia: "Sube tu Constancia de Situación Fiscal" });
       }
-      if (constancia && !fiscales && !e.rfc) {
-        throw new EntradaInvalida({ rfc: "Escribe primero el RFC de la constancia" });
-      }
-
-      const id = e.rfc?.id ?? nuevoId();
-      if (fiscales) {
-        try {
-          if (e.rfc) await repo.actualizarRfc(id, fiscales);
-          else await repo.crearRfc(id, e.empresa.id, fiscales);
-        } catch (error) {
-          if (error instanceof VerificacionRechazada && error.pista === "repetido") {
-            throw new EntradaInvalida({ rfc: "Este RFC ya está registrado en InariMex." });
-          }
-          throw error;
+      if (!captura.fiscales) return;
+      const id = e.rfc?.id ?? e.constancia?.nombre ?? nuevoId();
+      try {
+        if (e.rfc) await repo.actualizarRfc(id, captura.fiscales);
+        else await repo.crearRfc(id, e.empresa.id, captura.fiscales);
+      } catch (error) {
+        if (error instanceof VerificacionRechazada && error.pista === "repetido") {
+          throw new EntradaInvalida({ rfc: "Este RFC ya está registrado en InariMex." });
         }
+        throw error;
       }
-      if (constancia && tipo) {
-        const ruta = `${e.empresa.id}/${id}`;
-        await documentos.guardar("constancias-fiscales", ruta, constancia, tipo);
-        await repo.ponerConstancia(id, ruta);
-      }
+      if (!e.rfc && e.constancia) await repo.ponerConstancia(id, `${e.empresa.id}/${id}`);
     },
 
     /** Domicilio de quien contrata para una sola sucursal. Devuelve el id de la sucursal. */
@@ -186,32 +227,6 @@ export function crearServicioVerificacion(deps: {
         throw new EntradaInvalida({ formulario: "Completa cada sucursal en su pantalla." });
       await repo.actualizarSucursal(unica.id, domicilio);
       return unica.id;
-    },
-
-    async guardarIdentificacion(
-      usuarioId: string,
-      lados: { frente: Uint8Array | null; reverso: Uint8Array | null },
-    ): Promise<void> {
-      const e = await exigirEditable(usuarioId);
-      const campos: Record<string, string> = {};
-      const listos: { lado: "frente" | "reverso"; bytes: Uint8Array; tipo: TipoDocumento }[] = [];
-      for (const lado of ["frente", "reverso"] as const) {
-        const bytes = lados[lado];
-        if (!bytes) {
-          if (!e.identificacion[lado]) campos[lado] = `Sube el ${lado} de tu identificación`;
-          continue;
-        }
-        try {
-          listos.push({ lado, bytes, tipo: revisarDocumento(lado, bytes) });
-        } catch (error) {
-          if (!(error instanceof EntradaInvalida)) throw error;
-          Object.assign(campos, error.campos);
-        }
-      }
-      if (Object.keys(campos).length > 0) throw new EntradaInvalida(campos);
-      for (const { lado, bytes, tipo } of listos) {
-        await documentos.guardar("identificaciones", `${e.empresa.id}/${lado}`, bytes, tipo);
-      }
     },
 
     /** Manda a revisión. Si algo falta, lo devuelve para que la ruta lleve a esa pantalla. */

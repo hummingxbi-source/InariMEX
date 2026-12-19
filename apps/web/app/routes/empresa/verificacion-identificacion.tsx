@@ -1,11 +1,13 @@
 import { Aviso, Boton } from "@inarimex/ui";
+import { useState } from "react";
 import { data, Form, redirect, useNavigation } from "react-router";
 import { servicioDeVerificacion } from "../../../server/dominios/empresa";
-import { verificarOrigen } from "../../../server/nucleo";
+import { EntradaInvalida, verificarOrigen } from "../../../server/nucleo";
+import { Seccion } from "../../features/formularios/Seccion";
 import { AvisoRevision } from "../../features/registro-empresa/AvisoRevision";
 import { PasoRegistro } from "../../features/registro-empresa/PasoRegistro";
 import { SubirDocumento } from "../../features/registro-empresa/SubirDocumento";
-import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
+import { IconoCredencial } from "../../features/vacantes/iconos";
 import type { Route } from "./+types/verificacion-identificacion";
 import {
   encabezadosPrivados,
@@ -13,7 +15,7 @@ import {
   errorConEncabezados,
   errorDeCarga,
 } from "./acceso.server";
-import { archivoDe, formularioConArchivos, RUTA_PENDIENTE } from "./documentos.server";
+import { RUTA_PENDIENTE } from "./documentos.server";
 
 // RF-96 · INE por los dos lados, solo para quien se registró con un correo genérico. Sin selfie. La
 // app no la vuelve a enseñar: solo dice si ya está guardada.
@@ -37,7 +39,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         empresa: e.empresa.nombreComercial,
         estado: e.empresa.estadoVerificacion,
         motivo: e.motivo,
-        identificacion: e.identificacion,
+        frente: e.identificacion.frente && { bytes: e.identificacion.frente.bytes },
+        reverso: e.identificacion.reverso && { bytes: e.identificacion.reverso.bytes },
       },
       { headers: encabezados },
     );
@@ -53,13 +56,11 @@ export async function action({ request, context }: Route.ActionArgs) {
     verificarOrigen(request);
     const acceso = await entrarComoEmpresa(request, env);
     encabezados = acceso.encabezados;
-    const formulario = await formularioConArchivos(request, 2);
-    const servicio = servicioDeVerificacion(acceso.sesion, env);
-    await servicio.guardarIdentificacion(acceso.usuario.id, {
-      frente: await archivoDe(formulario, "frente"),
-      reverso: await archivoDe(formulario, "reverso"),
-    });
-    const { falta } = await servicio.enviar(acceso.usuario.id);
+    // Los dos lados ya se subieron (documento.ts): aquí solo se envía.
+    const { falta } = await servicioDeVerificacion(acceso.sesion, env).enviar(acceso.usuario.id);
+    if (falta === "identificacion") {
+      throw new EntradaInvalida({ frente: "Sube tu INE por los dos lados" });
+    }
     return redirect(falta ? RUTA_PENDIENTE[falta] : "/empresa/verificacion", {
       headers: encabezados,
     });
@@ -74,39 +75,41 @@ export default function VerificacionIdentificacion({
 }: Route.ComponentProps) {
   const enviando = useNavigation().state === "submitting";
   const campos: Record<string, string> = actionData?.campos ?? {};
+  const [ocupados, setOcupados] = useState({ frente: false, reverso: false });
+  const subiendo = ocupados.frente || ocupados.reverso;
   return (
-    <MarcoEmpresa empresa={d.empresa}>
-      <PasoRegistro
-        paso="identificacion"
-        conIdentificacion
-        regresar="/empresa/verificacion/domicilio"
-        descripcion="Te registraste con un correo personal, así que necesitamos saber quién representa a la empresa."
-      />
+    <PasoRegistro
+      empresa={d.empresa}
+      paso="identificacion"
+      conIdentificacion
+      regresar="/empresa/verificacion/domicilio"
+      descripcion="Te registraste con un correo personal, así que necesitamos saber quién representa a la empresa."
+    >
       <AvisoRevision estado={d.estado} motivo={d.motivo} />
-      <Form method="post" encType="multipart/form-data" noValidate className="flex flex-col gap-6">
-        {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
-        <SubirDocumento
-          nombre="frente"
-          etiqueta="INE, por el frente"
-          guardado={d.identificacion.frente}
-          textoGuardado="Frente guardado"
-          error={campos.frente}
-        />
-        <SubirDocumento
-          nombre="reverso"
-          etiqueta="INE, por atrás"
-          guardado={d.identificacion.reverso}
-          textoGuardado="Reverso guardado"
-          error={campos.reverso}
-        />
-        <p className="text-sm text-ink-muted">
-          Solo la usamos para confirmar que trabajas en la empresa. La borramos al terminar la
-          revisión.
-        </p>
-        <Boton type="submit" anchoCompleto cargando={enviando}>
-          Enviar a revisión
+      <Form method="post" className="flex flex-col gap-6">
+        {actionData?.error && <Aviso tono="error">{campos.frente ?? actionData.error}</Aviso>}
+        <Seccion
+          Icono={IconoCredencial}
+          titulo="Tu INE"
+          texto="Solo la usamos para confirmar que trabajas en la empresa. La borramos al terminar la revisión."
+        >
+          <SubirDocumento
+            documento="frente"
+            etiqueta="Por el frente"
+            guardado={d.frente}
+            alOcupar={(frente) => setOcupados((o) => ({ ...o, frente }))}
+          />
+          <SubirDocumento
+            documento="reverso"
+            etiqueta="Por atrás"
+            guardado={d.reverso}
+            alOcupar={(reverso) => setOcupados((o) => ({ ...o, reverso }))}
+          />
+        </Seccion>
+        <Boton type="submit" anchoCompleto disabled={subiendo} cargando={enviando}>
+          {subiendo ? "Espera a que termine de subir" : "Enviar a revisión"}
         </Boton>
       </Form>
-    </MarcoEmpresa>
+    </PasoRegistro>
   );
 }

@@ -1,5 +1,6 @@
 import type { DatosAsignar, DatosInvitar } from "@inarimex/esquemas";
 import { EntradaInvalida, NoEncontrado, Prohibido } from "../../../nucleo";
+import type { RepositorioDocumentos } from "../repositorios/documentos";
 import type { RepositorioEmpresa } from "../repositorios/empresa";
 import { CambioDeEquipoRechazado, type RepositorioEquipo } from "../repositorios/equipo";
 import type { RepositorioVerificacion } from "../repositorios/verificacion";
@@ -37,6 +38,7 @@ export function crearServicioEquipo(deps: {
   empresas: Pick<RepositorioEmpresa, "obtenerMia">;
   sucursales: Pick<RepositorioVerificacion, "sucursales">;
   repo: RepositorioEquipo;
+  documentos: Pick<RepositorioDocumentos, "listar" | "quitar">;
 }) {
   const { empresas, repo } = deps;
 
@@ -166,7 +168,21 @@ export function crearServicioEquipo(deps: {
     /** Pide acceso por RFC. Si dejó un registro a medias, lo cambia por la solicitud. */
     async pedirAcceso(usuarioId: string, rfc: string): Promise<string> {
       const aMedias = await empresas.obtenerMia(usuarioId);
-      return explicando(aMedias ? repo.descartarYPedirAcceso(rfc) : repo.pedirAcceso(rfc), "rfc");
+      if (!aMedias) return explicando(repo.pedirAcceso(rfc), "rfc");
+      try {
+        return await repo.descartarYPedirAcceso(rfc);
+      } catch (error) {
+        const enUso = error instanceof CambioDeEquipoRechazado && error.pista === "registro_en_uso";
+        if (!enUso) return explicando(Promise.reject(error), "rfc");
+      }
+      // La empresa existe, pero ya había subido documentos: se quitan y se intenta otra vez.
+      for (const bucket of ["constancias-fiscales", "identificaciones"] as const) {
+        const rutas = (await deps.documentos.listar(bucket, aMedias.id)).map(
+          (d) => `${aMedias.id}/${d.nombre}`,
+        );
+        if (rutas.length > 0) await deps.documentos.quitar(bucket, rutas);
+      }
+      return explicando(repo.descartarYPedirAcceso(rfc), "rfc");
     },
   };
 }

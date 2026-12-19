@@ -48,13 +48,11 @@ export default function VacantePublicada({ loaderData }: Route.ComponentProps) {
   const { titulo, estado, dias } = loaderData;
   const enRevision = estado === "en_revision";
   return (
-    <MarcoEmpresa empresa={loaderData.empresa}>
-      <header className="flex flex-col gap-2">
-        <p className="text-sm font-medium text-orange-texto">{titulo}</p>
-        <h1 className="text-2xl font-semibold text-navy sm:text-3xl">
-          {enRevision ? "Tu vacante está en revisión" : "Tu vacante ya está publicada"}
-        </h1>
-      </header>
+    <MarcoEmpresa
+      empresa={loaderData.empresa}
+      titulo={enRevision ? "Tu vacante está en revisión" : "Tu vacante ya está publicada"}
+      detalle={titulo}
+    >
       <NotaZorro>
         {enRevision
           ? "Como buscas a más de 50 personas, el equipo de InariMex la revisa antes de publicarla. Suele tardar menos de 4 horas hábiles y te aviso por correo."
