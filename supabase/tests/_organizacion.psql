@@ -15,7 +15,8 @@ begin
   return 'bien';
 exception when others then
   get stacked diagnostics v_pista = pg_exception_hint;
-  return coalesce(nullif(v_pista, ''), sqlstate);
+  -- Supabase pone su propia pista en inglés al negar un permiso: solo cuentan las nuestras.
+  return case when v_pista ~ '^[a-z_]+$' then v_pista else sqlstate end;
 end;
 $$;
 grant execute on function pruebas.pista(text) to authenticated, anon;
