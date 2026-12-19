@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import { EntradaInvalida, NoEncontrado } from "../../../nucleo";
 import type { RechazoCambio, RepositorioPostulantes } from "../repositorios/postulantes";
 import { mesesEntre } from "../repositorios/postulantes";
-import type { CvDePostulante, EstadoPostulacion, Postulante, Vacante } from "../tipos";
+import type {
+  ContactoDePostulante,
+  CvDePostulante,
+  EstadoPostulacion,
+  Postulante,
+  Vacante,
+} from "../tipos";
 import { coincideEn, crearServicioPostulantes, pestanaDe, siguientes } from "./postulantes";
 
 const VACANTE = { id: "v1", titulo: "Auxiliar de enfermería" } as Vacante;
@@ -29,6 +35,7 @@ function armar(
     estado?: EstadoPostulacion;
     vacanteDeLaPostulacion?: string;
     rechazo?: RechazoCambio;
+    contacto?: ContactoDePostulante;
   } = {},
 ) {
   const cambios: string[] = [];
@@ -57,6 +64,9 @@ function armar(
     },
     async cv() {
       return cv;
+    },
+    async contacto() {
+      return opciones.contacto ?? null;
     },
     async foto(ruta) {
       return ruta === "c1/foto.webp" ? { bytes: new ArrayBuffer(4), tipoMime: "image/webp" } : null;
@@ -101,6 +111,29 @@ describe("bandeja (RF-40)", () => {
     expect(pestanaDe("retirada")).toBeNull();
     expect(siguientes("vista")).toEqual({ avanzar: "en_revision", puedeDescartar: true });
     expect(siguientes("contratado")).toEqual({ avanzar: null, puedeDescartar: false });
+  });
+});
+
+describe("contacto del postulante (RN-29)", () => {
+  it("no hay contacto hasta que la base lo entregue", async () => {
+    const d = await armar({ estado: "entrevista" }).servicio.ver("u", "v1", "p1");
+    expect(d.contacto).toBeNull();
+    expect(d.cv).not.toHaveProperty("celular");
+  });
+
+  it("lo muestra cuando el candidato confirmó una entrevista", async () => {
+    const contacto = { celular: "5500000101", correo: "ana@prueba.test" };
+    const d = await armar({ estado: "entrevista", contacto }).servicio.ver("u", "v1", "p1");
+    expect(d.contacto).toEqual(contacto);
+  });
+
+  it("con el plan terminado explica por qué no se mueve", async () => {
+    const { servicio } = armar({ estado: "vista", rechazo: "solo_lectura" });
+    const error = await servicio
+      .mover("u", "v1", "p1", { a: "en_revision", nota: null })
+      .catch((e) => e);
+    expect(error).toBeInstanceOf(EntradaInvalida);
+    expect(error.campos.formulario).toMatch(/plan terminó/);
   });
 });
 

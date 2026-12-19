@@ -30,9 +30,11 @@ export function crearRepositorioVistaPrevia(env: object): RepositorioVistaPrevia
       const { data, error } = await clienteDeServicio(env)
         .from("vacantes")
         .select(
-          "titulo, sector, municipio, sueldo_min, sueldo_max, turno, empresas ( nombre_comercial )",
+          "titulo, sector, municipio, sueldo_min, sueldo_max, turno, organizaciones ( nombre_comercial )",
         )
         .eq("estado", "publicada")
+        // La llave de servicio se salta RLS: aquí se quitan las pausadas por seguridad (D-061).
+        .is("oculta_desde", null)
         .gt("vence_en", new Date().toISOString())
         .order("publicada_en", { ascending: false })
         .limit(limite);
@@ -47,7 +49,7 @@ export function crearRepositorioVistaPrevia(env: object): RepositorioVistaPrevia
         sueldoMin: typeof f.sueldo_min === "number" ? f.sueldo_min : null,
         sueldoMax: typeof f.sueldo_max === "number" ? f.sueldo_max : null,
         turno: typeof f.turno === "string" ? f.turno : null,
-        empresaNombre: String((f.empresas as Fila | null)?.nombre_comercial ?? ""),
+        empresaNombre: String((f.organizaciones as Fila | null)?.nombre_comercial ?? ""),
       }));
     },
   };

@@ -19,10 +19,10 @@ update public.perfiles
  where id = '11111111-1111-4111-8111-111111111111';
 
 insert into public.candidatos (
-  perfil_id, celular, municipio, sector, puesto_deseado, sin_experiencia, sueldo_min, sueldo_max,
+  perfil_id, municipio, sector, puesto_deseado, sin_experiencia, sueldo_min, sueldo_max,
   turnos, disponibilidad, traslado_min, habilidades, idiomas, resumen, diseno, foto_path
 ) values (
-  '11111111-1111-4111-8111-111111111111', '5500000001', 'Metepec', 'salud', 'Enfermera general',
+  '11111111-1111-4111-8111-111111111111', 'Metepec', 'salud', 'Enfermera general',
   false, 14000, 17000, '{matutino,mixto}', '15_dias', 30,
   '{"Toma de signos vitales","Curaciones","Administración de medicamentos","Manejo de expediente clínico","Atención a pacientes pediátricos","Trabajo en equipo"}',
   '{"Inglés intermedio"}',
@@ -84,21 +84,27 @@ update public.perfiles set nombre = 'Lucía Prueba Ramírez' where id = '5555555
 update public.perfiles set nombre = 'Diego Prueba Torres' where id = '66666666-6666-4666-8666-666666666666';
 
 insert into public.candidatos (
-  perfil_id, celular, municipio, sector, puesto_deseado, sin_experiencia, sueldo_min, sueldo_max,
+  perfil_id, municipio, sector, puesto_deseado, sin_experiencia, sueldo_min, sueldo_max,
   turnos, disponibilidad, traslado_min, habilidades, idiomas, resumen, diseno
 ) values
-  ('44444444-4444-4444-8444-444444444444', '5500000004', 'Toluca', 'restaurantes', 'Cocinero de línea',
+  ('44444444-4444-4444-8444-444444444444', 'Toluca', 'restaurantes', 'Cocinero de línea',
    false, 11000, 14000, '{vespertino,fines_de_semana}', 'inmediata', 30,
    '{Parrilla,"Manejo de inventario","Cocina mexicana"}', '{}',
    'Cocinero con 6 años en cocina de línea. Rápido en hora pico y ordenado con el inventario.', 'moderno'),
-  ('55555555-5555-4555-8555-555555555555', '5500000005', 'Coyoacán', 'escuelas', 'Maestra de primaria',
+  ('55555555-5555-4555-8555-555555555555', 'Coyoacán', 'escuelas', 'Maestra de primaria',
    false, 13000, 16000, '{matutino}', '15_dias', 45,
    '{"Planeación didáctica","Manejo de grupo","Google Classroom"}', '{"Inglés intermedio"}',
    'Maestra de primaria con 8 años frente a grupo. Me gusta trabajar por proyectos.', 'clasico'),
-  ('66666666-6666-4666-8666-666666666666', '5500000006', 'Iztapalapa', 'restaurantes', 'Mesero',
+  ('66666666-6666-4666-8666-666666666666', 'Iztapalapa', 'restaurantes', 'Mesero',
    true, 8000, 10000, '{vespertino,nocturno,fines_de_semana}', 'inmediata', 30,
    '{"Atención al cliente","Trabajo en equipo"}', '{}',
    'Busco mi primer empleo. Soy puntual y aprendo rápido.', 'compacto');
+
+insert into public.candidato_contacto (candidato_id, celular) values
+  ('11111111-1111-4111-8111-111111111111', '5500000001'),
+  ('44444444-4444-4444-8444-444444444444', '5500000004'),
+  ('55555555-5555-4555-8555-555555555555', '5500000005'),
+  ('66666666-6666-4666-8666-666666666666', '5500000006');
 
 -- Fotos generadas con IA (supabase/seed/fotos-candidatos/<id>/foto.webp).
 update public.candidatos

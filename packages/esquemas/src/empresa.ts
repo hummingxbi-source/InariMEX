@@ -7,7 +7,7 @@ import { casilla } from "./comunes";
 // El servidor valida siempre, aunque el navegador ya lo haya hecho.
 
 export const TIPOS_EMPRESA = ["pyme", "cadena", "clinica_hospital", "escuela", "otro"] as const;
-export const CONTRATOS = ["planta", "temporal", "por_proyecto", "honorarios", "practicas"] as const;
+export const CONTRATOS = ["planta", "temporal", "por_proyecto", "honorarios"] as const;
 export const PRESTACIONES = [
   "de_ley",
   "superiores",
@@ -119,7 +119,7 @@ export const esquemaVacantePuesto = z.object({
     .number({ error: "Escribe cuántas personas buscas" })
     .int("Escribe un número entero")
     .min(1, "Busca al menos 1 persona")
-    .max(50, "Hasta 50 plazas por vacante"),
+    .max(500, "Hasta 500 plazas por vacante"),
   descripcion: texto("qué hará la persona", 30, 3000),
 });
 
@@ -141,6 +141,10 @@ export const esquemaVacanteCondiciones = z
   .refine((d) => d.sueldoMin <= d.sueldoMax, {
     path: ["sueldoMax"],
     message: "El máximo debe ser mayor o igual al mínimo",
+  })
+  .refine((d) => d.contrato === "honorarios" || d.prestaciones.length > 0, {
+    path: ["prestaciones"],
+    message: "Elige al menos las prestaciones de ley",
   })
   .refine((d) => !d.mostrarDireccion || d.direccion !== null, {
     path: ["direccion"],

@@ -19,16 +19,16 @@ insert into public.candidatos (perfil_id, municipio, sector, sueldo_min, turnos)
   (:'cand2', 'Metepec', 'salud', 18000, '{nocturno}'),
   (:'cand3', 'Toluca', 'escuelas', 9000, '{matutino}');
 
-insert into public.empresas (id, nombre_comercial, tipo, sector, municipio, verificada) values
-  ('cccccccc-0000-4000-8000-000000000001', 'Clínica Uno Ficticia', 'pyme', 'salud', 'Toluca', true),
-  ('cccccccc-0000-4000-8000-000000000002', 'Clínica Dos Ficticia', 'pyme', 'salud', 'Toluca', true);
-insert into public.empresa_miembros (empresa_id, perfil_id) values
+insert into public.organizaciones (id, nombre_comercial, tipo, sector, municipio, estado_verificacion) values
+  ('cccccccc-0000-4000-8000-000000000001', 'Clínica Uno Ficticia', 'pyme', 'salud', 'Toluca', 'verificada'),
+  ('cccccccc-0000-4000-8000-000000000002', 'Clínica Dos Ficticia', 'pyme', 'salud', 'Toluca', 'verificada');
+insert into public.miembros (organizacion_id, perfil_id) values
   ('cccccccc-0000-4000-8000-000000000001', :'emp1'),
   ('cccccccc-0000-4000-8000-000000000002', :'emp2');
 
 -- d…01 publicada · 02 pausada · 03 cerrada · 04 vencida · 05 borrador (empresa 1); 06 publicada (empresa 2)
 insert into public.vacantes (
-  id, empresa_id, titulo, sector, descripcion, sueldo_min, sueldo_max, turno, contrato, municipio,
+  id, organizacion_id, titulo, sector, descripcion, sueldo_min, sueldo_max, turno, contrato, municipio,
   estado, publicada_en, vence_en
 ) values
   ('dddddddd-0000-4000-8000-000000000001', 'cccccccc-0000-4000-8000-000000000001', 'Publicada uno',
@@ -46,7 +46,7 @@ insert into public.vacantes (
   ('dddddddd-0000-4000-8000-000000000006', 'cccccccc-0000-4000-8000-000000000002', 'Publicada dos',
    'salud', repeat('Descripción de prueba. ', 3), 10000, 12000, 'matutino', 'planta', 'Toluca',
    'publicada', now() - interval '1 day', null);
-insert into public.vacantes (id, empresa_id, titulo, sector) values
+insert into public.vacantes (id, organizacion_id, titulo, sector) values
   ('dddddddd-0000-4000-8000-000000000005', 'cccccccc-0000-4000-8000-000000000001', 'Borrador uno', 'salud');
 
 ---------------------------------------------------------------------------------------------------
@@ -75,7 +75,7 @@ select pruebas.entrar_como(:'cand1', 'candidato');
 
 select public.postularme('dddddddd-0000-4000-8000-000000000001') as p1 \gset
 select results_eq(
-  format('select candidato_id, empresa_id, estado, coincidencia from public.postulaciones where id = %L', :'p1'),
+  format('select candidato_id, organizacion_id, estado, coincidencia from public.postulaciones where id = %L', :'p1'),
   format($$ values (%L::uuid, 'cccccccc-0000-4000-8000-000000000001'::uuid, 'enviada', 100::smallint) $$, :'cand1'),
   'se postula a su nombre, en estado enviada y con la coincidencia que calcula la base'
 );
@@ -109,7 +109,7 @@ select throws_ok(
   '23514', 'La vacante ya no recibe postulaciones', 'no se postula a una vacante que no existe'
 );
 select throws_ok(
-  format($$ insert into public.postulaciones (candidato_id, vacante_id, empresa_id, coincidencia)
+  format($$ insert into public.postulaciones (candidato_id, vacante_id, organizacion_id, coincidencia)
             values (%L, 'dddddddd-0000-4000-8000-000000000006', 'cccccccc-0000-4000-8000-000000000002', 100) $$,
          :'cand1'),
   '42501', null, 'no inserta postulaciones directo (se salta las reglas)'

@@ -4,7 +4,7 @@ import { clienteDeUsuario } from "../../../nucleo/supabase/usuario";
 
 /**
  * Logo de la empresa en el bucket privado `logos-empresas` (migración 20261211160000):
- * `<empresa_id>/logo.webp`. Lo lee cualquier persona con sesión (es información pública de la
+ * `<organizacion_id>/logo.webp`. Lo lee cualquier persona con sesión (es información pública de la
  * empresa); el navegador nunca lo pide a Supabase, lo sirve el Worker.
  */
 export type RepositorioLogos = {
@@ -21,11 +21,11 @@ export function crearRepositorioLogos(
     async deVacante(vacanteId) {
       const { data: fila, error: errorFila } = await cliente
         .from("vacantes")
-        .select("empresas ( logo_path )")
+        .select("organizaciones ( logo_path )")
         .eq("id", vacanteId)
         .maybeSingle();
-      const ruta = (fila as { empresas?: { logo_path?: string | null } | null } | null)?.empresas
-        ?.logo_path;
+      const ruta = (fila as { organizaciones?: { logo_path?: string | null } | null } | null)
+        ?.organizaciones?.logo_path;
       if (errorFila || !ruta) return null;
       const { data, error } = await cliente.storage.from("logos-empresas").download(ruta);
       if (error || !data) return null;

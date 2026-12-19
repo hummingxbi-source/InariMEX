@@ -9,12 +9,12 @@ select pruebas.crear_usuario('vg-cand2@pgtap.test', 'candidato') as cand2 \gset
 select pruebas.crear_usuario('vg-emp@pgtap.test', 'empresa') as emp \gset
 
 insert into public.candidatos (perfil_id) values (:'cand1'), (:'cand2');
-insert into public.empresas (id, nombre_comercial, tipo, sector, municipio, verificada) values
-  ('cccccccc-3000-4000-8000-000000000001', 'Empresa VG', 'pyme', 'salud', 'Toluca', true);
-insert into public.empresa_miembros (empresa_id, perfil_id) values
+insert into public.organizaciones (id, nombre_comercial, tipo, sector, municipio, estado_verificacion) values
+  ('cccccccc-3000-4000-8000-000000000001', 'Empresa VG', 'pyme', 'salud', 'Toluca', 'verificada');
+insert into public.miembros (organizacion_id, perfil_id) values
   ('cccccccc-3000-4000-8000-000000000001', :'emp');
 insert into public.vacantes (
-  id, empresa_id, titulo, sector, descripcion, sueldo_min, sueldo_max, turno, contrato, municipio,
+  id, organizacion_id, titulo, sector, descripcion, sueldo_min, sueldo_max, turno, contrato, municipio,
   estado, publicada_en
 ) values
   ('dddddddd-3000-4000-8000-000000000001', 'cccccccc-3000-4000-8000-000000000001', 'Publicada VG',

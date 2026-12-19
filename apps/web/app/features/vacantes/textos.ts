@@ -18,7 +18,6 @@ export const NOMBRE_CONTRATO: Record<Contrato, string> = {
   temporal: "Temporal",
   por_proyecto: "Por proyecto",
   honorarios: "Por honorarios",
-  practicas: "Prácticas",
 };
 
 export const NOMBRE_PRESTACION: Record<Prestacion, string> = {

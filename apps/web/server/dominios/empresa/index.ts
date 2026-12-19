@@ -37,6 +37,7 @@ export {
   semaforo,
 } from "./servicios/vacantes";
 export type {
+  ContactoDePostulante,
   CvDePostulante,
   Empresa,
   EstadoPostulacion,

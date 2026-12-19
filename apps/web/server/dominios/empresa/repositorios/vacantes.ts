@@ -16,6 +16,8 @@ export type RepositorioVacantes = {
   actualizar(id: string, campos: CamposVacante): Promise<void>;
   /** Pide un cambio de estado y devuelve el estado con el que quedó (la base puede ajustarlo). */
   cambiarEstado(id: string, estado: Vacante["estado"]): Promise<Vacante["estado"]>;
+  /** Cambios de una vacante publicada que esperan aprobación (RF-98). */
+  tieneCambiosPorRevisar(id: string): Promise<boolean>;
   /** Vacantes publicadas y vigentes con el nombre de su empresa (solo las ve un candidato). */
   listarPublicadas(
     limite: number,
@@ -24,7 +26,8 @@ export type RepositorioVacantes = {
 
 /** La base rechazó el cambio por una regla (check_violation): estado o datos incompletos. */
 export class CambioRechazado extends Error {
-  constructor() {
+  /** `pista`: qué regla falló (hint de privado.reglas_vacante), o undefined. */
+  constructor(readonly pista?: string) {
     super("La base rechazó el cambio de la vacante");
     this.name = "CambioRechazado";
   }
@@ -32,14 +35,16 @@ export class CambioRechazado extends Error {
 
 type Fila = Record<string, unknown>;
 
-function fallo(operacion: string, error: { code?: string }): never {
-  if (error.code === "23514") throw new CambioRechazado();
+function fallo(operacion: string, error: { code?: string; hint?: string }): never {
+  if (error.code === "23514" || error.hint === "sin_permiso") {
+    throw new CambioRechazado(error.hint || undefined);
+  }
   console.error("vacantes_repositorio_fallo", { operacion, codigo: error.code });
   throw new Error(`Falló ${operacion}`);
 }
 
 const COLUMNAS = `
-  id, empresa_id, titulo, sector, area, plazas, descripcion, sueldo_min, sueldo_max, turno, horario,
+  id, organizacion_id, titulo, sector, area, plazas, descripcion, sueldo_min, sueldo_max, turno, horario,
   contrato, prestaciones, municipio, direccion, mostrar_direccion, escolaridad_min,
   experiencia_min_meses, habilidades, pide_video, pregunta_video, estado, publicada_en, vence_en,
   slug, creado_en
@@ -48,7 +53,7 @@ const COLUMNAS = `
 export function aVacante(f: Fila): Vacante {
   return {
     id: f.id as string,
-    empresaId: f.empresa_id as string,
+    empresaId: f.organizacion_id as string,
     titulo: f.titulo as string,
     sector: f.sector as Vacante["sector"],
     area: (f.area as string | null) ?? null,
@@ -122,7 +127,7 @@ export function crearRepositorioVacantes(
       const { data, error } = await cliente
         .from("vacantes")
         .select(COLUMNAS)
-        .eq("empresa_id", empresaId)
+        .eq("organizacion_id", empresaId)
         .order("creado_en", { ascending: false })
         .limit(limite);
       if (error) fallo("listar_vacantes", error);
@@ -132,7 +137,7 @@ export function crearRepositorioVacantes(
     async crear(id, empresaId, campos) {
       const { error } = await cliente
         .from("vacantes")
-        .insert({ id, empresa_id: empresaId, ...aColumnas(campos) });
+        .insert({ id, organizacion_id: empresaId, ...aColumnas(campos) });
       if (error) fallo("crear_vacante", error);
     },
 
@@ -153,10 +158,20 @@ export function crearRepositorioVacantes(
       return (data as Fila).estado as Vacante["estado"];
     },
 
+    async tieneCambiosPorRevisar(id) {
+      const { count, error } = await cliente
+        .from("cambios_por_revisar")
+        .select("id", { count: "exact", head: true })
+        .eq("vacante_id", id)
+        .eq("estado", "pendiente");
+      if (error) fallo("cambios_por_revisar", error);
+      return (count ?? 0) > 0;
+    },
+
     async listarPublicadas(limite) {
       const { data, error } = await cliente
         .from("vacantes")
-        .select(`${COLUMNAS}, empresas ( nombre_comercial, logo_path )`)
+        .select(`${COLUMNAS}, organizaciones ( nombre_comercial, logo_path )`)
         .eq("estado", "publicada")
         .gt("vence_en", new Date().toISOString())
         .order("publicada_en", { ascending: false })
@@ -164,8 +179,8 @@ export function crearRepositorioVacantes(
       if (error) fallo("listar_publicadas", error);
       return (data as Fila[]).map((f) => ({
         ...aVacante(f),
-        empresaNombre: ((f.empresas as Fila | null)?.nombre_comercial as string) ?? "",
-        empresaTieneLogo: Boolean((f.empresas as Fila | null)?.logo_path),
+        empresaNombre: ((f.organizaciones as Fila | null)?.nombre_comercial as string) ?? "",
+        empresaTieneLogo: Boolean((f.organizaciones as Fila | null)?.logo_path),
       }));
     },
   };

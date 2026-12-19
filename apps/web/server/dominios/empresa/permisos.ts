@@ -2,7 +2,7 @@ import { definirRegla } from "../../nucleo";
 
 /**
  * Reglas de permisos de la Parte B (ADR-013). La empresa de quien pide sale siempre de la sesión
- * (empresa_miembros con auth.uid()); ninguna ruta recibe el id de la empresa del navegador.
+ * (miembros con auth.uid()); ninguna ruta recibe el id de la empresa del navegador.
  * RLS repite la protección en la base.
  */
 export const reglasEmpresa = {

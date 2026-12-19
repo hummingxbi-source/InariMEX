@@ -66,6 +66,27 @@ const DE_ACCION: Record<AccionVacante, { desde: Vacante["estado"][]; a: Vacante[
   cerrar: { desde: ["en_revision", "publicada", "pausada"], a: "cerrada" },
 };
 
+/** Qué decirle a la empresa según la regla que falló en la base (EMPRESA-CIERRE 3 y 4.2). */
+const MENSAJE_RECHAZO: Record<string, string> = {
+  empresa_sin_verificar:
+    "Todavía no verificamos tu empresa. Guardamos tu vacante para que la publiques en cuanto quede lista.",
+  sucursal_sin_verificar: "Todavía revisamos el domicilio de esta sucursal.",
+  sin_plan: "Necesitas un plan activo para publicar.",
+  empresa_pausada: "Tu empresa o esta sucursal está en pausa.",
+  faltan_prestaciones: "Elige al menos las prestaciones de ley en las condiciones.",
+  sueldo_debajo_del_minimo:
+    "Por ley, una vacante de tiempo completo no puede ofrecer menos del salario mínimo. Corrige el sueldo.",
+  falta_sucursal: "Elige de qué sucursal es la vacante.",
+  sin_permiso: "Pide al encargado o al dueño de la cuenta que haga este cambio.",
+};
+
+function explicar(error: unknown, porDefecto: string): never {
+  if (!(error instanceof CambioRechazado)) throw error;
+  throw new EntradaInvalida({
+    formulario: (error.pista && MENSAJE_RECHAZO[error.pista]) || porDefecto,
+  });
+}
+
 export function crearServicioVacantes(deps: {
   repo: RepositorioVacantes;
   empresas: RepositorioEmpresa;
@@ -97,8 +118,19 @@ export function crearServicioVacantes(deps: {
     return vacante;
   }
 
+  async function guardar(id: string, datos: Parameters<typeof repo.actualizar>[1]) {
+    try {
+      await repo.actualizar(id, datos);
+    } catch (error) {
+      explicar(error, "No pudimos guardar los cambios. Revisa los datos.");
+    }
+  }
+
   return {
     obtener: propia,
+
+    /** Si editaste algo importante de una publicada, la versión anterior sigue hasta que se apruebe. */
+    tieneCambiosPorRevisar: (id: string) => repo.tieneCambiosPorRevisar(id),
 
     /** Crea el borrador con el paso 1 y devuelve su id. */
     async crear(usuarioId: string, datos: DatosVacantePuesto): Promise<string> {
@@ -107,34 +139,29 @@ export function crearServicioVacantes(deps: {
       try {
         await repo.crear(id, empresaId, datos);
       } catch (error) {
-        if (error instanceof CambioRechazado) {
-          throw new EntradaInvalida({
-            formulario: "Llegaste al máximo de vacantes abiertas. Cierra alguna para crear otra.",
-          });
-        }
-        throw error;
+        explicar(error, "Llegaste al máximo de vacantes abiertas. Cierra alguna para crear otra.");
       }
       return id;
     },
 
     async guardarPuesto(usuarioId: string, id: string, datos: DatosVacantePuesto) {
       await editable(usuarioId, id);
-      await repo.actualizar(id, datos);
+      await guardar(id, datos);
     },
 
     async guardarCondiciones(usuarioId: string, id: string, datos: DatosVacanteCondiciones) {
       await editable(usuarioId, id);
-      await repo.actualizar(id, datos);
+      await guardar(id, datos);
     },
 
     async guardarRequisitos(usuarioId: string, id: string, datos: DatosVacanteRequisitos) {
       await editable(usuarioId, id);
-      await repo.actualizar(id, datos);
+      await guardar(id, datos);
     },
 
     /**
      * Publicar, pausar, reactivar o cerrar. Devuelve el estado final: al publicar puede quedar
-     * "en_revision" si es la primera vacante de una empresa sin verificar (RN-20).
+     * "en_revision" si pide más de 50 plazas. Sin verificación o sin plan no se publica (RN-27).
      */
     async cambiarEstado(usuarioId: string, id: string, accion: AccionVacante) {
       const vacante = await propia(usuarioId, id);
@@ -157,12 +184,7 @@ export function crearServicioVacantes(deps: {
       try {
         return await repo.cambiarEstado(id, regla.a);
       } catch (error) {
-        if (error instanceof CambioRechazado) {
-          throw new EntradaInvalida({
-            formulario: "No pudimos cambiar la vacante. Revisa sus datos.",
-          });
-        }
-        throw error;
+        explicar(error, "No pudimos cambiar la vacante. Revisa sus datos.");
       }
     },
 

@@ -13,7 +13,7 @@ import {
 } from "./acceso.server";
 
 // Confirmación al publicar (docs/IDENTIDAD.md, sección 5: momento clave, zorro chico y tono sobrio).
-// Si es la primera vacante de una empresa sin verificar, avisa que está en revisión (RN-20).
+// Si pide más de 50 plazas, avisa que está en revisión (EMPRESA-CIERRE 4.2).
 
 export function meta(_: Route.MetaArgs) {
   return [{ title: "Vacante publicada · InariMex" }];
@@ -57,7 +57,7 @@ export default function VacantePublicada({ loaderData }: Route.ComponentProps) {
       </header>
       <NotaZorro>
         {enRevision
-          ? "Como es la primera vacante de tu empresa, el equipo de InariMex la revisa antes de publicarla. Suele tardar menos de 4 horas hábiles y te aviso por correo."
+          ? "Como buscas a más de 50 personas, el equipo de InariMex la revisa antes de publicarla. Suele tardar menos de 4 horas hábiles y te aviso por correo."
           : `Los candidatos ya la pueden ver${dias ? ` durante ${dias} días` : ""}. Te aviso por correo cuando alguien se postule.`}
       </NotaZorro>
       <div className="flex flex-col gap-3">

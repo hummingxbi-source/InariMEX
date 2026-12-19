@@ -12,12 +12,12 @@ select pruebas.crear_usuario('mp-admin@pgtap.test', 'admin') as admin \gset
 insert into public.candidatos (perfil_id, municipio, sector, sueldo_min, turnos) values
   (:'cand1', 'Toluca', 'salud', 9000, '{matutino}'),
   (:'cand2', 'Toluca', 'salud', 9000, '{matutino}');
-insert into public.empresas (id, nombre_comercial, tipo, sector, municipio, verificada) values
-  ('cccccccc-1000-4000-8000-000000000001', 'Clínica Mis Ficticia', 'pyme', 'salud', 'Toluca', true);
-insert into public.empresa_miembros (empresa_id, perfil_id) values
+insert into public.organizaciones (id, nombre_comercial, tipo, sector, municipio, estado_verificacion) values
+  ('cccccccc-1000-4000-8000-000000000001', 'Clínica Mis Ficticia', 'pyme', 'salud', 'Toluca', 'verificada');
+insert into public.miembros (organizacion_id, perfil_id) values
   ('cccccccc-1000-4000-8000-000000000001', :'emp1');
 insert into public.vacantes (
-  id, empresa_id, titulo, sector, descripcion, sueldo_min, sueldo_max, turno, contrato, municipio,
+  id, organizacion_id, titulo, sector, descripcion, sueldo_min, sueldo_max, turno, contrato, municipio,
   estado, publicada_en
 ) values
   ('dddddddd-1000-4000-8000-000000000001', 'cccccccc-1000-4000-8000-000000000001', 'Puesto que se cierra',
