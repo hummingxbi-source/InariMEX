@@ -45,13 +45,12 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const acceso = await entrarComoEmpresa(request, env);
   const empresa = await empresaDeLaSesion(acceso, env);
   try {
-    const v = await servicioDeVacantes(acceso.sesion, env).obtener(
-      acceso.usuario.id,
-      idDeVacante(params),
-    );
+    const vacantes = servicioDeVacantes(acceso.sesion, env);
+    const v = await vacantes.obtener(acceso.usuario.id, idDeVacante(params));
     if (v.estado === "borrador") {
       throw redirect(rutaPaso(v.id, "puesto"), { headers: acceso.encabezados });
     }
+    const cambiosPorRevisar = await vacantes.tieneCambiosPorRevisar(v.id);
     const postulantes = (await servicioDePostulantes(acceso.sesion, env).contar([v.id]))[v.id] ?? 0;
     const ahora = new Date();
     const hecho = new URL(request.url).searchParams.get("hecho") ?? "";
@@ -60,6 +59,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
         empresa: empresa.nombreComercial,
         hecho: MENSAJE_HECHO[hecho] ?? null,
         postulantes,
+        cambiosPorRevisar,
         vacante: {
           id: v.id,
           titulo: v.titulo,
@@ -164,6 +164,11 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
       {v.estado === "en_revision" && (
         <Aviso tono="info" titulo="En revisión">
           El equipo de InariMex la revisa antes de publicarla. Te aviso por correo.
+        </Aviso>
+      )}
+      {loaderData.cambiosPorRevisar && (
+        <Aviso tono="info" titulo="Tus cambios están en revisión">
+          Mientras los aprobamos, los candidatos siguen viendo la versión anterior.
         </Aviso>
       )}
       {v.estado === "vencida" && (

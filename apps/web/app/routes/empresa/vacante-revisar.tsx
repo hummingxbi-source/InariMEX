@@ -31,16 +31,15 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const acceso = await entrarComoEmpresa(request, env);
   const empresa = await empresaDeLaSesion(acceso, env);
   try {
-    const v = await servicioDeVacantes(acceso.sesion, env).obtener(
-      acceso.usuario.id,
-      idDeVacante(params),
-    );
+    const vacantes = servicioDeVacantes(acceso.sesion, env);
+    const v = await vacantes.obtener(acceso.usuario.id, idDeVacante(params));
     const completos = pasosCompletos(v);
     return data(
       {
         id: v.id,
         estado: v.estado,
         completos,
+        cambiosPorRevisar: await vacantes.tieneCambiosPorRevisar(v.id),
         faltan: PASOS_PUBLICAR.filter((p) => p.clave !== "revisar" && !completos[p.clave]).map(
           (p) => ({ clave: p.clave, titulo: p.titulo }),
         ),
@@ -106,7 +105,9 @@ export default function VacanteRevisar({ loaderData, actionData }: Route.Compone
         descripcion={
           esBorrador
             ? "Así la verán los candidatos. Revísala antes de publicar."
-            : `Esta vacante está ${NOMBRE_ESTADO[estado].toLowerCase()}. Tus cambios ya se guardaron.`
+            : loaderData.cambiosPorRevisar
+              ? "Recibimos tus cambios. Mientras los aprobamos, los candidatos siguen viendo esta versión."
+              : `Esta vacante está ${NOMBRE_ESTADO[estado].toLowerCase()}. Tus cambios ya se guardaron.`
         }
       >
         {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}

@@ -98,9 +98,9 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
           nota: h.nota,
           fecha: fechaCorta(h.fecha),
         })),
+        contacto: d.contacto,
         cv: {
           nombre: d.cv.nombre,
-          celular: d.cv.celular,
           municipio: d.cv.municipio,
           puestoDeseado: d.cv.puestoDeseado,
           resumen: d.cv.resumen,
@@ -320,9 +320,20 @@ export default function Postulante({ loaderData, actionData }: Route.ComponentPr
 
       <Tarjeta className="flex flex-col gap-5">
         <Seccion titulo="Contacto">
-          <p className="text-ink-soft">
-            {cv.celular ? `Celular: ${cv.celular}` : "Sin celular registrado"}
-          </p>
+          {loaderData.contacto ? (
+            <p className="text-ink-soft">
+              {[
+                loaderData.contacto.celular && `Celular: ${loaderData.contacto.celular}`,
+                loaderData.contacto.correo && `Correo: ${loaderData.contacto.correo}`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          ) : (
+            <p className="text-ink-soft">
+              Verás su celular y su correo cuando confirme una entrevista.
+            </p>
+          )}
         </Seccion>
         {cv.resumen && (
           <Seccion titulo="Sobre mí">

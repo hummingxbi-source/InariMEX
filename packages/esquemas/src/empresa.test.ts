@@ -66,9 +66,9 @@ describe("vacante · paso 1, puesto", () => {
     ]);
   });
 
-  it("limita las plazas entre 1 y 50", () => {
+  it("limita las plazas entre 1 y 500", () => {
     expect(errores(esquemaVacantePuesto.safeParse({ ...valido, plazas: "0" }))).toEqual(["plazas"]);
-    expect(errores(esquemaVacantePuesto.safeParse({ ...valido, plazas: "51" }))).toEqual([
+    expect(errores(esquemaVacantePuesto.safeParse({ ...valido, plazas: "501" }))).toEqual([
       "plazas",
     ]);
   });
@@ -100,6 +100,22 @@ describe("vacante · paso 2, condiciones", () => {
     expect(errores(esquemaVacanteCondiciones.safeParse({ ...valido, sueldoMax: "9,000" }))).toEqual(
       ["sueldoMax"],
     );
+  });
+
+  it("pide al menos una prestación, salvo en honorarios", () => {
+    expect(errores(esquemaVacanteCondiciones.safeParse({ ...valido, prestaciones: [] }))).toEqual([
+      "prestaciones",
+    ]);
+    expect(
+      esquemaVacanteCondiciones.safeParse({
+        ...valido,
+        prestaciones: [],
+        contrato: "honorarios",
+      }).success,
+    ).toBe(true);
+    expect(
+      errores(esquemaVacanteCondiciones.safeParse({ ...valido, contrato: "practicas" })),
+    ).toEqual(["contrato"]);
   });
 
   it("rechaza sueldos absurdos y prestaciones que no existen", () => {

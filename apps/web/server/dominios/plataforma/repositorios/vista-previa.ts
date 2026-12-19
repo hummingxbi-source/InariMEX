@@ -33,6 +33,8 @@ export function crearRepositorioVistaPrevia(env: object): RepositorioVistaPrevia
           "titulo, sector, municipio, sueldo_min, sueldo_max, turno, empresas ( nombre_comercial )",
         )
         .eq("estado", "publicada")
+        // La llave de servicio se salta RLS: aquí se quitan las pausadas por seguridad (D-061).
+        .is("oculta_desde", null)
         .gt("vence_en", new Date().toISOString())
         .order("publicada_en", { ascending: false })
         .limit(limite);

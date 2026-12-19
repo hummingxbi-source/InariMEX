@@ -20,8 +20,8 @@ import {
 const NUEVA = "44444444-0000-4000-8000-000000000001";
 const AHORA = new Date("2026-12-11T12:00:00Z");
 
-function servicio(vacantes = [vacanteDe()], estadoTrasPublicar = "publicada") {
-  const repoV = repoVacantesFalso(vacantes, estadoTrasPublicar);
+function servicio(vacantes = [vacanteDe()], estadoTrasPublicar = "publicada", pista?: string) {
+  const repoV = repoVacantesFalso(vacantes, estadoTrasPublicar, pista);
   const { repo: empresas } = repoEmpresaFalso();
   const s = crearServicioVacantes({
     repo: repoV.repo,
@@ -88,9 +88,21 @@ describe("publicar y cambiar de estado (RF-22)", () => {
     expect(await s.cambiarEstado(LAURA, vacanteDe().id, "publicar")).toBe("publicada");
   });
 
-  it("devuelve en_revision cuando la base la manda a revisión (RN-20)", async () => {
+  it("devuelve en_revision cuando la base la manda a revisión (más de 50 plazas)", async () => {
     const { s } = servicio([vacanteDe()], "en_revision");
     expect(await s.cambiarEstado(LAURA, vacanteDe().id, "publicar")).toBe("en_revision");
+  });
+
+  it.each([
+    ["empresa_sin_verificar", /verificamos tu empresa/],
+    ["sin_plan", /plan activo/],
+    ["sueldo_debajo_del_minimo", /salario mínimo/],
+    ["otra_cosa", /Revisa sus datos/],
+  ])("explica por qué la base no la publica: %s", async (pista, mensaje) => {
+    const { s } = servicio([vacanteDe()], "publicada", pista);
+    const error = await s.cambiarEstado(LAURA, vacanteDe().id, "publicar").catch((e) => e);
+    expect(error).toBeInstanceOf(EntradaInvalida);
+    expect(error.campos.formulario).toMatch(mensaje);
   });
 
   it("no publica si faltan las condiciones y dice qué falta", async () => {

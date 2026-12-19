@@ -96,13 +96,12 @@ export type Postulante = {
   sinExperiencia: boolean;
 };
 
-/** El CV que ve la empresa de quien se postuló (RF-41). Sin correo todavía (D-028). */
+/** El CV que ve la empresa de quien se postuló (RF-41). Sin celular ni correo (D-062). */
 export type CvDePostulante = {
   nombre: string | null;
   sector: Sector | null;
   /** Ruta de su foto en el bucket privado; la sirve el Worker (nunca va al navegador). */
   fotoRuta: string | null;
-  celular: string | null;
   municipio: string | null;
   puestoDeseado: string | null;
   resumen: string | null;
@@ -122,5 +121,8 @@ export type CvDePostulante = {
   formaciones: { grado: Grado; escuela: string; carrera: string | null }[];
   certificaciones: { nombre: string; emisor: string | null }[];
 };
+
+/** Se entrega solo cuando el candidato confirmó una entrevista (RN-29). */
+export type ContactoDePostulante = { celular: string | null; correo: string | null };
 
 export type PasoDelProceso = { estado: EstadoPostulacion; nota: string | null; fecha: string };

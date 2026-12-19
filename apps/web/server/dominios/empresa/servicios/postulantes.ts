@@ -2,6 +2,7 @@ import type { DatosMoverPostulante } from "@inarimex/esquemas";
 import { EntradaInvalida, NoEncontrado } from "../../../nucleo";
 import { mesesEntre, type RepositorioPostulantes } from "../repositorios/postulantes";
 import type {
+  ContactoDePostulante,
   CvDePostulante,
   EstadoPostulacion,
   PasoDelProceso,
@@ -82,6 +83,8 @@ export type DetallePostulante = {
   vacante: VacanteDelDetalle;
   postulacion: Pick<Postulante, "postulacionId" | "estado" | "coincidencia" | "postuladoEn">;
   cv: CvDePostulante;
+  /** Null hasta que el candidato confirme una entrevista (RN-29). */
+  contacto: ContactoDePostulante | null;
   historial: PasoDelProceso[];
   siguientes: Siguientes;
 };
@@ -127,8 +130,9 @@ export function crearServicioPostulantes({ repo, vacantePropia }: DependenciasPo
         const r = await repo.cambiarEstado(p.postulacionId, "vista", null);
         if (r.ok) estado = "vista";
       }
-      const [cv, historial] = await Promise.all([
-        repo.cv(p.candidatoId),
+      const [cv, contacto, historial] = await Promise.all([
+        repo.cv(p.postulacionId),
+        repo.contacto(p.postulacionId),
         repo.historial(p.postulacionId),
       ]);
       if (!cv) throw new NoEncontrado();
@@ -150,6 +154,7 @@ export function crearServicioPostulantes({ repo, vacantePropia }: DependenciasPo
           postuladoEn: p.postuladoEn,
         },
         cv,
+        contacto,
         historial,
         siguientes: siguientes(estado),
       };
@@ -158,7 +163,7 @@ export function crearServicioPostulantes({ repo, vacantePropia }: DependenciasPo
     /** La foto del postulante, solo de una postulación a una vacante propia (RF-41). */
     async foto(usuarioId: string, vacanteId: string, postulacionId: string) {
       const { p } = await propia(usuarioId, vacanteId, postulacionId);
-      const cv = await repo.cv(p.candidatoId);
+      const cv = await repo.cv(p.postulacionId);
       if (!cv?.fotoRuta) throw new NoEncontrado();
       const foto = await repo.foto(cv.fotoRuta);
       if (!foto) throw new NoEncontrado();
@@ -188,6 +193,11 @@ export function crearServicioPostulantes({ repo, vacantePropia }: DependenciasPo
       if (r.motivo === "transicion_invalida") {
         throw new EntradaInvalida({
           formulario: "Ese cambio ya no se puede hacer. Recarga para ver cómo va el proceso.",
+        });
+      }
+      if (r.motivo === "solo_lectura") {
+        throw new EntradaInvalida({
+          formulario: "Tu plan terminó. Puedes ver a tus postulantes, pero ya no moverlos.",
         });
       }
       throw new NoEncontrado();

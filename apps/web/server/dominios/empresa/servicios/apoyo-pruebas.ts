@@ -78,7 +78,11 @@ export function repoEmpresaFalso(
   return { repo, llamadas };
 }
 
-export function repoVacantesFalso(iniciales: Vacante[] = [], estadoTrasPublicar = "publicada") {
+export function repoVacantesFalso(
+  iniciales: Vacante[] = [],
+  estadoTrasPublicar = "publicada",
+  pista?: string,
+) {
   const vacantes = new Map(iniciales.map((v) => [v.id, v]));
   const llamadas: string[] = [];
   const repo: RepositorioVacantes = {
@@ -100,11 +104,15 @@ export function repoVacantesFalso(iniciales: Vacante[] = [], estadoTrasPublicar 
     },
     async cambiarEstado(id, estado) {
       llamadas.push(`estado:${estado}`);
+      if (pista) throw new CambioRechazado(pista);
       const actual = vacantes.get(id);
       if (!actual) throw new CambioRechazado();
       const final = (estado === "publicada" ? estadoTrasPublicar : estado) as Vacante["estado"];
       vacantes.set(id, { ...actual, estado: final });
       return final;
+    },
+    async tieneCambiosPorRevisar() {
+      return false;
     },
     async listarPublicadas(limite) {
       llamadas.push(`publicadas:${limite}`);

@@ -1,14 +1,22 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Sesion } from "../../../nucleo";
 import { clienteDeUsuario } from "../../../nucleo/supabase/usuario";
-import type { CvDePostulante, EstadoPostulacion, PasoDelProceso, Postulante } from "../tipos";
+import type {
+  ContactoDePostulante,
+  CvDePostulante,
+  EstadoPostulacion,
+  PasoDelProceso,
+  Postulante,
+} from "../tipos";
 
 /**
  * Bandeja de postulantes (RF-40 a RF-42) con el token de la empresa. RLS deja ver solo las
- * postulaciones a sus vacantes (D-026) y el CV de quien se postuló y no se retiró (D-028). Los
- * cambios de estado pasan por `cambiar_estado_postulacion`: aquí nunca se escribe `estado`.
+ * postulaciones a sus sucursales y el CV de quien se postuló y no se retiró (D-028, D-062). La tabla
+ * `candidatos` no se lee directo porque trae el celular: se pide con `resumen_postulantes`,
+ * `abrir_cv` y `contacto_de_postulante`. Los cambios de estado pasan por
+ * `cambiar_estado_postulacion`: aquí nunca se escribe `estado`.
  */
-export type RechazoCambio = "sin_permiso" | "transicion_invalida" | "nota_larga";
+export type RechazoCambio = "sin_permiso" | "transicion_invalida" | "nota_larga" | "solo_lectura";
 
 export type RepositorioPostulantes = {
   deVacante(vacanteId: string): Promise<Postulante[]>;
@@ -22,7 +30,10 @@ export type RepositorioPostulantes = {
       })
     | null
   >;
-  cv(candidatoId: string): Promise<CvDePostulante | null>;
+  /** Abre el CV. La base anota quién lo abrió, para el registro del dueño. */
+  cv(postulacionId: string): Promise<CvDePostulante | null>;
+  /** Null mientras el candidato no confirme una entrevista. */
+  contacto(postulacionId: string): Promise<ContactoDePostulante | null>;
   /** La foto del postulante. Storage solo la entrega si la empresa puede ver ese CV (D-028). */
   foto(ruta: string): Promise<{ bytes: ArrayBuffer; tipoMime: string } | null>;
   historial(postulacionId: string): Promise<PasoDelProceso[]>;
@@ -69,18 +80,23 @@ export function crearRepositorioPostulantes(
       const ids = filas.map((f) => f.candidato_id as string);
       if (ids.length === 0) return [];
 
-      const { data: candidatos, error: errorCv } = await cliente
-        .from("candidatos")
-        .select(
-          "perfil_id, municipio, puesto_deseado, foto_path, sin_experiencia, perfiles ( nombre ), experiencias ( puesto, empresa, inicio, fin )",
-        )
-        .in("perfil_id", ids);
+      const [resumen, perfiles, experiencias] = await Promise.all([
+        cliente.rpc("resumen_postulantes", { p_vacante_id: vacanteId }),
+        cliente.from("perfiles").select("id, nombre").in("id", ids),
+        cliente
+          .from("experiencias")
+          .select("candidato_id, puesto, empresa, inicio, fin")
+          .in("candidato_id", ids),
+      ]);
+      const errorCv = resumen.error ?? perfiles.error ?? experiencias.error;
       if (errorCv) fallo("listar_cv_postulantes", errorCv);
-      const porId = new Map(((candidatos ?? []) as Fila[]).map((c) => [c.perfil_id as string, c]));
+      const porId = new Map(((resumen.data ?? []) as Fila[]).map((c) => [c.perfil_id, c]));
+      const nombres = new Map(((perfiles.data ?? []) as Fila[]).map((x) => [x.id, x.nombre]));
+      const expsDe = Map.groupBy((experiencias.data ?? []) as Fila[], (e) => e.candidato_id);
 
       return filas.map((f) => {
-        const c = porId.get(f.candidato_id as string);
-        const exps = ((c?.experiencias as Fila[] | undefined) ?? [])
+        const c = porId.get(f.candidato_id);
+        const exps = (expsDe.get(f.candidato_id) ?? [])
           .map((e) => ({
             puesto: e.puesto as string,
             empresa: e.empresa as string,
@@ -98,7 +114,7 @@ export function crearRepositorioPostulantes(
           estado: f.estado as EstadoPostulacion,
           coincidencia: f.coincidencia as number,
           postuladoEn: f.creado_en as string,
-          nombre: ((c?.perfiles as Fila | null)?.nombre as string | null) ?? null,
+          nombre: (nombres.get(f.candidato_id) as string | null) ?? null,
           municipio: (c?.municipio as string | null) ?? null,
           puestoDeseado: (c?.puesto_deseado as string | null) ?? null,
           tieneFoto: Boolean(c?.foto_path),
@@ -144,26 +160,30 @@ export function crearRepositorioPostulantes(
       };
     },
 
-    async cv(candidatoId) {
+    async cv(postulacionId) {
       const { data, error } = await cliente
-        .from("candidatos")
-        .select(
-          `celular, sector, foto_path, municipio, puesto_deseado, resumen, sueldo_min, sueldo_max, turnos, habilidades,
-           idiomas, sin_experiencia, perfiles ( nombre ),
-           experiencias ( puesto, empresa, inicio, fin, actividades ),
-           formaciones ( grado, escuela, carrera ),
-           certificaciones ( nombre, emisor )`,
-        )
-        .eq("perfil_id", candidatoId)
+        .rpc("abrir_cv", { p_postulacion_id: postulacionId })
         .maybeSingle();
       if (error) fallo("cv_postulante", error);
       if (!data) return null;
       const f = data as Fila;
+      const id = f.perfil_id as string;
+      const [perfil, experiencias, formaciones, certificaciones] = await Promise.all([
+        cliente.from("perfiles").select("nombre").eq("id", id).maybeSingle(),
+        cliente
+          .from("experiencias")
+          .select("puesto, empresa, inicio, fin, actividades")
+          .eq("candidato_id", id),
+        cliente.from("formaciones").select("grado, escuela, carrera").eq("candidato_id", id),
+        cliente.from("certificaciones").select("nombre, emisor").eq("candidato_id", id),
+      ]);
+      const errorCv =
+        perfil.error ?? experiencias.error ?? formaciones.error ?? certificaciones.error;
+      if (errorCv) fallo("cv_postulante", errorCv);
       return {
-        nombre: ((f.perfiles as Fila | null)?.nombre as string | null) ?? null,
+        nombre: ((perfil.data as Fila | null)?.nombre as string | null) ?? null,
         sector: (f.sector as CvDePostulante["sector"]) ?? null,
         fotoRuta: (f.foto_path as string | null) ?? null,
-        celular: (f.celular as string | null) ?? null,
         municipio: (f.municipio as string | null) ?? null,
         puestoDeseado: (f.puesto_deseado as string | null) ?? null,
         resumen: (f.resumen as string | null) ?? null,
@@ -173,7 +193,7 @@ export function crearRepositorioPostulantes(
         habilidades: (f.habilidades as string[]) ?? [],
         idiomas: (f.idiomas as string[]) ?? [],
         sinExperiencia: Boolean(f.sin_experiencia),
-        experiencias: ((f.experiencias as Fila[]) ?? [])
+        experiencias: ((experiencias.data ?? []) as Fila[])
           .map((e) => ({
             puesto: e.puesto as string,
             empresa: e.empresa as string,
@@ -182,15 +202,28 @@ export function crearRepositorioPostulantes(
             actividades: (e.actividades as string | null) ?? null,
           }))
           .sort((a, b) => b.inicio.localeCompare(a.inicio)),
-        formaciones: ((f.formaciones as Fila[]) ?? []).map((x) => ({
+        formaciones: ((formaciones.data ?? []) as Fila[]).map((x) => ({
           grado: x.grado as CvDePostulante["formaciones"][number]["grado"],
           escuela: x.escuela as string,
           carrera: (x.carrera as string | null) ?? null,
         })),
-        certificaciones: ((f.certificaciones as Fila[]) ?? []).map((x) => ({
+        certificaciones: ((certificaciones.data ?? []) as Fila[]).map((x) => ({
           nombre: x.nombre as string,
           emisor: (x.emisor as string | null) ?? null,
         })),
+      };
+    },
+
+    async contacto(postulacionId) {
+      const { data, error } = await cliente
+        .rpc("contacto_de_postulante", { p_postulacion_id: postulacionId })
+        .maybeSingle();
+      if (error) fallo("contacto_postulante", error);
+      if (!data) return null;
+      const f = data as Fila;
+      return {
+        celular: (f.celular as string | null) ?? null,
+        correo: (f.correo as string | null) ?? null,
       };
     },
 
@@ -223,7 +256,12 @@ export function crearRepositorioPostulantes(
       });
       if (!error) return { ok: true };
       const pista = error.hint as RechazoCambio | undefined;
-      if (pista === "sin_permiso" || pista === "transicion_invalida" || pista === "nota_larga") {
+      if (
+        pista === "sin_permiso" ||
+        pista === "transicion_invalida" ||
+        pista === "nota_larga" ||
+        pista === "solo_lectura"
+      ) {
         return { ok: false, motivo: pista };
       }
       fallo("cambiar_estado", error);
