@@ -7,7 +7,7 @@
 - **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
 - **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
 
-Última actualización: 19 dic 2026 (rama `b/empresa`: D-057 a D-060; el cierre de la parte Empresa está en [`EMPRESA-CIERRE.md`](EMPRESA-CIERRE.md) y lo que cambia para A y C en [`PEDIDOS-DE-B-PARA-A-Y-C.md`](PEDIDOS-DE-B-PARA-A-Y-C.md)).
+Última actualización: 19 dic 2026 (`b/fase-0-tablas`: D-061 a D-063; `b/empresa`: D-057 a D-060; el cierre de la parte Empresa está en [`EMPRESA-CIERRE.md`](EMPRESA-CIERRE.md) y lo que cambia para A y C en [`PEDIDOS-DE-B-PARA-A-Y-C.md`](PEDIDOS-DE-B-PARA-A-Y-C.md)).
 
 ---
 
@@ -27,6 +27,9 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-063 | 19 dic | Juan Pablo (B); **Curiel revisa** | **Las demás tablas de empresa:** `preguntas_descarte`, `postulacion_descartes`, `notas_internas`, `cambios_por_revisar`, `listas_guardadas`, `invitaciones`, `headhunting_solicitudes`, `headhunting_ternas`, `solicitudes_factura` y `vacante_vistas`.<br>• `postularme` acepta un segundo dato opcional con las respuestas de descarte. Sin preguntas funciona igual que antes.<br>• Editar puesto, sueldo, descripción o domicilio de una vacante publicada ya no cambia lo publicado: se aparta en `cambios_por_revisar` hasta que un administrador use `resolver_cambio`.<br>• Los topes salen de `config` si existe la clave (`talento.cv_por_dia_usuario`, `talento.cv_en_la_prueba`, `invitaciones.por_dia_empresa`, `invitaciones.por_semana_candidato`, `vacantes.salario_minimo_mensual`, `plan.dias_de_gracia`, `plan.gracias_por_anio`, `plan.dias_para_contestar`, `verificacion.dias_para_reintentar`, `entrevistas.max_cambios`, `entrevistas.dominios_video`); si no, del valor inicial. El de la prueba (10 CV) es provisional hasta que Luis lo defina | `b/fase-0-tablas` |
+| D-062 | 19 dic | Juan Pablo (B); **Curiel revisa, Emmanuel enterado** | **El celular sale del CV que ve la empresa.** RLS decide por renglón y el celular está en `candidatos`, junto con el CV, así que la empresa deja de leer esa tabla directo. **La tabla de A no cambia.**<br>• `abrir_cv(postulación)` da el CV sin celular y anota quién lo abrió en `vistas_perfil`. `resumen_postulantes(vacante)` da la bandeja.<br>• `contacto_de_postulante(postulación)` da celular y correo solo con una entrevista confirmada. `video_de_postulacion(postulación)`, desde "En revisión".<br>• `video_uid`, `cumple_descarte` y `respuestas_descarte` ya no se leen de la tabla.<br>• Tabla `entrevistas` con `agendar_`, `reprogramar_`, `responder_` (candidato) y `terminar_entrevista`.<br>• `postularme`, `cambiar_estado_postulacion` y `mi_empresa_ve` (C) ahora revisan sucursal, pausas y plan. Pista nueva: `solo_lectura` | `b/fase-0-tablas` |
+| D-061 | 19 dic | Juan Pablo (B); **Curiel revisa** | **Organización y sucursales en la base.** `empresas` **es** la organización y `empresa_miembros` sus usuarios: no se renombran a `organizaciones` y `miembros` (como decía el pedido 2.1) para no romper lo que ya usan A y C. Nuevas: `sucursales`, `empresa_rfc`, `miembro_sucursales`, `empresa_plan`, `verificaciones`, `seguridad_eventos`, `invitaciones_equipo` y `solicitudes_acceso`.<br>• Toda empresa nace con una sucursal. Una vacante sin `sucursal_id` va a la única que haya.<br>• Permisos: `privado.mis_sucursales()` (lo propio) y `privado.mis_sucursales_activas()` (sin las pausadas; para todo lo que tenga datos de candidatos).<br>• Semáforos: `empresas.estado_verificacion`, `empresa_plan.estado` y `estado_seguridad` en empresas, sucursales y vacantes. `empresas.verificada` sigue, pero la calcula la base.<br>• RN-27 sustituye a RN-20: sin verificar o sin plan no se publica.<br>• El domicilio guarda latitud y longitud; pasa a `geography` cuando C active PostGIS | `b/fase-0-tablas` |
 | D-060 | 17 dic | Juan Pablo (B); **Curiel revisa `privado` y `postulaciones`** | **La Parte B empieza por las tablas (Fase 0):** organizaciones, RFC, sucursales, miembros y estados, con RLS por sucursal, antes de cualquier pantalla. Después: registro y verificación, vacantes, postulantes (11 de enero) y lo demás antes del 5 de febrero. | `EMPRESA-CIERRE.md`, sección 11 |
 | D-059 | 17 dic | Juan Pablo (B); **Luis aprueba, Curiel construye** | **Pagos y fraude:** no se cobra antes de verificar; durante la gracia no se abren CV nuevos y hay máximo 2 gracias al año; una disputa del banco congela la cuenta; el plan se activa solo con la confirmación de la pasarela; solo se factura a un RFC verificado. **Factura manual mejorada:** la solicitud se crea sola al pagar y Luis sube PDF y XML al panel. Precios a empresas "más IVA". Confirmar que la pasarela soporta cobro proporcional, cantidades, saldo a favor y SPEI conciliado antes de cerrar el ADR-006. | `EMPRESA-CIERRE.md`, sección 5 |
 | D-058 | 17 dic | Juan Pablo (B) | **Estados de la empresa en tres semáforos** (verificación, plan y seguridad); manda el más restrictivo. Dos reportes del mismo nivel en 90 días y en la misma sucursal la pausan completa. Una sucursal pausada por peligro deja de ver CV, contacto y mensajes. Al cerrar la cuenta se conservan los datos 90 días, o más si hay un reporte abierto. No se vuelve a verificar a todas cada cierto tiempo: se revisa por cambios, por la lista 69-B cada mes y por reportes. | `EMPRESA-CIERRE.md`, secciones 2 y 3 |
@@ -104,6 +107,13 @@
 
 ### Para Curiel (C)
 
+- [ ] **Revisa la Fase 0 de B (D-061 a D-063).** Empieza por `20261219140000_permisos_de_postulantes.sql`, que cambia tus funciones `postularme`, `cambiar_estado_postulacion` y `mi_empresa_ve`, y los permisos de `postulaciones`. Lo que te deja listo: (Juan Pablo, 19 dic)
+  - **Panel:** `resolver_verificacion`, `anotar_verificacion`, `cambiar_seguridad` y `resolver_cambio`. Piden segundo factor y dejan bitácora.
+  - **Pagos:** al confirmar la pasarela, mueve `empresa_plan.estado` con la llave de servicio. La base valida el cambio, la gracia de 5 días y el máximo de 2 al año. Al pagar, inserta en `solicitudes_factura`. Falta de tu lado el límite mensual de CV por plan, dentro de `abrir_cv_de_la_base`.
+  - **Reportes:** la pausa automática llama a `privado.mover_seguridad`.
+  - **Faltan:** bucket privado para constancias y facturas, borrar la constancia de personas físicas al resolver, borrar cuentas a los 90 días de `cierre_solicitado_en`, y las tablas `mensajes` y `reportes`.
+  - **Toqué una línea tuya** en `plataforma/repositorios/vista-previa.ts`: como usa la llave de servicio, seguía contando vacantes pausadas por seguridad. Todavía cuenta las de empresas con el plan vencido.
+
 - [ ] **Cierre de la Parte B (D-057 a D-060):** lee [`PEDIDOS-DE-B-PARA-A-Y-C.md`](PEDIDOS-DE-B-PARA-A-Y-C.md), sección 2. Lo urgente: visto bueno al esquema de organizaciones y sucursales (2.1), permisos de contacto y video (2.2), pasarela (2.4) y cola de verificación (2.5). Contesta también quién hace los mensajes (2.7). La lista de señales de riesgo no está en el repo: Juan Pablo la pasa por fuera para cargarla en `config`. (Juan Pablo, 17 dic)
 - [ ] **Unir sucursales y repartir el plan (D-054, D-055):** lee `EMPRESA-REGISTRO.md`, secciones 2 y 5. Hace falta poder mover una empresa suelta a una organización sin perder datos, contar el uso por sucursal y un tope diario de CV abiertos por usuario. (Juan Pablo, 16 dic)
 - [ ] **Organizaciones y distancia (D-045, D-049):** la organización puede tener varios RFC y varias sucursales, así que `privado.mi_empresa()` ya no alcanza para los permisos: hay que saber también qué sucursales ve cada usuario. Para la distancia faltan PostGIS, el proveedor del mapa y el catálogo de códigos postales con licencia que permita uso comercial. ¿Te da tiempo antes del 5 de febrero? (Juan Pablo, 16 dic)
@@ -169,6 +179,14 @@
 
 ### Para Emmanuel (A)
 
+- [ ] **Fase 0 de B (D-061 a D-063): ninguna tabla tuya cambió.** (Juan Pablo, 19 dic)
+  - **Celular:** la empresa ya no lo recibe con el CV; lo ve al confirmar una entrevista. Sigue guardado en `candidatos` y tú lo lees igual. Ojo: alguien puede escribir su número en "Sobre mí"; conviene avisarle ahí.
+  - **Entrevistas:** lee `entrevistas` con el token del candidato y contesta con `rpc('responder_entrevista', { p_id, p_respuesta, p_nota })`, donde la respuesta es `confirmada`, `cambio_pedido` o `cancelada`.
+  - **Descarte:** lee `preguntas_descarte` (`id`, `orden`, `texto`) y manda `p_respuestas: [{ pregunta_id, respuesta }]` en `postularme`. Pista nueva: `faltan_respuestas`.
+  - **Invitaciones:** lee `invitaciones`; "No me interesa" es `rechazar_invitacion`. Al postularse se marca aceptada sola.
+  - **Domicilio:** lee `sucursales` desde la vacante (`sucursal_id`). En "Mis postulaciones" falta el nombre de la sucursal, y una vacante pausada por reporte todavía sale como abierta.
+  - **Vistas:** al abrir una vacante, inserta en `vacante_vistas` (`vacante_id`, `candidato_id`).
+
 - [ ] **Cierre de la Parte B (D-057 a D-060):** lee [`PEDIDOS-DE-B-PARA-A-Y-C.md`](PEDIDOS-DE-B-PARA-A-Y-C.md), sección 3. Lo que más cambia en tu parte: "Confirmo" de la entrevista ahora comparte el contacto del candidato con la empresa, los mensajes son obligatorios, y hay invitaciones, reportes y encuesta nuevos. Contesta las preguntas de la sección 4. (Juan Pablo, 17 dic)
 - [ ] **Foto y código postal (D-049, D-050):** el equipo quiere quitar la foto del CV, falta Luis. Espera su respuesta antes de borrarla (#13). Detalle en `EMPRESA-SUCURSALES-Y-TALENTO.md`, RF-109. El CV también necesita los campos por sector de `VACANTES-POR-SECTOR.md`, para que la coincidencia compare lo mismo. También se necesita pedir código postal y colonia en el paso 1 del CV para calcular la distancia. Revisa los temas 15 a 44 que dicen "A". (Juan Pablo, 16 dic)
 
@@ -228,5 +246,9 @@ Contraseña de todas: `prueba-inarimex-local` (solo existen en la base local, `s
 | `nueva@prueba.test` | candidato | Sofía, cuenta nueva sin CV: para enseñar la bienvenida guiada |
 | `empresa@prueba.test` | empresa | Laura, Clínica Ficticia Santa Lucía (salud, Metepec, verificada). **Cuenta de la demo de B:** 2 vacantes publicadas (una vence en 3 días), 1 pausada y 1 borrador |
 | `hospital@prueba.test`, `fonda@prueba.test`, `restaurante@prueba.test`, `colegio@prueba.test` | empresa | Una empresa ficticia verificada cada una, con las otras 8 vacantes publicadas (salud, restaurantes y escuelas) |
-| `empresa-nueva@prueba.test` | empresa | Mario, cuenta sin empresa: para enseñar el primer ingreso y que su primera vacante pasa a revisión (RN-20) |
+| `duena@prueba.test` | empresa | Elena, dueña de Hospital Ficticio Jardín: ve Neza y Metepec |
+| `encargada@prueba.test` | empresa | Nora, encargada de Neza: solo ve Neza |
+| `reclutador@prueba.test` | empresa | Raúl, reclutador de Metepec: prepara borradores, no publica |
+| `en-revision@prueba.test` | empresa | Óscar, Escuela Ejemplo Horizonte, en espera de verificación |
+| `empresa-nueva@prueba.test` | empresa | Mario, cuenta sin empresa: para enseñar el primer ingreso y que no publica hasta que la verifiquen (RN-27) |
 | `admin@prueba.test` | admin | Sin segundo factor, así que no actúa como admin |

@@ -155,7 +155,7 @@ La división es **por dominio, de punta a punta**: cada quien hace sus pantallas
 - Solicitud de headhunting y vista de la terna.
 - Datos de facturación de la empresa.
 
-**Tablas:** `empresas`, `empresa_miembros`, `vacantes`, `vacante_etiquetas`, `preguntas_descarte`, `entrevistas`, `notas_internas`, `invitaciones`, `vistas_perfil`, `listas_guardadas`, `headhunting_solicitudes`, `headhunting_ternas`, `solicitudes_factura`.
+**Tablas:** `empresas` (la organización), `sucursales`, `empresa_rfc`, `empresa_miembros`, `miembro_sucursales`, `empresa_plan`, `verificaciones`, `seguridad_eventos`, `invitaciones_equipo`, `solicitudes_acceso`, `vacantes`, `vacante_etiquetas`, `cambios_por_revisar`, `vacante_vistas`, `preguntas_descarte`, `postulacion_descartes`, `entrevistas`, `notas_internas`, `invitaciones`, `vistas_perfil`, `listas_guardadas`, `headhunting_solicitudes`, `headhunting_ternas`, `solicitudes_factura`.
 
 ### Parte C · Plataforma y seguridad (Curiel)
 - Repo, CI/CD, ambientes (local, staging, producción), dominios, secretos.
@@ -237,17 +237,22 @@ inarimex/
 
 ### 6.1 Matriz de acceso
 
+En "Empresa", **su equipo** es el dueño más el encargado y los reclutadores de la sucursal de esa vacante (D-061). Con la sucursal o la empresa en pausa, nadie ve datos de candidatos.
+
 `autorizar` y RLS deben garantizar esta tabla. Cada renglón tiene al menos una prueba que intenta romperlo.
 
 | Dato | Candidato dueño | Empresa | Admin | Visitante |
 |---|---|---|---|---|
-| Su CV y perfil | Lee y escribe | Lee si el candidato se postuló a su vacante, aceptó su invitación, o es visible y la empresa tiene plan con base de talentos (sin contacto) | Lee | No |
-| Correo y celular del candidato | Lee y escribe | Solo si se postuló o aceptó invitación | Lee | No |
-| Video de postulación | Lee el suyo | Solo de postulaciones a sus vacantes, con enlace firmado | Lee | No |
-| Vacante publicada | Lee | Lee y escribe las suyas | Todo | Lee |
+| Su CV y perfil | Lee y escribe | Su equipo, si el candidato se postuló; o si es visible y lo abrieron desde la base con plan activo. Sin contacto | Lee | No |
+| Correo y celular del candidato | Lee y escribe | Su equipo, solo con una entrevista confirmada por el candidato | Lee | No |
+| Video de postulación | Lee el suyo | Su equipo, desde "En revisión", con enlace firmado | Lee | No |
+| Entrevista | Lee y contesta las suyas | Su equipo la agenda y la cambia | Lee | No |
+| Vacante publicada | Lee | Su equipo lee; dueño y encargado cambian | Todo | Lee |
 | Vacante en borrador o revisión | No | Las suyas | Todo | No |
 | Postulación | Lee las suyas, puede retirar | Lee y cambia estado de las de sus vacantes | Todo | No |
-| Notas internas | No | Las de su empresa | Lee | No |
+| Notas internas y motivo de descarte | No | Su equipo | Lee | No |
+| RFC y facturas | No | Solo el dueño | Lee y resuelve | No |
+| Quién abrió qué CV | No | Solo el dueño | Lee | No |
 | Pagos | Los suyos | Los de su empresa | Todo | No |
 | Bitácora de auditoría | No | No | Solo lectura | No |
 
