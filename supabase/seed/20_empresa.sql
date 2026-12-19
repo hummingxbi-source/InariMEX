@@ -9,7 +9,8 @@
 --   restaurante@prueba.test     Restaurante Ejemplo Reforma (restaurantes, Cuauhtémoc)
 --   colegio@prueba.test         Colegio Ficticio Bosques (escuelas, Coyoacán)
 --   empresa-nueva@prueba.test   Mario, cuenta de empresa sin empresa: para enseñar el primer ingreso
---                               y que su primera vacante pasa a revisión (RN-20)
+--                               y que no publica hasta quedar verificada (RN-27)
+--   Las de una organización con sucursales y la de una empresa en revisión: 40_organizacion.sql
 --
 -- Las 10 vacantes publicadas cubren los tres sectores y le quedan a los candidatos de la semilla de A:
 --   Ana (enfermera, Metepec) · Carlos (cocinero, Toluca) · Lucía (maestra, Coyoacán) · Diego (mesero).
@@ -60,7 +61,7 @@ update public.perfiles set nombre = 'Laura Prueba Gómez'
  where id = '22222222-2222-4222-8222-222222222222';
 
 ---------------------------------------------------------------------------------------------------
--- Empresas (verificadas: publican sin revisión, D-019) y sus dueños
+-- Empresas verificadas y sus dueños. La base crea sola la primera sucursal de cada una.
 ---------------------------------------------------------------------------------------------------
 insert into public.empresas (id, nombre_comercial, tipo, sector, municipio, descripcion, verificada) values
   ('e1000000-0000-4000-8000-000000000001', 'Clínica Ficticia Santa Lucía', 'clinica_hospital', 'salud',
@@ -96,6 +97,21 @@ insert into public.empresa_miembros (empresa_id, perfil_id, rol, puesto, celular
   ('e1000000-0000-4000-8000-000000000005', 'e0000000-0000-4000-8000-000000000005', 'dueno',
    'Directora administrativa', '5500000105');
 
+-- Domicilio de su único local y prueba gratis activa, para que puedan publicar (RN-27, RN-28).
+update public.sucursales s
+   set domicilio = d.domicilio, cp = d.cp
+  from (values
+    ('e1000000-0000-4000-8000-000000000001'::uuid, 'Calle Ficticia 101, Centro', '52140'),
+    ('e1000000-0000-4000-8000-000000000002', 'Avenida Ejemplo 202, Coyoacán', '04000'),
+    ('e1000000-0000-4000-8000-000000000003', 'Calle Prueba 303, Centro', '50000'),
+    ('e1000000-0000-4000-8000-000000000004', 'Paseo Ejemplo 404, Juárez', '06600'),
+    ('e1000000-0000-4000-8000-000000000005', 'Calle Bosque Ficticio 505, Coyoacán', '04100')
+  ) as d (empresa_id, domicilio, cp)
+ where s.empresa_id = d.empresa_id;
+
+update public.empresa_plan set estado = 'prueba', vence_en = now() + interval '30 days'
+ where empresa_id in (select id from public.empresas where verificada);
+
 ---------------------------------------------------------------------------------------------------
 -- 10 vacantes publicadas (4 de salud, 3 de restaurantes, 3 de escuelas)
 ---------------------------------------------------------------------------------------------------
@@ -116,7 +132,7 @@ insert into public.vacantes (
   ('e2000000-0000-4000-8000-000000000002', 'e1000000-0000-4000-8000-000000000001',
    'Auxiliar de enfermería', 'salud', 'Urgencias', 1,
    'Apoyarás al personal de enfermería en urgencias: preparación de material, traslado de pacientes dentro de la clínica y registro de insumos. Ideal si estás terminando tu carrera técnica.',
-   10500, 12500, 'vespertino', 'Lunes a viernes de 14:00 a 21:00', 'planta',
+   10800, 12500, 'vespertino', 'Lunes a viernes de 14:00 a 21:00', 'planta',
    '{de_ley,uniforme}', 'Metepec', null, false, 'tecnico', 12,
    '{"Primeros auxilios","Trabajo en equipo"}', true,
    '¿Cómo tranquilizas a un paciente que tiene miedo?',
@@ -125,7 +141,7 @@ insert into public.vacantes (
   ('e2000000-0000-4000-8000-000000000003', 'e1000000-0000-4000-8000-000000000002',
    'Recepcionista de consulta externa', 'salud', 'Consulta externa', 1,
    'Recibirás a pacientes, agendarás citas en el sistema, cobrarás consultas y darás informes por teléfono. Buscamos trato amable y orden con la agenda.',
-   9000, 10500, 'mixto', 'Rol de turnos de 8 horas, un fin de semana al mes', 'planta',
+   10800, 12000, 'mixto', 'Rol de turnos de 8 horas, un fin de semana al mes', 'planta',
    '{de_ley,vales}', 'Coyoacán', null, false, 'preparatoria', 6,
    '{"Atención al cliente","Manejo de agenda","Caja"}', false, null,
    'publicada', now() - interval '3 days'),
@@ -150,7 +166,7 @@ insert into public.vacantes (
   ('e2000000-0000-4000-8000-000000000006', 'e1000000-0000-4000-8000-000000000004',
    'Mesero o mesera', 'restaurantes', 'Salón', 3,
    'Atenderás mesas en el salón: tomar órdenes, recomendar platillos y cobrar. No necesitas experiencia: te capacitamos la primera semana. Además del sueldo, recibes propinas.',
-   8500, 10000, 'vespertino', 'Miércoles a domingo de 14:00 a 22:00', 'planta',
+   10800, 12000, 'vespertino', 'Miércoles a domingo de 14:00 a 22:00', 'planta',
    '{de_ley,comedor,uniforme,capacitacion}', 'Cuauhtémoc', null, false, 'secundaria', 0,
    '{"Atención al cliente","Trabajo en equipo"}', false, null,
    'publicada', now() - interval '4 hours'),
@@ -159,7 +175,7 @@ insert into public.vacantes (
    'Ayudante de cocina para fines de semana', 'restaurantes', 'Cocina', 1,
    'Ayudarás a preparar ingredientes, lavar loza y mantener limpia la cocina los sábados y domingos. Buen trabajo para estudiantes.',
    7500, 8500, 'fines_de_semana', 'Sábado y domingo de 8:00 a 17:00', 'temporal',
-   '{comedor}', 'Toluca', null, false, null, 0,
+   '{de_ley,comedor}', 'Toluca', null, false, null, 0,
    '{"Limpieza","Trabajo en equipo"}', true,
    'Cuéntanos por qué te interesa trabajar en una cocina.',
    'publicada', now() - interval '6 days'),
@@ -185,10 +201,14 @@ insert into public.vacantes (
   ('e2000000-0000-4000-8000-000000000010', 'e1000000-0000-4000-8000-000000000005',
    'Auxiliar administrativo escolar', 'escuelas', 'Control escolar', 1,
    'Llevarás el control escolar: inscripciones, credenciales, boletas y atención a padres de familia en ventanilla.',
-   9500, 11000, 'mixto', 'Lunes a viernes de 8:00 a 16:00', 'planta',
+   10800, 12000, 'mixto', 'Lunes a viernes de 8:00 a 16:00', 'planta',
    '{de_ley,vales}', 'Coyoacán', null, false, 'preparatoria', 6,
    '{Excel,"Atención a padres de familia"}', false, null,
    'publicada', now() - interval '15 days');
+
+-- Fin de semana es medio tiempo: no se compara con el salario mínimo mensual (RF-106).
+update public.vacantes set jornada = 'medio_tiempo', horas_semana = 18
+ where id = 'e2000000-0000-4000-8000-000000000007';
 
 ---------------------------------------------------------------------------------------------------
 -- Para la lista de la cuenta de la demo (empresa@prueba.test): una pausada y un borrador
@@ -200,7 +220,7 @@ insert into public.vacantes (
   ('e2000000-0000-4000-8000-000000000011', 'e1000000-0000-4000-8000-000000000001',
    'Camillero o camillera', 'salud', 'Urgencias', 1,
    'Trasladarás pacientes entre áreas de la clínica con cuidado y a tiempo, y apoyarás en la limpieza de camillas.',
-   9000, 10000, 'nocturno', 'Lunes a viernes de 22:00 a 6:00', 'planta',
+   10800, 11500, 'nocturno', 'Lunes a viernes de 22:00 a 6:00', 'planta',
    '{de_ley,uniforme}', 'Metepec', 'secundaria', 0, 'pausada', now() - interval '9 days');
 
 insert into public.vacantes (id, empresa_id, titulo, sector, area, municipio, turno) values

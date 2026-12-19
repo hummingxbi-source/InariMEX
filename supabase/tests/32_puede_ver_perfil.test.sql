@@ -45,8 +45,8 @@ reset role;
 
 -- La empresa de la vacante ve el CV completo, la foto y el nombre.
 select pruebas.entrar_como(:'emp1', 'empresa');
-select is((select celular from public.candidatos where perfil_id = :'cand1'), '5512345678',
-  'la empresa lee el CV de quien se postuló');
+select is((select municipio from public.abrir_cv(:'p1')), 'Toluca',
+  'la empresa abre el CV de quien se postuló (D-062: con abrir_cv, sin celular)');
 select is((select count(*)::int from public.experiencias where candidato_id = :'cand1'), 1,
   'y su experiencia');
 select is((select count(*)::int from public.formaciones where candidato_id = :'cand1'), 1,
@@ -92,11 +92,12 @@ reset role;
 -- Descartado: la empresa lo sigue viendo (su historial).
 select pruebas.entrar_como(:'emp1', 'empresa');
 select public.cambiar_estado_postulacion(:'p1', 'descartado', null);
-select is((select count(*)::int from public.candidatos where perfil_id = :'cand1'), 1,
+select is((select count(*)::int from public.abrir_cv(:'p1')), 1,
   'descartado: la empresa sigue viendo el CV');
 reset role;
 
 -- Retirada: deja de verlo (se arma una segunda postulación para retirarla).
+select pruebas.salir();
 insert into public.vacantes (
   id, empresa_id, titulo, sector, descripcion, sueldo_min, sueldo_max, turno, contrato, municipio,
   estado, publicada_en
@@ -108,14 +109,16 @@ select pruebas.entrar_como(:'cand1', 'candidato');
 select public.postularme('dddddddd-2000-4000-8000-000000000002') as p2 \gset
 reset role;
 select pruebas.entrar_como(:'emp2', 'empresa');
-select is((select count(*)::int from public.candidatos where perfil_id = :'cand1'), 1,
+select is((select count(*)::int from public.abrir_cv(:'p2')), 1,
   'la segunda empresa lo ve al postularse');
 reset role;
 select pruebas.entrar_como(:'cand1', 'candidato');
 select public.cambiar_estado_postulacion(:'p2', 'retirada', null);
 reset role;
 select pruebas.entrar_como(:'emp2', 'empresa');
-select is((select count(*)::int from public.candidatos where perfil_id = :'cand1'), 0,
+select is(
+  (select count(*)::int from public.abrir_cv(:'p2'))
+  + (select count(*)::int from public.experiencias where candidato_id = :'cand1'), 0,
   'si el candidato se retira, la empresa deja de ver su CV');
 reset role;
 

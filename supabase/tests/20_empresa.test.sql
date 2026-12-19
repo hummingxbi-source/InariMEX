@@ -2,7 +2,7 @@
 -- `supabase test db` corre con la semilla cargada: los conteos se limitan a los ids de esta prueba.
 begin;
 \ir _apoyo.psql
-select plan(44);
+select plan(46);
 
 select pruebas.crear_usuario('duena@pgtap.test', 'empresa') as duena \gset
 select pruebas.crear_usuario('otra@pgtap.test', 'empresa') as otra \gset
@@ -111,7 +111,8 @@ select throws_ok(
 select lives_ok(
   $$ update public.vacantes
         set descripcion = repeat('Atención a pacientes en piso. ', 3), sueldo_min = 14000,
-            sueldo_max = 17000, turno = 'matutino', contrato = 'planta', municipio = 'Metepec'
+            sueldo_max = 17000, turno = 'matutino', contrato = 'planta', municipio = 'Metepec',
+            prestaciones = '{de_ley}', plazas = 60
       where id = 'cccccccc-0000-4000-8000-000000000001' $$,
   'completa su borrador'
 );
@@ -119,11 +120,28 @@ select throws_ok(
   $$ update public.vacantes set estado = 'cerrada' where id = 'cccccccc-0000-4000-8000-000000000001' $$,
   '23514', null, 'un borrador no pasa directo a cerrada'
 );
+select throws_ok(
+  $$ update public.vacantes set estado = 'publicada' where id = 'cccccccc-0000-4000-8000-000000000001' $$,
+  '23514', 'La empresa todavía no está verificada', 'nadie publica sin estar verificado (RN-27)'
+);
+select pruebas.salir();
+update public.empresas set estado_verificacion = 'en_revision' where id = 'aaaaaaaa-0000-4000-8000-000000000002';
+update public.empresas set estado_verificacion = 'verificada' where id = 'aaaaaaaa-0000-4000-8000-000000000002';
+update public.sucursales set estado_verificacion = 'verificada' where empresa_id = 'aaaaaaaa-0000-4000-8000-000000000002';
+select pruebas.entrar_como(:'duena', 'empresa');
+select throws_ok(
+  $$ update public.vacantes set estado = 'publicada' where id = 'cccccccc-0000-4000-8000-000000000001' $$,
+  '23514', 'La empresa no tiene un plan activo', 'verificada pero sin plan, tampoco publica'
+);
+select pruebas.salir();
+update public.empresa_plan set estado = 'prueba', vence_en = now() + interval '30 days'
+ where empresa_id = 'aaaaaaaa-0000-4000-8000-000000000002';
+select pruebas.entrar_como(:'duena', 'empresa');
 update public.vacantes set estado = 'publicada' where id = 'cccccccc-0000-4000-8000-000000000001';
 select is(
   (select estado from public.vacantes where id = 'cccccccc-0000-4000-8000-000000000001'),
   'en_revision',
-  'la primera vacante de una empresa sin verificar va a revisión (RN-20)'
+  'con más de 50 plazas va a revisión de Luis'
 );
 select throws_ok(
   $$ update public.vacantes set estado = 'publicada' where id = 'cccccccc-0000-4000-8000-000000000001' $$,
@@ -187,16 +205,17 @@ select lives_ok(
 );
 select lives_ok(
   $$ insert into public.vacantes (
-       id, empresa_id, titulo, sector, descripcion, sueldo_min, sueldo_max, turno, contrato, municipio, estado
+       id, empresa_id, titulo, sector, descripcion, sueldo_min, sueldo_max, turno, contrato, municipio, estado,
+       prestaciones
      ) values ('cccccccc-0000-4000-8000-000000000002', 'aaaaaaaa-0000-4000-8000-000000000002',
-       'Camillero', 'salud', repeat('Traslado de pacientes. ', 3), 9000, 10000, 'nocturno',
-       'planta', 'Metepec', 'publicada') $$,
+       'Camillero', 'salud', repeat('Traslado de pacientes. ', 3), 10800, 12000, 'nocturno',
+       'planta', 'Metepec', 'publicada', '{de_ley}') $$,
   'crea y publica de un jalón'
 );
 select is(
   (select estado from public.vacantes where id = 'cccccccc-0000-4000-8000-000000000002'),
   'publicada',
-  'su segunda vacante ya no pasa por revisión'
+  'verificada y con plan, se publica sin revisión'
 );
 delete from public.vacantes where id = 'cccccccc-0000-4000-8000-000000000002';
 select is((select count(*)::int from public.vacantes where id = 'cccccccc-0000-4000-8000-000000000002'),

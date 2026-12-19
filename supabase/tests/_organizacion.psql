@@ -1,0 +1,81 @@
+-- Escenario común de la Fase 0. Va después de _apoyo.psql, dentro de la transacción de la prueba.
+-- Organización "Jardín" (Neza y Metepec) con dueña, encargada de Neza y reclutador de Metepec; una
+-- empresa ajena; dos candidatas. Ana se postuló a Neza y Bety a Metepec.
+
+-- Corre una instrucción y devuelve su pista (hint), su código si no trae pista, o 'bien'. Con varias
+-- reglas que dan el mismo código, la pista dice cuál fue.
+create or replace function pruebas.pista(p_sql text)
+returns text
+language plpgsql
+as $$
+declare
+  v_pista text;
+begin
+  execute p_sql;
+  return 'bien';
+exception when others then
+  get stacked diagnostics v_pista = pg_exception_hint;
+  return coalesce(nullif(v_pista, ''), sqlstate);
+end;
+$$;
+grant execute on function pruebas.pista(text) to authenticated, anon;
+
+select pruebas.crear_usuario('fase0-duena@pgtap.test', 'empresa') as duena \gset
+select pruebas.crear_usuario('fase0-encargada@pgtap.test', 'empresa') as encargada \gset
+select pruebas.crear_usuario('fase0-reclutador@pgtap.test', 'empresa') as reclutador \gset
+select pruebas.crear_usuario('fase0-ajena@pgtap.test', 'empresa') as ajena \gset
+select pruebas.crear_usuario('fase0-nuevo@pgtap.test', 'empresa') as nuevo \gset
+select pruebas.crear_usuario('fase0-ana@pgtap.test', 'candidato') as ana \gset
+select pruebas.crear_usuario('fase0-bety@pgtap.test', 'candidato') as bety \gset
+select pruebas.crear_usuario('fase0-admin@pgtap.test', 'admin') as admin \gset
+
+\set org '''f0000000-0000-4000-8000-000000000001'''
+\set otra '''f0000000-0000-4000-8000-000000000002'''
+\set neza '''f1000000-0000-4000-8000-000000000001'''
+\set metepec '''f1000000-0000-4000-8000-000000000002'''
+\set v_neza '''f2000000-0000-4000-8000-000000000001'''
+\set v_metepec '''f2000000-0000-4000-8000-000000000002'''
+\set v_ajena '''f2000000-0000-4000-8000-000000000003'''
+
+insert into public.candidatos (perfil_id, municipio, sector, sueldo_min, turnos, celular) values
+  (:'ana', 'Toluca', 'salud', 9000, '{matutino}', '5512345678'),
+  (:'bety', 'Toluca', 'salud', 9000, '{matutino}', '5587654321');
+insert into public.experiencias (candidato_id, puesto, empresa, inicio)
+values (:'ana', 'Enfermera', 'Hospital Ficticio', date '2022-01-01');
+
+insert into public.empresas (id, nombre_comercial, tipo, sector, municipio, verificada) values
+  (:org, 'Hospital Jardín Pgtap', 'clinica_hospital', 'salud', 'Nezahualcóyotl', true),
+  (:otra, 'Empresa Ajena Pgtap', 'pyme', 'salud', 'Toluca', true);
+update public.empresa_plan set estado = 'activo' where empresa_id in (:org, :otra);
+update public.sucursales set id = :neza, nombre_corto = 'Neza', domicilio = 'Calle Uno 1', cp = '57000'
+ where empresa_id = :org;
+insert into public.sucursales (id, empresa_id, nombre_corto, domicilio, municipio, cp, estado_verificacion)
+values (:metepec, :org, 'Metepec', 'Calle Dos 2', 'Metepec', '52140', 'verificada');
+
+insert into public.empresa_miembros (empresa_id, perfil_id, rol, celular) values
+  (:org, :'duena', 'dueno', '5500000001'), (:org, :'encargada', 'encargado', '5500000002'),
+  (:org, :'reclutador', 'reclutador', '5500000003'), (:otra, :'ajena', 'dueno', '5500000004');
+insert into public.miembro_sucursales (empresa_id, perfil_id, sucursal_id) values
+  (:org, :'encargada', :neza), (:org, :'reclutador', :metepec);
+
+insert into public.vacantes (
+  id, empresa_id, sucursal_id, titulo, sector, descripcion, sueldo_min, sueldo_max, turno, contrato,
+  prestaciones, municipio, estado, publicada_en
+) values
+  (:v_neza, :org, :neza, 'Enfermera Neza', 'salud', repeat('Descripción de prueba. ', 3), 12000, 14000,
+   'matutino', 'planta', '{de_ley}', 'Nezahualcóyotl', 'publicada', now() - interval '1 day'),
+  (:v_metepec, :org, :metepec, 'Enfermera Metepec', 'salud', repeat('Descripción de prueba. ', 3), 12000, 14000,
+   'matutino', 'planta', '{de_ley}', 'Metepec', 'publicada', now() - interval '1 day');
+insert into public.vacantes (
+  id, empresa_id, titulo, sector, descripcion, sueldo_min, sueldo_max, turno, contrato, prestaciones, estado
+) values
+  (:v_ajena, :otra, 'Enfermera ajena', 'salud', repeat('Descripción de prueba. ', 3), 12000, 14000,
+   'matutino', 'planta', '{de_ley}', 'publicada');
+
+select pruebas.entrar_como(:'ana', 'candidato');
+select public.postularme(:v_neza) as p_ana \gset
+select pruebas.salir();
+select pruebas.entrar_como(:'bety', 'candidato');
+select public.postularme(:v_metepec) as p_bety \gset
+select pruebas.salir();
+update public.postulaciones set video_uid = repeat('a', 32) where id = :'p_ana';
