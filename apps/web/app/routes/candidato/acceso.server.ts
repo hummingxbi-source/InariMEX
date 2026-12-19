@@ -1,0 +1,164 @@
+import type { FiltrosVacantes } from "@inarimex/esquemas";
+import { data, redirect } from "react-router";
+import {
+  buscarVacantes,
+  guardadasDe,
+  municipiosConVacantes,
+  ordenarParaTi,
+  reglasCandidato,
+  servicioDeCv,
+  servicioDePostulaciones,
+} from "../../../server/dominios/candidato";
+import { reglasEmpresa, servicioDeVacantesPublicadas } from "../../../server/dominios/empresa";
+import { destinoTrasEntrar } from "../../../server/dominios/plataforma";
+import {
+  autorizar,
+  cookieDeCierre,
+  errorDeFormulario,
+  NoAutenticado,
+  obtenerSesion,
+  Prohibido,
+  type Sesion,
+  type Usuario,
+} from "../../../server/nucleo";
+
+/**
+ * Entrada común de las rutas del candidato (Parte A):
+ *   1. lee la sesión (y la renueva si hace falta),
+ *   2. llama a `autorizar` con la regla del CV,
+ *   3. sin sesión manda a /entrar; con otro rol, a su propio inicio.
+ * Devuelve los encabezados que la ruta debe mandar: `no-store` y, si se renovó, la cookie nueva.
+ */
+export async function entrarComoCandidato(
+  request: Request,
+  env: object,
+): Promise<{ usuario: Usuario; sesion: Sesion; encabezados: Headers }> {
+  const { sesion, setCookie } = await obtenerSesion(request, env);
+  const encabezados = new Headers({ "Cache-Control": "private, no-store" });
+  if (setCookie) encabezados.append("Set-Cookie", setCookie);
+
+  try {
+    const usuario = autorizar(sesion, reglasCandidato.miCv);
+    // autorizar ya garantizó la sesión; se repite para que TypeScript lo sepa.
+    if (!sesion) throw new NoAutenticado();
+    return { usuario, sesion, encabezados };
+  } catch (error) {
+    if (error instanceof NoAutenticado) {
+      const { pathname } = new URL(request.url);
+      throw redirect(`/entrar?siguiente=${encodeURIComponent(pathname)}`, {
+        headers: encabezados,
+      });
+    }
+    if (error instanceof Prohibido && sesion) {
+      throw redirect(destinoTrasEntrar(sesion.rol), { headers: encabezados });
+    }
+    throw error;
+  }
+}
+
+/**
+ * El CV del candidato para un loader. Si la sesión ya no corresponde a una cuenta de candidato
+ * (por ejemplo, la cuenta se borró al reiniciar la base local), cierra la sesión y manda a /entrar
+ * en vez de fallar con un error 500.
+ */
+export async function cvDelCandidato(
+  request: Request,
+  env: object,
+  acceso: { usuario: Usuario; sesion: Sesion; encabezados: Headers },
+) {
+  try {
+    return await servicioDeCv(acceso.sesion, env).obtener(acceso.usuario.id);
+  } catch (error) {
+    if (error instanceof NoAutenticado) {
+      const { pathname } = new URL(request.url);
+      const encabezados = new Headers(acceso.encabezados);
+      encabezados.delete("Set-Cookie");
+      encabezados.append("Set-Cookie", cookieDeCierre());
+      throw redirect(`/entrar?siguiente=${encodeURIComponent(pathname)}`, { headers: encabezados });
+    }
+    throw error;
+  }
+}
+
+/**
+ * RF-30 · "Vacantes para ti": las vacantes publicadas (B) ordenadas por coincidencia con el CV (A).
+ * Solo las de tu sector. La lectura pasa por la regla de B y por RLS con el token del candidato.
+ */
+export async function vacantesParaTi(
+  request: Request,
+  env: object,
+  acceso: { usuario: Usuario; sesion: Sesion; encabezados: Headers },
+) {
+  const cv = await cvDelCandidato(request, env, acceso);
+  autorizar(acceso.sesion, reglasEmpresa.verVacantesPublicadas);
+  const publicadas = await servicioDeVacantesPublicadas(acceso.sesion, env).listar(100);
+  return { cv, vacantes: ordenarParaTi(cv, publicadas) };
+}
+
+/**
+ * RF-31 · Buscar y filtrar. Misma lectura que "Vacantes para ti"; los filtros ya vienen validados
+ * con `esquemaFiltrosVacantes`. También da los municipios con vacantes para el filtro.
+ */
+export async function buscarVacantesDelCandidato(
+  request: Request,
+  env: object,
+  acceso: { usuario: Usuario; sesion: Sesion; encabezados: Headers },
+  filtros: FiltrosVacantes,
+) {
+  const cv = await cvDelCandidato(request, env, acceso);
+  autorizar(acceso.sesion, reglasEmpresa.verVacantesPublicadas);
+  const publicadas = await servicioDeVacantesPublicadas(acceso.sesion, env).listar(100);
+  return {
+    cv,
+    vacantes: buscarVacantes(cv, publicadas, filtros),
+    municipios: municipiosConVacantes(publicadas),
+  };
+}
+
+/**
+ * RF-33 y RF-36 · El servicio de postulaciones, después de `autorizar`. Las funciones de la base
+ * (D-026, D-027) sacan al candidato de la sesión y repiten la regla.
+ */
+export function postulacionesDelCandidato(
+  env: object,
+  acceso: { usuario: Usuario; sesion: Sesion; encabezados: Headers },
+) {
+  autorizar(acceso.sesion, reglasCandidato.misPostulaciones);
+  return servicioDePostulaciones(acceso.sesion, env);
+}
+
+/** RF-37 · Las vacantes guardadas, después de `autorizar`. RLS repite la regla (D-030). */
+export function guardadasDelCandidato(
+  env: object,
+  acceso: { usuario: Usuario; sesion: Sesion; encabezados: Headers },
+) {
+  autorizar(acceso.sesion, reglasCandidato.miCv);
+  return guardadasDe(acceso.sesion, env);
+}
+
+/** Respuesta de error de una action del candidato, conservando la cookie renovada. */
+export function errorConEncabezados(error: unknown, encabezados: Headers | null) {
+  // Los redirect que lanza entrarComoCandidato se dejan pasar tal cual.
+  if (error instanceof Response) throw error;
+  const respuesta = errorDeFormulario(error);
+  const unidos = new Headers(respuesta.init?.headers);
+  encabezados?.forEach((valor, clave) => {
+    unidos.append(clave, valor);
+  });
+  return data(respuesta.data, { status: respuesta.init?.status ?? 500, headers: unidos });
+}
+
+/** Encabezados de las páginas del candidato: nunca en caché y con la cookie renovada. */
+export function encabezadosPrivados({
+  loaderHeaders,
+  actionHeaders,
+}: {
+  loaderHeaders: Headers;
+  actionHeaders: Headers;
+}) {
+  const unidos = new Headers({ "Cache-Control": "private, no-store" });
+  for (const origen of [loaderHeaders, actionHeaders]) {
+    for (const cookie of origen.getSetCookie()) unidos.append("Set-Cookie", cookie);
+  }
+  return unidos;
+}

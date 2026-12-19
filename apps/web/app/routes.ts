@@ -1,0 +1,56 @@
+import { index, prefix, type RouteConfig, route } from "@react-router/dev/routes";
+
+// Mapa de rutas de toda la app. Cada parte agrega aquí las suyas (ver CONTRIBUTING.md).
+export default [
+  index("routes/inicio.tsx"),
+
+  // Parte C · acceso
+  route("registro", "routes/(publico)/registro.tsx"),
+  route("confirmar", "routes/(publico)/confirmar.tsx"),
+  route("entrar", "routes/(publico)/entrar.tsx"),
+  route("recuperar", "routes/(publico)/recuperar.tsx"),
+  route("restablecer", "routes/(publico)/restablecer.tsx"),
+  route("vacantes-cerca", "routes/(publico)/vacantes-cerca.tsx"),
+  route("salir", "routes/(publico)/salir.ts"),
+
+  // Parte A · candidato
+  ...prefix("candidato", [
+    index("routes/candidato/inicio.tsx"),
+    route("cv", "routes/candidato/mi-cv.tsx"),
+    route("cv/listo", "routes/candidato/cv-listo.tsx"),
+    route("vacantes", "routes/candidato/vacantes.tsx"),
+    route("vacantes/:id", "routes/candidato/vacante.tsx"),
+    route("vacantes/guardadas", "routes/candidato/guardadas.tsx"),
+    route("vacantes/:id/guardar", "routes/candidato/vacante-guardar.tsx"),
+    route("postulaciones", "routes/candidato/postulaciones.tsx"),
+    route("postulaciones/:id", "routes/candidato/postulacion.tsx"),
+    route("cv/datos", "routes/candidato/cv-datos.tsx"),
+    route("cv/experiencia", "routes/candidato/cv-experiencia.tsx"),
+    route("cv/formacion", "routes/candidato/cv-formacion.tsx"),
+    route("cv/puesto", "routes/candidato/cv-puesto.tsx"),
+    route("cv/diseno", "routes/candidato/cv-diseno.tsx"),
+    route("cv/foto", "routes/candidato/cv-foto.ts"),
+    route("vacantes/:id/logo", "routes/candidato/vacante-logo.ts"),
+  ]),
+
+  // Parte B · empresa
+  ...prefix("empresa", [
+    index("routes/empresa/inicio.tsx"),
+    route("perfil", "routes/empresa/perfil.tsx"),
+    route("vacantes/nueva", "routes/empresa/vacante-puesto.tsx", { id: "empresa-vacante-nueva" }),
+    route("vacantes/:id", "routes/empresa/vacante.tsx"),
+    route("vacantes/:id/puesto", "routes/empresa/vacante-puesto.tsx", {
+      id: "empresa-vacante-puesto",
+    }),
+    route("vacantes/:id/condiciones", "routes/empresa/vacante-condiciones.tsx"),
+    route("vacantes/:id/requisitos", "routes/empresa/vacante-requisitos.tsx"),
+    route("vacantes/:id/revisar", "routes/empresa/vacante-revisar.tsx"),
+    route("vacantes/:id/publicada", "routes/empresa/vacante-publicada.tsx"),
+    route("vacantes/:id/postulantes", "routes/empresa/postulantes.tsx"),
+    route("vacantes/:id/postulantes/:postulacionId", "routes/empresa/postulante.tsx"),
+    route("vacantes/:id/postulantes/:postulacionId/foto", "routes/empresa/postulante-foto.ts"),
+  ]),
+
+  route("api/salud", "routes/api/salud.ts"),
+  route("dev/ui", "routes/dev/ui.tsx"),
+] satisfies RouteConfig;

@@ -1,0 +1,206 @@
+/* Primeros pasos: preguntas de una en una, tarjetas que responden al toque y el festejo del CV.
+   Todo se apaga con "reducir movimiento". */
+
+/* Cada pregunta entra desde la derecha, rápido (menos de 300 ms, se siente inmediato). */
+@keyframes entra-pregunta {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.entra-pregunta {
+  animation: entra-pregunta 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Al tocar una tarjeta o un botón, se hunde un poco: respuesta en menos de 0.1 s. */
+.tarjeta-eleccion,
+.boton-toque {
+  transition:
+    transform 120ms ease-out,
+    background-color 160ms ease-out,
+    border-color 160ms ease-out;
+}
+.tarjeta-eleccion:active,
+.boton-toque:active {
+  transform: scale(0.97);
+}
+/* El círculo de la derecha se llena de naranja con su palomita al elegir. */
+.tarjeta-eleccion:has(input:checked) .marca-eleccion {
+  border-color: var(--color-orange);
+  background-color: var(--color-orange);
+  box-shadow: inset 0 0 0 4px var(--color-paper-2);
+  animation: marca-salta 220ms ease-out;
+}
+@keyframes marca-salta {
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+/* Los números de la vista previa suben de 0 a su valor (los anima PrimerosPasos). */
+.numero-grande {
+  font-variant-numeric: tabular-nums;
+}
+
+/* El zorro guía: asoma suave cuando cambia lo que dice. */
+@keyframes zorro-asoma {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.zorro-asoma {
+  animation: zorro-asoma 320ms ease-out both;
+}
+
+/* ===== Festejo al terminar el CV (sin sonido) ===== */
+@keyframes zorro-brinca {
+  0% {
+    transform: translateY(16px) scale(0.9);
+    opacity: 0;
+  }
+  35% {
+    transform: translateY(-22px) scale(1.04);
+    opacity: 1;
+  }
+  55% {
+    transform: translateY(0) scale(0.98, 1.02);
+  }
+  70% {
+    transform: translateY(-8px);
+  }
+  100% {
+    transform: none;
+  }
+}
+.festejo-zorro {
+  animation: zorro-brinca 900ms cubic-bezier(0.3, 0.7, 0.3, 1) both;
+  transform-origin: 50% 100%;
+}
+.festejo-zorro .zorro-cola {
+  animation: cola-feliz 450ms ease-in-out 900ms 4 alternate;
+  transform-origin: 258px 380px;
+}
+@keyframes cola-feliz {
+  to {
+    transform: rotate(-9deg);
+  }
+}
+
+/* Destellos de la paleta que salen del zorro (formas simples, no confeti de colores). */
+.festejo-chispas span {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  opacity: 0;
+  animation: chispa 1100ms cubic-bezier(0.2, 0.7, 0.3, 1) 250ms both;
+}
+@keyframes chispa {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.4) rotate(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1) rotate(var(--r));
+  }
+}
+.festejo-chispas span:nth-child(1) {
+  --x: -110px;
+  --y: -80px;
+  --r: 90deg;
+  background: var(--color-orange);
+}
+.festejo-chispas span:nth-child(2) {
+  --x: 120px;
+  --y: -70px;
+  --r: -120deg;
+  background: var(--color-sky-300);
+}
+.festejo-chispas span:nth-child(3) {
+  --x: -80px;
+  --y: -130px;
+  --r: 60deg;
+  background: var(--color-orange-300);
+  border-radius: 9999px;
+}
+.festejo-chispas span:nth-child(4) {
+  --x: 90px;
+  --y: -125px;
+  --r: 160deg;
+  background: var(--color-navy-2);
+}
+.festejo-chispas span:nth-child(5) {
+  --x: -140px;
+  --y: -20px;
+  --r: -60deg;
+  background: var(--color-sky-200);
+  border-radius: 9999px;
+}
+.festejo-chispas span:nth-child(6) {
+  --x: 145px;
+  --y: -15px;
+  --r: 45deg;
+  background: var(--color-orange);
+}
+.festejo-chispas span:nth-child(7) {
+  --x: 0px;
+  --y: -155px;
+  --r: 200deg;
+  background: var(--color-orange-200);
+}
+.festejo-chispas span:nth-child(8) {
+  --x: -40px;
+  --y: -105px;
+  --r: -30deg;
+  background: var(--color-sky-500);
+  border-radius: 9999px;
+}
+
+.festejo-texto {
+  animation: zorro-asoma 400ms ease-out 500ms both;
+}
+.festejo-detalle {
+  animation: zorro-asoma 400ms ease-out 750ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entra-pregunta,
+  .zorro-asoma,
+  .festejo-zorro,
+  .festejo-zorro .zorro-cola,
+  .festejo-texto,
+  .festejo-detalle,
+  .tarjeta-eleccion:has(input:checked) .marca-eleccion {
+    animation: none;
+  }
+  .festejo-chispas {
+    display: none;
+  }
+  .tarjeta-eleccion:active,
+  .boton-toque:active {
+    transform: none;
+  }
+}
+
+/* Las tarjetas de una lista entran una tras otra (sin estilos en línea, por la CSP). */
+.lista-escalonada > :nth-child(1) {
+  animation-delay: 150ms;
+}
+.lista-escalonada > :nth-child(2) {
+  animation-delay: 240ms;
+}
+.lista-escalonada > :nth-child(3) {
+  animation-delay: 330ms;
+}

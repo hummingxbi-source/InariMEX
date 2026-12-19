@@ -1,0 +1,12 @@
+@import "tailwindcss";
+@import "@inarimex/ui/estilos.css";
+/* Parte A: estilos de las plantillas del CV (vista previa y PDF). */
+@import "@inarimex/cv-plantillas/plantillas.css";
+@import "./features/recorrido/pantalla-carga.css";
+@import "./features/recorrido/esperas.css";
+@import "./features/vacantes/marca.css";
+@import "./features/primeros-pasos/primeros-pasos.css";
+@import "./features/recorrido/paisaje.css";
+
+/* Celular acostado: poca altura, así que las cabeceras altas se acomodan en dos columnas. */
+@custom-variant apaisado (@media (max-height: 599px) and (min-width: 640px));

@@ -1,0 +1,128 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Sesion } from "../../../nucleo";
+import { clienteDeUsuario } from "../../../nucleo/supabase/usuario";
+import type { EstadoPostulacion, EventoPostulacion, PostulacionResumen } from "../tipos";
+
+/**
+ * Postulaciones del candidato (RF-33, RF-36) con su token: las funciones de C (D-026) sacan a la
+ * persona de la sesión y RLS aplica en el historial. Este repositorio nunca manda el id del
+ * candidato. No decide permisos: traduce las pistas de error de la base.
+ */
+export type MotivoRechazo =
+  | "sin_permiso"
+  | "cv_incompleto"
+  | "vacante_no_disponible"
+  | "ya_postulado"
+  | "transicion_invalida";
+
+export type RepositorioPostulaciones = {
+  postularme(
+    vacanteId: string,
+  ): Promise<{ ok: true; id: string } | { ok: false; motivo: MotivoRechazo }>;
+  listar(): Promise<PostulacionResumen[]>;
+  eventos(postulacionIds: string[]): Promise<EventoPostulacion[]>;
+  retirar(postulacionId: string): Promise<{ ok: true } | { ok: false; motivo: MotivoRechazo }>;
+};
+
+const MOTIVOS: readonly MotivoRechazo[] = [
+  "sin_permiso",
+  "cv_incompleto",
+  "vacante_no_disponible",
+  "ya_postulado",
+  "transicion_invalida",
+];
+
+type ErrorBase = { code?: string; hint?: string | null; message?: string };
+
+/** Un rechazo esperado (con pista) se devuelve; cualquier otro error se lanza sin detalles. */
+function motivoDe(operacion: string, error: ErrorBase): MotivoRechazo {
+  const pista = error.hint as MotivoRechazo | undefined;
+  if (pista && MOTIVOS.includes(pista)) return pista;
+  console.error("candidato_postulacion_fallo", { operacion, codigo: error.code });
+  throw new Error(`Falló ${operacion}`);
+}
+
+type FilaResumen = {
+  id: string;
+  vacante_id: string;
+  estado: EstadoPostulacion;
+  coincidencia: number;
+  creado_en: string;
+  actualizado_en: string;
+  titulo: string;
+  empresa_nombre: string;
+  municipio: string | null;
+  sueldo_min: number | null;
+  sueldo_max: number | null;
+  turno: PostulacionResumen["turno"];
+  vacante_abierta: boolean;
+};
+
+export function crearRepositorioPostulaciones(
+  sesion: Sesion,
+  env: object,
+  cliente: SupabaseClient = clienteDeUsuario(sesion, env),
+): RepositorioPostulaciones {
+  return {
+    async postularme(vacanteId) {
+      const { data, error } = await cliente.rpc("postularme", { p_vacante_id: vacanteId });
+      if (error) return { ok: false, motivo: motivoDe("postularme", error) };
+      return { ok: true, id: data as string };
+    },
+
+    async listar() {
+      const { data, error } = await cliente.rpc("mis_postulaciones");
+      if (error) {
+        console.error("candidato_postulacion_fallo", { operacion: "listar", codigo: error.code });
+        throw new Error("Falló listar postulaciones");
+      }
+      return ((data ?? []) as FilaResumen[]).map((f) => ({
+        id: f.id,
+        vacanteId: f.vacante_id,
+        estado: f.estado,
+        coincidencia: f.coincidencia,
+        creadaEn: f.creado_en,
+        actualizadaEn: f.actualizado_en,
+        titulo: f.titulo,
+        empresaNombre: f.empresa_nombre,
+        municipio: f.municipio,
+        sueldoMin: f.sueldo_min,
+        sueldoMax: f.sueldo_max,
+        turno: f.turno,
+        vacanteAbierta: f.vacante_abierta,
+      }));
+    },
+
+    async eventos(postulacionIds) {
+      if (postulacionIds.length === 0) return [];
+      // Sin actor_id: el candidato no necesita saber qué persona de la empresa movió su proceso.
+      const { data, error } = await cliente
+        .from("postulacion_eventos")
+        .select("postulacion_id, a_estado, nota, actor_rol, creado_en")
+        .in("postulacion_id", postulacionIds)
+        .order("creado_en", { ascending: true })
+        .order("id", { ascending: true });
+      if (error) {
+        console.error("candidato_postulacion_fallo", { operacion: "eventos", codigo: error.code });
+        throw new Error("Falló leer el historial");
+      }
+      return (data ?? []).map((f) => ({
+        postulacionId: f.postulacion_id as string,
+        estado: f.a_estado as EstadoPostulacion,
+        nota: (f.nota as string | null) ?? null,
+        porEmpresa: f.actor_rol === "empresa" || f.actor_rol === "admin",
+        fecha: f.creado_en as string,
+      }));
+    },
+
+    async retirar(postulacionId) {
+      const { error } = await cliente.rpc("cambiar_estado_postulacion", {
+        p_postulacion_id: postulacionId,
+        p_nuevo_estado: "retirada",
+        p_nota: null,
+      });
+      if (error) return { ok: false, motivo: motivoDe("retirar", error) };
+      return { ok: true };
+    },
+  };
+}

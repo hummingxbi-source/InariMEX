@@ -1,0 +1,88 @@
+// Dominio empresa (Parte B). Lo que las rutas y otros dominios pueden usar.
+import type { Sesion } from "../../nucleo";
+import { crearRepositorioEmpresa } from "./repositorios/empresa";
+import { crearRepositorioLogos } from "./repositorios/logos";
+import { crearRepositorioPostulantes } from "./repositorios/postulantes";
+import { crearRepositorioVacantes } from "./repositorios/vacantes";
+import { crearServicioEmpresa } from "./servicios/empresa";
+import { crearServicioPostulantes } from "./servicios/postulantes";
+import { crearServicioVacantesPublicadas } from "./servicios/publicadas";
+import { crearServicioVacantes } from "./servicios/vacantes";
+
+export { reglasEmpresa } from "./permisos";
+export {
+  type Bandeja,
+  type Coincide,
+  coincideEn,
+  type DetallePostulante,
+  PESTANAS,
+  type Pestana,
+  pestanaDe,
+  type ServicioPostulantes,
+  type Siguientes,
+  siguientes,
+} from "./servicios/postulantes";
+export {
+  aVacanteParaCandidato,
+  type VacanteParaCandidato,
+} from "./servicios/publicadas";
+export {
+  diasRestantes,
+  estadoVisible,
+  PASOS_VACANTE,
+  type PasoVacante,
+  pasosCompletos,
+  type Semaforo,
+  type ServicioVacantes,
+  semaforo,
+} from "./servicios/vacantes";
+export type {
+  ContactoDePostulante,
+  CvDePostulante,
+  Empresa,
+  EstadoPostulacion,
+  MiEmpresa,
+  PasoDelProceso,
+  Postulante,
+  Vacante,
+} from "./tipos";
+export { SinEmpresa } from "./tipos";
+
+/** Perfil de la empresa con el cliente del usuario (RLS aplica). */
+export function servicioDeEmpresa(sesion: Sesion, env: object) {
+  return crearServicioEmpresa({ repo: crearRepositorioEmpresa(sesion, env) });
+}
+
+/** Vacantes de la empresa con el cliente del usuario (RLS aplica). */
+export function servicioDeVacantes(sesion: Sesion, env: object) {
+  return crearServicioVacantes({
+    repo: crearRepositorioVacantes(sesion, env),
+    empresas: crearRepositorioEmpresa(sesion, env),
+  });
+}
+
+/**
+ * Vacantes publicadas para el candidato (A, "Vacantes para ti"). Usa el token del candidato:
+ * RLS solo deja ver las publicadas y vigentes. Antes, la ruta llama a
+ * `autorizar(sesion, reglasEmpresa.verVacantesPublicadas)`.
+ */
+export function servicioDeVacantesPublicadas(sesion: Sesion, env: object) {
+  return crearServicioVacantesPublicadas({ repo: crearRepositorioVacantes(sesion, env) });
+}
+
+/**
+ * Postulantes de las vacantes de la empresa (RF-40 a RF-42) con su token: RLS solo deja ver las
+ * postulaciones a sus vacantes y el CV de quien se postuló (D-026, D-028).
+ */
+export function servicioDePostulantes(sesion: Sesion, env: object) {
+  const vacantes = servicioDeVacantes(sesion, env);
+  return crearServicioPostulantes({
+    repo: crearRepositorioPostulantes(sesion, env),
+    vacantePropia: (usuarioId, vacanteId) => vacantes.obtener(usuarioId, vacanteId),
+  });
+}
+
+/** El logo de la empresa de una vacante (o null). Lo pide la ruta después de `autorizar`. */
+export function logoDeVacante(sesion: Sesion, env: object, vacanteId: string) {
+  return crearRepositorioLogos(sesion, env).deVacante(vacanteId);
+}

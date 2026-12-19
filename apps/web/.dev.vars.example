@@ -1,0 +1,8 @@
+# Copia este archivo como .dev.vars (ya está en .gitignore) y llena los valores.
+# Local: los valores de Supabase salen de `pnpm exec supabase status`.
+# Staging y producción: `wrangler secret put NOMBRE --env staging`. Nunca en el repo.
+SUPABASE_URL=http://127.0.0.1:55321
+SUPABASE_LLAVE_PUBLICA=
+SUPABASE_LLAVE_SERVICIO=
+# openssl rand -base64 32
+SESION_SECRETO=

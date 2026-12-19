@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es-MX">
+  <body style="margin:0;padding:0;background:#F6F1E8;font-family:'DM Sans',Arial,sans-serif;color:#1C3561;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6F1E8;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#FBF8F2;border:1px solid #C9D2E1;border-radius:14px;padding:32px;">
+            <tr>
+              <td style="font-size:22px;font-weight:600;padding-bottom:24px;">
+                Inari<span style="color:#A95216;">MEX</span>
+              </td>
+            </tr>
+            <tr>
+              <td style="font-size:22px;font-weight:600;padding-bottom:12px;">Cambia tu contraseña</td>
+            </tr>
+            <tr>
+              <td style="font-size:16px;line-height:1.5;color:#3A4B6B;padding-bottom:24px;">
+                Recibimos una solicitud para cambiar la contraseña de tu cuenta. El enlace sirve una sola vez
+                y vence en una hora.
+              </td>
+            </tr>
+            <tr>
+              <td style="padding-bottom:24px;">
+                <a href="{{ .SiteURL }}/restablecer?token_hash={{ .TokenHash }}"
+                   style="display:inline-block;background:#F3842E;color:#1C3561;font-weight:600;font-size:16px;text-decoration:none;padding:14px 24px;border-radius:8px;">
+                  Cambiar contraseña
+                </a>
+              </td>
+            </tr>
+            <tr>
+              <td style="font-size:14px;line-height:1.5;color:#55627C;">
+                Si no lo pediste, ignora este correo: tu contraseña sigue igual.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

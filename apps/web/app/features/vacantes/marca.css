@@ -1,0 +1,46 @@
+/* Colores de empresa (Marca.tsx). Solo tonos de la paleta; todos dan 4.5:1 con el texto claro. */
+.marca-0 {
+  background-color: var(--color-navy);
+  color: var(--color-paper-2);
+}
+.marca-1 {
+  background-color: var(--color-sky-600);
+  color: var(--color-paper-2);
+}
+.marca-2 {
+  background-color: var(--color-cumple);
+  color: var(--color-paper-2);
+}
+.marca-3 {
+  background-color: var(--color-orange-texto);
+  color: var(--color-paper-2);
+}
+.marca-4 {
+  background-color: var(--color-navy-700);
+  color: var(--color-paper-2);
+}
+
+/* Respuesta al toque en tarjetas, atajos y botones del candidato (RNF-07). */
+.presionable {
+  transition:
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+.presionable:active {
+  transform: scale(0.98);
+}
+/* Al tocar el corazón, la tarjeta no se hunde. */
+.tarjeta-vacante:has(button:active) {
+  transform: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tarjeta-vacante:hover {
+    border-color: var(--color-sky-500);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .presionable:active {
+    transform: none;
+  }
+}

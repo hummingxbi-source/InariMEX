@@ -1,0 +1,52 @@
+/* Estilos de la página sin conexión. Valores de packages/ui/src/estilos/tokens.css. */
+html {
+  background: #f6f1e8;
+  color: #1c3561;
+  font-family: "DM Sans", system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right))
+    max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+  box-sizing: border-box;
+}
+main {
+  max-width: 28rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+h1 {
+  margin: 0.5rem 0 0;
+  font-size: 1.75rem;
+  font-weight: 600;
+}
+p {
+  margin: 0;
+  color: #3a4b6b;
+  line-height: 1.5;
+}
+.boton {
+  margin-top: 0.75rem;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: 8px;
+  background: #f3842e;
+  color: #1c3561;
+  font-weight: 600;
+  text-decoration: none;
+}
+.boton:focus-visible {
+  outline: 3px solid #6f93c4;
+  outline-offset: 2px;
+}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1C3561" />
+    <title>Sin conexión · InariMex</title>
+    <link rel="icon" href="/iconos/icono.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/sin-conexion.css" />
+  </head>
+  <body>
+    <!-- Página estática: el service worker la muestra cuando no hay red. No lleva scripts ni datos. -->
+    <main>
+      <img src="/iconos/icono.svg" alt="" width="56" height="56" />
+      <h1>Sin conexión</h1>
+      <p>No pudimos abrir esta página porque no hay internet. Revisa tu señal e intenta de nuevo.</p>
+      <!-- Un formulario GET sin action vuelve a pedir la misma dirección, sin JavaScript. -->
+      <form method="get"><button class="boton" type="submit">Intentar de nuevo</button></form>
+    </main>
+  </body>
+</html>

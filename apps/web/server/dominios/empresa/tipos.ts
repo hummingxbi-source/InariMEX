@@ -1,0 +1,128 @@
+import type {
+  Contrato,
+  EstadoVacante,
+  Grado,
+  Prestacion,
+  Sector,
+  TipoEmpresa,
+  Turno,
+} from "@inarimex/esquemas";
+
+// Tipos del dominio empresa (Parte B). Así ve el servidor una empresa y una vacante, sin nombres
+// de columnas.
+
+/** La cuenta es de empresa pero todavía no registra su empresa (primer ingreso). */
+export class SinEmpresa extends Error {
+  constructor() {
+    super("La cuenta todavía no tiene empresa");
+    this.name = "SinEmpresa";
+  }
+}
+
+export type Empresa = {
+  id: string;
+  nombreComercial: string;
+  tipo: TipoEmpresa;
+  sector: Sector;
+  municipio: string;
+  descripcion: string | null;
+  verificada: boolean;
+};
+
+/** La empresa vista por uno de sus miembros: incluye sus propios datos de contacto. */
+export type MiEmpresa = Empresa & {
+  puesto: string | null;
+  celular: string | null;
+};
+
+export type Vacante = {
+  id: string;
+  empresaId: string;
+  titulo: string;
+  sector: Sector;
+  area: string | null;
+  plazas: number;
+  descripcion: string | null;
+  sueldoMin: number | null;
+  sueldoMax: number | null;
+  turno: Turno | null;
+  horario: string | null;
+  contrato: Contrato | null;
+  prestaciones: Prestacion[];
+  municipio: string | null;
+  direccion: string | null;
+  mostrarDireccion: boolean;
+  escolaridadMin: Grado | null;
+  experienciaMinMeses: number;
+  habilidades: string[];
+  pideVideo: boolean;
+  preguntaVideo: string | null;
+  estado: EstadoVacante;
+  publicadaEn: string | null;
+  venceEn: string | null;
+  slug: string | null;
+  creadoEn: string;
+};
+
+/** Lo que el repositorio acepta guardar: nunca estado, fechas, slug ni empresa. */
+export type CamposVacante = Partial<
+  Omit<Vacante, "id" | "empresaId" | "estado" | "publicadaEn" | "venceEn" | "slug" | "creadoEn">
+>;
+
+/** Estados de la postulación (ARQUITECTURA 6.3). Los define C (D-026). */
+export type EstadoPostulacion =
+  | "enviada"
+  | "vista"
+  | "en_revision"
+  | "entrevista"
+  | "contratado"
+  | "descartado"
+  | "retirada";
+
+/** Un renglón de la bandeja (RF-40): lo mínimo del candidato para decidir a quién abrir. */
+export type Postulante = {
+  postulacionId: string;
+  candidatoId: string;
+  estado: EstadoPostulacion;
+  coincidencia: number;
+  postuladoEn: string;
+  nombre: string | null;
+  municipio: string | null;
+  puestoDeseado: string | null;
+  tieneFoto: boolean;
+  /** "Enfermera en Hospital X" de su experiencia más reciente, o null si no tiene. */
+  ultimaExperiencia: string | null;
+  mesesExperiencia: number;
+  sinExperiencia: boolean;
+};
+
+/** El CV que ve la empresa de quien se postuló (RF-41). Sin celular ni correo (D-062). */
+export type CvDePostulante = {
+  nombre: string | null;
+  sector: Sector | null;
+  /** Ruta de su foto en el bucket privado; la sirve el Worker (nunca va al navegador). */
+  fotoRuta: string | null;
+  municipio: string | null;
+  puestoDeseado: string | null;
+  resumen: string | null;
+  sueldoMin: number | null;
+  sueldoMax: number | null;
+  turnos: Turno[];
+  habilidades: string[];
+  idiomas: string[];
+  sinExperiencia: boolean;
+  experiencias: {
+    puesto: string;
+    empresa: string;
+    inicio: string;
+    fin: string | null;
+    actividades: string | null;
+  }[];
+  formaciones: { grado: Grado; escuela: string; carrera: string | null }[];
+  certificaciones: { nombre: string; emisor: string | null }[];
+};
+
+/** Se entrega solo cuando el candidato confirmó una entrevista (RN-29). */
+export type ContactoDePostulante = { celular: string | null; correo: string | null };
+
+export type PasoDelProceso = { estado: EstadoPostulacion; nota: string | null; fecha: string };

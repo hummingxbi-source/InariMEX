@@ -107,7 +107,7 @@ Una persona tiene un solo rol por cuenta. Si alguien quiere ser candidato y tamb
 | **RN-17** | Una persona solo puede postularse una vez a la misma vacante. Puede retirar su postulación mientras no esté en "Contratado". |
 | **RN-18** | Estados de la postulación: Enviada → Vista → En revisión → Entrevista → Contratado, o Descartado en cualquier punto. El candidato ve un nombre amable de cada estado. "Descartado" se le muestra como "La empresa siguió con otros perfiles". |
 | **RN-19** | No discriminación (LFT art. 133 y Ley Federal para Prevenir y Eliminar la Discriminación): las vacantes no pueden pedir edad, sexo, estado civil, embarazo, apariencia, religión ni condiciones de salud no relacionadas con el puesto. El formulario no tiene esos campos y el texto libre pasa por un filtro de palabras que manda la vacante a revisión. |
-| **RN-20** | Moderación: la **primera vacante** de cada empresa nueva pasa por revisión de un administrador (meta: menos de 4 horas hábiles). Las siguientes se publican al instante, salvo que el filtro de RN-19 o un reporte las marque. |
+| **RN-20** | Moderación: la **primera vacante** de cada empresa nueva pasa por revisión de un administrador (meta: menos de 4 horas hábiles). Las siguientes se publican al instante, salvo que el filtro de RN-19 o un reporte las marque. **Cambio por aprobar con Luis (D-038):** ninguna empresa publica hasta estar verificada; ver [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md). |
 | **RN-21** | Base de talentos: según el plan, la empresa ve un número limitado de perfiles completos al mes o todos. Lo que cambia entre planes se configura (RF-55). Luis pidió que el plan mayor tenga una experiencia de exploración continua tipo feed. |
 | **RN-22** | Headhunting es un servicio aparte, cotizado por Luis. En v1 la plataforma recibe la solicitud, la asigna y presenta la terna; el cobro del headhunting se hace fuera de la plataforma. **PENDIENTE P-05.** |
 | **RN-23** | Facturación: v1 **no emite CFDI** automáticamente. Las empresas que pidan factura la solicitan desde su cuenta (RF-47) y Luis la emite por fuera. **PENDIENTE P-07:** las empresas suelen necesitar CFDI para deducir; recomendamos integrar un servicio de facturación en v1.1. |
@@ -122,12 +122,12 @@ Una persona tiene un solo rol por cuenta. Si alguien quiere ser candidato y tamb
 ### Módulo A · Cuentas y acceso
 
 **RF-01 Registro de candidato (M).** Nombre, correo, celular (10 dígitos), contraseña, municipio o alcaldía, aceptación de Aviso de privacidad y Términos, y casilla de mayoría de edad.
-- CA: el correo se verifica con un enlace antes de poder postularse. Sin verificar puede armar su CV.
+- CA: el correo se verifica con un enlace **antes de poder entrar** (decidido el 8 dic 2026, D-006 en `docs/DECISIONES.md`). Celular y municipio se piden en el paso 1 del CV (D-005).
 - CA: si el correo o celular ya existe se muestra "Ya tienes cuenta, inicia sesión" sin revelar datos de otra persona.
 - CA: Turnstile (anti-bots de Cloudflare) protege el formulario.
 - CA: si el correo coincide con un pre-registro de candidato, la cuenta hereda su número de pre-registro y su beneficio (RN-12).
 
-**RF-02 Registro de empresa (M).** Nombre comercial, sector principal, tipo (PYME, cadena o franquicia, clínica u hospital, escuela, otro), nombre de quien registra, puesto, celular, correo, contraseña, municipio o alcaldía. RFC y razón social opcionales.
+**RF-02 Registro de empresa (M).** Nombre comercial, sector principal, tipo (PYME, cadena o franquicia, clínica u hospital, escuela, otro), nombre de quien registra, puesto, celular, correo, contraseña, municipio o alcaldía. **RFC y razón social obligatorios** (pedido por Luis el 15 dic 2026, D-038); se capturan en el primer ingreso, no en `/registro`. Verificación completa en [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md).
 - CA: mismas reglas de verificación y anti-bots que RF-01.
 - CA: el pre-registro de empresa se reconoce por correo y aplica el beneficio de lanzamiento.
 
@@ -140,6 +140,8 @@ Una persona tiene un solo rol por cuenta. Si alguien quiere ser candidato y tamb
 **RF-05 Acceso de administrador (M).** Misma pantalla de inicio de sesión; el rol lo asigna otro administrador. Segundo factor obligatorio (app autenticadora).
 
 **RF-06 Mi cuenta (M).** Cambiar correo (con verificación), contraseña, celular, preferencias de avisos, descargar mis datos (S), borrar mi cuenta (M, por ley).
+
+> **Cambió (D-045, 16 dic 2026):** RF-07 sube a **M** y se amplía con organizaciones y sucursales en RF-103 y RF-104, [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md).
 
 **RF-07 Invitar reclutadores (S).** El dueño de la cuenta invita por correo; el reclutador ve y gestiona vacantes pero no pagos. Límite de usuarios según plan.
 
@@ -240,6 +242,8 @@ Las preguntas de descarte no cambian el porcentaje; se muestran aparte como "Cum
 - CA: nunca muestra correo ni celular (RN-06).
 - CA: la vista de un mismo perfil en el mismo mes cuenta una sola vez.
 
+> **Propuesta (D-048, 16 dic 2026):** RF-105 sustituye a RF-46, [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md), sección 3.
+
 **RF-46 Exploración continua (S, pedido de Luis).** En el plan mayor, vista de tarjetas de perfil a pantalla completa que se recorren deslizando, con "Guardar", "Invitar" y "Siguiente". Respeta las mismas reglas de privacidad.
 
 **RF-47 Datos de facturación (M).** La empresa captura RFC, razón social, régimen, código postal y uso de CFDI; cada pago genera una solicitud de factura que ve el administrador (RN-23).
@@ -252,7 +256,7 @@ Las preguntas de descarte no cambian el porcentaje; se muestran aparte como "Cum
 
 **RF-52 Cobro recurrente (M).** Suscripción mensual con la pasarela de pago (tarjeta). Pago con OXXO o SPEI como pago de un mes sin renovación automática (S). Cambio de plan: subir aplica de inmediato con cobro proporcional; bajar aplica al siguiente periodo.
 
-**RF-53 Webhooks y estados (M).** El servidor recibe las notificaciones de la pasarela de pago, verifica la firma, guarda el evento crudo y actualiza el estado de la suscripción de forma idempotente. Estados: prueba, activa, pago pendiente (3 días de gracia con reintentos), vencida, cancelada.
+**RF-53 Webhooks y estados (M).** El servidor recibe las notificaciones de la pasarela de pago, verifica la firma, guarda el evento crudo y actualiza el estado de la suscripción de forma idempotente. Estados: prueba, activa, pago pendiente (5 días de gracia con reintentos), vencida, cancelada. *(Antes 3 días de gracia; cambiado el 16 dic, D-056, por aprobar con Luis.)*
 
 **RF-54 Historial de pagos (M).** Empresa y candidato ven sus pagos con comprobante descargable (no fiscal).
 
@@ -394,7 +398,7 @@ Remitente: `InariMex <avisos@inarimex.com>`. Respuesta a: correo de contacto (PE
 | NT-11 | Empresa | Vacante vence en 5, 3 y 0 días | Días restantes · "Renovar 30 días" | No |
 | NT-12 | Empresa | Primera vacante aprobada / requiere cambios | Resultado de moderación | No |
 | NT-13 | Empresa | Prueba termina en 3 días y el último día | Qué pasa al terminar · "Elegir plan" | No |
-| NT-14 | Empresa | Suscripción se renueva en 3 días | Monto y fecha | No |
+| NT-14 | Empresa | Suscripción se renueva en 5 días naturales (antes 3; lo pide la Ley Federal de Protección al Consumidor, art. 76 Bis) | Monto y fecha | No |
 | NT-15 | Empresa | Pago rechazado / días de gracia | Qué hacer · "Actualizar pago" | No |
 | NT-16 | Empresa | Pago confirmado | Comprobante | No |
 | NT-17 | Ambos | Mensaje nuevo sin leer después de 15 min (RF-44) | Fragmento · "Responder" | Sí |
@@ -576,14 +580,17 @@ Ver `ARQUITECTURA.md`, sección 5.
 | `--sky-300` | `#A9C1E2` | Bordes activos |
 | `--sky-200` / `--sky-100` | `#CFDDF0` / `#E6EEF8` | Campos, chips, fondos de vista previa |
 | `--orange` | `#F3842E` | **Acción principal** (un solo botón por pantalla), acentos del zorro |
-| `--orange-700` | `#C9621A` | Texto naranja sobre claro (contraste AA) |
+| `--orange-700` | `#C9621A` | Texto naranja **grande** sobre claro (3.6:1: no llega a AA en texto normal) |
+| `--orange-texto` | `#A95216` | Texto naranja normal sobre claro (4.8:1, AA). Agregado el 7 dic 2026 |
 | `--orange-300/200/100` | `#F9B985` / `#FCD3B0` / `#FDEBDB` | Avisos, contadores, insignias |
 | `--paper` | `#F6F1E8` | Fondo general de la app |
 | `--paper-2` | `#FBF8F2` | Tarjetas y paneles |
 | `--ink-soft` / `--ink-muted` | `#3A4B6B` / `#55627C` | Texto de apoyo |
 | `--mist` | `#C9D2E1` | Bordes y divisores |
 
-Colores de estado (nuevos, derivados para la app): verde "Cumple" `#2F7D5B` sobre `#E3F1EA`; rojo "No cumple" `#B3412E` sobre `#F8E4DF`. Sectores: Salud `--sky-600`, Restaurantes `--orange-700`, Escuelas `#2F7D5B`.
+Colores de estado (nuevos, derivados para la app): verde "Cumple" `#2D7756` sobre `#E3F1EA`; rojo "No cumple" `#B3412E` sobre `#F8E4DF`. Sectores: Salud `--sky-600`, Restaurantes `--orange-texto`, Escuelas `#2D7756`.
+
+> **Ajuste del 7 dic 2026 (C):** la prueba automática de contraste de `packages/ui` mostró que `#C9621A` sobre papel (3.6:1) y `#2F7D5B` sobre su fondo (4.3:1) no llegan a 4.5:1 (RNF-06). Se agregó `--orange-texto` y se oscureció apenas el verde. La fuente de verdad de los valores es `packages/ui/src/estilos/tokens.css`.
 
 ### 9.2 Tipografía
 DM Sans (400, 500, 600) para títulos y texto, como en la landing. Cifras tabulares en contadores y tablas. Escala: 12 / 14 / 16 / 18 / 22 / 28 / 40 / 64.
@@ -644,6 +651,10 @@ La división del trabajo entre los tres socios y lo que debe estar listo en cada
 | P-14 | Quién modera la primera vacante de cada empresa (RN-20 promete menos de 4 horas hábiles) | 18 dic |
 | P-15 | Política de reembolsos (CV que sale mal, cobro duplicado, cancelación de suscripción) | 8 ene |
 | P-16 | Costo del ambiente de staging (segundo proyecto de Supabase): confirmar que entra en los servicios que paga Luis | 4 dic |
+
+---
+
+> **RN-27, RN-28 y RF-95 a RF-102** (empresas verificadas, entrevistas seguras, reportes, encuesta y preguntas de descarte) están en [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md), con lo que falta aprobar con Luis. **RF-103 a RF-109** (organizaciones, usuarios, recorrido de talento, sueldo mínimo, pagos, distancia y foto) están en [`EMPRESA-SUCURSALES-Y-TALENTO.md`](EMPRESA-SUCURSALES-Y-TALENTO.md). **RF-110** (registro y organización) está en [`EMPRESA-REGISTRO.md`](EMPRESA-REGISTRO.md) y **RF-111** (campos por sector) en [`VACANTES-POR-SECTOR.md`](VACANTES-POR-SECTOR.md).
 
 ---
 

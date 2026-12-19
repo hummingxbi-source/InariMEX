@@ -1,0 +1,79 @@
+// Dominio candidato (Parte A). Lo que las rutas y otros dominios pueden usar.
+import type { Sesion } from "../../nucleo";
+import { crearRepositorioCv } from "./repositorios/cv";
+import { crearRepositorioFoto } from "./repositorios/foto";
+import { crearRepositorioGuardadas } from "./repositorios/guardadas";
+import { crearRepositorioPostulaciones } from "./repositorios/postulaciones";
+import { crearServicioCv } from "./servicios/cv";
+import { crearServicioFoto } from "./servicios/foto";
+import { crearServicioPostulaciones } from "./servicios/postulaciones";
+
+export { reglasCandidato } from "./permisos";
+export { busquedaDelToken } from "./repositorios/cv";
+export {
+  buscarVacantes,
+  hayFiltros,
+  municipiosConVacantes,
+  type Resultado,
+  sectorDeBusqueda,
+  type VacanteBuscable,
+} from "./servicios/busqueda";
+export {
+  type ClaveRazon,
+  type Coincidencia,
+  calcularCoincidencia,
+  ordenarParaTi,
+  type Razon,
+  type VacanteComparable,
+} from "./servicios/coincidencia";
+export {
+  calcularProgreso,
+  LIMITE_RENGLONES,
+  PASOS_CV,
+  type PasoCv,
+  type ProgresoCv,
+  type ServicioCv,
+} from "./servicios/cv";
+export { TAMANO_MAXIMO_FOTO } from "./servicios/foto";
+export { atajosDeBusqueda, elegirParaInicio } from "./servicios/inicio";
+export { aDatosPlantilla } from "./servicios/plantilla";
+export {
+  esFinal,
+  type MensajeDeEmpresa,
+  type PostulacionConHistorial,
+  type PostulacionConMensaje,
+  pasoDelProceso,
+  type ResultadoPostular,
+  type ServicioPostulaciones,
+  sePuedeRetirar,
+} from "./servicios/postulaciones";
+export type {
+  Certificacion,
+  Cv,
+  EstadoPostulacion,
+  EventoPostulacion,
+  Experiencia,
+  Formacion,
+  PostulacionResumen,
+  TipoRenglon,
+} from "./tipos";
+
+/** Arma el servicio del CV con el cliente del usuario (RLS aplica). */
+export function servicioDeCv(sesion: Sesion, env: object) {
+  return crearServicioCv({ repo: crearRepositorioCv(sesion, env) });
+}
+
+/** Arma el servicio de la foto con el cliente del usuario (las políticas de Storage aplican). */
+export function servicioDeFoto(sesion: Sesion, env: object) {
+  return crearServicioFoto({ repo: crearRepositorioFoto(sesion, env) });
+}
+
+/** Postulaciones del candidato con su token: las funciones de C y RLS aplican (D-026, D-027). */
+export function servicioDePostulaciones(sesion: Sesion, env: object) {
+  return crearServicioPostulaciones({ repo: crearRepositorioPostulaciones(sesion, env) });
+}
+
+/** Vacantes guardadas del candidato (RF-37) con su token: RLS aplica (D-030). */
+export function guardadasDe(sesion: Sesion, env: object) {
+  return crearRepositorioGuardadas(sesion, env);
+}
