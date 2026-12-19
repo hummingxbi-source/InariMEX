@@ -12,11 +12,14 @@ import { clienteDeUsuario } from "../../../nucleo/supabase/usuario";
 export type TipoDocumento = "application/pdf" | "image/jpeg" | "image/png" | "image/webp";
 export type Bucket = "constancias-fiscales" | "identificaciones";
 
+export type DocumentoGuardado = { nombre: string; bytes: number; tipo: string };
+
 export type RepositorioDocumentos = {
   guardar(bucket: Bucket, ruta: string, bytes: Uint8Array, tipo: TipoDocumento): Promise<void>;
   leer(bucket: Bucket, ruta: string): Promise<{ bytes: ArrayBuffer; tipoMime: string } | null>;
-  /** Nombres de los archivos que hay en la carpeta de la organización. */
-  listar(bucket: Bucket, empresaId: string): Promise<string[]>;
+  /** Los archivos que hay en la carpeta de la organización. */
+  listar(bucket: Bucket, empresaId: string): Promise<DocumentoGuardado[]>;
+  quitar(bucket: Bucket, rutas: string[]): Promise<void>;
 };
 
 function fallo(operacion: string): never {
@@ -47,7 +50,16 @@ export function crearRepositorioDocumentos(
     async listar(bucket, empresaId) {
       const { data, error } = await cliente.storage.from(bucket).list(empresaId, { limit: 10 });
       if (error) fallo("listar_documentos");
-      return (data ?? []).map((o) => o.name);
+      return (data ?? []).map((o) => ({
+        nombre: o.name,
+        bytes: Number(o.metadata?.size ?? 0),
+        tipo: String(o.metadata?.mimetype ?? ""),
+      }));
+    },
+
+    async quitar(bucket, rutas) {
+      const { error } = await cliente.storage.from(bucket).remove(rutas);
+      if (error) fallo("quitar_documento");
     },
   };
 }

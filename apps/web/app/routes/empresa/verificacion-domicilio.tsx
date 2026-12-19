@@ -1,6 +1,7 @@
 import { esquemaDomicilio } from "@inarimex/esquemas";
 import { Aviso, Boton } from "@inarimex/ui";
 import { data, Form, redirect, useNavigation } from "react-router";
+import { z } from "zod";
 import { servicioDeVerificacion } from "../../../server/dominios/empresa";
 import {
   datosDeFormulario,
@@ -8,11 +9,13 @@ import {
   validar,
   verificarOrigen,
 } from "../../../server/nucleo";
+import { Seccion } from "../../features/formularios/Seccion";
+import { useValidacion } from "../../features/formularios/useValidacion";
 import { AvisoRevision } from "../../features/registro-empresa/AvisoRevision";
 import { CamposDomicilio } from "../../features/registro-empresa/CamposDomicilio";
 import { ListaSucursales } from "../../features/registro-empresa/ListaSucursales";
 import { PasoRegistro } from "../../features/registro-empresa/PasoRegistro";
-import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
+import { IconoUbicacion } from "../../features/vacantes/iconos";
 import type { Route } from "./+types/verificacion-domicilio";
 import {
   encabezadosPrivados,
@@ -96,29 +99,34 @@ export default function VerificacionDomicilio({ loaderData: d, actionData }: Rou
   const navegacion = useNavigation();
   const intento =
     navegacion.state === "submitting" ? navegacion.formData?.get("intento") : undefined;
-  const campos: Record<string, string> = actionData?.campos ?? {};
   const unica = d.varias ? undefined : d.sucursales[0];
+  // Con varias no hay campos aquí: cada sucursal se llena en su pantalla.
+  const { campo, errores, formulario } = useValidacion(
+    unica ? esquemaDomicilio : z.object({}),
+    actionData,
+  );
 
   return (
-    <MarcoEmpresa empresa={d.empresa}>
-      <PasoRegistro
-        paso="domicilio"
-        conIdentificacion={d.conIdentificacion}
-        regresar="/empresa/verificacion"
-        titulo={d.varias ? "Tus sucursales" : "Domicilio"}
-        descripcion={
-          d.varias
-            ? "Donde va a trabajar la gente y donde la entrevistas."
-            : "Donde va a trabajar la gente y donde la entrevistas. Los candidatos lo verán en tus vacantes."
-        }
-      />
+    <PasoRegistro
+      empresa={d.empresa}
+      paso="domicilio"
+      conIdentificacion={d.conIdentificacion}
+      regresar="/empresa/verificacion"
+      titulo={d.varias ? "Tus sucursales" : "Domicilio"}
+      descripcion="Donde va a trabajar la gente y donde la entrevistas."
+    >
       <AvisoRevision estado={d.estado} motivo={d.motivo} />
-      <Form method="post" noValidate className="flex flex-col gap-6">
-        {actionData?.error && <Aviso tono="error">{campos.sucursales ?? actionData.error}</Aviso>}
+      <Form method="post" {...formulario} className="flex flex-col gap-6">
+        {actionData?.error && <Aviso tono="error">{errores.sucursales ?? actionData.error}</Aviso>}
         {unica ? (
           <>
-            <CamposDomicilio valores={unica} campos={campos} />
-            <p className="text-sm text-ink-muted">No puede ser una casa particular.</p>
+            <Seccion
+              Icono={IconoUbicacion}
+              titulo="Tu sucursal"
+              texto="Los candidatos lo verán en tus vacantes. No puede ser una casa particular."
+            >
+              <CamposDomicilio valores={unica} campo={campo} />
+            </Seccion>
             {/* Guarda lo escrito antes de pasar a la pantalla de la sucursal. */}
             <Boton
               type="submit"
@@ -144,6 +152,6 @@ export default function VerificacionDomicilio({ loaderData: d, actionData }: Rou
           {d.conIdentificacion ? "Guardar y seguir" : "Enviar a revisión"}
         </Boton>
       </Form>
-    </MarcoEmpresa>
+    </PasoRegistro>
   );
 }

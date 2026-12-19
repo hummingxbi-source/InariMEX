@@ -29,7 +29,6 @@ function fallo(operacion: string, error: { code?: string }): never {
 
 const aColumnas = (d: Omit<Empresa, "id" | "verificada">) => ({
   nombre_comercial: d.nombreComercial,
-  tipo: d.tipo,
   sector: d.sector,
   municipio: d.municipio,
   descripcion: d.descripcion,
@@ -47,7 +46,7 @@ export function crearRepositorioEmpresa(
       const { data, error } = await cliente
         .from("miembros")
         .select(
-          "rol, puesto, celular, organizaciones ( id, nombre_comercial, tipo, sector, municipio, descripcion, marca, sede, estado_verificacion )",
+          "rol, puesto, celular, organizaciones ( id, nombre_comercial, sector, municipio, descripcion, marca, sede, estado_verificacion )",
         )
         .eq("perfil_id", usuarioId)
         .maybeSingle();
@@ -58,7 +57,6 @@ export function crearRepositorioEmpresa(
       return {
         id: empresa.id as string,
         nombreComercial: empresa.nombre_comercial as string,
-        tipo: empresa.tipo as Empresa["tipo"],
         sector: empresa.sector as Empresa["sector"],
         municipio: empresa.municipio as string,
         descripcion: (empresa.descripcion as string | null) ?? null,

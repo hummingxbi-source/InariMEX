@@ -28,6 +28,8 @@ function montar(
     resolucion?: Resolucion | null;
     generico?: boolean;
     archivos?: string[];
+    constancias?: string[];
+    usados?: string[];
     falla?: Partial<Record<"rfc" | "sucursal" | "enviar", string>>;
   } = {},
 ) {
@@ -54,6 +56,7 @@ function montar(
     async ponerConstancia(id, ruta) {
       llamadas.push(`ruta:${id}:${ruta}`);
     },
+    idsDeRfc: async () => o.usados ?? [],
     sucursales: async () => o.sucursales ?? [SUCURSAL],
     async crearSucursal(id, empresaId, c) {
       tronar(o.falla?.sucursal);
@@ -77,7 +80,15 @@ function montar(
     async guardar(bucket, ruta, _bytes, tipo) {
       llamadas.push(`subir:${bucket}:${ruta}:${tipo}`);
     },
-    listar: async () => o.archivos ?? [],
+    listar: async (bucket) =>
+      ((bucket === "identificaciones" ? o.archivos : o.constancias) ?? []).map((nombre) => ({
+        nombre,
+        bytes: 1000,
+        tipo: "application/pdf",
+      })),
+    async quitar(bucket, rutas) {
+      llamadas.push(`quitar:${bucket}:${rutas.join("+")}`);
+    },
     leer: async () => ({ bytes: new ArrayBuffer(1), tipoMime: "application/pdf" }),
   };
   const servicio = crearServicioVerificacion({
@@ -121,12 +132,11 @@ describe("quién y cuándo", () => {
   it.each(["en_revision", "verificada"] as const)("con la empresa %s no se cambian", async (e) => {
     const { servicio, llamadas } = montar({ empresa: { estadoVerificacion: e }, rfc: RFC });
     const fijo = ["formulario"];
-    const fiscales = { fiscales: FISCALES, constancia: PDF, parcial: false };
+    const fiscales = { fiscales: FISCALES, parcial: false };
     expect(await camposDe(servicio.guardarFiscales(LAURA, fiscales))).toEqual(fijo);
     expect(await camposDe(servicio.guardarDomicilio(LAURA, DOMICILIO))).toEqual(fijo);
-    expect(
-      await camposDe(servicio.guardarIdentificacion(LAURA, { frente: PDF, reverso: PDF })),
-    ).toEqual(fijo);
+    expect(await camposDe(servicio.subirDocumento(LAURA, "frente", PDF))).toEqual(fijo);
+    expect(await camposDe(servicio.quitarDocumento(LAURA, "constancia"))).toEqual(fijo);
     expect(await camposDe(servicio.enviar(LAURA))).toEqual(fijo);
     expect(llamadas).toEqual([]);
   });
@@ -147,56 +157,80 @@ describe("quién y cuándo", () => {
   });
 });
 
-describe("datos fiscales", () => {
-  it("guarda el RFC y después la constancia en su ruta", async () => {
-    const { servicio, llamadas } = montar();
-    await servicio.guardarFiscales(LAURA, { fiscales: FISCALES, constancia: PDF, parcial: false });
-    expect(llamadas).toEqual([
-      `crearRfc:nuevo:${CLINICA}:HFJ010101AA1`,
-      `subir:constancias-fiscales:${CLINICA}/nuevo:application/pdf`,
-      `ruta:nuevo:${CLINICA}/nuevo`,
+describe("documentos", () => {
+  it("la constancia se sube antes del RFC y después el RFC toma ese id", async () => {
+    const antes = montar();
+    await antes.servicio.subirDocumento(LAURA, "constancia", PDF);
+    expect(antes.llamadas).toEqual([`subir:constancias-fiscales:${CLINICA}/nuevo:application/pdf`]);
+    const despues = montar({ constancias: ["subida"] });
+    await despues.servicio.guardarFiscales(LAURA, { fiscales: FISCALES, parcial: false });
+    expect(despues.llamadas).toEqual([
+      `crearRfc:subida:${CLINICA}:HFJ010101AA1`,
+      `ruta:subida:${CLINICA}/subida`,
     ]);
   });
 
-  it("para seguir hace falta la constancia, salvo que ya esté guardada", async () => {
-    const captura = { fiscales: FISCALES, constancia: null, parcial: false };
+  it("subir otra reemplaza la misma, y quitarla suelta la ruta del RFC", async () => {
+    const sin = montar({ constancias: ["subida"] });
+    await sin.servicio.subirDocumento(LAURA, "constancia", PDF);
+    expect(sin.llamadas).toEqual([`subir:constancias-fiscales:${CLINICA}/subida:application/pdf`]);
+    const con = montar({ rfc: CON_CONSTANCIA, constancias: ["rfc-1"] });
+    await con.servicio.quitarDocumento(LAURA, "constancia");
+    expect(con.llamadas).toEqual([
+      "ruta:rfc-1:null",
+      `quitar:constancias-fiscales:${CLINICA}/rfc-1`,
+    ]);
+  });
+
+  it("la constancia de un RFC rechazado no cuenta para el nuevo", async () => {
+    const { servicio } = montar({ constancias: ["viejo"], usados: ["viejo"] });
+    expect((await servicio.expediente(LAURA)).constancia).toBeNull();
+  });
+
+  it("un archivo que no es PDF ni imagen no se guarda, aunque diga serlo", async () => {
+    const { servicio, llamadas } = montar({ generico: true });
+    const malo = new TextEncoder().encode("<html><script>");
+    for (const documento of ["constancia", "frente"] as const) {
+      expect(await camposDe(servicio.subirDocumento(LAURA, documento, malo))).toEqual([documento]);
+    }
+    expect(llamadas).toEqual([]);
+  });
+
+  it("la identificación va por lados", async () => {
+    const { servicio, llamadas } = montar({ generico: true, archivos: ["frente"] });
+    await servicio.subirDocumento(LAURA, "reverso", PDF);
+    await servicio.quitarDocumento(LAURA, "frente");
+    expect(llamadas).toEqual([
+      `subir:identificaciones:${CLINICA}/reverso:application/pdf`,
+      `quitar:identificaciones:${CLINICA}/frente`,
+    ]);
+  });
+});
+
+describe("datos fiscales", () => {
+  it("para seguir hace falta la constancia", async () => {
+    const captura = { fiscales: FISCALES, parcial: false };
     const sin = montar({ rfc: RFC });
     expect(await camposDe(sin.servicio.guardarFiscales(LAURA, captura))).toEqual(["constancia"]);
     expect(sin.llamadas).toEqual([]);
-    const con = montar({ rfc: CON_CONSTANCIA });
+    const con = montar({ rfc: CON_CONSTANCIA, constancias: ["rfc-1"] });
     await con.servicio.guardarFiscales(LAURA, captura);
     expect(con.llamadas).toEqual(["actualizarRfc:rfc-1"]);
   });
 
-  it("guardar y salir acepta lo que haya, pero no una constancia sin RFC", async () => {
+  it("guardar y salir acepta lo que haya", async () => {
     const { servicio, llamadas } = montar();
-    await servicio.guardarFiscales(LAURA, { fiscales: null, constancia: null, parcial: true });
+    await servicio.guardarFiscales(LAURA, { fiscales: null, parcial: true });
     expect(llamadas).toEqual([]);
-    expect(
-      await camposDe(
-        servicio.guardarFiscales(LAURA, { fiscales: null, constancia: PDF, parcial: true }),
-      ),
-    ).toEqual(["rfc"]);
+    await servicio.guardarFiscales(LAURA, { fiscales: FISCALES, parcial: true });
+    expect(llamadas).toEqual([`crearRfc:nuevo:${CLINICA}:HFJ010101AA1`]);
   });
 
   it("explica cuando el RFC ya es de otra empresa", async () => {
-    const { servicio } = montar({ falla: { rfc: "repetido" } });
+    const { servicio } = montar({ falla: { rfc: "repetido" }, constancias: ["subida"] });
     expect(
-      await camposDe(
-        servicio.guardarFiscales(LAURA, { fiscales: FISCALES, constancia: PDF, parcial: false }),
-      ),
+      await camposDe(servicio.guardarFiscales(LAURA, { fiscales: FISCALES, parcial: false })),
     ).toEqual(["rfc"]);
-  });
-
-  it("un archivo que no es PDF ni imagen no se guarda, aunque diga serlo", async () => {
-    const { servicio, llamadas } = montar();
-    const constancia = new TextEncoder().encode("<html><script>");
-    expect(
-      await camposDe(
-        servicio.guardarFiscales(LAURA, { fiscales: FISCALES, constancia, parcial: false }),
-      ),
-    ).toEqual(["constancia"]);
-    expect(llamadas).toEqual([]);
   });
 
   it("reconoce el formato por sus primeros bytes", () => {
@@ -234,16 +268,6 @@ describe("enviar a revisión", () => {
       sucursales: [neza, { ...LISTA, id: "2", nombreCorto: "Metepec" }],
     });
     expect(await con.servicio.enviar(LAURA)).toEqual({ falta: null });
-  });
-
-  it("identificación: pide los dos lados y conserva el que ya estaba", async () => {
-    const nada = montar({ generico: true });
-    expect(
-      await camposDe(nada.servicio.guardarIdentificacion(LAURA, { frente: null, reverso: null })),
-    ).toEqual(["frente", "reverso"]);
-    const uno = montar({ generico: true, archivos: ["frente"] });
-    await uno.servicio.guardarIdentificacion(LAURA, { frente: null, reverso: PDF });
-    expect(uno.llamadas).toEqual([`subir:identificaciones:${CLINICA}/reverso:application/pdf`]);
   });
 });
 

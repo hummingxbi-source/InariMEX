@@ -1,8 +1,9 @@
 import { esquemaInvitar } from "@inarimex/esquemas";
-import { Aviso, Boton, Campo, IconoRegresar } from "@inarimex/ui";
-import { data, Form, Link, redirect, useNavigation } from "react-router";
+import { Aviso, Boton, Campo } from "@inarimex/ui";
+import { data, Form, redirect, useNavigation } from "react-router";
 import { servicioDeEquipo } from "../../../server/dominios/empresa";
 import { validar, verificarOrigen } from "../../../server/nucleo";
+import { useValidacion } from "../../features/formularios/useValidacion";
 import { RolYSucursales } from "../../features/registro-empresa/RolYSucursales";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
 import type { Route } from "./+types/equipo-invitar";
@@ -64,40 +65,33 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export default function Invitar({ loaderData: d, actionData }: Route.ComponentProps) {
   const enviando = useNavigation().state === "submitting";
-  const campos: Record<string, string> = actionData?.campos ?? {};
+  const { campo, errores, formulario } = useValidacion(esquemaInvitar, actionData, {
+    listas: ["sucursales"],
+  });
   return (
-    <MarcoEmpresa empresa={d.empresa}>
-      <Link
-        to="/empresa/equipo"
-        className="inline-flex min-h-11 items-center gap-1.5 self-start text-sky-600 hover:underline"
-      >
-        <IconoRegresar tamano={18} />
-        Equipo
-      </Link>
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-navy sm:text-3xl">Invita a alguien</h1>
-        <p className="text-ink-soft">
-          Entra directo a tu empresa. No le pedimos RFC ni identificación.
-        </p>
-      </header>
-      <Form method="post" noValidate className="flex flex-col gap-6">
+    <MarcoEmpresa
+      empresa={d.empresa}
+      titulo="Invita a alguien"
+      detalle="Entra directo a tu empresa. No le pedimos RFC ni identificación."
+      regresar={{ a: "/empresa/equipo", texto: "Equipo" }}
+    >
+      <Form method="post" {...formulario} className="flex flex-col gap-6">
         {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
         <Campo
           etiqueta="Su correo"
-          name="correo"
+          {...campo("correo")}
           type="email"
           inputMode="email"
           autoComplete="off"
           placeholder="Ej. nora@tuempresa.com"
           ayuda="Si ya usa ese correo para buscar empleo en InariMex, pídele el del trabajo."
-          error={campos.correo}
         />
         <RolYSucursales
           roles={d.esDueno ? ["encargado", "reclutador", "dueno"] : ["reclutador"]}
           rolInicial={d.esDueno ? "encargado" : "reclutador"}
           sucursales={d.sucursales}
           variasALaVez={false}
-          campos={campos}
+          campos={errores}
         />
         <Boton type="submit" anchoCompleto cargando={enviando}>
           Crear invitación

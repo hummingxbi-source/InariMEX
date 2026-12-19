@@ -1,4 +1,4 @@
-import { IconoRegresar, unir } from "@inarimex/ui";
+import { unir } from "@inarimex/ui";
 import { data, Link } from "react-router";
 import { PESTANAS, type Pestana, servicioDePostulantes } from "../../../server/dominios/empresa";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
@@ -74,25 +74,12 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
 export default function Postulantes({ loaderData }: Route.ComponentProps) {
   const { vacante, pestana, cuentas, total, postulantes } = loaderData;
   return (
-    <MarcoEmpresa empresa={loaderData.empresa}>
-      <nav aria-label="Regresar">
-        <Link
-          to={`/empresa/vacantes/${vacante.id}`}
-          className="inline-flex min-h-11 items-center gap-1.5 text-sky-600 underline-offset-4 hover:underline"
-        >
-          <IconoRegresar tamano={18} />
-          {vacante.titulo}
-        </Link>
-      </nav>
-
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-navy sm:text-3xl">Postulantes</h1>
-        <p className="text-ink-soft">
-          {total === 1 ? "1 persona se postuló" : `${total} personas se postularon`}. Primero quien
-          más coincide con la vacante.
-        </p>
-      </header>
-
+    <MarcoEmpresa
+      empresa={loaderData.empresa}
+      titulo="Postulantes"
+      detalle={`${total === 1 ? "1 persona se postuló" : `${total} personas se postularon`}. Primero quien más coincide con la vacante.`}
+      regresar={{ a: `/empresa/vacantes/${vacante.id}`, texto: vacante.titulo }}
+    >
       <nav aria-label="Estados" className="-mx-4 overflow-x-auto px-4">
         <ul className="flex gap-2">
           {PESTANAS.map((p) => (

@@ -1,18 +1,23 @@
-import {
-  esquemaContactoEquipo,
-  esquemaPerfilEmpresa,
-  SECTORES,
-  TIPOS_EMPRESA,
-} from "@inarimex/esquemas";
-import { Aviso, Boton, Campo, unir } from "@inarimex/ui";
+import { esquemaContactoEquipo, esquemaPerfilEmpresa } from "@inarimex/esquemas";
+import { Aviso, Boton, Campo } from "@inarimex/ui";
 import { useState } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { servicioDeEmpresa, servicioDeVerificacion } from "../../../server/dominios/empresa";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
-import { Chips, Seleccion } from "../../features/cv/Seleccion";
+import { AreaTexto } from "../../features/formularios/AreaTexto";
+import { CampoCelular } from "../../features/formularios/CampoCelular";
+import { Desplegable } from "../../features/formularios/Desplegable";
+import { Seccion } from "../../features/formularios/Seccion";
+import { useValidacion } from "../../features/formularios/useValidacion";
+import { TarjetasSector } from "../../features/primeros-pasos/TarjetasSector";
 import { PasoRegistro } from "../../features/registro-empresa/PasoRegistro";
+import {
+  IconoMarca,
+  IconoPersona,
+  IconoSucursal,
+  IconoSucursales,
+} from "../../features/vacantes/iconos";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
-import { NOMBRE_SECTOR, NOMBRE_TIPO_EMPRESA } from "../../features/vacantes/textos";
 import type { Route } from "./+types/perfil";
 import { encabezadosPrivados, entrarComoEmpresa, errorConEncabezados } from "./acceso.server";
 
@@ -44,7 +49,6 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         : await servicioDeVerificacion(sesion, env).pideIdentificacion(),
       valores: {
         nombreComercial: empresa?.nombreComercial ?? "",
-        tipo: empresa?.tipo ?? "",
         sector: empresa?.sector ?? "",
         municipio: empresa?.municipio ?? "",
         descripcion: empresa?.descripcion ?? "",
@@ -97,178 +101,153 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
 }
 
-const ENLACE = "inline-flex min-h-11 items-center text-sky-600 underline-offset-4 hover:underline";
+const ENLACE =
+  "inline-flex min-h-11 items-center font-medium text-paper-2 underline decoration-sky-500 underline-offset-4 hover:decoration-orange";
 
 export default function PerfilEmpresa({ loaderData, actionData }: Route.ComponentProps) {
   const enviando = useNavigation().state === "submitting";
   const { valores, primeraVez, varias } = loaderData;
   const soloContacto = !primeraVez && !loaderData.esDueno;
-  const campos = actionData?.campos ?? {};
-  const [descripcion, setDescripcion] = useState(valores.descripcion);
+  const { campo, errores, formulario } = useValidacion(
+    soloContacto ? esquemaContactoEquipo : esquemaPerfilEmpresa,
+    actionData,
+  );
+  const [sector, setSector] = useState<string>(valores.sector);
 
-  return (
-    <MarcoEmpresa empresa={loaderData.nombreEmpresa ?? undefined}>
-      {primeraVez ? (
-        <PasoRegistro
-          paso="empresa"
-          regresar="/empresa/empezar"
-          conIdentificacion={loaderData.conIdentificacion}
-          descripcion={
-            varias
-              ? "Empieza por los datos generales. Después agregas cada sucursal."
-              : "Así te verán los candidatos."
-          }
-        />
-      ) : (
-        <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold text-navy sm:text-3xl">
-            {soloContacto ? "Tus datos" : "Perfil de tu empresa"}
-          </h1>
-          <p className="text-ink-soft">
-            {soloContacto
-              ? "Los demás datos los cambia quien administra la cuenta."
-              : "Así te presentas con los candidatos."}
-          </p>
-          <nav aria-label="Mi empresa" className="flex flex-wrap gap-x-5">
-            {loaderData.esDueno && (
-              <Link to="/empresa/verificacion" className={ENLACE}>
-                Datos fiscales y sucursales
-              </Link>
-            )}
-            {loaderData.conEquipo && (
-              <Link to="/empresa/equipo" className={ENLACE}>
-                Equipo
-              </Link>
-            )}
-          </nav>
-        </header>
-      )}
+  const contenido = (
+    <Form method="post" {...formulario} className="flex flex-col gap-6">
+      {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
 
-      <Form method="post" noValidate className="flex flex-col gap-6">
-        {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
-
-        {!soloContacto && (
-          <>
+      {!soloContacto && (
+        <>
+          <Seccion
+            Icono={IconoSucursal}
+            titulo="Cómo te conocen"
+            texto="Es lo primero que ve quien busca trabajo."
+          >
             <Campo
+              {...campo("nombreComercial")}
               etiqueta={varias ? "Nombre general de la empresa" : "Nombre comercial"}
-              name="nombreComercial"
               autoComplete="organization"
               placeholder={varias ? "Ej. Hospital Jardín" : "Ej. Clínica Santa Lucía"}
               ayuda={varias ? "El que comparten todas tus sucursales, sin la sede." : undefined}
               defaultValue={valores.nombreComercial}
-              error={campos.nombreComercial}
-            />
-            <Seleccion
-              etiqueta="Tipo de empresa"
-              name="tipo"
-              defaultValue={valores.tipo}
-              opciones={TIPOS_EMPRESA.map((t) => ({ valor: t, texto: NOMBRE_TIPO_EMPRESA[t] }))}
-              error={campos.tipo}
-            />
-            <Chips
-              leyenda="Sector principal"
-              nombre="sector"
-              tipo="radio"
-              opciones={SECTORES.map((s) => ({ valor: s, texto: NOMBRE_SECTOR[s] }))}
-              marcadas={[valores.sector]}
-              error={campos.sector}
             />
             <Campo
+              {...campo("municipio")}
               etiqueta="Municipio o alcaldía"
-              name="municipio"
               placeholder="Ej. Metepec"
               defaultValue={valores.municipio}
-              error={campos.municipio}
             />
+            <AreaTexto
+              {...campo("descripcion")}
+              etiqueta="Sobre tu empresa (opcional)"
+              rows={3}
+              maximo={600}
+              placeholder="Ej. Clínica con urgencias y consulta externa. Equipo de 40 personas."
+              defaultValue={valores.descripcion}
+            />
+          </Seccion>
 
-            <label className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium text-ink-soft">Sobre tu empresa (opcional)</span>
-              <textarea
-                name="descripcion"
-                rows={3}
-                maxLength={600}
-                value={descripcion}
-                onChange={(e) => setDescripcion(e.currentTarget.value)}
-                placeholder="Ej. Clínica con urgencias y consulta externa. Equipo de 40 personas."
-                aria-describedby="descripcion-cuenta"
-                className="rounded-campo border border-mist bg-paper-2 px-4 py-3 text-base text-navy placeholder:text-sky-600 placeholder:italic focus:border-navy focus:outline-none focus:ring-3 focus:ring-sky-200"
+          <Seccion
+            suelta
+            Icono={IconoSucursales}
+            titulo="Sector principal"
+            texto="Con esto te mostramos a las personas indicadas."
+          >
+            <TarjetasSector valor={sector} alCambiar={setSector} error={errores.sector} />
+          </Seccion>
+
+          {!varias && (
+            <Desplegable
+              Icono={IconoMarca}
+              titulo="¿Tu sucursal es parte de una marca?"
+              texto="Por ejemplo, la sede Neza de una cadena."
+              etiqueta="Opcional"
+              abierto={Boolean(valores.marca || valores.sede)}
+            >
+              <p className="text-sm text-ink-soft">
+                Nos ayuda a encontrarte si después se registra quien administra toda la marca.
+              </p>
+              <Campo
+                {...campo("marca")}
+                etiqueta="Marca"
+                placeholder="Ej. Hospital Jardín"
+                defaultValue={valores.marca}
               />
-              <span
-                id="descripcion-cuenta"
-                className="self-end text-sm text-ink-muted tabular-nums"
-              >
-                {descripcion.length}/600
-              </span>
-              {campos.descripcion && (
-                <span className="text-sm font-semibold text-orange-texto">
-                  {campos.descripcion}
-                </span>
-              )}
-            </label>
+              <Campo
+                {...campo("sede")}
+                etiqueta="Tu sede"
+                placeholder="Ej. Neza"
+                defaultValue={valores.sede}
+              />
+            </Desplegable>
+          )}
+        </>
+      )}
 
-            {!varias && (
-              <details
-                className="text-ink-soft"
-                open={Boolean(valores.marca || campos.marca || campos.sede)}
-              >
-                <summary className="flex min-h-11 cursor-pointer items-center text-sky-600">
-                  ¿Tu sucursal es parte de una marca? (opcional)
-                </summary>
-                <div className="flex flex-col gap-4 pt-2">
-                  <p>
-                    Nos ayuda a encontrarte si después se registra quien administra toda la marca.
-                  </p>
-                  <Campo
-                    etiqueta="Marca"
-                    name="marca"
-                    placeholder="Ej. Hospital Jardín"
-                    defaultValue={valores.marca}
-                    error={campos.marca}
-                  />
-                  <Campo
-                    etiqueta="Tu sede"
-                    name="sede"
-                    placeholder="Ej. Neza"
-                    defaultValue={valores.sede}
-                    error={campos.sede}
-                  />
-                </div>
-              </details>
-            )}
-          </>
-        )}
+      <Seccion
+        Icono={IconoPersona}
+        titulo="Tus datos de contacto"
+        texto="Solo los ve tu empresa y el equipo de InariMex."
+      >
+        <Campo
+          {...campo("puesto")}
+          etiqueta="Tu puesto"
+          autoComplete="organization-title"
+          placeholder="Ej. Coordinadora de recursos humanos"
+          defaultValue={valores.puesto}
+        />
+        <CampoCelular {...campo("celular")} etiqueta="Tu celular" defaultValue={valores.celular} />
+      </Seccion>
 
-        <fieldset
-          className={unir("flex flex-col gap-4", !soloContacto && "border-t border-mist pt-6")}
-        >
-          <legend className="sr-only">Tus datos de contacto</legend>
-          <p className="text-sm text-ink-muted">
-            Tus datos de contacto solo los ve tu empresa y el equipo de InariMex.
-          </p>
-          <Campo
-            etiqueta="Tu puesto"
-            name="puesto"
-            autoComplete="organization-title"
-            placeholder="Ej. Coordinadora de recursos humanos"
-            defaultValue={valores.puesto}
-            error={campos.puesto}
-          />
-          <Campo
-            etiqueta="Tu celular"
-            name="celular"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel-national"
-            placeholder="Ej. 55 1234 5678"
-            defaultValue={valores.celular}
-            error={campos.celular}
-          />
-        </fieldset>
+      <Boton type="submit" anchoCompleto cargando={enviando}>
+        {primeraVez ? "Guardar y continuar" : "Guardar cambios"}
+      </Boton>
+    </Form>
+  );
 
-        <Boton type="submit" anchoCompleto cargando={enviando}>
-          {primeraVez ? "Guardar y continuar" : "Guardar cambios"}
-        </Boton>
-      </Form>
+  if (primeraVez) {
+    return (
+      <PasoRegistro
+        paso="empresa"
+        regresar="/empresa/empezar"
+        conIdentificacion={loaderData.conIdentificacion}
+        descripcion={
+          varias
+            ? "Empieza por los datos generales. Después agregas cada sucursal."
+            : "Así te verán los candidatos."
+        }
+      >
+        {contenido}
+      </PasoRegistro>
+    );
+  }
+  return (
+    <MarcoEmpresa
+      empresa={loaderData.nombreEmpresa ?? undefined}
+      titulo={soloContacto ? "Tus datos" : "Perfil de tu empresa"}
+      detalle={
+        soloContacto
+          ? "Los demás datos los cambia quien administra la cuenta."
+          : "Así te presentas con los candidatos."
+      }
+      junto={
+        <nav aria-label="Mi empresa" className="flex flex-wrap gap-x-6">
+          {loaderData.esDueno && (
+            <Link to="/empresa/verificacion" className={ENLACE}>
+              Datos fiscales y sucursales
+            </Link>
+          )}
+          {loaderData.conEquipo && (
+            <Link to="/empresa/equipo" className={ENLACE}>
+              Equipo
+            </Link>
+          )}
+        </nav>
+      }
+    >
+      {contenido}
     </MarcoEmpresa>
   );
 }

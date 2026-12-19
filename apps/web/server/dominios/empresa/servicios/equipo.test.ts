@@ -48,11 +48,21 @@ function montar(rol: RolEquipo | null, sucursales = ["neza", "metepec"], pista?:
       return "Hospital";
     },
     async descartarYPedirAcceso(rfc) {
+      if (rfc === "CON-DOCUMENTOS" && !llamadas.some((l) => l.startsWith("quitar doc"))) {
+        throw new CambioDeEquipoRechazado("registro_en_uso");
+      }
       anotar(`descartar y pedir:${rfc}`);
       return "Hospital";
     },
   };
+  const documentos = {
+    listar: async () => [{ nombre: "d", bytes: 1, tipo: "application/pdf" }],
+    async quitar(bucket: string) {
+      llamadas.push(`quitar documentos:${bucket}`);
+    },
+  };
   const servicio = crearServicioEquipo({
+    documentos,
     empresas: repoEmpresaFalso({ [LAURA]: rol ? { ...empresaDe(), rol } : null }).repo,
     sucursales: { sucursales: async () => sucursales.map(sucursal) },
     repo,
@@ -146,5 +156,18 @@ describe("sucursales y avisos", () => {
     const aMedias = montar("dueno");
     await aMedias.servicio.pedirAcceso(LAURA, "RFC");
     expect(aMedias.llamadas).toEqual(["descartar y pedir:RFC"]);
+  });
+
+  it("solo quita los documentos subidos cuando el RFC sí existe", async () => {
+    const con = montar("dueno");
+    await con.servicio.pedirAcceso(LAURA, "CON-DOCUMENTOS");
+    expect(con.llamadas).toEqual([
+      "quitar documentos:constancias-fiscales",
+      "quitar documentos:identificaciones",
+      "descartar y pedir:CON-DOCUMENTOS",
+    ]);
+    const malo = montar("dueno", undefined, "empresa_no_encontrada");
+    expect(await camposDe(malo.servicio.pedirAcceso(LAURA, "X"))).toHaveProperty("rfc");
+    expect(malo.llamadas).toEqual([]);
   });
 });

@@ -1,10 +1,13 @@
-import { esquemaSucursal } from "@inarimex/esquemas";
-import { Aviso, Boton, Campo, IconoRegresar } from "@inarimex/ui";
+import { esquemaSucursal, esquemaSucursalConActual } from "@inarimex/esquemas";
+import { Aviso, Boton, Campo } from "@inarimex/ui";
 import { useState } from "react";
-import { data, Form, Link, redirect, useNavigation } from "react-router";
+import { data, Form, redirect, useNavigation } from "react-router";
 import { servicioDeVerificacion } from "../../../server/dominios/empresa";
 import { datosDeFormulario, NoEncontrado, validar, verificarOrigen } from "../../../server/nucleo";
+import { Seccion } from "../../features/formularios/Seccion";
+import { useValidacion } from "../../features/formularios/useValidacion";
 import { CamposDomicilio } from "../../features/registro-empresa/CamposDomicilio";
+import { IconoSucursal, IconoUbicacion } from "../../features/vacantes/iconos";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
 import type { Route } from "./+types/sucursal";
 import {
@@ -82,50 +85,30 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 export default function SucursalDeEmpresa({ loaderData, actionData }: Route.ComponentProps) {
   const enviando = useNavigation().state === "submitting";
   const { empresa, nueva, bloqueado, valores, pideNombreActual } = loaderData;
-  const campos = actionData?.campos ?? {};
+  const { campo, formulario } = useValidacion(
+    pideNombreActual ? esquemaSucursalConActual : esquemaSucursal,
+    actionData,
+  );
   const [nombreCorto, setNombreCorto] = useState(valores.nombreCorto);
 
   return (
-    <MarcoEmpresa empresa={empresa}>
-      <Link
-        to="/empresa/verificacion/domicilio"
-        className="inline-flex min-h-11 items-center gap-1.5 self-start text-sky-600 hover:underline"
-      >
-        <IconoRegresar tamano={18} />
-        Tus sucursales
-      </Link>
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold text-navy sm:text-3xl">
-          {nueva ? "Agrega una sucursal" : valores.nombreCorto || "Tu primera sucursal"}
-        </h1>
-        <p className="text-ink-soft">Cada vacante sale de una sucursal, con su propio domicilio.</p>
-      </header>
-
+    <MarcoEmpresa
+      empresa={empresa}
+      regresar={{ a: "/empresa/verificacion/domicilio", texto: "Tus sucursales" }}
+      titulo={nueva ? "Agrega una sucursal" : valores.nombreCorto || "Tu primera sucursal"}
+      detalle="Cada vacante sale de una sucursal, con su propio domicilio."
+    >
       {bloqueado ? (
         <Aviso tono="info" titulo="Esta sucursal no se puede cambiar por ahora">
           Lo estamos revisando o ya está verificado.
         </Aviso>
       ) : (
-        <Form method="post" noValidate className="flex flex-col gap-6">
+        <Form method="post" {...formulario} className="flex flex-col gap-6">
           {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
-          {pideNombreActual && (
-            <Campo
-              etiqueta="¿Cómo le dicen a la que ya tienes?"
-              name="nombreActual"
-              maxLength={60}
-              placeholder="Ej. Centro"
-              ayuda="Para distinguirlas en tus vacantes."
-              error={campos.nombreActual}
-            />
-          )}
-          <Campo
-            etiqueta={nueva ? "¿Cómo le dicen a la nueva?" : "¿Cómo le dicen a esta sucursal?"}
-            name="nombreCorto"
-            maxLength={60}
-            placeholder="Ej. Neza"
-            value={nombreCorto}
-            onChange={(e) => setNombreCorto(e.currentTarget.value)}
-            ayuda={
+          <Seccion
+            Icono={IconoSucursal}
+            titulo="Cómo la distingues"
+            texto={
               <>
                 Los candidatos verán{" "}
                 <span className="font-semibold text-navy">
@@ -133,12 +116,31 @@ export default function SucursalDeEmpresa({ loaderData, actionData }: Route.Comp
                 </span>
               </>
             }
-            error={campos.nombreCorto}
-          />
-          <CamposDomicilio valores={valores} campos={campos} />
-          <p className="text-sm text-ink-muted">
-            Aquí también serán las entrevistas. No puede ser una casa particular.
-          </p>
+          >
+            {pideNombreActual && (
+              <Campo
+                {...campo("nombreActual")}
+                etiqueta="¿Cómo le dicen a la que ya tienes?"
+                maxLength={60}
+                placeholder="Ej. Centro"
+              />
+            )}
+            <Campo
+              {...campo("nombreCorto")}
+              etiqueta={nueva ? "¿Cómo le dicen a la nueva?" : "¿Cómo le dicen a esta sucursal?"}
+              maxLength={60}
+              placeholder="Ej. Neza"
+              value={nombreCorto}
+              onChange={(e) => setNombreCorto(e.currentTarget.value)}
+            />
+          </Seccion>
+          <Seccion
+            Icono={IconoUbicacion}
+            titulo="Dónde está"
+            texto="Aquí también serán las entrevistas. No puede ser una casa particular."
+          >
+            <CamposDomicilio valores={valores} campo={campo} />
+          </Seccion>
           <Boton type="submit" anchoCompleto cargando={enviando}>
             Guardar sucursal
           </Boton>

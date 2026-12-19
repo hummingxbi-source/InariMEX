@@ -3,11 +3,26 @@ import { Aviso, Boton, Campo, Casilla } from "@inarimex/ui";
 import { data, Form, redirect, useNavigation } from "react-router";
 import { pasosCompletos, servicioDeVacantes } from "../../../server/dominios/empresa";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
-import { Chips } from "../../features/cv/Seleccion";
-import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
+import { Opciones } from "../../features/formularios/Opciones";
+import { Seccion } from "../../features/formularios/Seccion";
+import { useValidacion } from "../../features/formularios/useValidacion";
+import {
+  IconoCalendario,
+  IconoDinero,
+  IconoDocumento,
+  IconoManana,
+  IconoMixto,
+  IconoNoche,
+  IconoRegalo,
+  IconoReloj,
+  IconoTarde,
+  IconoUbicacion,
+} from "../../features/vacantes/iconos";
 import { PasoVacante } from "../../features/vacantes/PasoVacante";
+import { TarjetaEnVivo, useTarjetaEnVivo } from "../../features/vacantes/TarjetaEnVivo";
 import {
   conComasDeMiles,
+  DETALLE_CONTRATO,
   NOMBRE_CONTRATO,
   NOMBRE_PRESTACION,
   NOMBRE_TURNO,
@@ -46,6 +61,13 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
         id: v.id,
         empresa: empresa.nombreComercial,
         completos: pasosCompletos(v),
+        tarjeta: {
+          titulo: v.titulo,
+          sueldoMin: v.sueldoMin,
+          sueldoMax: v.sueldoMax,
+          turno: v.turno,
+          municipio: v.municipio ?? empresa.municipio,
+        },
         valores: {
           sueldoMin: conComasDeMiles(v.sueldoMin?.toString() ?? ""),
           sueldoMax: conComasDeMiles(v.sueldoMax?.toString() ?? ""),
@@ -85,118 +107,138 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   }
 }
 
+const ICONO_TURNO = {
+  matutino: IconoManana,
+  vespertino: IconoTarde,
+  nocturno: IconoNoche,
+  mixto: IconoMixto,
+  fines_de_semana: IconoCalendario,
+};
+
 export default function VacanteCondiciones({ loaderData, actionData }: Route.ComponentProps) {
   const enviando = useNavigation().state === "submitting";
   const { valores } = loaderData;
-  const campos = actionData?.campos ?? {};
+  const { campo, errores, formulario } = useValidacion(esquemaVacanteCondiciones, actionData, {
+    listas: ["prestaciones"],
+  });
+  const vivo = useTarjetaEnVivo(loaderData.tarjeta);
   // Mientras escribes el sueldo, se ponen las comas de miles (12,000). El servidor las quita.
   const ponerComas = (evento: React.FormEvent<HTMLInputElement>) => {
     evento.currentTarget.value = conComasDeMiles(evento.currentTarget.value);
   };
 
   return (
-    <MarcoEmpresa empresa={loaderData.empresa}>
-      <PasoVacante
-        paso="condiciones"
-        id={loaderData.id}
-        completos={loaderData.completos}
-        descripcion="Un sueldo claro atrae más postulaciones."
-      >
-        <Form method="post" noValidate className="flex flex-col gap-6">
-          {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
+    <PasoVacante
+      empresa={loaderData.empresa}
+      paso="condiciones"
+      id={loaderData.id}
+      completos={loaderData.completos}
+      descripcion="Un sueldo claro atrae más postulaciones."
+      junto={
+        <TarjetaEnVivo empresa={loaderData.empresa} datos={vivo.datos} className="hidden lg:flex" />
+      }
+    >
+      <Form method="post" {...formulario} onInput={vivo.alEscribir} className="flex flex-col gap-6">
+        {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
+        <Seccion Icono={IconoDinero} titulo="Sueldo mensual" texto="Antes de impuestos, en pesos.">
+          <div className="grid grid-cols-2 gap-4">
+            <Campo
+              {...campo("sueldoMin")}
+              etiqueta="Desde"
+              inputMode="numeric"
+              placeholder="Ej. 12,000"
+              onInput={ponerComas}
+              defaultValue={valores.sueldoMin}
+            />
+            <Campo
+              {...campo("sueldoMax")}
+              etiqueta="Hasta"
+              inputMode="numeric"
+              placeholder="Ej. 15,000"
+              onInput={ponerComas}
+              defaultValue={valores.sueldoMax}
+            />
+          </div>
+        </Seccion>
 
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm font-medium text-ink-soft">Sueldo mensual</legend>
-            <div className="grid grid-cols-2 gap-4">
-              <Campo
-                etiqueta="Desde"
-                name="sueldoMin"
-                inputMode="numeric"
-                placeholder="Ej. 12,000"
-                onInput={ponerComas}
-                defaultValue={valores.sueldoMin}
-                error={campos.sueldoMin}
-              />
-              <Campo
-                etiqueta="Hasta"
-                name="sueldoMax"
-                inputMode="numeric"
-                placeholder="Ej. 15,000"
-                onInput={ponerComas}
-                defaultValue={valores.sueldoMax}
-                error={campos.sueldoMax}
-              />
-            </div>
-          </fieldset>
-
-          <Chips
+        <Seccion Icono={IconoReloj} titulo="Horario">
+          <Opciones
             leyenda="Turno"
             nombre="turno"
-            tipo="radio"
-            opciones={TURNOS.map((t) => ({ valor: t, texto: NOMBRE_TURNO[t] }))}
+            opciones={TURNOS.map((t) => ({
+              valor: t,
+              texto: NOMBRE_TURNO[t],
+              Icono: ICONO_TURNO[t],
+            }))}
             marcadas={[valores.turno]}
-            error={campos.turno}
+            error={errores.turno}
           />
           <Campo
-            etiqueta="Días y horario (opcional)"
-            name="horario"
+            {...campo("horario")}
+            etiqueta="Días y horas (opcional)"
             placeholder="Ej. Lunes a viernes de 7:00 a 15:00"
             defaultValue={valores.horario}
-            error={campos.horario}
           />
-          <Chips
+        </Seccion>
+
+        <Seccion Icono={IconoDocumento} titulo="Contrato">
+          <Opciones
             leyenda="Tipo de contrato"
             nombre="contrato"
-            tipo="radio"
-            opciones={CONTRATOS.map((c) => ({ valor: c, texto: NOMBRE_CONTRATO[c] }))}
+            opciones={CONTRATOS.map((c) => ({
+              valor: c,
+              texto: NOMBRE_CONTRATO[c],
+              detalle: DETALLE_CONTRATO[c],
+            }))}
             marcadas={[valores.contrato]}
-            error={campos.contrato}
+            error={errores.contrato}
           />
-          <Chips
-            leyenda="Prestaciones (opcional)"
+        </Seccion>
+
+        <Seccion Icono={IconoRegalo} titulo="Prestaciones">
+          <Opciones
+            leyenda="Marca todas las que das"
             nombre="prestaciones"
             tipo="checkbox"
             opciones={PRESTACIONES.map((p) => ({ valor: p, texto: NOMBRE_PRESTACION[p] }))}
             marcadas={valores.prestaciones}
-            error={campos.prestaciones ?? campos["prestaciones.0"]}
+            error={errores.prestaciones ?? errores["prestaciones.0"]}
           />
+        </Seccion>
 
-          <fieldset className="flex flex-col gap-4">
-            <legend className="mb-1 text-sm font-medium text-ink-soft">Dónde es el trabajo</legend>
-            <Campo
-              etiqueta="Municipio o alcaldía"
-              name="municipio"
-              placeholder="Ej. Toluca"
-              defaultValue={valores.municipio}
-              error={campos.municipio}
-            />
-            <Campo
-              etiqueta="Dirección (opcional)"
-              name="direccion"
-              autoComplete="street-address"
-              placeholder="Ej. Av. Ficticia 123, col. Centro"
-              defaultValue={valores.direccion}
-              error={campos.direccion}
-            />
-            <Casilla
-              name="mostrarDireccion"
-              etiqueta={
-                <>
-                  Mostrar la dirección a los candidatos
-                  <span className="block text-sm text-ink-muted">
-                    Si no la marcas, solo verán el municipio.
-                  </span>
-                </>
-              }
-              defaultChecked={valores.mostrarDireccion}
-            />
-          </fieldset>
+        <Seccion Icono={IconoUbicacion} titulo="Dónde es el trabajo">
+          <Campo
+            {...campo("municipio")}
+            etiqueta="Municipio o alcaldía"
+            placeholder="Ej. Toluca"
+            defaultValue={valores.municipio}
+          />
+          <Campo
+            {...campo("direccion")}
+            etiqueta="Dirección (opcional)"
+            autoComplete="street-address"
+            placeholder="Ej. Av. Ficticia 123, col. Centro"
+            defaultValue={valores.direccion}
+          />
+          <Casilla
+            name="mostrarDireccion"
+            etiqueta={
+              <>
+                Mostrar la dirección a los candidatos
+                <span className="block text-sm text-ink-muted">
+                  Si no la marcas, solo verán el municipio.
+                </span>
+              </>
+            }
+            defaultChecked={valores.mostrarDireccion}
+          />
+        </Seccion>
 
-          <Boton type="submit" anchoCompleto cargando={enviando}>
-            Guardar y seguir
-          </Boton>
-        </Form>
-      </PasoVacante>
-    </MarcoEmpresa>
+        <TarjetaEnVivo empresa={loaderData.empresa} datos={vivo.datos} className="lg:hidden" />
+        <Boton type="submit" anchoCompleto cargando={enviando}>
+          Guardar y seguir
+        </Boton>
+      </Form>
+    </PasoVacante>
   );
 }

@@ -127,7 +127,7 @@ Una persona tiene un solo rol por cuenta. Si alguien quiere ser candidato y tamb
 - CA: Turnstile (anti-bots de Cloudflare) protege el formulario.
 - CA: si el correo coincide con un pre-registro de candidato, la cuenta hereda su número de pre-registro y su beneficio (RN-12).
 
-**RF-02 Registro de empresa (M).** Nombre comercial, sector principal, tipo (PYME, cadena o franquicia, clínica u hospital, escuela, otro), nombre de quien registra, puesto, celular, correo, contraseña, municipio o alcaldía. **RFC y razón social obligatorios** (pedido por Luis el 15 dic 2026, D-038); se capturan en el primer ingreso, no en `/registro`. Verificación completa en [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md).
+**RF-02 Registro de empresa (M).** Nombre comercial, sector principal, nombre de quien registra, puesto, celular, correo, contraseña, municipio o alcaldía. **RFC y razón social obligatorios** (pedido por Luis el 15 dic 2026, D-038); se capturan en el primer ingreso, no en `/registro`. Verificación completa en [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md).
 - CA: mismas reglas de verificación y anti-bots que RF-01.
 - CA: el pre-registro de empresa se reconoce por correo y aplica el beneficio de lanzamiento.
 

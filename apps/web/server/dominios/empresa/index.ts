@@ -42,6 +42,7 @@ export {
   semaforo,
 } from "./servicios/vacantes";
 export {
+  type DocumentoDeVerificacion,
   type Expediente,
   type Pendiente,
   type ServicioVerificacion,
@@ -80,6 +81,7 @@ export function servicioDeEquipo(sesion: Sesion, env: object) {
     empresas: crearRepositorioEmpresa(sesion, env),
     sucursales: crearRepositorioVerificacion(sesion, env),
     repo: crearRepositorioEquipo(sesion, env),
+    documentos: crearRepositorioDocumentos(sesion, env),
   });
 }
 

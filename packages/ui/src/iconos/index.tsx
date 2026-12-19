@@ -1,6 +1,6 @@
 import { Icono, type PropsIcono } from "./Icono";
 
-export type { PropsIcono } from "./Icono";
+export { Icono, type PropsIcono } from "./Icono";
 
 export function IconoOjo(props: PropsIcono) {
   return (
@@ -45,6 +45,14 @@ export function IconoListo(props: PropsIcono) {
     <Icono {...props}>
       <circle cx="12" cy="12" r="8.5" />
       <path d="m8.3 12.2 2.5 2.5 4.9-5" />
+    </Icono>
+  );
+}
+
+export function IconoPalomita(props: PropsIcono) {
+  return (
+    <Icono strokeWidth={2.25} {...props}>
+      <path pathLength={1} d="m5.5 12.5 4.2 4.2 8.8-9" />
     </Icono>
   );
 }

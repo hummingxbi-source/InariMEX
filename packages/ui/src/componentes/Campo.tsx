@@ -1,5 +1,5 @@
 import { type InputHTMLAttributes, type ReactNode, useId, useState } from "react";
-import { IconoAlerta, IconoOjo, IconoOjoCerrado } from "../iconos";
+import { IconoAlerta, IconoOjo, IconoOjoCerrado, IconoPalomita } from "../iconos";
 import { unir } from "../unir";
 
 export type PropsCampo = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & {
@@ -8,6 +8,8 @@ export type PropsCampo = Omit<InputHTMLAttributes<HTMLInputElement>, "id"> & {
   ayuda?: ReactNode;
   /** Mensaje que dice qué hacer ("Te faltan 2 dígitos del celular"), nunca un código. */
   error?: string | undefined;
+  /** Lo que escribió cumple: muestra una palomita discreta al final del campo. */
+  correcto?: boolean;
   id?: string;
 };
 
@@ -15,6 +17,7 @@ export function Campo({
   etiqueta,
   ayuda,
   error,
+  correcto = false,
   id,
   type = "text",
   className,
@@ -45,10 +48,16 @@ export function Campo({
             "placeholder:text-sky-600 placeholder:italic transition-colors",
             "focus:border-navy focus:outline-none focus-visible:outline-none focus:ring-3 focus:ring-sky-200",
             error ? "border-orange-texto" : "border-mist hover:border-sky-300",
-            esContrasena && "pr-12",
+            (esContrasena || correcto) && "pr-12",
           )}
           {...props}
         />
+        {correcto && !error && !esContrasena && (
+          <IconoPalomita
+            tamano={20}
+            className="palomita pointer-events-none absolute inset-y-0 right-4 my-auto text-cumple"
+          />
+        )}
         {esContrasena && (
           <button
             type="button"
@@ -69,9 +78,9 @@ export function Campo({
       {error && (
         <p
           id={idError}
-          className="flex items-center gap-1.5 text-sm font-semibold text-orange-texto"
+          className="mensaje-campo flex items-start gap-1.5 text-sm font-semibold text-orange-texto"
         >
-          <IconoAlerta tamano={16} />
+          <IconoAlerta tamano={16} className="mt-0.5 shrink-0" />
           {error}
         </p>
       )}

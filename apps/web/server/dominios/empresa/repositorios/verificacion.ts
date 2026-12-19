@@ -20,7 +20,9 @@ export type RepositorioVerificacion = {
   rfcVigente(empresaId: string): Promise<RfcDeEmpresa | null>;
   crearRfc(id: string, empresaId: string, datos: DatosFiscales): Promise<void>;
   actualizarRfc(id: string, datos: DatosFiscales): Promise<void>;
-  ponerConstancia(rfcId: string, ruta: string): Promise<void>;
+  ponerConstancia(rfcId: string, ruta: string | null): Promise<void>;
+  /** Ids de todos sus RFC, también los rechazados. */
+  idsDeRfc(empresaId: string): Promise<string[]>;
   /** Locales activos, del más antiguo al más nuevo. */
   sucursales(empresaId: string): Promise<Sucursal[]>;
   crearSucursal(id: string, empresaId: string, campos: CamposSucursal): Promise<void>;
@@ -103,6 +105,16 @@ export function crearRepositorioVerificacion(
         .update({ constancia_path: ruta })
         .eq("id", rfcId);
       if (error) fallo("poner_constancia", error);
+    },
+
+    async idsDeRfc(empresaId) {
+      const { data, error } = await cliente
+        .from("organizacion_rfc")
+        .select("id")
+        .eq("organizacion_id", empresaId)
+        .limit(100);
+      if (error) fallo("ids_de_rfc", error);
+      return (data ?? []).map((f) => f.id);
     },
 
     async sucursales(empresaId) {

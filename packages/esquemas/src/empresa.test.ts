@@ -17,7 +17,6 @@ const errores = (r: { success: boolean; error?: { issues: { path: PropertyKey[] 
 describe("perfil de empresa (RF-02)", () => {
   const valido = {
     nombreComercial: "  Clínica Ficticia  ",
-    tipo: "clinica_hospital",
     sector: "salud",
     municipio: "Metepec",
     descripcion: "",
@@ -32,14 +31,13 @@ describe("perfil de empresa (RF-02)", () => {
     expect(r.descripcion).toBeNull();
   });
 
-  it("rechaza tipo y sector fuera del catálogo y celular corto", () => {
+  it("rechaza un sector fuera del catálogo y celular corto", () => {
     const r = esquemaPerfilEmpresa.safeParse({
       ...valido,
-      tipo: "corporativo",
       sector: "mineria",
       celular: "55123",
     });
-    expect(errores(r)).toEqual(expect.arrayContaining(["tipo", "sector", "celular"]));
+    expect(errores(r)).toEqual(expect.arrayContaining(["sector", "celular"]));
   });
 
   it("no acepta campos de más (como un rol o un id de empresa)", () => {
