@@ -1,11 +1,11 @@
 # Probar la Fase 1 de empresa en tu computadora
 
-Rama: `b/rediseno-registro` (trae toda la Fase 1 y el rediseño). Contraseña de todas las cuentas: `prueba-inarimex-local`.
+Rama: `b/equipo-y-acceso` (trae toda la Fase 1 y el rediseño). Contraseña de todas las cuentas: `prueba-inarimex-local`.
 
 ## Preparar
 
 ```bash
-git fetch && git checkout b/rediseno-registro
+git fetch && git checkout b/equipo-y-acceso
 pnpm install
 pnpm exec supabase start      # si ya estaba corriendo, no hace nada
 pnpm exec supabase db reset   # aplica las tablas nuevas; borra lo que tengas en tu base LOCAL
