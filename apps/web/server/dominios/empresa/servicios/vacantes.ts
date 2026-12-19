@@ -133,11 +133,15 @@ export function crearServicioVacantes(deps: {
     tieneCambiosPorRevisar: (id: string) => repo.tieneCambiosPorRevisar(id),
 
     /** Crea el borrador con el paso 1 y devuelve su id. */
-    async crear(usuarioId: string, datos: DatosVacantePuesto): Promise<string> {
+    async crear(
+      usuarioId: string,
+      datos: DatosVacantePuesto,
+      sucursalId?: string,
+    ): Promise<string> {
       const empresaId = await miEmpresaId(usuarioId);
       const id = nuevoId();
       try {
-        await repo.crear(id, empresaId, datos);
+        await repo.crear(id, empresaId, sucursalId ? { ...datos, sucursalId } : datos);
       } catch (error) {
         explicar(error, "Llegaste al máximo de vacantes abiertas. Cierra alguna para crear otra.");
       }

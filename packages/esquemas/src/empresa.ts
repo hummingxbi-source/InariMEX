@@ -1,12 +1,11 @@
 import { z } from "zod";
 import { GRADOS, SECTORES, TURNOS } from "./candidato";
-import { casilla } from "./comunes";
+import { casilla, correo } from "./comunes";
 
 // Contratos de la Parte B (empresa). Entradas del perfil de empresa (RF-02) y de publicar
 // vacante (RF-20). Sin campos de edad, sexo, estado civil ni apariencia (RN-19).
 // El servidor valida siempre, aunque el navegador ya lo haya hecho.
 
-export const TIPOS_EMPRESA = ["pyme", "cadena", "clinica_hospital", "escuela", "otro"] as const;
 export const CONTRATOS = ["planta", "temporal", "por_proyecto", "honorarios"] as const;
 export const PRESTACIONES = [
   "de_ley",
@@ -30,7 +29,16 @@ export const ESTADOS_VACANTE = [
   "vencida",
 ] as const;
 
-export type TipoEmpresa = (typeof TIPOS_EMPRESA)[number];
+/** Semáforo de verificación de la empresa (EMPRESA-CIERRE 3.1). */
+export const ESTADOS_VERIFICACION = [
+  "sin_datos",
+  "en_revision",
+  "correccion_pedida",
+  "rechazada",
+  "verificada",
+] as const;
+
+export type EstadoVerificacion = (typeof ESTADOS_VERIFICACION)[number];
 export type Contrato = (typeof CONTRATOS)[number];
 export type Prestacion = (typeof PRESTACIONES)[number];
 export type EstadoVacante = (typeof ESTADOS_VACANTE)[number];
@@ -100,13 +108,112 @@ const celular = z
 // ------------------------------------------------------------------------------------------------
 export const esquemaPerfilEmpresa = z.object({
   nombreComercial: texto("el nombre de tu empresa", 2, 120),
-  tipo: z.enum(TIPOS_EMPRESA, { error: "Elige el tipo de empresa" }),
   sector: z.enum(SECTORES, { error: "Elige el sector" }),
   municipio: texto("el municipio o alcaldía", 2, 120),
   descripcion: textoOpcional(600, 10),
+  /** "¿Tu sucursal es parte de una marca?" Opcional (RF-110). */
+  marca: textoOpcional(120, 2),
+  sede: textoOpcional(60, 2),
   puesto: texto("tu puesto", 2, 120),
   celular,
 });
+
+/** Un encargado o reclutador solo edita sus datos de contacto. */
+export const esquemaContactoEquipo = esquemaPerfilEmpresa.pick({ puesto: true, celular: true });
+
+// ------------------------------------------------------------------------------------------------
+// Registro y verificación (RF-95, RF-110). Mismas reglas que la base (20261219120000).
+// ------------------------------------------------------------------------------------------------
+const RFC = /^[A-ZÑ&]{3,4}[0-9]{2}(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])[A-Z0-9]{3}$/;
+/** RFC genéricos del SAT (público en general y extranjeros): no identifican a nadie. */
+const RFC_GENERICOS = ["XAXX010101000", "XEXX010101000"];
+
+const codigoPostal = (nombre: string) =>
+  z
+    .string({ error: `Escribe ${nombre}` })
+    .trim()
+    .min(1, `Escribe ${nombre}`)
+    .regex(/^[0-9]{5}$/, "El código postal tiene 5 números");
+
+export const esquemaDatosFiscales = z.object({
+  rfc: z
+    .string({ error: "Escribe el RFC" })
+    .transform((v) => v.toUpperCase().replace(/[\s\-.]/g, ""))
+    .pipe(
+      z
+        .string()
+        .min(1, "Escribe el RFC")
+        .refine(
+          (v) => v.length === 12 || v.length === 13,
+          "El RFC tiene 12 caracteres (empresa) o 13 (persona física)",
+        )
+        .refine(
+          (v) => ![12, 13].includes(v.length) || RFC.test(v),
+          "Revisa el RFC: cópialo igual que en la constancia",
+        )
+        .refine(
+          (v) => !RFC_GENERICOS.includes(v),
+          "Ese es un RFC genérico. Escribe el de tu empresa",
+        ),
+    ),
+  razonSocial: texto("el nombre o razón social", 2, 200),
+  cpFiscal: codigoPostal("el código postal fiscal"),
+});
+
+/** Domicilio de una sucursal. Solo Ciudad de México (01 a 16) y Estado de México (50 a 57). */
+export const esquemaDomicilio = z.object({
+  domicilio: texto("la calle, el número y la colonia", 5, 200),
+  municipio: texto("el municipio o alcaldía", 2, 120),
+  cp: codigoPostal("el código postal").refine(
+    (v) => !/^[0-9]{5}$/.test(v) || /^(0[1-9]|1[0-6]|5[0-7])/.test(v),
+    "Por ahora solo trabajamos con sucursales en Ciudad de México y Estado de México",
+  ),
+});
+
+/** Una sucursal de una empresa con varias: lleva nombre corto ("Neza"). */
+export const esquemaSucursal = esquemaDomicilio.extend({
+  nombreCorto: texto("cómo le dicen a esta sucursal", 2, 60),
+  /** Al abrir la segunda: cómo le dicen a la que ya tenía. */
+  nombreActual: textoOpcional(60, 2),
+});
+
+/** Cuando la que ya tenía todavía no tiene nombre, las dos lo necesitan para distinguirse. */
+export const esquemaSucursalConActual = esquemaSucursal.extend({
+  nombreActual: texto("cómo le dicen a la que ya tienes", 2, 60),
+});
+
+/** Id de una sucursal que llega en la URL. */
+export const esquemaIdSucursal = z.uuid({ error: "No encontramos esa sucursal" });
+
+// ------------------------------------------------------------------------------------------------
+// Equipo y acceso (RF-104, RF-110, caminos 3 y 5)
+// ------------------------------------------------------------------------------------------------
+export const ROLES_EQUIPO = ["dueno", "encargado", "reclutador"] as const;
+export type RolEquipo = (typeof ROLES_EQUIPO)[number];
+
+const rolEquipo = z.enum(ROLES_EQUIPO, { error: "Elige qué podrá hacer" });
+const sucursalesElegidas = z
+  .array(z.uuid({ error: "Elige una sucursal de la lista" }))
+  .max(100)
+  .default([])
+  .transform((ids) => [...new Set(ids)]);
+
+/** El dueño ve todo: no lleva sucursales. */
+const conSucursales = <T extends { rol: RolEquipo; sucursales: string[] }>(d: T): T =>
+  d.rol === "dueno" ? { ...d, sucursales: [] } : d;
+
+export const esquemaInvitar = z
+  .object({ correo, rol: rolEquipo, sucursales: sucursalesElegidas })
+  .transform(conSucursales);
+
+export const esquemaAsignar = z
+  .object({ rol: rolEquipo, sucursales: sucursalesElegidas })
+  .transform(conSucursales);
+
+export const esquemaPedirAcceso = esquemaDatosFiscales.pick({ rfc: true });
+
+/** Id de una persona, invitación o solicitud. */
+export const esquemaIdEquipo = z.uuid({ error: "No encontramos a esa persona" });
 
 // ------------------------------------------------------------------------------------------------
 // Publicar vacante (RF-20). Cada paso guarda el borrador.
@@ -140,6 +247,11 @@ export const esquemaVacanteCondiciones = z
   })
   .refine((d) => d.sueldoMin <= d.sueldoMax, {
     path: ["sueldoMax"],
+    // Con los dos sueldos ya se puede saber, aunque falte el resto.
+    when: ({ value }) => {
+      const d = value as { sueldoMin?: unknown; sueldoMax?: unknown };
+      return Number(d.sueldoMin) >= 1000 && Number(d.sueldoMax) >= 1000;
+    },
     message: "El máximo debe ser mayor o igual al mínimo",
   })
   .refine((d) => d.contrato === "honorarios" || d.prestaciones.length > 0, {
@@ -173,6 +285,11 @@ export const esquemaVacanteRequisitos = z
   })
   .transform((d) => (d.pideVideo ? d : { ...d, preguntaVideo: null }));
 
+/** Vacante nueva de quien atiende varias sucursales: además, en cuál. */
+export const esquemaVacanteNueva = esquemaVacantePuesto.extend({
+  sucursalId: z.uuid({ error: "Elige la sucursal" }),
+});
+
 /** Id de una vacante que llega en la URL. */
 export const esquemaIdVacante = z.uuid({ error: "No encontramos esa vacante" });
 
@@ -203,6 +320,12 @@ export const esquemaMoverPostulante = z.object({
 export type DatosMoverPostulante = z.output<typeof esquemaMoverPostulante>;
 
 export type DatosPerfilEmpresa = z.output<typeof esquemaPerfilEmpresa>;
+export type DatosFiscales = z.output<typeof esquemaDatosFiscales>;
+export type DatosContactoEquipo = z.output<typeof esquemaContactoEquipo>;
+export type DatosInvitar = z.output<typeof esquemaInvitar>;
+export type DatosAsignar = z.output<typeof esquemaAsignar>;
+export type DatosDomicilio = z.output<typeof esquemaDomicilio>;
+export type DatosSucursal = z.output<typeof esquemaSucursal>;
 export type DatosVacantePuesto = z.output<typeof esquemaVacantePuesto>;
 export type DatosVacanteCondiciones = z.output<typeof esquemaVacanteCondiciones>;
 export type DatosVacanteRequisitos = z.output<typeof esquemaVacanteRequisitos>;

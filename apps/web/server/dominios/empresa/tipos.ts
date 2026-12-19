@@ -1,10 +1,11 @@
 import type {
   Contrato,
   EstadoVacante,
+  EstadoVerificacion,
   Grado,
   Prestacion,
+  RolEquipo,
   Sector,
-  TipoEmpresa,
   Turno,
 } from "@inarimex/esquemas";
 
@@ -22,17 +23,82 @@ export class SinEmpresa extends Error {
 export type Empresa = {
   id: string;
   nombreComercial: string;
-  tipo: TipoEmpresa;
   sector: Sector;
   municipio: string;
   descripcion: string | null;
+  /** Una sucursal suelta de una marca con más sedes (RF-110). */
+  marca: string | null;
+  sede: string | null;
   verificada: boolean;
 };
 
 /** La empresa vista por uno de sus miembros: incluye sus propios datos de contacto. */
 export type MiEmpresa = Empresa & {
+  rol: RolEquipo;
+  estadoVerificacion: EstadoVerificacion;
   puesto: string | null;
   celular: string | null;
+};
+
+/** El RFC que se está verificando (o ya verificado). Solo lo ve el dueño. */
+export type RfcDeEmpresa = {
+  id: string;
+  rfc: string;
+  razonSocial: string;
+  cpFiscal: string;
+  /** Ruta en el bucket privado; la sirve el Worker (nunca va al navegador). */
+  constanciaRuta: string | null;
+  verificado: boolean;
+};
+
+/** Una sucursal (D-045). Toda empresa tiene al menos una, aunque no se lo digamos. */
+export type Sucursal = {
+  id: string;
+  /** "Neza". Nulo mientras la empresa contrata para un solo sucursal. */
+  nombreCorto: string | null;
+  domicilio: string | null;
+  municipio: string | null;
+  cp: string | null;
+  estadoVerificacion: "pendiente" | "verificada" | "rechazada";
+};
+
+export type PersonaDeEquipo = {
+  id: string;
+  nombre: string | null;
+  correo: string;
+  rol: RolEquipo;
+  puesto: string | null;
+  sucursales: string[];
+  soyYo: boolean;
+};
+
+/** Invitación que mandó la empresa y sigue sin aceptarse. */
+export type InvitacionEnviada = {
+  id: string;
+  correo: string;
+  rol: RolEquipo;
+  sucursalId: string | null;
+  venceEn: string;
+};
+
+/** Invitación para quien tiene la sesión. */
+export type InvitacionRecibida = {
+  id: string;
+  empresa: string;
+  sucursal: string | null;
+  rol: RolEquipo;
+  venceEn: string;
+};
+
+export type SolicitudRecibida = { id: string; nombre: string | null; correo: string };
+
+export type MiSolicitud = { empresa: string; estado: "pendiente" | "aceptada" | "rechazada" };
+
+/** La última respuesta de InariMex sobre la empresa completa. */
+export type Resolucion = {
+  resultado: "enviada" | "aprobada" | "correccion_pedida" | "rechazada";
+  nota: string | null;
+  fecha: string;
 };
 
 export type Vacante = {
@@ -67,7 +133,7 @@ export type Vacante = {
 /** Lo que el repositorio acepta guardar: nunca estado, fechas, slug ni empresa. */
 export type CamposVacante = Partial<
   Omit<Vacante, "id" | "empresaId" | "estado" | "publicadaEn" | "venceEn" | "slug" | "creadoEn">
->;
+> & { sucursalId?: string };
 
 /** Estados de la postulación (ARQUITECTURA 6.3). Los define C (D-026). */
 export type EstadoPostulacion =

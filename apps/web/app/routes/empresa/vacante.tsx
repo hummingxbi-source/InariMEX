@@ -1,5 +1,5 @@
 import { esquemaAccionVacante } from "@inarimex/esquemas";
-import { Aviso, Boton, clasesBoton, IconoRegresar, Tarjeta } from "@inarimex/ui";
+import { Aviso, Boton, clasesBoton, Tarjeta } from "@inarimex/ui";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import {
   diasRestantes,
@@ -9,6 +9,7 @@ import {
   servicioDeVacantes,
 } from "../../../server/dominios/empresa";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
+import { Desplegable } from "../../features/formularios/Desplegable";
 import { InsigniaEstado, InsigniaVigencia } from "../../features/vacantes/Insignias";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
 import { NotaZorro } from "../../features/vacantes/NotaZorro";
@@ -137,27 +138,20 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
   const puedeCerrar = ["en_revision", "publicada", "pausada"].includes(v.estado);
 
   return (
-    <MarcoEmpresa empresa={loaderData.empresa}>
-      <nav aria-label="Regresar">
-        <Link
-          to="/empresa"
-          className="inline-flex min-h-11 items-center gap-1.5 text-sky-600 underline-offset-4 hover:underline"
-        >
-          <IconoRegresar tamano={18} />
-          Mis vacantes
-        </Link>
-      </nav>
-
-      <header className="flex flex-col gap-3">
-        <h1 className="text-2xl font-semibold text-navy sm:text-3xl">{v.titulo}</h1>
-        <div className="flex flex-wrap gap-2">
-          <InsigniaEstado estado={v.estado} />
-          {v.semaforo && <InsigniaVigencia semaforo={v.semaforo} dias={v.dias} />}
-        </div>
-        {(v.estado === "publicada" || v.estado === "pausada") && v.venceEn && (
-          <p className="text-sm text-ink-muted">Vence el {fechaLarga(v.venceEn)}.</p>
-        )}
-      </header>
+    <MarcoEmpresa
+      empresa={loaderData.empresa}
+      titulo={v.titulo}
+      detalle={
+        (v.estado === "publicada" || v.estado === "pausada") && v.venceEn
+          ? `Vence el ${fechaLarga(v.venceEn)}.`
+          : undefined
+      }
+      regresar={{ a: "/empresa", texto: "Mis vacantes" }}
+    >
+      <div className="flex flex-wrap gap-2">
+        <InsigniaEstado estado={v.estado} />
+        {v.semaforo && <InsigniaVigencia semaforo={v.semaforo} dias={v.dias} />}
+      </div>
 
       {hecho && <Aviso tono="exito">{hecho}</Aviso>}
       {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
@@ -213,7 +207,7 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
             {loaderData.postulantes === 1
               ? "1 persona se postuló"
               : `${loaderData.postulantes} personas se postularon`}
-            <span className="text-sky-600">Ver postulantes →</span>
+            <span className="text-sky-600">Ver postulantes</span>
           </Link>
         ) : (
           <Tarjeta>
@@ -225,21 +219,13 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
         )}
       </section>
 
-      <details className="flex flex-col gap-3">
-        <summary className="flex min-h-11 cursor-pointer items-center font-medium text-sky-600">
-          Ver cómo la ve el candidato
-        </summary>
-        <div className="mt-3">
-          <VistaPreviaVacante v={loaderData.vistaPrevia} />
-        </div>
-      </details>
+      <Desplegable titulo="Ver cómo la ve el candidato">
+        <VistaPreviaVacante v={loaderData.vistaPrevia} />
+      </Desplegable>
 
       {puedeCerrar && (
-        <details className="flex flex-col gap-3 border-t border-mist pt-4">
-          <summary className="flex min-h-11 cursor-pointer items-center font-medium text-orange-texto">
-            Cerrar vacante
-          </summary>
-          <Form method="post" className="mt-3 flex flex-col gap-3">
+        <Desplegable titulo="Cerrar vacante">
+          <Form method="post" className="flex flex-col gap-3">
             <p className="text-ink-soft">
               Al cerrarla deja de recibir postulaciones y ya no se puede volver a abrir. Las
               personas que ya se postularon siguen en tu lista.
@@ -249,7 +235,7 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
               Sí, cerrar vacante
             </Boton>
           </Form>
-        </details>
+        </Desplegable>
       )}
     </MarcoEmpresa>
   );

@@ -1,23 +1,22 @@
-import type { Contrato, EstadoVacante, Prestacion, Sector, TipoEmpresa } from "@inarimex/esquemas";
+import type { Contrato, EstadoVacante, Prestacion, Sector } from "@inarimex/esquemas";
 
 // Nombres amables de los valores de empresa y vacante, en español de México (Parte B).
 // Los de sector, turno y grado se toman de los del CV (features/cv/textos.ts) para que candidato y
 // empresa vean lo mismo.
 export { conComasDeMiles, NOMBRE_GRADO, NOMBRE_SECTOR, NOMBRE_TURNO } from "../cv/textos";
 
-export const NOMBRE_TIPO_EMPRESA: Record<TipoEmpresa, string> = {
-  pyme: "Negocio o PYME",
-  cadena: "Cadena o franquicia",
-  clinica_hospital: "Clínica u hospital",
-  escuela: "Escuela",
-  otro: "Otro",
-};
-
 export const NOMBRE_CONTRATO: Record<Contrato, string> = {
   planta: "De planta",
   temporal: "Temporal",
   por_proyecto: "Por proyecto",
   honorarios: "Por honorarios",
+};
+
+export const DETALLE_CONTRATO: Record<Contrato, string> = {
+  planta: "Sin fecha de término",
+  temporal: "Por un tiempo definido",
+  por_proyecto: "Termina con la obra",
+  honorarios: "Da recibo, sin prestaciones",
 };
 
 export const NOMBRE_PRESTACION: Record<Prestacion, string> = {

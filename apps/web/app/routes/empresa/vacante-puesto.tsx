@@ -1,13 +1,23 @@
-import { esquemaVacantePuesto, SECTORES } from "@inarimex/esquemas";
+import { esquemaIdSucursal, esquemaVacanteNueva, esquemaVacantePuesto } from "@inarimex/esquemas";
 import { Aviso, Boton, Campo } from "@inarimex/ui";
 import { useState } from "react";
 import { data, Form, redirect, useNavigation } from "react-router";
-import { pasosCompletos, servicioDeVacantes } from "../../../server/dominios/empresa";
-import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
-import { Chips } from "../../features/cv/Seleccion";
-import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
+import { servicioDeVacantes, servicioDeVerificacion } from "../../../server/dominios/empresa";
+import {
+  datosDeFormulario,
+  EntradaInvalida,
+  validar,
+  verificarOrigen,
+} from "../../../server/nucleo";
+import { Seleccion } from "../../features/cv/Seleccion";
+import { AreaTexto } from "../../features/formularios/AreaTexto";
+import { Seccion } from "../../features/formularios/Seccion";
+import { useValidacion } from "../../features/formularios/useValidacion";
+import { TarjetasSector } from "../../features/primeros-pasos/TarjetasSector";
+import { IconoMaletin, IconoRequisitos, IconoSucursales } from "../../features/vacantes/iconos";
 import { PasoVacante } from "../../features/vacantes/PasoVacante";
-import { EJEMPLOS_VACANTE, NOMBRE_SECTOR, rutaPaso } from "../../features/vacantes/textos";
+import { TarjetaEnVivo, useTarjetaEnVivo } from "../../features/vacantes/TarjetaEnVivo";
+import { EJEMPLOS_VACANTE, rutaPaso } from "../../features/vacantes/textos";
 import type { Route } from "./+types/vacante-puesto";
 import {
   empresaDeLaSesion,
@@ -44,7 +54,19 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       {
         id: vacante?.id ?? null,
         empresa: empresa.nombreComercial,
-        completos: vacante ? pasosCompletos(vacante) : {},
+        // Solo se pregunta al crearla y si atiende varias: un borrador ya tiene la suya.
+        sucursales: nueva
+          ? (await servicioDeVerificacion(acceso.sesion, env).misSucursales(acceso.usuario.id)).map(
+              (s) => ({ valor: s.id, texto: s.nombreCorto ?? empresa.nombreComercial }),
+            )
+          : [],
+        tarjeta: {
+          titulo: vacante?.titulo ?? "",
+          sueldoMin: vacante?.sueldoMin ?? null,
+          sueldoMax: vacante?.sueldoMax ?? null,
+          turno: vacante?.turno ?? null,
+          municipio: vacante?.municipio ?? empresa.municipio,
+        },
         valores: {
           titulo: vacante?.titulo ?? "",
           sector: vacante?.sector ?? empresa.sector,
@@ -67,11 +89,19 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     verificarOrigen(request);
     const acceso = await entrarComoEmpresa(request, env);
     encabezados = acceso.encabezados;
-    const datos = validar(esquemaVacantePuesto, datosDeFormulario(await request.formData()));
+    const formulario = datosDeFormulario(await request.formData());
+    const datos = validar(esquemaVacantePuesto, formulario);
     const servicio = servicioDeVacantes(acceso.sesion, env);
     let id: string;
     if (params.id === undefined) {
-      id = await servicio.crear(acceso.usuario.id, datos);
+      // Que la sucursal sea suya lo revisa RLS.
+      let sucursalId: string | undefined;
+      if ("sucursalId" in formulario) {
+        const elegida = esquemaIdSucursal.safeParse(formulario.sucursalId);
+        if (!elegida.success) throw new EntradaInvalida({ sucursalId: "Elige la sucursal" });
+        sucursalId = elegida.data;
+      }
+      id = await servicio.crear(acceso.usuario.id, datos, sucursalId);
     } else {
       id = idDeVacante(params);
       await servicio.guardarPuesto(acceso.usuario.id, id, datos);
@@ -85,81 +115,87 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 export default function VacantePuesto({ loaderData, actionData }: Route.ComponentProps) {
   const enviando = useNavigation().state === "submitting";
   const { valores } = loaderData;
-  const campos = actionData?.campos ?? {};
-  const [descripcion, setDescripcion] = useState(valores.descripcion);
+  const variasSucursales = loaderData.sucursales.length > 1;
+  const { campo, errores, formulario } = useValidacion(
+    variasSucursales ? esquemaVacanteNueva : esquemaVacantePuesto,
+    actionData,
+  );
+  const vivo = useTarjetaEnVivo(loaderData.tarjeta);
   // Los ejemplos de los campos siguen el sector de la vacante (o el de la empresa, si es nueva).
-  const ejemplos = EJEMPLOS_VACANTE[valores.sector];
+  const [sector, setSector] = useState(valores.sector);
+  const ejemplos = EJEMPLOS_VACANTE[sector];
 
   return (
-    <MarcoEmpresa empresa={loaderData.empresa}>
-      <PasoVacante
-        paso="puesto"
-        id={loaderData.id}
-        completos={loaderData.completos}
-        descripcion="Lo primero que verán los candidatos. Se guarda como borrador en cada paso."
-      >
-        <Form method="post" noValidate className="flex flex-col gap-6">
-          {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
-
+    <PasoVacante
+      empresa={loaderData.empresa}
+      paso="puesto"
+      id={loaderData.id}
+      descripcion="Es lo primero que verán los candidatos. Guardamos tu avance en cada paso."
+    >
+      <Form method="post" {...formulario} onInput={vivo.alEscribir} className="flex flex-col gap-6">
+        {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
+        <Seccion
+          Icono={IconoMaletin}
+          titulo="El puesto"
+          texto="Un nombre que la gente usaría para buscarlo."
+        >
+          {variasSucursales && (
+            <Seleccion
+              etiqueta="¿Para qué sucursal es?"
+              name="sucursalId"
+              defaultValue=""
+              vacio="Elige la sucursal"
+              opciones={loaderData.sucursales}
+              error={errores.sucursalId}
+            />
+          )}
           <Campo
+            {...campo("titulo")}
             etiqueta="Nombre del puesto"
-            name="titulo"
             placeholder={ejemplos.titulo}
             defaultValue={valores.titulo}
-            error={campos.titulo}
           />
-          <Chips
-            leyenda="Sector"
-            nombre="sector"
-            tipo="radio"
-            opciones={SECTORES.map((s) => ({ valor: s, texto: NOMBRE_SECTOR[s] }))}
-            marcadas={[valores.sector]}
-            error={campos.sector}
-          />
-          <div className="grid grid-cols-[1fr_6rem] gap-4">
+          <div className="grid grid-cols-[1fr_7rem] gap-4">
             <Campo
+              {...campo("area")}
               etiqueta="Área (opcional)"
-              name="area"
               placeholder={ejemplos.area}
               defaultValue={valores.area}
-              error={campos.area}
             />
             <Campo
+              {...campo("plazas")}
               etiqueta="Plazas"
-              name="plazas"
               inputMode="numeric"
               defaultValue={valores.plazas}
-              error={campos.plazas}
             />
           </div>
+        </Seccion>
 
-          <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-ink-soft">¿Qué hará la persona?</span>
-            <textarea
-              name="descripcion"
-              rows={6}
-              maxLength={3000}
-              value={descripcion}
-              onChange={(e) => setDescripcion(e.currentTarget.value)}
-              placeholder={ejemplos.descripcion}
-              aria-describedby="descripcion-ayuda"
-              aria-invalid={campos.descripcion ? true : undefined}
-              className="rounded-campo border border-mist bg-paper-2 px-4 py-3 text-base text-navy placeholder:text-sky-600 placeholder:italic focus:border-navy focus:outline-none focus:ring-3 focus:ring-sky-200"
-            />
-            <span id="descripcion-ayuda" className="flex justify-between text-sm text-ink-muted">
-              <span>Actividades del día a día y con quién trabajará. Mínimo 30 caracteres.</span>
-              <span className="tabular-nums">{descripcion.length}/3000</span>
-            </span>
-            {campos.descripcion && (
-              <span className="text-sm font-semibold text-orange-texto">{campos.descripcion}</span>
-            )}
-          </label>
+        <Seccion suelta Icono={IconoSucursales} titulo="Sector">
+          <TarjetasSector valor={sector} alCambiar={setSector} error={errores.sector} />
+        </Seccion>
 
-          <Boton type="submit" anchoCompleto cargando={enviando}>
-            Guardar y seguir
-          </Boton>
-        </Form>
-      </PasoVacante>
-    </MarcoEmpresa>
+        <Seccion
+          Icono={IconoRequisitos}
+          titulo="El día a día"
+          texto="Qué hará la persona y con quién trabajará."
+        >
+          <AreaTexto
+            {...campo("descripcion")}
+            etiqueta="¿Qué hará la persona?"
+            ayuda="Mínimo 30 caracteres."
+            rows={5}
+            maximo={3000}
+            placeholder={ejemplos.descripcion}
+            defaultValue={valores.descripcion}
+          />
+        </Seccion>
+
+        <TarjetaEnVivo empresa={loaderData.empresa} datos={vivo.datos} />
+        <Boton type="submit" anchoCompleto cargando={enviando}>
+          Guardar y seguir
+        </Boton>
+      </Form>
+    </PasoVacante>
   );
 }

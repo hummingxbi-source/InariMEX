@@ -3,7 +3,6 @@ import { Aviso, Boton, clasesBoton } from "@inarimex/ui";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { pasosCompletos, servicioDeVacantes } from "../../../server/dominios/empresa";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
-import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
 import { PasoVacante } from "../../features/vacantes/PasoVacante";
 import { NOMBRE_ESTADO, PASOS_PUBLICAR, rutaPaso } from "../../features/vacantes/textos";
 import { VistaPreviaVacante } from "../../features/vacantes/VistaPreviaVacante";
@@ -97,64 +96,62 @@ export default function VacanteRevisar({ loaderData, actionData }: Route.Compone
   const esBorrador = estado === "borrador";
 
   return (
-    <MarcoEmpresa empresa={loaderData.empresa}>
-      <PasoVacante
-        paso="revisar"
-        id={id}
-        completos={loaderData.completos}
-        descripcion={
-          esBorrador
-            ? "Así la verán los candidatos. Revísala antes de publicar."
-            : loaderData.cambiosPorRevisar
-              ? "Recibimos tus cambios. Mientras los aprobamos, los candidatos siguen viendo esta versión."
-              : `Esta vacante está ${NOMBRE_ESTADO[estado].toLowerCase()}. Tus cambios ya se guardaron.`
-        }
-      >
-        {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
-        {faltan.length > 0 && (
-          <Aviso tono="atencion" titulo="Falta información para publicar">
-            <ul className="mt-1 flex flex-col gap-1">
-              {faltan.map((p) => (
-                <li key={p.clave}>
-                  <Link to={rutaPaso(id, p.clave)} className="font-semibold underline">
-                    Completar {p.titulo.toLowerCase()}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Aviso>
-        )}
+    <PasoVacante
+      empresa={loaderData.empresa}
+      paso="revisar"
+      id={id}
+      descripcion={
+        esBorrador
+          ? "Así la verán los candidatos. Revísala antes de publicar."
+          : loaderData.cambiosPorRevisar
+            ? "Recibimos tus cambios. Mientras los aprobamos, los candidatos siguen viendo esta versión."
+            : `Esta vacante está ${NOMBRE_ESTADO[estado].toLowerCase()}. Tus cambios ya se guardaron.`
+      }
+    >
+      {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
+      {faltan.length > 0 && (
+        <Aviso tono="atencion" titulo="Falta información para publicar">
+          <ul className="mt-1 flex flex-col gap-1">
+            {faltan.map((p) => (
+              <li key={p.clave}>
+                <Link to={rutaPaso(id, p.clave)} className="font-semibold underline">
+                  Completar {p.titulo.toLowerCase()}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Aviso>
+      )}
 
-        <VistaPreviaVacante v={loaderData.vistaPrevia} />
+      <VistaPreviaVacante v={loaderData.vistaPrevia} />
 
-        <nav aria-label="Editar la vacante" className="flex flex-wrap gap-x-5 gap-y-1">
-          {PASOS_PUBLICAR.filter((p) => p.clave !== "revisar").map((p) => (
-            <Link
-              key={p.clave}
-              to={rutaPaso(id, p.clave)}
-              className="inline-flex min-h-11 items-center text-sky-600 underline-offset-4 hover:underline"
-            >
-              Editar {p.titulo.toLowerCase()}
-            </Link>
-          ))}
-        </nav>
-
-        {esBorrador ? (
-          <Form method="post" className="flex flex-col gap-3">
-            <input type="hidden" name="accion" value="publicar" />
-            <Boton type="submit" anchoCompleto cargando={enviando} disabled={faltan.length > 0}>
-              Publicar vacante
-            </Boton>
-            <p className="text-center text-sm text-ink-muted">
-              Estará visible 30 días. Puedes pausarla o cerrarla cuando quieras.
-            </p>
-          </Form>
-        ) : (
-          <Link to="/empresa" className={clasesBoton("principal", true)}>
-            Volver a mis vacantes
+      <nav aria-label="Editar la vacante" className="flex flex-wrap gap-x-5 gap-y-1">
+        {PASOS_PUBLICAR.filter((p) => p.clave !== "revisar").map((p) => (
+          <Link
+            key={p.clave}
+            to={rutaPaso(id, p.clave)}
+            className="inline-flex min-h-11 items-center text-sky-600 underline-offset-4 hover:underline"
+          >
+            Editar {p.titulo.toLowerCase()}
           </Link>
-        )}
-      </PasoVacante>
-    </MarcoEmpresa>
+        ))}
+      </nav>
+
+      {esBorrador ? (
+        <Form method="post" className="flex flex-col gap-3">
+          <input type="hidden" name="accion" value="publicar" />
+          <Boton type="submit" anchoCompleto cargando={enviando} disabled={faltan.length > 0}>
+            Publicar vacante
+          </Boton>
+          <p className="text-center text-sm text-ink-muted">
+            Estará visible 30 días. Puedes pausarla o cerrarla cuando quieras.
+          </p>
+        </Form>
+      ) : (
+        <Link to="/empresa" className={clasesBoton("principal", true)}>
+          Volver a mis vacantes
+        </Link>
+      )}
+    </PasoVacante>
   );
 }

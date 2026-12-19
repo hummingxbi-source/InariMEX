@@ -481,10 +481,10 @@ Todo lo demás de B se apoya en esto. Como no hay nada en producción, cambiarlo
 | 6 | Semilla nueva: una organización con dos sucursales y tres usuarios (dueño, encargado, reclutador), un local único y una empresa en revisión | Las cuentas de prueba entran y ven lo que les toca |
 | 7 | Ajustar lo ya construido a las tablas nuevas: perfil de empresa, publicar vacante, mis vacantes y bandeja (#26, #28, `b/mis-vacantes`, `b/bandeja`) | Las pruebas existentes pasan |
 
-**Cierra la fase:** PR a `b/empresa` con el visto bueno de Curiel sobre las funciones de `privado` y sobre `postulaciones`.
+**Cerrada el 19 de diciembre** (D-064); ya está en `main` y las ramas nuevas salen de ahí. Se cerró con PR a `b/empresa` con el visto bueno de Curiel sobre las funciones de `privado` y sobre `postulaciones`.
 
 ### Fase 1 · Registro y verificación
-Registro con "¿Para cuántos locales vas a contratar?", datos de verificación, estados de la empresa, invitaciones y roles. La cola de revisión es de C.
+Incluye el lugar privado para las constancias (D-065). Registro con "¿Para cuántos locales vas a contratar?", datos de verificación, estados de la empresa, invitaciones y roles. La cola de revisión es de C.
 
 ### Fase 2 · Vacantes
 Campos por sector, sueldo mínimo y jornada, preguntas de descarte con el filtro de palabras, página pública, vigencia, pausas y renovar.

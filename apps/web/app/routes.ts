@@ -36,7 +36,19 @@ export default [
   // Parte B · empresa
   ...prefix("empresa", [
     index("routes/empresa/inicio.tsx"),
+    route("empezar", "routes/empresa/empezar.tsx"),
+    route("acceso", "routes/empresa/acceso.tsx"),
     route("perfil", "routes/empresa/perfil.tsx"),
+    route("equipo", "routes/empresa/equipo.tsx"),
+    route("equipo/invitar", "routes/empresa/equipo-invitar.tsx"),
+    route("equipo/:id", "routes/empresa/equipo-persona.tsx"),
+    route("verificacion", "routes/empresa/verificacion.tsx"),
+    route("verificacion/domicilio", "routes/empresa/verificacion-domicilio.tsx"),
+    route("verificacion/identificacion", "routes/empresa/verificacion-identificacion.tsx"),
+    route("verificacion/documento", "routes/empresa/documento.ts"),
+    route("verificacion/constancia", "routes/empresa/constancia.ts"),
+    route("sucursales/nueva", "routes/empresa/sucursal.tsx", { id: "empresa-sucursal-nueva" }),
+    route("sucursales/:id", "routes/empresa/sucursal.tsx", { id: "empresa-sucursal" }),
     route("vacantes/nueva", "routes/empresa/vacante-puesto.tsx", { id: "empresa-vacante-nueva" }),
     route("vacantes/:id", "routes/empresa/vacante.tsx"),
     route("vacantes/:id/puesto", "routes/empresa/vacante-puesto.tsx", {

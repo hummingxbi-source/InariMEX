@@ -1,13 +1,18 @@
 // Dominio empresa (Parte B). Lo que las rutas y otros dominios pueden usar.
 import type { Sesion } from "../../nucleo";
+import { crearRepositorioDocumentos } from "./repositorios/documentos";
 import { crearRepositorioEmpresa } from "./repositorios/empresa";
+import { crearRepositorioEquipo } from "./repositorios/equipo";
 import { crearRepositorioLogos } from "./repositorios/logos";
 import { crearRepositorioPostulantes } from "./repositorios/postulantes";
 import { crearRepositorioVacantes } from "./repositorios/vacantes";
+import { crearRepositorioVerificacion } from "./repositorios/verificacion";
 import { crearServicioEmpresa } from "./servicios/empresa";
+import { crearServicioEquipo } from "./servicios/equipo";
 import { crearServicioPostulantes } from "./servicios/postulantes";
 import { crearServicioVacantesPublicadas } from "./servicios/publicadas";
 import { crearServicioVacantes } from "./servicios/vacantes";
+import { crearServicioVerificacion } from "./servicios/verificacion";
 
 export { reglasEmpresa } from "./permisos";
 export {
@@ -36,6 +41,13 @@ export {
   type ServicioVacantes,
   semaforo,
 } from "./servicios/vacantes";
+export {
+  type DocumentoDeVerificacion,
+  type Expediente,
+  type Pendiente,
+  type ServicioVerificacion,
+  TAMANO_MAXIMO_DOCUMENTO,
+} from "./servicios/verificacion";
 export type {
   ContactoDePostulante,
   CvDePostulante,
@@ -44,6 +56,7 @@ export type {
   MiEmpresa,
   PasoDelProceso,
   Postulante,
+  Sucursal,
   Vacante,
 } from "./tipos";
 export { SinEmpresa } from "./tipos";
@@ -51,6 +64,25 @@ export { SinEmpresa } from "./tipos";
 /** Perfil de la empresa con el cliente del usuario (RLS aplica). */
 export function servicioDeEmpresa(sesion: Sesion, env: object) {
   return crearServicioEmpresa({ repo: crearRepositorioEmpresa(sesion, env) });
+}
+
+/** Datos fiscales, documentos y sucursales de la empresa (RF-95), con el cliente del usuario. */
+export function servicioDeVerificacion(sesion: Sesion, env: object) {
+  return crearServicioVerificacion({
+    empresas: crearRepositorioEmpresa(sesion, env),
+    repo: crearRepositorioVerificacion(sesion, env),
+    documentos: crearRepositorioDocumentos(sesion, env),
+  });
+}
+
+/** Equipo, invitaciones y solicitudes de acceso (RF-104), con el cliente del usuario. */
+export function servicioDeEquipo(sesion: Sesion, env: object) {
+  return crearServicioEquipo({
+    empresas: crearRepositorioEmpresa(sesion, env),
+    sucursales: crearRepositorioVerificacion(sesion, env),
+    repo: crearRepositorioEquipo(sesion, env),
+    documentos: crearRepositorioDocumentos(sesion, env),
+  });
 }
 
 /** Vacantes de la empresa con el cliente del usuario (RLS aplica). */

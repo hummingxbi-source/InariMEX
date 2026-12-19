@@ -21,7 +21,7 @@ const variantes: Record<VarianteBoton, string> = {
 export const clasesBoton = (variante: VarianteBoton = "principal", anchoCompleto = false) =>
   unir(
     "inline-flex min-h-11 items-center justify-center gap-2 rounded-campo px-5 text-base font-semibold",
-    "transition-colors select-none",
+    "boton-ui select-none",
     "disabled:cursor-not-allowed disabled:opacity-55",
     variantes[variante],
     anchoCompleto && "w-full",

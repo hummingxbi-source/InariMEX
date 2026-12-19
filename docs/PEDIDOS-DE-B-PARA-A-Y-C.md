@@ -123,6 +123,8 @@ La INE y la constancia de personas físicas **se borran al terminar la revisión
 
 ### 2.7 Pregunta para los dos: ¿quién hace los mensajes?
 
+> **Resuelto el 19 de diciembre (D-064):** la tabla y su RLS las hace B en la Fase 3.
+
 RF-44 era opcional y la tabla `mensajes` no está asignada a nadie. Ahora es obligatoria, porque sin celular a la vista es la única forma de hablar antes de la entrevista. **Propongo:** C hace la tabla, RLS y el aviso por correo; A y B hacen cada quien su pantalla con un componente compartido en `packages/ui`. Si prefieren otra división, díganlo en DECISIONES.
 
 Reglas: un hilo por postulación; si un mensaje trae teléfono, correo, enlace o "WhatsApp" antes de una entrevista confirmada, la app avisa y no bloquea; el candidato puede reportar el mensaje.

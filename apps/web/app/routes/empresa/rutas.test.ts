@@ -1,15 +1,29 @@
 import { describe, expect, it } from "vitest";
 import { cookieDeSesion, sesionDesdeTokens } from "../../../server/nucleo";
 import { entornoDePrueba, ID_BETO, tokensDe } from "../../../server/nucleo/pruebas/apoyo";
+import { action as accionAcceso, loader as cargarAcceso } from "./acceso";
+import { loader as cargarConstancia } from "./constancia";
+import { action as accionDocumento } from "./documento";
+import { action as accionEmpezar, loader as cargarEmpezar } from "./empezar";
+import { action as accionEquipo, loader as cargarEquipo } from "./equipo";
+import { action as accionInvitar, loader as cargarInvitar } from "./equipo-invitar";
+import { action as accionPersona, loader as cargarPersona } from "./equipo-persona";
 import { loader as cargarInicio } from "./inicio";
 import { action as accionPerfil, loader as cargarPerfil } from "./perfil";
 import { action as accionPostulante, loader as cargarPostulante } from "./postulante";
 import { loader as cargarPostulantes } from "./postulantes";
+import { action as accionSucursal, loader as cargarSucursal } from "./sucursal";
 import { action as accionVacante } from "./vacante";
 import { action as accionCondiciones } from "./vacante-condiciones";
 import { action as accionPuesto, loader as cargarPuesto } from "./vacante-puesto";
 import { action as accionRequisitos } from "./vacante-requisitos";
 import { action as accionRevisar } from "./vacante-revisar";
+import { action as accionVerificacion, loader as cargarVerificacion } from "./verificacion";
+import { action as accionDomicilio, loader as cargarDomicilio } from "./verificacion-domicilio";
+import {
+  action as accionIdentificacion,
+  loader as cargarIdentificacion,
+} from "./verificacion-identificacion";
 
 // Las rutas de la empresa rechazan sin sesión, con rol equivocado, desde otro origen y con
 // entrada inválida, antes de llegar a la base (CONTRIBUTING 6). Ninguna de estas pruebas
@@ -142,14 +156,7 @@ describe("rutas de la empresa con entrada inválida", () => {
     const { estado, cuerpo } = resultado(r);
     expect(estado).toBe(400);
     expect(Object.keys(cuerpo.campos as object)).toEqual(
-      expect.arrayContaining([
-        "nombreComercial",
-        "tipo",
-        "sector",
-        "municipio",
-        "puesto",
-        "celular",
-      ]),
+      expect.arrayContaining(["nombreComercial", "sector", "municipio", "puesto", "celular"]),
     );
   });
 
@@ -366,5 +373,215 @@ describe("bandeja de postulantes (RF-40 a RF-42)", () => {
       ),
     );
     expect(resultado(r).estado).toBe(404);
+  });
+});
+
+describe("registro y verificación (RF-95, RF-110)", () => {
+  const ID_SUCURSAL = "e4000000-0000-4000-8000-000000000011";
+
+  it.each([
+    ["/empresa/empezar", cargarEmpezar],
+    ["/empresa/verificacion", cargarVerificacion],
+    ["/empresa/verificacion/domicilio", cargarDomicilio],
+    ["/empresa/verificacion/identificacion", cargarIdentificacion],
+    ["/empresa/verificacion/constancia", cargarConstancia],
+    ["/empresa/sucursales/nueva", cargarSucursal],
+  ] as const)(
+    "%s: sin sesión manda a /entrar y un candidato regresa a su inicio",
+    async (r, cargar) => {
+      const sin = (await correr(() => cargar(argumentos(r, {})))) as Response;
+      expect(sin.headers.get("Location")).toBe(`/entrar?siguiente=${encodeURIComponent(r)}`);
+      const candidato = (await correr(async () =>
+        cargar(argumentos(r, { cookie: await cookieDe("candidato") })),
+      )) as Response;
+      expect(candidato.headers.get("Location")).toBe("/candidato");
+    },
+  );
+
+  const enviar = async (cuerpo: FormData, extra: object = {}) =>
+    resultado(
+      await correr(async () =>
+        accionVerificacion(
+          argumentos("/empresa/verificacion", {
+            cookie: await cookieDe("empresa"),
+            cuerpo,
+            ...extra,
+          }),
+        ),
+      ),
+    );
+
+  it("ninguna pantalla guarda desde otro sitio (CSRF)", async () => {
+    for (const accion of [
+      accionVerificacion,
+      accionDomicilio,
+      accionIdentificacion,
+      accionSucursal,
+    ]) {
+      const r = await correr(async () =>
+        accion(
+          argumentos("/empresa/verificacion", {
+            cookie: await cookieDe("empresa"),
+            cuerpo: formulario({ intento: "enviar" }),
+            origen: "https://sitio-malo.test",
+          }),
+        ),
+      );
+      expect(resultado(r).estado).toBe(403);
+    }
+  });
+
+  it("seguir con datos fiscales vacíos dice todo lo que falta de una vez", async () => {
+    const r = await enviar(formulario({ intento: "seguir" }));
+    expect(r.estado).toBe(400);
+    expect(Object.keys(r.cuerpo.campos as object).sort()).toEqual(
+      ["cpFiscal", "razonSocial", "rfc"].sort(),
+    );
+  });
+
+  it("guardar y salir a medias pide completar los tres datos fiscales", async () => {
+    const r = await enviar(formulario({ intento: "salir", rfc: "HFJ010101AA1" }));
+    expect(Object.keys(r.cuerpo.campos as object).sort()).toEqual(["cpFiscal", "razonSocial"]);
+  });
+
+  it("el domicilio revisa sus campos antes de enviar", async () => {
+    const r = await correr(async () =>
+      accionDomicilio(
+        argumentos("/empresa/verificacion/domicilio", {
+          cookie: await cookieDe("empresa"),
+          cuerpo: formulario({ domicilio: "", municipio: "", cp: "64000", intento: "enviar" }),
+        }),
+      ),
+    );
+    expect(Object.keys(resultado(r).cuerpo.campos as object).sort()).toEqual(
+      ["cp", "domicilio", "municipio"].sort(),
+    );
+  });
+
+  const subir = async (cuerpo: FormData, extra: object = {}) =>
+    (await correr(async () =>
+      accionDocumento(
+        argumentos("/empresa/verificacion/documento", {
+          cookie: await cookieDe("empresa"),
+          cuerpo,
+          ...extra,
+        }),
+      ),
+    )) as Response;
+
+  it("un documento se rechaza si pesa de más, viene vacío o no lo conocemos", async () => {
+    const pesado = formulario({ documento: "constancia" });
+    pesado.append("archivo", new File([new Uint8Array(10 * 1024 * 1024 + 1)], "c.pdf"));
+    const casos = [
+      [pesado, /10 MB/],
+      [formulario({ documento: "constancia" }), /Elige un archivo/],
+      [formulario({ documento: "../otra-empresa" }), /No reconocemos/],
+    ] as const;
+    for (const [cuerpo, mensaje] of casos) {
+      const r = await subir(cuerpo);
+      expect(r.status).toBe(400);
+      expect(((await r.json()) as { error: string }).error).toMatch(mensaje);
+    }
+  });
+
+  it("los documentos no se suben ni quitan desde otro sitio, sin sesión o como candidato", async () => {
+    const quitar = () => formulario({ documento: "constancia", accion: "quitar" });
+    expect((await subir(quitar(), { origen: "https://sitio-malo.test" })).status).toBe(403);
+    expect((await subir(quitar(), { cookie: undefined })).headers.get("Location")).toContain(
+      "/entrar",
+    );
+    expect(
+      (await subir(quitar(), { cookie: await cookieDe("candidato") })).headers.get("Location"),
+    ).toBe("/candidato");
+  });
+
+  it("una sucursal pide sus datos y un id que no es UUID es 404", async () => {
+    const guardar = (id: string) =>
+      correr(async () =>
+        accionSucursal(
+          argumentos(`/empresa/sucursales/${id}`, {
+            cookie: await cookieDe("empresa"),
+            cuerpo: formulario({ nombreCorto: "" }),
+            params: { id },
+          }),
+        ),
+      );
+    expect(resultado(await guardar(ID_SUCURSAL)).cuerpo.campos).toHaveProperty("nombreCorto");
+    expect(resultado(await guardar("../x")).estado).toBe(404);
+  });
+});
+
+describe("equipo y acceso (RF-104, RF-110)", () => {
+  const ID = "e0000000-0000-4000-8000-000000000012";
+  const acciones = [
+    ["empezar", accionEmpezar],
+    ["acceso", accionAcceso],
+    ["equipo", accionEquipo],
+    ["equipo/invitar", accionInvitar],
+    [`equipo/${ID}`, accionPersona],
+  ] as const;
+  const mandar = async (
+    accion: (typeof acciones)[number][1],
+    cuerpo: FormData,
+    extra: { rol?: "candidato" | "empresa"; origen?: string; params?: object } = {},
+  ) =>
+    correr(async () =>
+      accion(
+        argumentos("/empresa/equipo", {
+          cookie: await cookieDe(extra.rol ?? "empresa"),
+          cuerpo,
+          ...extra,
+        }),
+      ),
+    );
+
+  it.each([
+    ["acceso", cargarAcceso],
+    ["equipo", cargarEquipo],
+    ["equipo/invitar", cargarInvitar],
+    [`equipo/${ID}`, cargarPersona],
+  ] as const)(
+    "/empresa/%s: sin sesión manda a /entrar y un candidato no entra",
+    async (r, cargar) => {
+      const args = { params: { id: ID } };
+      const sin = (await correr(() => cargar(argumentos(`/empresa/${r}`, args)))) as Response;
+      expect(sin.headers.get("Location")).toContain("/entrar?siguiente=");
+      const candidato = (await correr(async () =>
+        cargar(argumentos(`/empresa/${r}`, { ...args, cookie: await cookieDe("candidato") })),
+      )) as Response;
+      expect(candidato.headers.get("Location")).toBe("/candidato");
+    },
+  );
+
+  it.each(acciones)("%s: rechaza otro origen y a un candidato", async (_n, accion) => {
+    const params = { id: ID };
+    const ajeno = await mandar(accion, formulario({}), {
+      origen: "https://sitio-malo.test",
+      params,
+    });
+    expect(resultado(ajeno).estado).toBe(403);
+    const candidato = (await mandar(accion, formulario({}), {
+      rol: "candidato",
+      params,
+    })) as Response;
+    expect(candidato.headers.get("Location")).toBe("/candidato");
+  });
+
+  it("invitar pide correo y rol válidos", async () => {
+    const r = resultado(await mandar(accionInvitar, formulario({ correo: "x", rol: "admin" })));
+    expect(Object.keys(r.cuerpo.campos as object).sort()).toEqual(["correo", "rol"]);
+  });
+
+  it("no acepta ids que no son UUID ni acciones inventadas", async () => {
+    const malo = formulario({ invitacion: "1", id: "1", accion: "cancelar" });
+    expect(resultado(await mandar(accionEmpezar, malo)).estado).toBe(404);
+    expect(resultado(await mandar(accionEquipo, malo)).estado).toBe(404);
+    const inventada = formulario({ id: ID, accion: "hacer_dueno" });
+    expect(resultado(await mandar(accionEquipo, inventada)).estado).toBe(400);
+  });
+
+  it("pedir acceso revisa el RFC antes de preguntarle a la base", async () => {
+    const r = resultado(await mandar(accionAcceso, formulario({ rfc: "123" })));
+    expect(r.cuerpo.campos).toHaveProperty("rfc");
   });
 });

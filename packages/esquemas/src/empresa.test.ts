@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   esquemaAccionVacante,
+  esquemaDatosFiscales,
+  esquemaDomicilio,
+  esquemaInvitar,
   esquemaPerfilEmpresa,
+  esquemaSucursal,
   esquemaVacanteCondiciones,
   esquemaVacantePuesto,
   esquemaVacanteRequisitos,
@@ -13,7 +17,6 @@ const errores = (r: { success: boolean; error?: { issues: { path: PropertyKey[] 
 describe("perfil de empresa (RF-02)", () => {
   const valido = {
     nombreComercial: "  Clínica Ficticia  ",
-    tipo: "clinica_hospital",
     sector: "salud",
     municipio: "Metepec",
     descripcion: "",
@@ -28,20 +31,71 @@ describe("perfil de empresa (RF-02)", () => {
     expect(r.descripcion).toBeNull();
   });
 
-  it("rechaza tipo y sector fuera del catálogo y celular corto", () => {
+  it("rechaza un sector fuera del catálogo y celular corto", () => {
     const r = esquemaPerfilEmpresa.safeParse({
       ...valido,
-      tipo: "corporativo",
       sector: "mineria",
       celular: "55123",
     });
-    expect(errores(r)).toEqual(expect.arrayContaining(["tipo", "sector", "celular"]));
+    expect(errores(r)).toEqual(expect.arrayContaining(["sector", "celular"]));
   });
 
   it("no acepta campos de más (como un rol o un id de empresa)", () => {
     const r = esquemaPerfilEmpresa.parse({ ...valido, rol: "admin", empresaId: "x" });
     expect(r).not.toHaveProperty("rol");
     expect(r).not.toHaveProperty("empresaId");
+  });
+});
+
+describe("datos de verificación (RF-95)", () => {
+  const fiscales = {
+    rfc: "hfj-010101 aa1",
+    razonSocial: "Hospital Ficticio SC",
+    cpFiscal: "57000",
+  };
+
+  it("acepta el RFC en minúsculas, con guiones o espacios", () => {
+    expect(esquemaDatosFiscales.parse(fiscales).rfc).toBe("HFJ010101AA1");
+    expect(esquemaDatosFiscales.parse({ ...fiscales, rfc: "PEPJ800101AB1" }).rfc).toHaveLength(13);
+  });
+
+  it.each([
+    ["", "Escribe el RFC"],
+    ["HFJ0101", "El RFC tiene 12 caracteres (empresa) o 13 (persona física)"],
+    ["HFJ011301AA1", "Revisa el RFC: cópialo igual que en la constancia"],
+    ["XAXX010101000", "Ese es un RFC genérico. Escribe el de tu empresa"],
+  ])("el RFC %s dice qué corregir", (rfc, mensaje) => {
+    const r = esquemaDatosFiscales.safeParse({ ...fiscales, rfc });
+    expect(r.error?.issues[0]?.message).toBe(mensaje);
+  });
+
+  it("la sucursal solo puede estar en Ciudad de México o Estado de México; el domicilio fiscal, donde sea", () => {
+    const domicilio = { domicilio: "Calle Ficticia 1, Centro", municipio: "Toluca", cp: "50000" };
+    expect(esquemaDomicilio.safeParse(domicilio).success).toBe(true);
+    for (const cp of ["64000", "17000", "58000", "00100"]) {
+      expect(errores(esquemaDomicilio.safeParse({ ...domicilio, cp }))).toEqual(["cp"]);
+    }
+    expect(esquemaDatosFiscales.safeParse({ ...fiscales, cpFiscal: "64000" }).success).toBe(true);
+    expect(errores(esquemaSucursal.safeParse(domicilio))).toEqual(["nombreCorto"]);
+  });
+});
+
+describe("equipo (RF-104)", () => {
+  const id = "e4000000-0000-4000-8000-000000000011";
+
+  it("limpia el correo, quita sucursales repetidas y al dueño no le asigna ninguna", () => {
+    const r = esquemaInvitar.parse({
+      correo: " Nora@Prueba.test ",
+      rol: "encargado",
+      sucursales: [id, id],
+    });
+    expect(r).toEqual({ correo: "nora@prueba.test", rol: "encargado", sucursales: [id] });
+    expect(esquemaInvitar.parse({ ...r, rol: "dueno" }).sucursales).toEqual([]);
+  });
+
+  it("no acepta roles inventados ni sucursales que no son un id", () => {
+    const r = esquemaInvitar.safeParse({ correo: "x", rol: "admin", sucursales: ["1"] });
+    expect(errores(r)).toEqual(expect.arrayContaining(["correo", "rol", "sucursales.0"]));
   });
 });
 

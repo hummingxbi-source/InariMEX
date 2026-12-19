@@ -2,11 +2,15 @@ import { EXPERIENCIAS, esquemaVacanteRequisitos, GRADOS } from "@inarimex/esquem
 import { Aviso, Boton, Campo, Casilla } from "@inarimex/ui";
 import { useState } from "react";
 import { data, Form, redirect, useNavigation } from "react-router";
-import { pasosCompletos, servicioDeVacantes } from "../../../server/dominios/empresa";
+import { servicioDeVacantes } from "../../../server/dominios/empresa";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
-import { Chips, Seleccion } from "../../features/cv/Seleccion";
-import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
+import { Seleccion } from "../../features/cv/Seleccion";
+import { Opciones } from "../../features/formularios/Opciones";
+import { Seccion } from "../../features/formularios/Seccion";
+import { useValidacion } from "../../features/formularios/useValidacion";
+import { IconoRequisitos, IconoVideo } from "../../features/vacantes/iconos";
 import { PasoVacante } from "../../features/vacantes/PasoVacante";
+import { TarjetaEnVivo, useTarjetaEnVivo } from "../../features/vacantes/TarjetaEnVivo";
 import {
   EJEMPLOS_VACANTE,
   NOMBRE_EXPERIENCIA,
@@ -47,7 +51,13 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
         id: v.id,
         empresa: empresa.nombreComercial,
         sector: v.sector,
-        completos: pasosCompletos(v),
+        tarjeta: {
+          titulo: v.titulo,
+          sueldoMin: v.sueldoMin,
+          sueldoMax: v.sueldoMax,
+          turno: v.turno,
+          municipio: v.municipio ?? empresa.municipio,
+        },
         valores: {
           escolaridadMin: v.escolaridadMin ?? "",
           experienciaMinMeses: String(v.experienciaMinMeses),
@@ -82,79 +92,73 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 export default function VacanteRequisitos({ loaderData, actionData }: Route.ComponentProps) {
   const enviando = useNavigation().state === "submitting";
   const { valores } = loaderData;
-  const campos = actionData?.campos ?? {};
+  const { campo, errores, formulario } = useValidacion(esquemaVacanteRequisitos, actionData);
+  const vivo = useTarjetaEnVivo(loaderData.tarjeta);
   const [pideVideo, setPideVideo] = useState(valores.pideVideo);
 
   return (
-    <MarcoEmpresa empresa={loaderData.empresa}>
-      <PasoVacante
-        paso="requisitos"
-        id={loaderData.id}
-        completos={loaderData.completos}
-        descripcion="Pide solo lo indispensable: así te llegan más personas que sí cumplen."
-      >
-        <Form method="post" noValidate className="flex flex-col gap-6">
-          {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
-
+    <PasoVacante
+      empresa={loaderData.empresa}
+      paso="requisitos"
+      id={loaderData.id}
+      descripcion="Solo lo indispensable: así te llegan más personas que sí cumplen."
+    >
+      <Form method="post" {...formulario} onInput={vivo.alEscribir} className="flex flex-col gap-6">
+        {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
+        <Seccion Icono={IconoRequisitos} titulo="Estudios y experiencia">
+          <Opciones
+            leyenda="Experiencia mínima"
+            nombre="experienciaMinMeses"
+            opciones={EXPERIENCIAS.map((e) => ({
+              valor: String(e),
+              texto: NOMBRE_EXPERIENCIA[e] ?? "",
+            }))}
+            marcadas={[valores.experienciaMinMeses]}
+            error={errores.experienciaMinMeses}
+          />
           <Seleccion
             etiqueta="Escolaridad mínima"
             name="escolaridadMin"
             vacio="Sin requisito"
             defaultValue={valores.escolaridadMin}
             opciones={GRADOS.map((g) => ({ valor: g, texto: NOMBRE_GRADO[g] }))}
-            error={campos.escolaridadMin}
-          />
-          <Chips
-            leyenda="Experiencia mínima"
-            nombre="experienciaMinMeses"
-            tipo="radio"
-            opciones={EXPERIENCIAS.map((e) => ({
-              valor: String(e),
-              texto: NOMBRE_EXPERIENCIA[e] ?? "",
-            }))}
-            marcadas={[valores.experienciaMinMeses]}
-            error={campos.experienciaMinMeses}
+            error={errores.escolaridadMin}
           />
           <Campo
+            {...campo("habilidades")}
             etiqueta="Habilidades (opcional)"
-            name="habilidades"
             placeholder={EJEMPLOS_VACANTE[loaderData.sector].habilidades}
             ayuda="Sepáralas con comas. Hasta 15."
             defaultValue={valores.habilidades}
-            error={campos.habilidades}
           />
+        </Seccion>
 
-          <fieldset className="flex flex-col gap-3 border-t border-mist pt-6">
-            <legend className="sr-only">Video de presentación</legend>
-            <Casilla
-              name="pideVideo"
-              checked={pideVideo}
-              onChange={(e) => setPideVideo(e.currentTarget.checked)}
-              etiqueta={
-                <>
-                  Pedir un video de hasta 1 minuto
-                  <span className="block text-sm text-ink-muted">
-                    Conoces cómo se expresa la persona antes de la entrevista.
-                  </span>
-                </>
-              }
+        <Seccion
+          Icono={IconoVideo}
+          titulo="Video de presentación"
+          texto="Conoces cómo se expresa la persona antes de la entrevista."
+        >
+          <Casilla
+            name="pideVideo"
+            checked={pideVideo}
+            onChange={(e) => setPideVideo(e.currentTarget.checked)}
+            etiqueta="Pedir un video de hasta 1 minuto"
+          />
+          {pideVideo && (
+            <Campo
+              {...campo("preguntaVideo")}
+              etiqueta="Pregunta que contestarán en el video"
+              placeholder="Ej. ¿Por qué te interesa este puesto?"
+              defaultValue={valores.preguntaVideo}
             />
-            {pideVideo && (
-              <Campo
-                etiqueta="Pregunta que contestarán en el video"
-                name="preguntaVideo"
-                placeholder="Ej. ¿Por qué te interesa este puesto?"
-                defaultValue={valores.preguntaVideo}
-                error={campos.preguntaVideo}
-              />
-            )}
-          </fieldset>
+          )}
+        </Seccion>
 
-          <Boton type="submit" anchoCompleto cargando={enviando}>
-            Guardar y revisar
-          </Boton>
-        </Form>
-      </PasoVacante>
-    </MarcoEmpresa>
+        <TarjetaEnVivo empresa={loaderData.empresa} datos={vivo.datos} />
+        <Boton type="submit" anchoCompleto cargando={enviando}>
+          Guardar y revisar
+        </Boton>
+      </Form>
+    </PasoVacante>
   );
 }

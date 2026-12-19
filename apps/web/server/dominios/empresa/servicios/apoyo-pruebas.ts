@@ -14,11 +14,14 @@ export function empresaDe(id = CLINICA): MiEmpresa {
   return {
     id,
     nombreComercial: "Clínica Ficticia",
-    tipo: "clinica_hospital",
     sector: "salud",
     municipio: "Metepec",
     descripcion: null,
+    marca: null,
+    sede: null,
     verificada: true,
+    estadoVerificacion: "verificada",
+    rol: "dueno",
     puesto: "Recursos humanos",
     celular: "5500000101",
   };

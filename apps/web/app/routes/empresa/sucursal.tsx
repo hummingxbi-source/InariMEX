@@ -1,0 +1,151 @@
+import { esquemaSucursal, esquemaSucursalConActual } from "@inarimex/esquemas";
+import { Aviso, Boton, Campo } from "@inarimex/ui";
+import { useState } from "react";
+import { data, Form, redirect, useNavigation } from "react-router";
+import { servicioDeVerificacion } from "../../../server/dominios/empresa";
+import { datosDeFormulario, NoEncontrado, validar, verificarOrigen } from "../../../server/nucleo";
+import { Seccion } from "../../features/formularios/Seccion";
+import { useValidacion } from "../../features/formularios/useValidacion";
+import { CamposDomicilio } from "../../features/registro-empresa/CamposDomicilio";
+import { IconoSucursal, IconoUbicacion } from "../../features/vacantes/iconos";
+import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
+import type { Route } from "./+types/sucursal";
+import {
+  encabezadosPrivados,
+  entrarComoEmpresa,
+  errorConEncabezados,
+  errorDeCarga,
+  idDeSucursal,
+} from "./acceso.server";
+
+// RF-103, RF-110 · Una sucursal de una empresa con varias: nombre corto y domicilio. Sirve para
+// /empresa/sucursales/nueva (sin id) y /empresa/sucursales/:id.
+
+export function meta(_: Route.MetaArgs) {
+  return [{ title: "Sucursal · InariMex" }];
+}
+
+export const headers = encabezadosPrivados;
+
+export async function loader({ request, context, params }: Route.LoaderArgs) {
+  const env = context.cloudflare.env;
+  const { usuario, sesion, encabezados } = await entrarComoEmpresa(request, env);
+  try {
+    const id = params.id === undefined ? null : idDeSucursal(params);
+    const { empresa, sucursales, editable } = await servicioDeVerificacion(sesion, env).expediente(
+      usuario.id,
+    );
+    const sucursal = id ? sucursales.find((l) => l.id === id) : undefined;
+    if (id && !sucursal) throw new NoEncontrado();
+    return data(
+      {
+        empresa: empresa.nombreComercial,
+        nueva: !id,
+        // Al abrir la segunda, la que ya tenía también necesita nombre.
+        pideNombreActual: !id && sucursales.some((s) => s.nombreCorto === null),
+        bloqueado:
+          !editable && !(empresa.verificada && sucursal?.estadoVerificacion !== "verificada"),
+        valores: {
+          nombreCorto: sucursal?.nombreCorto ?? "",
+          domicilio: sucursal?.domicilio ?? "",
+          municipio: sucursal?.municipio ?? "",
+          cp: sucursal?.cp ?? "",
+        },
+      },
+      { headers: encabezados },
+    );
+  } catch (error) {
+    errorDeCarga(error, encabezados);
+  }
+}
+
+export async function action({ request, context, params }: Route.ActionArgs) {
+  const env = context.cloudflare.env;
+  let encabezados: Headers | null = null;
+  try {
+    verificarOrigen(request);
+    const acceso = await entrarComoEmpresa(request, env);
+    encabezados = acceso.encabezados;
+    const id = params.id === undefined ? null : idDeSucursal(params);
+    const datos = validar(esquemaSucursal, datosDeFormulario(await request.formData()));
+    const servicio = servicioDeVerificacion(acceso.sesion, env);
+    await servicio.guardarSucursal(acceso.usuario.id, id, datos);
+    // La primera se captura antes que los datos fiscales; después regresa a la lista. Con la empresa
+    // ya verificada, la lista lleva sola al resumen.
+    const { faltan } = await servicio.expediente(acceso.usuario.id);
+    return redirect(
+      faltan.includes("fiscales") ? "/empresa/verificacion" : "/empresa/verificacion/domicilio",
+      { headers: encabezados },
+    );
+  } catch (error) {
+    return errorConEncabezados(error, encabezados);
+  }
+}
+
+export default function SucursalDeEmpresa({ loaderData, actionData }: Route.ComponentProps) {
+  const enviando = useNavigation().state === "submitting";
+  const { empresa, nueva, bloqueado, valores, pideNombreActual } = loaderData;
+  const { campo, formulario } = useValidacion(
+    pideNombreActual ? esquemaSucursalConActual : esquemaSucursal,
+    actionData,
+  );
+  const [nombreCorto, setNombreCorto] = useState(valores.nombreCorto);
+
+  return (
+    <MarcoEmpresa
+      empresa={empresa}
+      regresar={{ a: "/empresa/verificacion/domicilio", texto: "Tus sucursales" }}
+      titulo={nueva ? "Agrega una sucursal" : valores.nombreCorto || "Tu primera sucursal"}
+      detalle="Cada vacante sale de una sucursal, con su propio domicilio."
+    >
+      {bloqueado ? (
+        <Aviso tono="info" titulo="Esta sucursal no se puede cambiar por ahora">
+          Lo estamos revisando o ya está verificado.
+        </Aviso>
+      ) : (
+        <Form method="post" {...formulario} className="flex flex-col gap-6">
+          {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
+          <Seccion
+            Icono={IconoSucursal}
+            titulo="Cómo la distingues"
+            texto={
+              <>
+                Los candidatos verán{" "}
+                <span className="font-semibold text-navy">
+                  {empresa} {nombreCorto.trim() || "Neza"}
+                </span>
+              </>
+            }
+          >
+            {pideNombreActual && (
+              <Campo
+                {...campo("nombreActual")}
+                etiqueta="¿Cómo le dicen a la que ya tienes?"
+                maxLength={60}
+                placeholder="Ej. Centro"
+              />
+            )}
+            <Campo
+              {...campo("nombreCorto")}
+              etiqueta={nueva ? "¿Cómo le dicen a la nueva?" : "¿Cómo le dicen a esta sucursal?"}
+              maxLength={60}
+              placeholder="Ej. Neza"
+              value={nombreCorto}
+              onChange={(e) => setNombreCorto(e.currentTarget.value)}
+            />
+          </Seccion>
+          <Seccion
+            Icono={IconoUbicacion}
+            titulo="Dónde está"
+            texto="Aquí también serán las entrevistas. No puede ser una casa particular."
+          >
+            <CamposDomicilio valores={valores} campo={campo} />
+          </Seccion>
+          <Boton type="submit" anchoCompleto cargando={enviando}>
+            Guardar sucursal
+          </Boton>
+        </Form>
+      )}
+    </MarcoEmpresa>
+  );
+}
