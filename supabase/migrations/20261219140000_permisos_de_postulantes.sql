@@ -5,10 +5,9 @@
 -- Cambios contra lo que había:
 --   * Un postulante lo ven el dueño y el equipo de ESA sucursal; con la sucursal o la organización en
 --     pausa, nadie.
---   * El celular ya no sale con el CV. Está en la misma tabla (`candidatos`, de A) y RLS decide por
---     renglón, no por columna, así que la empresa deja de leer esa tabla directo: pide el CV con
---     abrir_cv (sin celular) y el contacto con contacto_de_postulante, que exige una entrevista
---     confirmada. La tabla de A no cambia.
+--   * La empresa pide el CV con abrir_cv, que anota quién lo abrió (el dueño lo ve), y el contacto con
+--     contacto_de_postulante, que exige una entrevista confirmada. No lee `candidatos` directo: así
+--     nadie abre un CV sin que quede registro.
 --   * El video se entrega desde "En revisión", con video_de_postulacion.
 --   * `respuestas_descarte` y `cumple_descarte` salen solo por resumen_postulantes: al candidato no se
 --     le dice que no cumplió (D-041).
@@ -31,7 +30,7 @@ as $$
 $$;
 
 -- Con el plan vencido puede contestar y mover 30 días más; en disputa, desde el primer día solo ve.
-create function privado.solo_lectura(p_empresa_id uuid)
+create function privado.solo_lectura(p_organizacion_id uuid)
 returns boolean
 language sql
 stable
@@ -42,14 +41,14 @@ as $$
     select p.estado = 'en_disputa'
         or (p.estado = 'vencido'
             and p.desde < now() - privado.ajuste_numero('plan.dias_para_contestar', 30) * interval '1 day')
-      from privado.plan_de(p_empresa_id) p
+      from privado.plan_de(p_organizacion_id) p
   ), false)
 $$;
 
 -- La empresa de la sesión ve a este candidato: se postuló, sin retirarse, a una vacante de una de sus
 -- sucursales activas. La usan las políticas de experiencias, formaciones, certificaciones, perfiles y
 -- la foto, que no cambian.
-create or replace function privado.mi_empresa_ve(p_candidato_id uuid)
+create or replace function privado.veo_al_candidato(p_candidato_id uuid)
 returns boolean
 language sql
 stable
@@ -57,7 +56,7 @@ security definer
 set search_path = ''
 as $$
   select privado.rol_actual() = 'empresa'
-     and privado.puede_ver_perfil(privado.mi_empresa(), p_candidato_id)
+     and privado.puede_ver_perfil(privado.mi_organizacion(), p_candidato_id)
      and exists (
        select 1
          from public.postulaciones p
@@ -75,7 +74,7 @@ drop policy "postulaciones: la empresa lee las de sus vacantes" on public.postul
 create policy "postulaciones: el equipo lee las de sus sucursales"
 on public.postulaciones for select to authenticated
 using (
-  empresa_id = (select privado.mi_empresa())
+  organizacion_id = (select privado.mi_organizacion())
   and vacante_id in (
     select v.id from public.vacantes v
      where v.sucursal_id in (select privado.mis_sucursales_activas())
@@ -84,10 +83,10 @@ using (
 
 revoke select on public.postulaciones from authenticated;
 grant select (
-  id, candidato_id, vacante_id, empresa_id, estado, coincidencia, creado_en, actualizado_en
+  id, candidato_id, vacante_id, organizacion_id, estado, coincidencia, creado_en, actualizado_en
 ) on public.postulaciones to authenticated;
 
--- La empresa ya no lee `candidatos` directo (traía el celular).
+-- El CV se pide con abrir_cv.
 drop policy "candidatos: la empresa lee a quien se postuló" on public.candidatos;
 
 ---------------------------------------------------------------------------------------------------
@@ -95,7 +94,7 @@ drop policy "candidatos: la empresa lee a quien se postuló" on public.candidato
 ---------------------------------------------------------------------------------------------------
 create table public.vistas_perfil (
   id bigint generated always as identity primary key,
-  empresa_id uuid not null references public.empresas (id) on delete cascade,
+  organizacion_id uuid not null references public.organizaciones (id) on delete cascade,
   sucursal_id uuid references public.sucursales (id) on delete set null,
   usuario_id uuid references public.perfiles (id) on delete set null,
   candidato_id uuid not null references public.candidatos (perfil_id) on delete cascade,
@@ -107,7 +106,7 @@ create table public.vistas_perfil (
 
 comment on table public.vistas_perfil is
   'Parte B. Registro de CV abiertos. Lo escriben abrir_cv y abrir_cv_de_la_base.';
-create index vistas_perfil_empresa on public.vistas_perfil (empresa_id, creado_en desc);
+create index vistas_perfil_empresa on public.vistas_perfil (organizacion_id, creado_en desc);
 create index vistas_perfil_usuario on public.vistas_perfil (usuario_id, creado_en desc);
 create index vistas_perfil_candidato on public.vistas_perfil (candidato_id, creado_en desc);
 
@@ -117,7 +116,7 @@ create index vistas_perfil_candidato on public.vistas_perfil (candidato_id, crea
 create table public.entrevistas (
   id uuid primary key default gen_random_uuid(),
   postulacion_id uuid not null references public.postulaciones (id) on delete cascade,
-  empresa_id uuid not null references public.empresas (id) on delete cascade,
+  organizacion_id uuid not null references public.organizaciones (id) on delete cascade,
   -- Dónde es (presencial): siempre un domicilio verificado de la empresa (RN-28).
   sucursal_id uuid references public.sucursales (id),
   numero smallint not null check (numero between 1 and 10),
@@ -149,7 +148,7 @@ create table public.entrevistas (
 comment on table public.entrevistas is
   'Parte B. Entrevistas (RF-43). Se escriben solo con agendar_, reprogramar_, responder_ y '
   'terminar_entrevista.';
-create index entrevistas_empresa on public.entrevistas (empresa_id, inicia_en);
+create index entrevistas_empresa on public.entrevistas (organizacion_id, inicia_en);
 
 create trigger entrevistas_actualizado_en
 before update on public.entrevistas
@@ -180,7 +179,7 @@ $$;
 
 -- Revisa horario, lugar y enlace: lo mismo al agendar que al reprogramar.
 create function privado.revisar_entrevista(
-  p_empresa_id uuid, p_modalidad text, p_inicia_en timestamptz, p_sucursal_id uuid, p_enlace text
+  p_organizacion_id uuid, p_modalidad text, p_inicia_en timestamptz, p_sucursal_id uuid, p_enlace text
 )
 returns void
 language plpgsql
@@ -195,7 +194,7 @@ begin
   end if;
   if p_modalidad = 'presencial' and not exists (
     select 1 from public.sucursales s
-     where s.id = p_sucursal_id and s.empresa_id = p_empresa_id
+     where s.id = p_sucursal_id and s.organizacion_id = p_organizacion_id
        and s.estado = 'activa' and s.estado_verificacion = 'verificada' and s.estado_seguridad = 'normal'
   ) then
     raise exception 'La entrevista solo puede ser en un domicilio verificado de la empresa'
@@ -236,7 +235,7 @@ begin
     raise exception 'No encontramos esa postulación'
       using errcode = 'insufficient_privilege', hint = 'sin_permiso';
   end if;
-  if privado.solo_lectura(p.empresa_id) then
+  if privado.solo_lectura(p.organizacion_id) then
     raise exception 'Tu plan terminó: ya no puedes agendar' using errcode = 'check_violation', hint = 'solo_lectura';
   end if;
   if p.estado not in ('en_revision', 'entrevista') then
@@ -246,16 +245,16 @@ begin
   if p_modalidad = 'presencial' then
     select coalesce(p_sucursal_id, v.sucursal_id) into lugar from public.vacantes v where v.id = p.vacante_id;
   end if;
-  perform privado.revisar_entrevista(p.empresa_id, p_modalidad, p_inicia_en, lugar, p_enlace);
+  perform privado.revisar_entrevista(p.organizacion_id, p_modalidad, p_inicia_en, lugar, p_enlace);
 
   if p.estado = 'en_revision' then
     perform public.cambiar_estado_postulacion(p.id, 'entrevista');
   end if;
   insert into public.entrevistas (
-    postulacion_id, empresa_id, sucursal_id, numero, modalidad, inicia_en, duracion_min, enlace,
+    postulacion_id, organizacion_id, sucursal_id, numero, modalidad, inicia_en, duracion_min, enlace,
     quien_recibe, indicaciones, creada_por
   )
-  select p.id, p.empresa_id, lugar, coalesce(max(e.numero), 0) + 1, p_modalidad, p_inicia_en, p_duracion_min,
+  select p.id, p.organizacion_id, lugar, coalesce(max(e.numero), 0) + 1, p_modalidad, p_inicia_en, p_duracion_min,
          case when p_modalidad = 'videollamada' then btrim(p_enlace) end,
          nullif(btrim(p_quien_recibe), ''), nullif(btrim(p_indicaciones), ''), auth.uid()
     from public.entrevistas e where e.postulacion_id = p.id
@@ -279,7 +278,7 @@ begin
   if e.id is null then
     raise exception 'No encontramos esa entrevista' using errcode = 'insufficient_privilege', hint = 'sin_permiso';
   end if;
-  if e.estado not in ('propuesta', 'confirmada', 'cambio_pedido') or privado.solo_lectura(e.empresa_id) then
+  if e.estado not in ('propuesta', 'confirmada', 'cambio_pedido') or privado.solo_lectura(e.organizacion_id) then
     raise exception 'Esa entrevista ya no se puede cambiar'
       using errcode = 'check_violation', hint = 'transicion_invalida';
   end if;
@@ -287,7 +286,7 @@ begin
     raise exception 'Ya cambió dos veces: confirma o cancela'
       using errcode = 'check_violation', hint = 'maximo_de_cambios';
   end if;
-  perform privado.revisar_entrevista(e.empresa_id, e.modalidad, p_inicia_en, e.sucursal_id, e.enlace);
+  perform privado.revisar_entrevista(e.organizacion_id, e.modalidad, p_inicia_en, e.sucursal_id, e.enlace);
   update public.entrevistas
      set inicia_en = p_inicia_en, estado = 'propuesta', cambios_horario = cambios_horario + 1, respuesta = null
    where id = e.id;
@@ -321,7 +320,7 @@ begin
     select 1
       from public.postulaciones p
       join public.vacantes v on v.id = p.vacante_id
-      join public.empresas em on em.id = v.empresa_id
+      join public.organizaciones em on em.id = v.organizacion_id
       join public.sucursales s on s.id = v.sucursal_id
      where p.id = e.postulacion_id
        and (em.estado_seguridad <> 'normal' or s.estado_seguridad <> 'normal' or v.estado_seguridad <> 'normal')
@@ -381,15 +380,15 @@ as $$
 declare
   p record;
 begin
-  select po.id, po.candidato_id, po.empresa_id, v.sucursal_id into p
+  select po.id, po.candidato_id, po.organizacion_id, v.sucursal_id into p
     from public.postulaciones po join public.vacantes v on v.id = po.vacante_id
    where po.id = p_postulacion_id and po.estado <> 'retirada' and privado.atiendo_vacante(po.vacante_id);
   if p.id is null then
     return;
   end if;
 
-  insert into public.vistas_perfil (empresa_id, sucursal_id, usuario_id, candidato_id, origen, postulacion_id)
-  select p.empresa_id, p.sucursal_id, auth.uid(), p.candidato_id, 'postulacion', p.id
+  insert into public.vistas_perfil (organizacion_id, sucursal_id, usuario_id, candidato_id, origen, postulacion_id)
+  select p.organizacion_id, p.sucursal_id, auth.uid(), p.candidato_id, 'postulacion', p.id
    where not exists (
      select 1 from public.vistas_perfil vp
       where vp.usuario_id = auth.uid() and vp.postulacion_id = p.id and vp.creado_en > now() - interval '1 hour'
@@ -434,7 +433,7 @@ set search_path = ''
 as $$
   select c.celular, u.email::text
     from public.postulaciones p
-    join public.candidatos c on c.perfil_id = p.candidato_id
+    left join public.candidato_contacto c on c.candidato_id = p.candidato_id
     join auth.users u on u.id = p.candidato_id
    where p.id = p_postulacion_id
      and p.estado <> 'retirada'
@@ -508,8 +507,8 @@ begin
   end if;
 
   begin
-    insert into public.postulaciones (candidato_id, vacante_id, empresa_id, coincidencia)
-    values (yo, vacante.id, vacante.empresa_id, privado.calcular_coincidencia(yo, vacante.id))
+    insert into public.postulaciones (candidato_id, vacante_id, organizacion_id, coincidencia)
+    values (yo, vacante.id, vacante.organizacion_id, privado.calcular_coincidencia(yo, vacante.id))
     returning id into nueva;
   exception when unique_violation then
     raise exception 'Ya te postulaste a esta vacante'
@@ -570,7 +569,7 @@ begin
       using errcode = 'insufficient_privilege', hint = 'sin_permiso';
   end if;
 
-  if como = 'empresa' and privado.solo_lectura(p.empresa_id) then
+  if como = 'empresa' and privado.solo_lectura(p.organizacion_id) then
     raise exception 'Tu plan terminó: puedes ver, pero ya no mover postulantes'
       using errcode = 'check_violation', hint = 'solo_lectura';
   end if;
@@ -613,6 +612,42 @@ end;
 $$;
 
 ---------------------------------------------------------------------------------------------------
+-- mis_postulaciones (A, D-027): el nombre incluye la sucursal, y una vacante en pausa ya no sale como
+-- abierta. Devuelve las mismas columnas.
+---------------------------------------------------------------------------------------------------
+create or replace function public.mis_postulaciones()
+returns table(id uuid, vacante_id uuid, estado text, coincidencia smallint, creado_en timestamptz, actualizado_en timestamptz, titulo text, empresa_nombre text, municipio text, sueldo_min integer, sueldo_max integer, turno text, vacante_abierta boolean)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    p.id,
+    p.vacante_id,
+    p.estado,
+    p.coincidencia,
+    p.creado_en,
+    p.actualizado_en,
+    v.titulo,
+    -- "Señor Frog's" si la sucursal tiene nombre propio; si no, "Hospital Jardín Neza".
+    coalesce(s.nombre_propio, concat_ws(' ', e.nombre_comercial, s.nombre_corto)),
+    v.municipio,
+    v.sueldo_min,
+    v.sueldo_max,
+    v.turno,
+    coalesce(v.estado = 'publicada' and v.estado_seguridad = 'normal' and v.vence_en > now()
+             and v.sucursal_id not in (select privado.sucursales_ocultas()), false)
+  from public.postulaciones p
+  join public.vacantes v on v.id = p.vacante_id
+  join public.organizaciones e on e.id = p.organizacion_id
+  join public.sucursales s on s.id = v.sucursal_id
+  where p.candidato_id = auth.uid()
+    and privado.rol_actual() = 'candidato'
+  order by p.actualizado_en desc
+$$;
+
+---------------------------------------------------------------------------------------------------
 -- RLS
 ---------------------------------------------------------------------------------------------------
 alter table public.vistas_perfil enable row level security;
@@ -623,7 +658,7 @@ grant select on public.vistas_perfil, public.entrevistas to authenticated;
 
 create policy "vistas_perfil: el dueño ve quién abrió qué CV"
 on public.vistas_perfil for select to authenticated
-using (empresa_id = (select privado.mi_empresa()) and (select privado.mi_rol_empresa()) = 'dueno');
+using (organizacion_id = (select privado.mi_organizacion()) and (select privado.mi_rol_en_organizacion()) = 'dueno');
 
 create policy "vistas_perfil: admin lee todas"
 on public.vistas_perfil for select to authenticated

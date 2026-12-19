@@ -38,29 +38,30 @@ select pruebas.crear_usuario('fase0-admin@pgtap.test', 'admin') as admin \gset
 \set v_metepec '''f2000000-0000-4000-8000-000000000002'''
 \set v_ajena '''f2000000-0000-4000-8000-000000000003'''
 
-insert into public.candidatos (perfil_id, municipio, sector, sueldo_min, turnos, celular) values
-  (:'ana', 'Toluca', 'salud', 9000, '{matutino}', '5512345678'),
-  (:'bety', 'Toluca', 'salud', 9000, '{matutino}', '5587654321');
+insert into public.candidatos (perfil_id, municipio, sector, sueldo_min, turnos) values
+  (:'ana', 'Toluca', 'salud', 9000, '{matutino}'),
+  (:'bety', 'Toluca', 'salud', 9000, '{matutino}');
+insert into public.candidato_contacto (candidato_id, celular) values (:'ana', '5512345678'), (:'bety', '5587654321');
 insert into public.experiencias (candidato_id, puesto, empresa, inicio)
 values (:'ana', 'Enfermera', 'Hospital Ficticio', date '2022-01-01');
 
-insert into public.empresas (id, nombre_comercial, tipo, sector, municipio, verificada) values
-  (:org, 'Hospital Jardín Pgtap', 'clinica_hospital', 'salud', 'Nezahualcóyotl', true),
-  (:otra, 'Empresa Ajena Pgtap', 'pyme', 'salud', 'Toluca', true);
-update public.empresa_plan set estado = 'activo' where empresa_id in (:org, :otra);
+insert into public.organizaciones (id, nombre_comercial, tipo, sector, municipio, estado_verificacion) values
+  (:org, 'Hospital Jardín Pgtap', 'clinica_hospital', 'salud', 'Nezahualcóyotl', 'verificada'),
+  (:otra, 'Empresa Ajena Pgtap', 'pyme', 'salud', 'Toluca', 'verificada');
+update public.organizacion_plan set estado = 'activo' where organizacion_id in (:org, :otra);
 update public.sucursales set id = :neza, nombre_corto = 'Neza', domicilio = 'Calle Uno 1', cp = '57000'
- where empresa_id = :org;
-insert into public.sucursales (id, empresa_id, nombre_corto, domicilio, municipio, cp, estado_verificacion)
+ where organizacion_id = :org;
+insert into public.sucursales (id, organizacion_id, nombre_corto, domicilio, municipio, cp, estado_verificacion)
 values (:metepec, :org, 'Metepec', 'Calle Dos 2', 'Metepec', '52140', 'verificada');
 
-insert into public.empresa_miembros (empresa_id, perfil_id, rol, celular) values
+insert into public.miembros (organizacion_id, perfil_id, rol, celular) values
   (:org, :'duena', 'dueno', '5500000001'), (:org, :'encargada', 'encargado', '5500000002'),
   (:org, :'reclutador', 'reclutador', '5500000003'), (:otra, :'ajena', 'dueno', '5500000004');
-insert into public.miembro_sucursales (empresa_id, perfil_id, sucursal_id) values
+insert into public.miembro_sucursales (organizacion_id, perfil_id, sucursal_id) values
   (:org, :'encargada', :neza), (:org, :'reclutador', :metepec);
 
 insert into public.vacantes (
-  id, empresa_id, sucursal_id, titulo, sector, descripcion, sueldo_min, sueldo_max, turno, contrato,
+  id, organizacion_id, sucursal_id, titulo, sector, descripcion, sueldo_min, sueldo_max, turno, contrato,
   prestaciones, municipio, estado, publicada_en
 ) values
   (:v_neza, :org, :neza, 'Enfermera Neza', 'salud', repeat('Descripción de prueba. ', 3), 12000, 14000,
@@ -68,7 +69,7 @@ insert into public.vacantes (
   (:v_metepec, :org, :metepec, 'Enfermera Metepec', 'salud', repeat('Descripción de prueba. ', 3), 12000, 14000,
    'matutino', 'planta', '{de_ley}', 'Metepec', 'publicada', now() - interval '1 day');
 insert into public.vacantes (
-  id, empresa_id, titulo, sector, descripcion, sueldo_min, sueldo_max, turno, contrato, prestaciones, estado
+  id, organizacion_id, titulo, sector, descripcion, sueldo_min, sueldo_max, turno, contrato, prestaciones, estado
 ) values
   (:v_ajena, :otra, 'Enfermera ajena', 'salud', repeat('Descripción de prueba. ', 3), 12000, 14000,
    'matutino', 'planta', '{de_ley}', 'publicada');

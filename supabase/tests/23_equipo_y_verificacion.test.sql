@@ -8,29 +8,29 @@ select no_plan();
 -- Verificación: de "sin datos" a "verificada"
 ---------------------------------------------------------------------------------------------------
 select pruebas.entrar_como(:'nuevo', 'empresa');
-insert into public.empresas (id, nombre_comercial, tipo, sector, municipio)
+insert into public.organizaciones (id, nombre_comercial, tipo, sector, municipio)
 values ('f0000000-0000-4000-8000-000000000009', 'Fonda Pgtap', 'pyme', 'restaurantes', 'Toluca');
-select is((select estado_verificacion from public.empresas), 'sin_datos', 'una empresa nueva empieza sin datos');
-select is(pruebas.pista($$ update public.empresas set estado_verificacion = 'verificada' $$), '42501', 'no se verifica sola');
+select is((select estado_verificacion from public.organizaciones), 'sin_datos', 'una empresa nueva empieza sin datos');
+select is(pruebas.pista($$ update public.organizaciones set estado_verificacion = 'verificada' $$), '42501', 'no se verifica sola');
 select is(pruebas.pista($$ select public.enviar_a_verificacion() $$), 'falta_rfc', 'sin RFC no se envía');
-insert into public.empresa_rfc (empresa_id, rfc, razon_social, cp_fiscal, constancia_path)
+insert into public.organizacion_rfc (organizacion_id, rfc, razon_social, cp_fiscal, constancia_path)
 values ('f0000000-0000-4000-8000-000000000009', 'PEPJ800101AB1', 'Fonda Pgtap', '50000', 'f0000000-0000-4000-8000-000000000009/c.pdf');
 select is(pruebas.pista($$ select public.enviar_a_verificacion() $$), 'falta_domicilio', 'sin domicilio tampoco');
 update public.sucursales set domicilio = 'Calle Siete 7', cp = '50000';
 select is(pruebas.pista($$ select public.enviar_a_verificacion() $$), 'bien', 'con todo, se envía');
 select is(pruebas.pista($$ select public.enviar_a_verificacion() $$), 'transicion_invalida', 'no se envía dos veces');
-select is(pruebas.pista($$ select public.resolver_verificacion('empresa', 'f0000000-0000-4000-8000-000000000009', 'aprobada') $$),
+select is(pruebas.pista($$ select public.resolver_verificacion('organizacion', 'f0000000-0000-4000-8000-000000000009', 'aprobada') $$),
   'sin_permiso', 'la empresa no se aprueba');
 select pruebas.salir();
 
 select pruebas.entrar_como(:'admin', 'admin', 'aal1');
-select is(pruebas.pista($$ select public.resolver_verificacion('empresa', 'f0000000-0000-4000-8000-000000000009', 'aprobada') $$),
+select is(pruebas.pista($$ select public.resolver_verificacion('organizacion', 'f0000000-0000-4000-8000-000000000009', 'aprobada') $$),
   'sin_permiso', 'el admin sin segundo factor tampoco');
 select pruebas.salir();
 select pruebas.entrar_como(:'admin', 'admin', 'aal2');
-select is(pruebas.pista($$ select public.resolver_verificacion('empresa', 'f0000000-0000-4000-8000-000000000009', 'rechazada') $$),
+select is(pruebas.pista($$ select public.resolver_verificacion('organizacion', 'f0000000-0000-4000-8000-000000000009', 'rechazada') $$),
   'falta_motivo', 'Luis no rechaza sin escribir el motivo');
-select is(pruebas.pista($$ select public.resolver_verificacion('empresa', 'f0000000-0000-4000-8000-000000000009', 'rechazada', 'No coincide') $$),
+select is(pruebas.pista($$ select public.resolver_verificacion('organizacion', 'f0000000-0000-4000-8000-000000000009', 'rechazada', 'No coincide') $$),
   'bien', 'rechaza con motivo');
 select pruebas.salir();
 
@@ -39,22 +39,22 @@ select is((select nota from public.verificaciones where resultado = 'rechazada')
 select is(pruebas.pista($$ select revisor_id from public.verificaciones $$), '42501', 'pero no quién la revisó');
 select is(pruebas.pista($$ select public.enviar_a_verificacion() $$), 'espera_para_reintentar', 'espera 30 días para volver a solicitar');
 select pruebas.salir();
-update public.verificaciones set creado_en = now() - interval '31 days' where empresa_id = 'f0000000-0000-4000-8000-000000000009';
+update public.verificaciones set creado_en = now() - interval '31 days' where organizacion_id = 'f0000000-0000-4000-8000-000000000009';
 select pruebas.entrar_como(:'nuevo', 'empresa');
 select is(pruebas.pista($$ select public.enviar_a_verificacion() $$), 'falta_rfc', 'a los 30 días, con datos nuevos');
-update public.empresa_rfc set rfc = 'PEPJ800101AB2';
+update public.organizacion_rfc set rfc = 'PEPJ800101AB2';
 select is(pruebas.pista($$ select public.enviar_a_verificacion() $$), 'bien', 'y se vuelve a enviar');
 select pruebas.salir();
-select is(pruebas.pista($$ update public.empresa_plan set estado = 'prueba' where empresa_id = 'f0000000-0000-4000-8000-000000000009' $$),
+select is(pruebas.pista($$ update public.organizacion_plan set estado = 'prueba' where organizacion_id = 'f0000000-0000-4000-8000-000000000009' $$),
   'empresa_sin_verificar', 'la prueba no empieza antes de verificar');
 select pruebas.entrar_como(:'admin', 'admin', 'aal2');
-select public.resolver_verificacion('empresa', 'f0000000-0000-4000-8000-000000000009', 'aprobada');
+select public.resolver_verificacion('organizacion', 'f0000000-0000-4000-8000-000000000009', 'aprobada');
 select pruebas.salir();
 select is(
-  (select (e.verificada, r.estado, s.estado_verificacion)::text
-     from public.empresas e join public.empresa_rfc r on r.empresa_id = e.id join public.sucursales s on s.empresa_id = e.id
+  (select (e.estado_verificacion, r.estado, s.estado_verificacion)::text
+     from public.organizaciones e join public.organizacion_rfc r on r.organizacion_id = e.id join public.sucursales s on s.organizacion_id = e.id
     where e.id = 'f0000000-0000-4000-8000-000000000009'),
-  '(t,verificado,verificada)', 'aprobar verifica también su RFC y su domicilio');
+  '(verificada,verificado,verificada)', 'aprobar verifica también su RFC y su domicilio');
 
 ---------------------------------------------------------------------------------------------------
 -- Pausas. Manda el más restrictivo
@@ -84,18 +84,18 @@ select pruebas.entrar_como(:'reclutador', 'empresa');
 select is((select count(*)::int from public.postulaciones), 1, 'la otra sucursal sigue trabajando');
 select pruebas.salir();
 select pruebas.entrar_como(:'bety', 'candidato');
-select is((select count(*)::int from public.vacantes where empresa_id = :org), 1, 'el candidato solo ve la sede que no está en pausa');
+select is((select count(*)::int from public.vacantes where organizacion_id = :org), 1, 'el candidato solo ve la sede que no está en pausa');
 select is(pruebas.pista(format($$ select public.postularme(%L) $$, :v_neza)), 'vacante_no_disponible', 'y no se postula a la pausada');
 select pruebas.salir();
 
 -- Se pausa también la organización; se reactiva en otro orden. Los días se devuelven una sola vez.
 update public.vacantes set oculta_desde = now() - interval '4 days' where id = :v_neza;
 select pruebas.entrar_como(:'admin', 'admin', 'aal2');
-select public.cambiar_seguridad('empresa', :org, 'suspendida', 'Fraude');
+select public.cambiar_seguridad('organizacion', :org, 'suspendida', 'Fraude');
 select pruebas.salir();
 select pruebas.entrar_como(:'duena', 'empresa');
 select is((select count(*)::int from public.postulaciones), 0, 'suspendida: la dueña no ve postulantes de ninguna sede');
-select is(pruebas.pista(format($$ insert into public.vacantes (empresa_id, sucursal_id, titulo, sector) values (%L, %L, 'Nueva', 'salud') $$, :org, :metepec)),
+select is(pruebas.pista(format($$ insert into public.vacantes (organizacion_id, sucursal_id, titulo, sector) values (%L, %L, 'Nueva', 'salud') $$, :org, :metepec)),
   '42501', 'ni crea vacantes');
 select is(pruebas.pista($$ select public.solicitar_cierre() $$), 'transicion_invalida', 'cerrar la cuenta no la libra de la suspensión');
 select pruebas.salir();
@@ -104,7 +104,7 @@ select public.cambiar_seguridad('sucursal', :neza, 'normal');
 select pruebas.salir();
 select is((select vence_en from public.vacantes where id = :v_neza), :'vence'::timestamptz, 'mientras siga suspendida no se devuelven días');
 select pruebas.entrar_como(:'admin', 'admin', 'aal2');
-select public.cambiar_seguridad('empresa', :org, 'normal');
+select public.cambiar_seguridad('organizacion', :org, 'normal');
 select pruebas.salir();
 select is((select vence_en from public.vacantes where id = :v_neza), :'vence'::timestamptz + interval '4 days', 'al reactivar recupera los días que estuvo oculta');
 
@@ -122,7 +122,7 @@ select pruebas.salir();
 ---------------------------------------------------------------------------------------------------
 -- Equipo
 ---------------------------------------------------------------------------------------------------
-delete from public.empresas where id = 'f0000000-0000-4000-8000-000000000009';
+delete from public.organizaciones where id = 'f0000000-0000-4000-8000-000000000009';
 select pruebas.entrar_como(:'reclutador', 'empresa');
 select is(pruebas.pista(format($$ select public.invitar_equipo('x@pgtap.test', 'reclutador', %L) $$, :metepec)), 'sin_permiso', 'el reclutador no invita');
 select pruebas.salir();
@@ -141,7 +141,7 @@ select is((select empresa_nombre || ' · ' || sucursal_nombre from public.mis_in
 select public.aceptar_invitacion_equipo(:'inv');
 select results_eq('select id from public.sucursales', format('values (%L::uuid)', :neza), 'entra directo a su sucursal');
 select is(pruebas.pista(format($$ select public.aceptar_invitacion_equipo(%L) $$, :'inv')), 'invitacion_no_valida', 'la invitación sirve una vez');
-select is(pruebas.pista(format($$ update public.empresa_miembros set rol = 'dueno' where perfil_id = %L $$, :'nuevo')), '42501', 'no se sube el rol');
+select is(pruebas.pista(format($$ update public.miembros set rol = 'dueno' where perfil_id = %L $$, :'nuevo')), '42501', 'no se sube el rol');
 select is(pruebas.pista(format($$ insert into public.miembro_sucursales values (%L, %L, %L) $$, :org, :'nuevo', :metepec)), '42501', 'ni se agrega sucursales');
 select pruebas.salir();
 
@@ -162,7 +162,7 @@ select is(pruebas.pista(format($$ select public.asignar_miembro(%L, 'dueno') $$,
 select pruebas.salir();
 
 -- Pedir acceso por RFC
-insert into public.empresa_rfc (empresa_id, rfc, razon_social, cp_fiscal, estado) values (:org, 'HJP010101AA1', 'Jardín', '57000', 'verificado');
+insert into public.organizacion_rfc (organizacion_id, rfc, razon_social, cp_fiscal, estado) values (:org, 'HJP010101AA1', 'Jardín', '57000', 'verificado');
 select pruebas.entrar_como(:'nuevo', 'empresa');
 select is((select public.pedir_acceso('hjp010101aa1')), 'Hospital Jardín Pgtap', 'pide acceso con el RFC de su empresa');
 select is(pruebas.pista($$ select public.pedir_acceso('HJP010101AA1') $$), 'ya_solicitado', 'una solicitud a la vez');
@@ -191,7 +191,7 @@ select is(pruebas.pista(format($$ select public.cerrar_sucursal(%L) $$, :neza)),
 select is(pruebas.pista($$ select public.solicitar_cierre() $$), 'bien', 'pide cerrar la cuenta');
 select is((select count(*)::int from public.postulaciones), 0, 'y deja de ver datos de candidatos');
 select pruebas.salir();
-select isnt((select cierre_solicitado_en from public.empresas where id = :org), null, 'queda la fecha para contar los 90 días');
+select isnt((select cierre_solicitado_en from public.organizaciones where id = :org), null, 'queda la fecha para contar los 90 días');
 
 select * from finish();
 rollback;

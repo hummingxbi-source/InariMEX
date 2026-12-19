@@ -10,23 +10,24 @@ select pruebas.crear_usuario('pv-emp1@pgtap.test', 'empresa') as emp1 \gset
 select pruebas.crear_usuario('pv-emp2@pgtap.test', 'empresa') as emp2 \gset
 
 update public.perfiles set nombre = 'Candidata Uno' where id = :'cand1';
-insert into public.candidatos (perfil_id, municipio, sector, sueldo_min, turnos, celular) values
-  (:'cand1', 'Toluca', 'salud', 9000, '{matutino}', '5512345678'),
-  (:'cand2', 'Toluca', 'salud', 9000, '{matutino}', '5587654321');
+insert into public.candidatos (perfil_id, municipio, sector, sueldo_min, turnos) values
+  (:'cand1', 'Toluca', 'salud', 9000, '{matutino}'),
+  (:'cand2', 'Toluca', 'salud', 9000, '{matutino}');
+insert into public.candidato_contacto (candidato_id, celular) values (:'cand1', '5512345678'), (:'cand2', '5587654321');
 insert into public.experiencias (candidato_id, puesto, empresa, inicio)
 values (:'cand1', 'Enfermera', 'Hospital Ficticio', date '2022-01-01');
 insert into public.formaciones (candidato_id, grado, escuela)
 values (:'cand1', 'tecnico', 'Escuela Ficticia');
 insert into storage.objects (bucket_id, name) values ('fotos-candidatos', :'cand1' || '/foto.webp');
 
-insert into public.empresas (id, nombre_comercial, tipo, sector, municipio, verificada) values
-  ('cccccccc-2000-4000-8000-000000000001', 'Clínica PV Uno', 'pyme', 'salud', 'Toluca', true),
-  ('cccccccc-2000-4000-8000-000000000002', 'Clínica PV Dos', 'pyme', 'salud', 'Toluca', true);
-insert into public.empresa_miembros (empresa_id, perfil_id) values
+insert into public.organizaciones (id, nombre_comercial, tipo, sector, municipio, estado_verificacion) values
+  ('cccccccc-2000-4000-8000-000000000001', 'Clínica PV Uno', 'pyme', 'salud', 'Toluca', 'verificada'),
+  ('cccccccc-2000-4000-8000-000000000002', 'Clínica PV Dos', 'pyme', 'salud', 'Toluca', 'verificada');
+insert into public.miembros (organizacion_id, perfil_id) values
   ('cccccccc-2000-4000-8000-000000000001', :'emp1'),
   ('cccccccc-2000-4000-8000-000000000002', :'emp2');
 insert into public.vacantes (
-  id, empresa_id, titulo, sector, descripcion, sueldo_min, sueldo_max, turno, contrato, municipio,
+  id, organizacion_id, titulo, sector, descripcion, sueldo_min, sueldo_max, turno, contrato, municipio,
   estado, publicada_en
 ) values
   ('dddddddd-2000-4000-8000-000000000001', 'cccccccc-2000-4000-8000-000000000001', 'Vacante PV',
@@ -60,9 +61,9 @@ select is((select count(*)::int from public.candidatos where perfil_id = :'cand2
   'pero no el de alguien que no se postuló');
 
 -- Solo lee.
-update public.candidatos set celular = '5500000000' where perfil_id = :'cand1';
+update public.candidatos set municipio = 'Otro' where perfil_id = :'cand1';
 reset role;
-select is((select celular from public.candidatos where perfil_id = :'cand1'), '5512345678',
+select is((select municipio from public.candidatos where perfil_id = :'cand1'), 'Toluca',
   'la empresa no puede cambiar el CV');
 
 -- Otra empresa no ve nada.
@@ -99,7 +100,7 @@ reset role;
 -- Retirada: deja de verlo (se arma una segunda postulación para retirarla).
 select pruebas.salir();
 insert into public.vacantes (
-  id, empresa_id, titulo, sector, descripcion, sueldo_min, sueldo_max, turno, contrato, municipio,
+  id, organizacion_id, titulo, sector, descripcion, sueldo_min, sueldo_max, turno, contrato, municipio,
   estado, publicada_en
 ) values
   ('dddddddd-2000-4000-8000-000000000002', 'cccccccc-2000-4000-8000-000000000002', 'Vacante PV dos',

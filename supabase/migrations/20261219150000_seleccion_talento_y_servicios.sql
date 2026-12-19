@@ -123,10 +123,10 @@ begin
 
   begin
     insert into public.postulaciones (
-      candidato_id, vacante_id, empresa_id, coincidencia, respuestas_descarte, cumple_descarte
+      candidato_id, vacante_id, organizacion_id, coincidencia, respuestas_descarte, cumple_descarte
     )
     values (
-      yo, vacante.id, vacante.empresa_id, privado.calcular_coincidencia(yo, vacante.id), p_respuestas, cumple
+      yo, vacante.id, vacante.organizacion_id, privado.calcular_coincidencia(yo, vacante.id), p_respuestas, cumple
     )
     returning id into nueva;
   exception when unique_violation then
@@ -178,7 +178,7 @@ create index notas_internas_postulacion on public.notas_internas (postulacion_id
 ---------------------------------------------------------------------------------------------------
 create table public.cambios_por_revisar (
   id uuid primary key default gen_random_uuid(),
-  empresa_id uuid not null references public.empresas (id) on delete cascade,
+  organizacion_id uuid not null references public.organizaciones (id) on delete cascade,
   sucursal_id uuid references public.sucursales (id) on delete cascade,
   vacante_id uuid references public.vacantes (id) on delete cascade,
   datos jsonb not null check (jsonb_typeof(datos) = 'object'),
@@ -192,7 +192,7 @@ create table public.cambios_por_revisar (
 comment on table public.cambios_por_revisar is 'Parte B. Ediciones que esperan revisión (RF-98).';
 create unique index cambios_pendiente_vacante on public.cambios_por_revisar (vacante_id) where estado = 'pendiente';
 create unique index cambios_pendiente_sucursal on public.cambios_por_revisar (sucursal_id) where estado = 'pendiente';
-create index cambios_empresa on public.cambios_por_revisar (empresa_id, creado_en desc);
+create index cambios_empresa on public.cambios_por_revisar (organizacion_id, creado_en desc);
 
 create function privado.apartar_cambios_vacante()
 returns trigger
@@ -216,8 +216,8 @@ begin
   end if;
 
   -- Se guarda encima de lo que ya estuviera pendiente de esa vacante.
-  insert into public.cambios_por_revisar as c (empresa_id, vacante_id, datos, creado_por)
-  values (old.empresa_id, old.id, apartados, auth.uid())
+  insert into public.cambios_por_revisar as c (organizacion_id, vacante_id, datos, creado_por)
+  values (old.organizacion_id, old.id, apartados, auth.uid())
   on conflict (vacante_id) where estado = 'pendiente'
   do update set datos = c.datos || excluded.datos, creado_por = excluded.creado_por, creado_en = now();
 
@@ -251,7 +251,7 @@ declare
 begin
   if not exists (
     select 1 from public.sucursales s
-     where s.id = p_sucursal_id and s.empresa_id = mia and s.estado_verificacion = 'verificada' and s.estado = 'activa'
+     where s.id = p_sucursal_id and s.organizacion_id = mia and s.estado_verificacion = 'verificada' and s.estado = 'activa'
   ) then
     raise exception 'No encontramos esa sucursal' using errcode = 'insufficient_privilege', hint = 'sin_permiso';
   end if;
@@ -259,7 +259,7 @@ begin
      or char_length(btrim(coalesce(p_municipio, ''))) < 2 then
     raise exception 'Revisa el domicilio' using errcode = 'check_violation', hint = 'domicilio_no_valido';
   end if;
-  insert into public.cambios_por_revisar as c (empresa_id, sucursal_id, datos, creado_por)
+  insert into public.cambios_por_revisar as c (organizacion_id, sucursal_id, datos, creado_por)
   values (mia, p_sucursal_id, jsonb_build_object(
     'domicilio', btrim(p_domicilio), 'municipio', btrim(p_municipio), 'cp', p_cp,
     'latitud', p_latitud, 'longitud', p_longitud), auth.uid())
@@ -326,7 +326,7 @@ create index listas_guardadas_candidato on public.listas_guardadas (candidato_id
 create table public.invitaciones (
   id uuid primary key default gen_random_uuid(),
   vacante_id uuid not null references public.vacantes (id) on delete cascade,
-  empresa_id uuid not null references public.empresas (id) on delete cascade,
+  organizacion_id uuid not null references public.organizaciones (id) on delete cascade,
   candidato_id uuid not null references public.candidatos (perfil_id) on delete cascade,
   -- Vencida = enviada con vence_en en el pasado.
   estado text not null default 'enviada' check (estado in ('enviada', 'aceptada', 'no_acepto')),
@@ -338,7 +338,7 @@ create table public.invitaciones (
 );
 comment on table public.invitaciones is 'Parte B. Invitaciones a postularse (RF-116). Aceptar no da el contacto.';
 create index invitaciones_candidato on public.invitaciones (candidato_id, creado_en desc);
-create index invitaciones_empresa on public.invitaciones (empresa_id, creado_en desc);
+create index invitaciones_empresa on public.invitaciones (organizacion_id, creado_en desc);
 
 -- ¿La persona está en la base y la empresa puede usarla hoy? En gracia, vencida o en disputa, no.
 create function privado.puedo_usar_la_base(p_candidato_id uuid)
@@ -349,14 +349,14 @@ security definer
 set search_path = ''
 as $$
   select exists (select 1 from privado.mis_sucursales_activas())
-     and exists (select 1 from public.empresas e where e.id = privado.mi_empresa() and e.verificada)
-     and coalesce((select p.estado in ('prueba', 'activo') from privado.plan_de(privado.mi_empresa()) p), false)
+     and exists (select 1 from public.organizaciones e where e.id = privado.mi_organizacion() and e.estado_verificacion = 'verificada')
+     and coalesce((select p.estado in ('prueba', 'activo') from privado.plan_de(privado.mi_organizacion()) p), false)
      and exists (select 1 from public.candidatos c where c.perfil_id = p_candidato_id and c.visible)
 $$;
 
 -- Ahora también ve a quien abrió desde la base en los últimos 30 días, mientras siga visible y el plan
 -- lo permita.
-create or replace function privado.mi_empresa_ve(p_candidato_id uuid)
+create or replace function privado.veo_al_candidato(p_candidato_id uuid)
 returns boolean
 language sql
 stable
@@ -365,7 +365,7 @@ set search_path = ''
 as $$
   select privado.rol_actual() = 'empresa'
      and (
-       (privado.puede_ver_perfil(privado.mi_empresa(), p_candidato_id)
+       (privado.puede_ver_perfil(privado.mi_organizacion(), p_candidato_id)
         and exists (
           select 1
             from public.postulaciones p
@@ -377,7 +377,7 @@ as $$
        or (exists (
              select 1 from public.vistas_perfil vp
               where vp.candidato_id = p_candidato_id and vp.origen = 'base'
-                and vp.empresa_id = privado.mi_empresa() and vp.creado_en > now() - interval '30 days'
+                and vp.organizacion_id = privado.mi_organizacion() and vp.creado_en > now() - interval '30 days'
            )
            and privado.puedo_usar_la_base(p_candidato_id))
      )
@@ -398,17 +398,17 @@ security definer
 set search_path = ''
 as $$
 declare
-  mia uuid := privado.mi_empresa();
+  mia uuid := privado.mi_organizacion();
 begin
   if mia is null or not privado.puedo_usar_la_base(p_candidato_id) then
     raise exception 'No puedes abrir ese CV' using errcode = 'insufficient_privilege', hint = 'sin_permiso';
   end if;
   -- Candado por empresa: dos pestañas a la vez no se brincan el tope.
-  perform 1 from public.empresa_plan ep where ep.empresa_id = mia for update;
+  perform 1 from public.organizacion_plan ep where ep.organizacion_id = mia for update;
 
   if not exists (
     select 1 from public.vistas_perfil vp
-     where vp.empresa_id = mia and vp.candidato_id = p_candidato_id and vp.origen = 'base'
+     where vp.organizacion_id = mia and vp.candidato_id = p_candidato_id and vp.origen = 'base'
        and vp.creado_en > now() - interval '30 days'
   ) then
     if (select count(*) from public.vistas_perfil vp
@@ -417,11 +417,11 @@ begin
       raise exception 'Llegaste al tope de CV de hoy' using errcode = 'check_violation', hint = 'tope_diario';
     end if;
     if (select p.estado from privado.plan_de(mia) p) = 'prueba'
-       and (select count(*) from public.vistas_perfil vp where vp.empresa_id = mia and vp.origen = 'base')
+       and (select count(*) from public.vistas_perfil vp where vp.organizacion_id = mia and vp.origen = 'base')
            >= privado.ajuste_numero('talento.cv_en_la_prueba', 10) then
       raise exception 'Ya usaste los CV de tu prueba' using errcode = 'check_violation', hint = 'tope_de_prueba';
     end if;
-    insert into public.vistas_perfil (empresa_id, usuario_id, candidato_id, origen, sucursal_id)
+    insert into public.vistas_perfil (organizacion_id, usuario_id, candidato_id, origen, sucursal_id)
     values (mia, auth.uid(), p_candidato_id, 'base',
             (select ms.sucursal_id from public.miembro_sucursales ms where ms.perfil_id = auth.uid()
               order by ms.creado_en limit 1));
@@ -442,7 +442,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  mia uuid := privado.mi_empresa();
+  mia uuid := privado.mi_organizacion();
   nueva uuid;
 begin
   if mia is null or not privado.atiendo_vacante(p_vacante_id) or not privado.puedo_usar_la_base(p_candidato_id) then
@@ -459,9 +459,9 @@ begin
     raise exception 'Ya la invitaste o ya se postuló' using errcode = 'unique_violation', hint = 'ya_invitado';
   end if;
   -- Candados: la empresa y la persona, para que los topes cuenten bien con invitaciones simultáneas.
-  perform 1 from public.empresa_plan ep where ep.empresa_id = mia for update;
+  perform 1 from public.organizacion_plan ep where ep.organizacion_id = mia for update;
   perform pg_advisory_xact_lock(hashtextextended('invitar:' || p_candidato_id::text, 0));
-  if (select count(*) from public.invitaciones i where i.empresa_id = mia and i.creado_en > now() - interval '1 day')
+  if (select count(*) from public.invitaciones i where i.organizacion_id = mia and i.creado_en > now() - interval '1 day')
      >= privado.ajuste_numero('invitaciones.por_dia_empresa', 20) then
     raise exception 'Llegaste al tope de invitaciones de hoy' using errcode = 'check_violation', hint = 'tope_diario';
   end if;
@@ -470,7 +470,7 @@ begin
     raise exception 'Esta persona ya recibió muchas invitaciones esta semana'
       using errcode = 'check_violation', hint = 'tope_del_candidato';
   end if;
-  insert into public.invitaciones (vacante_id, empresa_id, candidato_id, creada_por)
+  insert into public.invitaciones (vacante_id, organizacion_id, candidato_id, creada_por)
   values (p_vacante_id, mia, p_candidato_id, auth.uid())
   returning id into nueva;
   return nueva;
@@ -515,7 +515,7 @@ for each row execute function privado.aceptar_invitacion_al_postularse();
 ---------------------------------------------------------------------------------------------------
 create table public.headhunting_solicitudes (
   id uuid primary key default gen_random_uuid(),
-  empresa_id uuid not null references public.empresas (id) on delete cascade,
+  organizacion_id uuid not null references public.organizaciones (id) on delete cascade,
   sucursal_id uuid not null,
   puesto text not null check (char_length(btrim(puesto)) between 3 and 120),
   sector text not null check (sector in ('salud', 'restaurantes', 'escuelas')),
@@ -529,11 +529,11 @@ create table public.headhunting_solicitudes (
   creada_por uuid default auth.uid() references public.perfiles (id) on delete set null,
   creado_en timestamptz not null default now(),
   actualizado_en timestamptz not null default now(),
-  foreign key (empresa_id, sucursal_id) references public.sucursales (empresa_id, id),
+  foreign key (organizacion_id, sucursal_id) references public.sucursales (organizacion_id, id),
   check (sueldo_min is null or sueldo_max is null or sueldo_min <= sueldo_max)
 );
 comment on table public.headhunting_solicitudes is 'Parte B. Solicitud de headhunting; la atiende Luis.';
-create index headhunting_empresa on public.headhunting_solicitudes (empresa_id, creado_en desc);
+create index headhunting_empresa on public.headhunting_solicitudes (organizacion_id, creado_en desc);
 create trigger headhunting_actualizado_en
 before update on public.headhunting_solicitudes
 for each row execute function privado.tocar_actualizado_en();
@@ -554,12 +554,12 @@ comment on table public.headhunting_ternas is 'Parte B. Las tres personas que pr
 ---------------------------------------------------------------------------------------------------
 -- solicitudes_factura (5.3): se crea sola al pagar (la inserta C) y Luis sube PDF y XML.
 ---------------------------------------------------------------------------------------------------
-alter table public.empresas add column uso_cfdi text check (uso_cfdi ~ '^[A-Z]{1,2}[0-9]{2}$');
-comment on column public.empresas.uso_cfdi is 'Uso de CFDI que eligió el dueño una vez (EMPRESA-CIERRE 5.3).';
+alter table public.organizaciones add column uso_cfdi text check (uso_cfdi ~ '^[A-Z]{1,2}[0-9]{2}$');
+comment on column public.organizaciones.uso_cfdi is 'Uso de CFDI que eligió el dueño una vez (EMPRESA-CIERRE 5.3).';
 
 create table public.solicitudes_factura (
   id uuid primary key default gen_random_uuid(),
-  empresa_id uuid not null references public.empresas (id) on delete cascade,
+  organizacion_id uuid not null references public.organizaciones (id) on delete cascade,
   rfc_id uuid not null,
   -- Id del pago de C. Pasa a llave foránea cuando exista `pagos`.
   pago_id uuid not null unique,
@@ -570,11 +570,11 @@ create table public.solicitudes_factura (
   xml_path text check (char_length(xml_path) <= 200),
   creado_en timestamptz not null default now(),
   lista_en timestamptz,
-  foreign key (empresa_id, rfc_id) references public.empresa_rfc (empresa_id, id),
+  foreign key (organizacion_id, rfc_id) references public.organizacion_rfc (organizacion_id, id),
   constraint factura_lista_con_archivos check (estado = 'pendiente' or (pdf_path is not null and xml_path is not null))
 );
-comment on table public.solicitudes_factura is 'Parte B. Facturas a empresas. Los montos salen del pago, nunca del navegador.';
-create index solicitudes_factura_empresa on public.solicitudes_factura (empresa_id, creado_en desc);
+comment on table public.solicitudes_factura is 'Parte B. Facturas a organizaciones. Los montos salen del pago, nunca del navegador.';
+create index solicitudes_factura_empresa on public.solicitudes_factura (organizacion_id, creado_en desc);
 
 -- Solo se factura a un RFC verificado de esa organización (regla de fraude 5).
 create function privado.factura_a_rfc_verificado()
@@ -584,7 +584,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if not exists (select 1 from public.empresa_rfc r where r.id = new.rfc_id and r.estado = 'verificado') then
+  if not exists (select 1 from public.organizacion_rfc r where r.id = new.rfc_id and r.estado = 'verificado') then
     raise exception 'Solo se factura a un RFC verificado' using errcode = 'check_violation', hint = 'rfc_sin_verificar';
   end if;
   return new;
@@ -730,18 +730,18 @@ create policy "listas_guardadas: el equipo quita"
 on public.listas_guardadas for delete to authenticated
 using (sucursal_id in (select privado.mis_sucursales_activas()));
 
-grant select, insert (id, empresa_id, sucursal_id, puesto, sector, plazas, sueldo_min, sueldo_max, detalles)
+grant select, insert (id, organizacion_id, sucursal_id, puesto, sector, plazas, sueldo_min, sueldo_max, detalles)
   on public.headhunting_solicitudes to authenticated;
 -- El estado lo mueve Luis (update con política de admin).
 grant update (estado) on public.headhunting_solicitudes to authenticated;
 create policy "headhunting_solicitudes: dueño y encargado leen"
 on public.headhunting_solicitudes for select to authenticated
-using (sucursal_id in (select privado.mis_sucursales()) and (select privado.mi_rol_empresa()) in ('dueno', 'encargado'));
+using (sucursal_id in (select privado.mis_sucursales()) and (select privado.mi_rol_en_organizacion()) in ('dueno', 'encargado'));
 create policy "headhunting_solicitudes: dueño y encargado piden"
 on public.headhunting_solicitudes for insert to authenticated
 with check (sucursal_id in (select privado.mis_sucursales_activas())
-  and (select privado.mi_rol_empresa()) in ('dueno', 'encargado')
-  and exists (select 1 from public.empresas e where e.id = empresa_id and e.verificada));
+  and (select privado.mi_rol_en_organizacion()) in ('dueno', 'encargado')
+  and exists (select 1 from public.organizaciones e where e.id = organizacion_id and e.estado_verificacion = 'verificada'));
 create policy "headhunting_solicitudes: admin lee"
 on public.headhunting_solicitudes for select to authenticated using ((select privado.es_admin()));
 create policy "headhunting_solicitudes: admin mueve"
@@ -767,10 +767,10 @@ on public.headhunting_ternas for delete to authenticated using ((select privado.
 
 grant select on public.solicitudes_factura to authenticated;
 grant update (estado, pdf_path, xml_path, lista_en) on public.solicitudes_factura to authenticated;
-grant update (uso_cfdi) on public.empresas to authenticated;
+grant update (uso_cfdi) on public.organizaciones to authenticated;
 create policy "solicitudes_factura: el dueño lee las suyas"
 on public.solicitudes_factura for select to authenticated
-using (empresa_id = (select privado.mi_empresa()) and (select privado.mi_rol_empresa()) = 'dueno');
+using (organizacion_id = (select privado.mi_organizacion()) and (select privado.mi_rol_en_organizacion()) = 'dueno');
 create policy "solicitudes_factura: admin lee"
 on public.solicitudes_factura for select to authenticated using ((select privado.es_admin()));
 create policy "solicitudes_factura: admin sube la factura"

@@ -63,29 +63,29 @@ update public.perfiles set nombre = 'Laura Prueba Gómez'
 ---------------------------------------------------------------------------------------------------
 -- Empresas verificadas y sus dueños. La base crea sola la primera sucursal de cada una.
 ---------------------------------------------------------------------------------------------------
-insert into public.empresas (id, nombre_comercial, tipo, sector, municipio, descripcion, verificada) values
+insert into public.organizaciones (id, nombre_comercial, tipo, sector, municipio, descripcion, estado_verificacion) values
   ('e1000000-0000-4000-8000-000000000001', 'Clínica Ficticia Santa Lucía', 'clinica_hospital', 'salud',
    'Metepec',
    'Clínica de segundo nivel con urgencias, hospitalización y consulta externa. Equipo de 40 personas.',
-   true),
+   'verificada'),
   ('e1000000-0000-4000-8000-000000000002', 'Hospital Ejemplo del Sur', 'clinica_hospital', 'salud',
    'Coyoacán',
    'Hospital general con laboratorio propio y servicio las 24 horas.',
-   true),
+   'verificada'),
   ('e1000000-0000-4000-8000-000000000003', 'Fonda Ficticia La Esquina', 'pyme', 'restaurantes',
    'Toluca',
    'Fonda familiar de comida mexicana: desayunos, comida corrida y antojitos.',
-   true),
+   'verificada'),
   ('e1000000-0000-4000-8000-000000000004', 'Restaurante Ejemplo Reforma', 'cadena', 'restaurantes',
    'Cuauhtémoc',
    'Restaurante de cocina mexicana contemporánea con tres sucursales en la ciudad.',
-   true),
+   'verificada'),
   ('e1000000-0000-4000-8000-000000000005', 'Colegio Ficticio Bosques', 'escuela', 'escuelas',
    'Coyoacán',
    'Escuela particular de preescolar, primaria y secundaria con enfoque en proyectos.',
-   true);
+   'verificada');
 
-insert into public.empresa_miembros (empresa_id, perfil_id, rol, puesto, celular) values
+insert into public.miembros (organizacion_id, perfil_id, rol, puesto, celular) values
   ('e1000000-0000-4000-8000-000000000001', '22222222-2222-4222-8222-222222222222', 'dueno',
    'Coordinadora de recursos humanos', '5500000101'),
   ('e1000000-0000-4000-8000-000000000002', 'e0000000-0000-4000-8000-000000000002', 'dueno',
@@ -106,17 +106,17 @@ update public.sucursales s
     ('e1000000-0000-4000-8000-000000000003', 'Calle Prueba 303, Centro', '50000'),
     ('e1000000-0000-4000-8000-000000000004', 'Paseo Ejemplo 404, Juárez', '06600'),
     ('e1000000-0000-4000-8000-000000000005', 'Calle Bosque Ficticio 505, Coyoacán', '04100')
-  ) as d (empresa_id, domicilio, cp)
- where s.empresa_id = d.empresa_id;
+  ) as d (organizacion_id, domicilio, cp)
+ where s.organizacion_id = d.organizacion_id;
 
-update public.empresa_plan set estado = 'prueba', vence_en = now() + interval '30 days'
- where empresa_id in (select id from public.empresas where verificada);
+update public.organizacion_plan set estado = 'prueba', vence_en = now() + interval '30 days'
+ where organizacion_id in (select id from public.organizaciones where estado_verificacion = 'verificada');
 
 ---------------------------------------------------------------------------------------------------
 -- 10 vacantes publicadas (4 de salud, 3 de restaurantes, 3 de escuelas)
 ---------------------------------------------------------------------------------------------------
 insert into public.vacantes (
-  id, empresa_id, titulo, sector, area, plazas, descripcion, sueldo_min, sueldo_max, turno, horario,
+  id, organizacion_id, titulo, sector, area, plazas, descripcion, sueldo_min, sueldo_max, turno, horario,
   contrato, prestaciones, municipio, direccion, mostrar_direccion, escolaridad_min,
   experiencia_min_meses, habilidades, pide_video, pregunta_video, estado, publicada_en
 ) values
@@ -214,7 +214,7 @@ update public.vacantes set jornada = 'medio_tiempo', horas_semana = 18
 -- Para la lista de la cuenta de la demo (empresa@prueba.test): una pausada y un borrador
 ---------------------------------------------------------------------------------------------------
 insert into public.vacantes (
-  id, empresa_id, titulo, sector, area, plazas, descripcion, sueldo_min, sueldo_max, turno, horario,
+  id, organizacion_id, titulo, sector, area, plazas, descripcion, sueldo_min, sueldo_max, turno, horario,
   contrato, prestaciones, municipio, escolaridad_min, experiencia_min_meses, estado, publicada_en
 ) values
   ('e2000000-0000-4000-8000-000000000011', 'e1000000-0000-4000-8000-000000000001',
@@ -223,6 +223,6 @@ insert into public.vacantes (
    10800, 11500, 'nocturno', 'Lunes a viernes de 22:00 a 6:00', 'planta',
    '{de_ley,uniforme}', 'Metepec', 'secundaria', 0, 'pausada', now() - interval '9 days');
 
-insert into public.vacantes (id, empresa_id, titulo, sector, area, municipio, turno) values
+insert into public.vacantes (id, organizacion_id, titulo, sector, area, municipio, turno) values
   ('e2000000-0000-4000-8000-000000000012', 'e1000000-0000-4000-8000-000000000001',
    'Médica o médico general', 'salud', 'Consulta externa', 'Metepec', 'matutino');

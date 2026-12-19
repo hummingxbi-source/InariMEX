@@ -44,7 +44,7 @@ function fallo(operacion: string, error: { code?: string; hint?: string }): neve
 }
 
 const COLUMNAS = `
-  id, empresa_id, titulo, sector, area, plazas, descripcion, sueldo_min, sueldo_max, turno, horario,
+  id, organizacion_id, titulo, sector, area, plazas, descripcion, sueldo_min, sueldo_max, turno, horario,
   contrato, prestaciones, municipio, direccion, mostrar_direccion, escolaridad_min,
   experiencia_min_meses, habilidades, pide_video, pregunta_video, estado, publicada_en, vence_en,
   slug, creado_en
@@ -53,7 +53,7 @@ const COLUMNAS = `
 export function aVacante(f: Fila): Vacante {
   return {
     id: f.id as string,
-    empresaId: f.empresa_id as string,
+    empresaId: f.organizacion_id as string,
     titulo: f.titulo as string,
     sector: f.sector as Vacante["sector"],
     area: (f.area as string | null) ?? null,
@@ -127,7 +127,7 @@ export function crearRepositorioVacantes(
       const { data, error } = await cliente
         .from("vacantes")
         .select(COLUMNAS)
-        .eq("empresa_id", empresaId)
+        .eq("organizacion_id", empresaId)
         .order("creado_en", { ascending: false })
         .limit(limite);
       if (error) fallo("listar_vacantes", error);
@@ -137,7 +137,7 @@ export function crearRepositorioVacantes(
     async crear(id, empresaId, campos) {
       const { error } = await cliente
         .from("vacantes")
-        .insert({ id, empresa_id: empresaId, ...aColumnas(campos) });
+        .insert({ id, organizacion_id: empresaId, ...aColumnas(campos) });
       if (error) fallo("crear_vacante", error);
     },
 
@@ -171,7 +171,7 @@ export function crearRepositorioVacantes(
     async listarPublicadas(limite) {
       const { data, error } = await cliente
         .from("vacantes")
-        .select(`${COLUMNAS}, empresas ( nombre_comercial, logo_path )`)
+        .select(`${COLUMNAS}, organizaciones ( nombre_comercial, logo_path )`)
         .eq("estado", "publicada")
         .gt("vence_en", new Date().toISOString())
         .order("publicada_en", { ascending: false })
@@ -179,8 +179,8 @@ export function crearRepositorioVacantes(
       if (error) fallo("listar_publicadas", error);
       return (data as Fila[]).map((f) => ({
         ...aVacante(f),
-        empresaNombre: ((f.empresas as Fila | null)?.nombre_comercial as string) ?? "",
-        empresaTieneLogo: Boolean((f.empresas as Fila | null)?.logo_path),
+        empresaNombre: ((f.organizaciones as Fila | null)?.nombre_comercial as string) ?? "",
+        empresaTieneLogo: Boolean((f.organizaciones as Fila | null)?.logo_path),
       }));
     },
   };

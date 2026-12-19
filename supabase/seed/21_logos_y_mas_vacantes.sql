@@ -1,7 +1,7 @@
 -- Datos de prueba (D-033). Solo datos ficticios y solo para local.
--- 1. Logos generados con IA (supabase/seed/logos-empresas/<id>/logo.webp; LEEME-logos-empresas.md).
+-- 1. Logos generados con IA (supabase/seed/logos-empresas/<id>/logo.webp; LEEME-logos-organizaciones.md).
 --    Restaurante Ejemplo Reforma se queda sin logo a propósito: así se ven sus iniciales.
-update public.empresas
+update public.organizaciones
    set logo_path = id::text || '/logo.webp'
  where id in (
    'e1000000-0000-4000-8000-000000000001',
@@ -13,7 +13,7 @@ update public.empresas
 -- 2. Más vacantes de salud que le quedan bien a Ana (Metepec, matutino o mixto, $14,000 a
 --    $17,000), para que el inicio tenga varios carteles de "Te quedan muy bien".
 insert into public.vacantes (
-  id, empresa_id, titulo, sector, area, plazas, descripcion, sueldo_min, sueldo_max, turno, horario,
+  id, organizacion_id, titulo, sector, area, plazas, descripcion, sueldo_min, sueldo_max, turno, horario,
   contrato, prestaciones, municipio, direccion, mostrar_direccion, escolaridad_min,
   experiencia_min_meses, habilidades, pide_video, pregunta_video, estado, publicada_en
 ) values

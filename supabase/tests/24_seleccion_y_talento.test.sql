@@ -4,7 +4,8 @@ begin;
 \ir _organizacion.psql
 select no_plan();
 select pruebas.crear_usuario('fase0-carla@pgtap.test', 'candidato') as carla \gset
-insert into public.candidatos (perfil_id, municipio, sector, turnos, celular) values (:'carla', 'Toluca', 'salud', '{matutino}', '5511112222');
+insert into public.candidatos (perfil_id, municipio, sector, turnos) values (:'carla', 'Toluca', 'salud', '{matutino}');
+insert into public.candidato_contacto (candidato_id, celular) values (:'carla', '5511112222');
 
 ---------------------------------------------------------------------------------------------------
 -- Preguntas de descarte
@@ -12,7 +13,7 @@ insert into public.candidatos (perfil_id, municipio, sector, turnos, celular) va
 select pruebas.entrar_como(:'encargada', 'empresa');
 select is(pruebas.pista(format($$ insert into public.preguntas_descarte (vacante_id, orden, texto, respuesta_esperada) values (%L, 1, '¿Tienes cédula?', true) $$, :v_neza)),
   'ya_hay_postulantes', 'con postulantes no se agregan preguntas');
-insert into public.vacantes (id, empresa_id, titulo, sector, descripcion, sueldo_min, sueldo_max, turno, contrato, prestaciones)
+insert into public.vacantes (id, organizacion_id, titulo, sector, descripcion, sueldo_min, sueldo_max, turno, contrato, prestaciones)
 values ('f2000000-0000-4000-8000-0000000000ee', :org, 'Con preguntas', 'salud', repeat('Descripción de prueba. ', 3), 12000, 14000, 'matutino', 'planta', '{de_ley}');
 insert into public.preguntas_descarte (id, vacante_id, orden, texto, respuesta_esperada) values
   ('f6000000-0000-4000-8000-000000000001', 'f2000000-0000-4000-8000-0000000000ee', 1, '¿Tienes cédula profesional?', true),
@@ -90,11 +91,11 @@ select is((select count(*)::int from public.contacto_de_postulante(:'p_ana2')), 
 select pruebas.salir();
 
 -- En gracia no se abren CV nuevos, y lo abierto se bloquea. Tampoco si la persona se oculta.
-update public.empresa_plan set estado = 'pago_pendiente' where empresa_id = :org;
+update public.organizacion_plan set estado = 'pago_pendiente' where organizacion_id = :org;
 select pruebas.entrar_como(:'encargada', 'empresa');
 select is(pruebas.pista(format($$ select * from public.abrir_cv_de_la_base(%L) $$, :'bety')), 'sin_permiso', 'en gracia no abre CV de la base');
 select pruebas.salir();
-update public.empresa_plan set estado = 'activo' where empresa_id = :org;
+update public.organizacion_plan set estado = 'activo' where organizacion_id = :org;
 update public.candidatos set visible = false where perfil_id = :'bety';
 select pruebas.entrar_como(:'encargada', 'empresa');
 select is(pruebas.pista(format($$ select * from public.abrir_cv_de_la_base(%L) $$, :'bety')), 'sin_permiso', 'quien se ocultó no se abre');
@@ -104,7 +105,7 @@ select pruebas.salir();
 -- Headhunting
 ---------------------------------------------------------------------------------------------------
 select pruebas.entrar_como(:'encargada', 'empresa');
-insert into public.headhunting_solicitudes (id, empresa_id, sucursal_id, puesto, sector, detalles)
+insert into public.headhunting_solicitudes (id, organizacion_id, sucursal_id, puesto, sector, detalles)
 values ('f7000000-0000-4000-8000-000000000001', :org, :neza, 'Directora médica', 'salud', 'Con experiencia en hospitales.');
 update public.headhunting_solicitudes set estado = 'terna_lista';
 select is((select estado from public.headhunting_solicitudes), 'recibida', 'la empresa no mueve el estado');
@@ -130,11 +131,11 @@ select pruebas.salir();
 ---------------------------------------------------------------------------------------------------
 -- Facturas y estadísticas
 ---------------------------------------------------------------------------------------------------
-insert into public.empresa_rfc (id, empresa_id, rfc, razon_social, cp_fiscal) values ('f3000000-0000-4000-8000-000000000001', :org, 'HJP010101AA1', 'Jardín', '57000');
-select is(pruebas.pista(format($$ insert into public.solicitudes_factura (empresa_id, rfc_id, pago_id, subtotal_centavos, iva_centavos)
+insert into public.organizacion_rfc (id, organizacion_id, rfc, razon_social, cp_fiscal) values ('f3000000-0000-4000-8000-000000000001', :org, 'HJP010101AA1', 'Jardín', '57000');
+select is(pruebas.pista(format($$ insert into public.solicitudes_factura (organizacion_id, rfc_id, pago_id, subtotal_centavos, iva_centavos)
   values (%L, 'f3000000-0000-4000-8000-000000000001', gen_random_uuid(), 100000, 16000) $$, :org)), 'rfc_sin_verificar', 'no se factura a un RFC sin verificar');
-update public.empresa_rfc set estado = 'verificado';
-insert into public.solicitudes_factura (empresa_id, rfc_id, pago_id, subtotal_centavos, iva_centavos)
+update public.organizacion_rfc set estado = 'verificado';
+insert into public.solicitudes_factura (organizacion_id, rfc_id, pago_id, subtotal_centavos, iva_centavos)
 values (:org, 'f3000000-0000-4000-8000-000000000001', gen_random_uuid(), 100000, 16000);
 select pruebas.entrar_como(:'encargada', 'empresa');
 select is((select count(*)::int from public.solicitudes_factura), 0, 'la encargada no ve cuánto se paga');
@@ -142,7 +143,7 @@ select pruebas.salir();
 select pruebas.entrar_como(:'duena', 'empresa');
 update public.solicitudes_factura set estado = 'lista', pdf_path = 'x', xml_path = 'y';
 select is((select estado from public.solicitudes_factura), 'pendiente', 'la dueña la ve, pero no la marca como lista');
-select is(pruebas.pista(format($$ insert into public.solicitudes_factura (empresa_id, rfc_id, pago_id, subtotal_centavos, iva_centavos)
+select is(pruebas.pista(format($$ insert into public.solicitudes_factura (organizacion_id, rfc_id, pago_id, subtotal_centavos, iva_centavos)
   values (%L, 'f3000000-0000-4000-8000-000000000001', gen_random_uuid(), 1, 0) $$, :org)), '42501', 'ni se la inventa');
 select pruebas.salir();
 

@@ -143,7 +143,7 @@ La división es **por dominio, de punta a punta**: cada quien hace sus pantallas
 - Mi cuenta: visibilidad del perfil, preferencias de avisos, borrar cuenta.
 - Invitación a instalar la PWA, borradores sin conexión.
 
-**Tablas:** `candidatos`, `experiencias`, `formaciones`, `certificaciones`, `candidato_etiquetas`, `cv_versiones`, `cv_compras`, `respuestas_descarte`, `guardadas`.
+**Tablas:** `candidatos`, `candidato_contacto`, `experiencias`, `formaciones`, `certificaciones`, `candidato_etiquetas`, `cv_versiones`, `cv_compras`, `respuestas_descarte`, `guardadas`.
 
 ### Parte B · Empresa (Juan Pablo)
 - Registro y perfil de la empresa.
@@ -155,7 +155,7 @@ La división es **por dominio, de punta a punta**: cada quien hace sus pantallas
 - Solicitud de headhunting y vista de la terna.
 - Datos de facturación de la empresa.
 
-**Tablas:** `empresas` (la organización), `sucursales`, `empresa_rfc`, `empresa_miembros`, `miembro_sucursales`, `empresa_plan`, `verificaciones`, `seguridad_eventos`, `invitaciones_equipo`, `solicitudes_acceso`, `vacantes`, `vacante_etiquetas`, `cambios_por_revisar`, `vacante_vistas`, `preguntas_descarte`, `postulacion_descartes`, `entrevistas`, `notas_internas`, `invitaciones`, `vistas_perfil`, `listas_guardadas`, `headhunting_solicitudes`, `headhunting_ternas`, `solicitudes_factura`.
+**Tablas:** `organizaciones`, `sucursales`, `organizacion_rfc`, `miembros`, `miembro_sucursales`, `organizacion_plan`, `verificaciones`, `seguridad_eventos`, `invitaciones_equipo`, `solicitudes_acceso`, `vacantes`, `vacante_etiquetas`, `cambios_por_revisar`, `vacante_vistas`, `preguntas_descarte`, `postulacion_descartes`, `entrevistas`, `notas_internas`, `invitaciones`, `vistas_perfil`, `listas_guardadas`, `headhunting_solicitudes`, `headhunting_ternas`, `solicitudes_factura`.
 
 ### Parte C · Plataforma y seguridad (Curiel)
 - Repo, CI/CD, ambientes (local, staging, producción), dominios, secretos.

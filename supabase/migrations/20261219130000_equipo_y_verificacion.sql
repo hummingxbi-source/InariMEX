@@ -10,9 +10,9 @@
 ---------------------------------------------------------------------------------------------------
 create table public.verificaciones (
   id bigint generated always as identity primary key,
-  empresa_id uuid not null references public.empresas (id) on delete cascade,
+  organizacion_id uuid not null references public.organizaciones (id) on delete cascade,
   sucursal_id uuid references public.sucursales (id) on delete cascade,
-  rfc_id uuid references public.empresa_rfc (id) on delete cascade,
+  rfc_id uuid references public.organizacion_rfc (id) on delete cascade,
   tipo text not null check (tipo in (
     'resolucion', 'rfc', 'domicilio', 'correo_empresa', 'ine', 'llamada', 'lista_69b'
   )),
@@ -27,14 +27,14 @@ create table public.verificaciones (
 
 comment on table public.verificaciones is
   'Parte B. Historial de revisión de la empresa. Solo resultados, sin documentos de identidad.';
-create index verificaciones_empresa on public.verificaciones (empresa_id, creado_en desc);
+create index verificaciones_empresa on public.verificaciones (organizacion_id, creado_en desc);
 
 ---------------------------------------------------------------------------------------------------
 -- seguridad_eventos: cada pausa o reactivación, con el motivo que ve la empresa (nunca quién reportó).
 ---------------------------------------------------------------------------------------------------
 create table public.seguridad_eventos (
   id bigint generated always as identity primary key,
-  empresa_id uuid not null references public.empresas (id) on delete cascade,
+  organizacion_id uuid not null references public.organizaciones (id) on delete cascade,
   sucursal_id uuid references public.sucursales (id) on delete cascade,
   vacante_id uuid references public.vacantes (id) on delete cascade,
   a_estado text not null check (a_estado in ('normal', 'pausada', 'suspendida', 'cierre_solicitado')),
@@ -45,14 +45,14 @@ create table public.seguridad_eventos (
 
 comment on table public.seguridad_eventos is
   'Parte B. Pausas y reactivaciones. El motivo lo lee la empresa: no debe decir quién reportó.';
-create index seguridad_eventos_empresa on public.seguridad_eventos (empresa_id, creado_en desc);
+create index seguridad_eventos_empresa on public.seguridad_eventos (organizacion_id, creado_en desc);
 
 ---------------------------------------------------------------------------------------------------
 -- invitaciones_equipo y solicitudes_acceso
 ---------------------------------------------------------------------------------------------------
 create table public.invitaciones_equipo (
   id uuid primary key default gen_random_uuid(),
-  empresa_id uuid not null references public.empresas (id) on delete cascade,
+  organizacion_id uuid not null references public.organizaciones (id) on delete cascade,
   sucursal_id uuid,
   correo text not null check (correo = lower(btrim(correo)) and correo ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'
     and char_length(correo) <= 254),
@@ -62,17 +62,17 @@ create table public.invitaciones_equipo (
   vence_en timestamptz not null default now() + interval '7 days',
   creada_por uuid references auth.users (id) on delete set null,
   creado_en timestamptz not null default now(),
-  foreign key (empresa_id, sucursal_id) references public.sucursales (empresa_id, id) on delete cascade,
+  foreign key (organizacion_id, sucursal_id) references public.sucursales (organizacion_id, id) on delete cascade,
   constraint invitaciones_equipo_con_sucursal check ((rol = 'dueno') = (sucursal_id is null))
 );
 
-create index invitaciones_equipo_empresa on public.invitaciones_equipo (empresa_id, creado_en desc);
+create index invitaciones_equipo_empresa on public.invitaciones_equipo (organizacion_id, creado_en desc);
 create index invitaciones_equipo_correo on public.invitaciones_equipo (correo) where estado = 'enviada';
 comment on table public.invitaciones_equipo is 'Parte B. Invitaciones al equipo; vencen en 7 días (NT-33).';
 
 create table public.solicitudes_acceso (
   id uuid primary key default gen_random_uuid(),
-  empresa_id uuid not null references public.empresas (id) on delete cascade,
+  organizacion_id uuid not null references public.organizaciones (id) on delete cascade,
   perfil_id uuid not null references public.perfiles (id) on delete cascade,
   estado text not null default 'pendiente' check (estado in ('pendiente', 'aceptada', 'rechazada')),
   creado_en timestamptz not null default now(),
@@ -82,7 +82,7 @@ create table public.solicitudes_acceso (
 -- Una pendiente por persona: no sirve para preguntar por muchas empresas a la vez.
 create unique index solicitudes_acceso_pendiente on public.solicitudes_acceso (perfil_id)
   where estado = 'pendiente';
-create index solicitudes_acceso_empresa on public.solicitudes_acceso (empresa_id, creado_en desc);
+create index solicitudes_acceso_empresa on public.solicitudes_acceso (organizacion_id, creado_en desc);
 comment on table public.solicitudes_acceso is 'Parte B. "Mi empresa ya está registrada" (camino 5, NT-34).';
 
 ---------------------------------------------------------------------------------------------------
@@ -96,11 +96,11 @@ security definer
 set search_path = ''
 as $$
 begin
-  if privado.mi_rol_empresa() is distinct from 'dueno' then
+  if privado.mi_rol_en_organizacion() is distinct from 'dueno' then
     raise exception 'Solo el dueño de la cuenta puede hacer esto'
       using errcode = 'insufficient_privilege', hint = 'sin_permiso';
   end if;
-  return privado.mi_empresa();
+  return privado.mi_organizacion();
 end;
 $$;
 
@@ -134,7 +134,7 @@ declare
   actual text;
   rechazada_en timestamptz;
 begin
-  select e.estado_verificacion into actual from public.empresas e where e.id = mia for update;
+  select e.estado_verificacion into actual from public.organizaciones e where e.id = mia for update;
   if actual not in ('sin_datos', 'correccion_pedida', 'rechazada') then
     raise exception 'La empresa ya está en revisión o verificada'
       using errcode = 'check_violation', hint = 'transicion_invalida';
@@ -143,7 +143,7 @@ begin
   if actual = 'rechazada' then
     select max(v.creado_en) into rechazada_en
       from public.verificaciones v
-     where v.empresa_id = mia and v.tipo = 'resolucion' and v.resultado = 'rechazada'
+     where v.organizacion_id = mia and v.tipo = 'resolucion' and v.resultado = 'rechazada'
        and v.sucursal_id is null and v.rfc_id is null;
     if rechazada_en > now() - privado.ajuste_numero('verificacion.dias_para_reintentar', 30) * interval '1 day' then
       raise exception 'Todavía no puedes volver a solicitar'
@@ -152,14 +152,14 @@ begin
   end if;
 
   if not exists (
-    select 1 from public.empresa_rfc r
-     where r.empresa_id = mia and r.estado <> 'rechazado' and r.constancia_path is not null
+    select 1 from public.organizacion_rfc r
+     where r.organizacion_id = mia and r.estado <> 'rechazado' and r.constancia_path is not null
   ) then
     raise exception 'Falta el RFC con su constancia' using errcode = 'check_violation', hint = 'falta_rfc';
   end if;
   if exists (
     select 1 from public.sucursales s
-     where s.empresa_id = mia and s.estado = 'activa'
+     where s.organizacion_id = mia and s.estado = 'activa'
        and (s.domicilio is null or s.municipio is null or s.cp is null)
   ) then
     raise exception 'Falta el domicilio de una sucursal'
@@ -167,9 +167,9 @@ begin
   end if;
 
   update public.sucursales set estado_verificacion = 'pendiente'
-   where empresa_id = mia and estado_verificacion = 'rechazada';
-  update public.empresas set estado_verificacion = 'en_revision' where id = mia;
-  insert into public.verificaciones (empresa_id, tipo, resultado) values (mia, 'resolucion', 'enviada');
+   where organizacion_id = mia and estado_verificacion = 'rechazada';
+  update public.organizaciones set estado_verificacion = 'en_revision' where id = mia;
+  insert into public.verificaciones (organizacion_id, tipo, resultado) values (mia, 'resolucion', 'enviada');
 end;
 $$;
 
@@ -197,7 +197,7 @@ declare
 begin
   perform privado.exigir_admin();
   if p_resultado not in ('aprobada', 'rechazada', 'correccion_pedida')
-     or (p_resultado = 'correccion_pedida' and p_tipo <> 'empresa') then
+     or (p_resultado = 'correccion_pedida' and p_tipo <> 'organizacion') then
     raise exception 'Resultado no válido' using errcode = 'check_violation', hint = 'transicion_invalida';
   end if;
   -- Luis no rechaza sin decir por qué (EMPRESA-CIERRE 2.1).
@@ -205,32 +205,32 @@ begin
     raise exception 'Escribe el motivo' using errcode = 'check_violation', hint = 'falta_motivo';
   end if;
 
-  if p_tipo = 'empresa' then
-    update public.empresas
+  if p_tipo = 'organizacion' then
+    update public.organizaciones
        set estado_verificacion = case p_resultado
              when 'aprobada' then 'verificada' when 'rechazada' then 'rechazada' else 'correccion_pedida' end
      where id = p_id
      returning id into empresa;
     if p_resultado = 'aprobada' then
-      update public.empresa_rfc set estado = 'verificado', verificado_en = now()
-       where empresa_id = p_id and estado = 'pendiente';
+      update public.organizacion_rfc set estado = 'verificado', verificado_en = now()
+       where organizacion_id = p_id and estado = 'pendiente';
       update public.sucursales set estado_verificacion = 'verificada'
-       where empresa_id = p_id and estado_verificacion = 'pendiente';
+       where organizacion_id = p_id and estado_verificacion = 'pendiente';
     elsif p_resultado = 'rechazada' then
-      update public.empresa_rfc set estado = 'rechazado' where empresa_id = p_id and estado = 'pendiente';
+      update public.organizacion_rfc set estado = 'rechazado' where organizacion_id = p_id and estado = 'pendiente';
     end if;
   elsif p_tipo = 'sucursal' then
     update public.sucursales
        set estado_verificacion = case p_resultado when 'aprobada' then 'verificada' else 'rechazada' end
      where id = p_id and estado_verificacion = 'pendiente'
        and (p_resultado <> 'aprobada' or (domicilio is not null and cp is not null))
-     returning empresa_id, id into empresa, v_sucursal;
+     returning organizacion_id, id into empresa, v_sucursal;
   elsif p_tipo = 'rfc' then
-    update public.empresa_rfc
+    update public.organizacion_rfc
        set estado = case p_resultado when 'aprobada' then 'verificado' else 'rechazado' end,
            verificado_en = case p_resultado when 'aprobada' then now() end
      where id = p_id and estado = 'pendiente'
-     returning empresa_id, id into empresa, v_rfc;
+     returning organizacion_id, id into empresa, v_rfc;
   end if;
 
   if empresa is null then
@@ -238,7 +238,7 @@ begin
       using errcode = 'check_violation', hint = 'transicion_invalida';
   end if;
 
-  insert into public.verificaciones (empresa_id, sucursal_id, rfc_id, tipo, resultado, nota, revisor_id)
+  insert into public.verificaciones (organizacion_id, sucursal_id, rfc_id, tipo, resultado, nota, revisor_id)
   values (empresa, v_sucursal, v_rfc, 'resolucion', p_resultado, nullif(btrim(p_nota), ''), auth.uid());
   perform privado.registrar_auditoria(
     'verificacion.resolver', p_tipo, p_id::text, jsonb_build_object('resultado', p_resultado)
@@ -248,7 +248,7 @@ $$;
 
 -- Anotar una comprobación suelta: correo, INE, llamada, domicilio o lista 69-B.
 create function public.anotar_verificacion(
-  p_empresa_id uuid,
+  p_organizacion_id uuid,
   p_tipo text,
   p_resultado text,
   p_nota text default null
@@ -263,8 +263,8 @@ begin
   if p_tipo = 'resolucion' then
     raise exception 'La decisión va por resolver_verificacion' using errcode = 'check_violation';
   end if;
-  insert into public.verificaciones (empresa_id, tipo, resultado, nota, revisor_id)
-  values (p_empresa_id, p_tipo, p_resultado, nullif(btrim(p_nota), ''), auth.uid());
+  insert into public.verificaciones (organizacion_id, tipo, resultado, nota, revisor_id)
+  values (p_organizacion_id, p_tipo, p_resultado, nullif(btrim(p_nota), ''), auth.uid());
 end;
 $$;
 
@@ -290,8 +290,8 @@ declare
   v_sucursal uuid;
   v_vacante uuid;
 begin
-  if p_objeto = 'empresa' then
-    update public.empresas
+  if p_objeto = 'organizacion' then
+    update public.organizaciones
        set estado_seguridad = p_estado,
            cierre_solicitado_en = case when p_estado = 'cierre_solicitado' then now() end
      where id = p_id and estado_seguridad <> p_estado
@@ -299,18 +299,18 @@ begin
   elsif p_objeto = 'sucursal' then
     update public.sucursales set estado_seguridad = p_estado
      where id = p_id and estado_seguridad <> p_estado
-     returning empresa_id, id into empresa, v_sucursal;
+     returning organizacion_id, id into empresa, v_sucursal;
   elsif p_objeto = 'vacante' then
     update public.vacantes set estado_seguridad = p_estado
      where id = p_id and estado_seguridad <> p_estado
-     returning empresa_id, sucursal_id, id into empresa, v_sucursal, v_vacante;
+     returning organizacion_id, sucursal_id, id into empresa, v_sucursal, v_vacante;
   end if;
   if empresa is null then
     raise exception 'No existe o ya está en ese estado'
       using errcode = 'check_violation', hint = 'transicion_invalida';
   end if;
 
-  insert into public.seguridad_eventos (empresa_id, sucursal_id, vacante_id, a_estado, motivo, actor_id)
+  insert into public.seguridad_eventos (organizacion_id, sucursal_id, vacante_id, a_estado, motivo, actor_id)
   values (empresa, v_sucursal, v_vacante, p_estado, nullif(btrim(p_motivo), ''), auth.uid());
 
   -- Vacantes de esa empresa: marcar desde cuándo están ocultas o devolverles el tiempo.
@@ -323,8 +323,8 @@ begin
                      or e.estado_seguridad <> 'normal') as oculta
         from public.vacantes va
         join public.sucursales s on s.id = va.sucursal_id
-        join public.empresas e on e.id = va.empresa_id
-       where va.empresa_id = empresa and va.estado in ('publicada', 'pausada')
+        join public.organizaciones e on e.id = va.organizacion_id
+       where va.organizacion_id = empresa and va.estado in ('publicada', 'pausada')
     ) x
    where x.id = v.id and x.oculta <> (v.oculta_desde is not null);
 end;
@@ -362,12 +362,12 @@ as $$
 declare
   mia uuid := privado.exigir_dueno();
 begin
-  if exists (select 1 from public.empresas e where e.id = mia and e.estado_seguridad = 'suspendida') then
+  if exists (select 1 from public.organizaciones e where e.id = mia and e.estado_seguridad = 'suspendida') then
     raise exception 'La cuenta está suspendida' using errcode = 'check_violation', hint = 'transicion_invalida';
   end if;
   update public.vacantes set estado = 'cerrada'
-   where empresa_id = mia and estado in ('en_revision', 'publicada', 'pausada');
-  perform privado.mover_seguridad('empresa', mia, 'cierre_solicitado', 'El dueño pidió cerrar la cuenta');
+   where organizacion_id = mia and estado in ('en_revision', 'publicada', 'pausada');
+  perform privado.mover_seguridad('organizacion', mia, 'cierre_solicitado', 'El dueño pidió cerrar la cuenta');
   perform privado.registrar_auditoria('empresa.solicitar_cierre', 'empresa', mia::text);
 end;
 $$;
@@ -383,15 +383,15 @@ declare
 begin
   -- La última activa no se cierra: para eso se cierra la cuenta.
   if not exists (
-    select 1 from public.sucursales s where s.empresa_id = mia and s.estado = 'activa' and s.id <> p_sucursal_id
+    select 1 from public.sucursales s where s.organizacion_id = mia and s.estado = 'activa' and s.id <> p_sucursal_id
   ) then
     raise exception 'Es tu única sucursal' using errcode = 'check_violation', hint = 'ultima_sucursal';
   end if;
   -- Cerrarla no sirve para quitarse una pausa.
   update public.vacantes set estado = 'cerrada'
-   where empresa_id = mia and sucursal_id = p_sucursal_id and estado in ('en_revision', 'publicada', 'pausada');
+   where organizacion_id = mia and sucursal_id = p_sucursal_id and estado in ('en_revision', 'publicada', 'pausada');
   update public.sucursales set estado = 'cerrada'
-   where id = p_sucursal_id and empresa_id = mia and estado = 'activa';
+   where id = p_sucursal_id and organizacion_id = mia and estado = 'activa';
   if not found then
     raise exception 'No encontramos esa sucursal' using errcode = 'insufficient_privilege', hint = 'sin_permiso';
   end if;
@@ -408,7 +408,7 @@ as $$
 declare
   mia uuid := privado.exigir_dueno();
 begin
-  update public.empresas set datos_confirmados_en = now() where id = mia;
+  update public.organizaciones set datos_confirmados_en = now() where id = mia;
 end;
 $$;
 
@@ -424,8 +424,8 @@ security definer
 set search_path = ''
 as $$
 declare
-  mi_rol text := privado.mi_rol_empresa();
-  mia uuid := privado.mi_empresa();
+  mi_rol text := privado.mi_rol_en_organizacion();
+  mia uuid := privado.mi_organizacion();
   limpio text := lower(btrim(p_correo));
   nueva uuid;
 begin
@@ -437,8 +437,8 @@ begin
   end if;
   -- Invitar otra vez al mismo correo reemplaza la anterior.
   update public.invitaciones_equipo set estado = 'cancelada'
-   where empresa_id = mia and correo = limpio and estado = 'enviada';
-  insert into public.invitaciones_equipo (empresa_id, sucursal_id, correo, rol, creada_por)
+   where organizacion_id = mia and correo = limpio and estado = 'enviada';
+  insert into public.invitaciones_equipo (organizacion_id, sucursal_id, correo, rol, creada_por)
   values (mia, p_sucursal_id, limpio, p_rol, auth.uid())
   returning id into nueva;
   return nueva;
@@ -453,9 +453,9 @@ set search_path = ''
 as $$
 begin
   update public.invitaciones_equipo i set estado = 'cancelada'
-   where i.id = p_id and i.estado = 'enviada' and i.empresa_id = privado.mi_empresa()
-     and (privado.mi_rol_empresa() = 'dueno'
-          or (privado.mi_rol_empresa() = 'encargado' and i.rol = 'reclutador'
+   where i.id = p_id and i.estado = 'enviada' and i.organizacion_id = privado.mi_organizacion()
+     and (privado.mi_rol_en_organizacion() = 'dueno'
+          or (privado.mi_rol_en_organizacion() = 'encargado' and i.rol = 'reclutador'
               and i.sucursal_id in (select privado.mis_sucursales())));
   if not found then
     raise exception 'No encontramos esa invitación' using errcode = 'insufficient_privilege', hint = 'sin_permiso';
@@ -474,7 +474,7 @@ set search_path = ''
 as $$
   select i.id, e.nombre_comercial, coalesce(s.nombre_propio, s.nombre_corto), i.rol, i.vence_en
     from public.invitaciones_equipo i
-    join public.empresas e on e.id = i.empresa_id
+    join public.organizaciones e on e.id = i.organizacion_id
     left join public.sucursales s on s.id = i.sucursal_id
     join auth.users u on u.id = auth.uid() and lower(u.email) = i.correo
    where i.estado = 'enviada' and i.vence_en > now() and privado.rol_actual() = 'empresa'
@@ -503,14 +503,14 @@ begin
     raise exception 'La invitación venció o no es para este correo'
       using errcode = 'check_violation', hint = 'invitacion_no_valida';
   end if;
-  if privado.mi_empresa() is not null then
+  if privado.mi_organizacion() is not null then
     raise exception 'Esta cuenta ya pertenece a una empresa'
       using errcode = 'check_violation', hint = 'ya_tiene_empresa';
   end if;
-  insert into public.empresa_miembros (empresa_id, perfil_id, rol) values (i.empresa_id, yo, i.rol);
+  insert into public.miembros (organizacion_id, perfil_id, rol) values (i.organizacion_id, yo, i.rol);
   if i.sucursal_id is not null then
-    insert into public.miembro_sucursales (empresa_id, perfil_id, sucursal_id)
-    values (i.empresa_id, yo, i.sucursal_id);
+    insert into public.miembro_sucursales (organizacion_id, perfil_id, sucursal_id)
+    values (i.organizacion_id, yo, i.sucursal_id);
   end if;
   update public.invitaciones_equipo set estado = 'aceptada' where id = i.id;
 end;
@@ -528,24 +528,24 @@ declare
   rol_actual text;
 begin
   -- Candado por empresa: dos dueños a la vez no pueden dejarla sin ninguno.
-  perform 1 from public.empresas e where e.id = mia for update;
-  select m.rol into rol_actual from public.empresa_miembros m where m.empresa_id = mia and m.perfil_id = p_perfil_id;
+  perform 1 from public.organizaciones e where e.id = mia for update;
+  select m.rol into rol_actual from public.miembros m where m.organizacion_id = mia and m.perfil_id = p_perfil_id;
   if rol_actual is null then
     raise exception 'Esa persona no es de tu equipo' using errcode = 'insufficient_privilege', hint = 'sin_permiso';
   end if;
   if rol_actual = 'dueno' and p_rol <> 'dueno' and not exists (
-    select 1 from public.empresa_miembros m where m.empresa_id = mia and m.rol = 'dueno' and m.perfil_id <> p_perfil_id
+    select 1 from public.miembros m where m.organizacion_id = mia and m.rol = 'dueno' and m.perfil_id <> p_perfil_id
   ) then
     raise exception 'La cuenta necesita al menos un dueño' using errcode = 'check_violation', hint = 'ultimo_dueno';
   end if;
   if p_rol <> 'dueno' and coalesce(cardinality(p_sucursales), 0) = 0 then
     raise exception 'Elige al menos una sucursal' using errcode = 'check_violation', hint = 'falta_sucursal';
   end if;
-  update public.empresa_miembros set rol = p_rol where empresa_id = mia and perfil_id = p_perfil_id;
+  update public.miembros set rol = p_rol where organizacion_id = mia and perfil_id = p_perfil_id;
   delete from public.miembro_sucursales where perfil_id = p_perfil_id;
   if p_rol <> 'dueno' then
-    -- La llave (empresa_id, sucursal_id) rechaza una sucursal ajena.
-    insert into public.miembro_sucursales (empresa_id, perfil_id, sucursal_id)
+    -- La llave (organizacion_id, sucursal_id) rechaza una sucursal ajena.
+    insert into public.miembro_sucursales (organizacion_id, perfil_id, sucursal_id)
     select distinct mia, p_perfil_id, x from unnest(p_sucursales) as x;
   end if;
   perform privado.registrar_auditoria(
@@ -563,12 +563,12 @@ security definer
 set search_path = ''
 as $$
 declare
-  mia uuid := privado.mi_empresa();
-  mi_rol text := privado.mi_rol_empresa();
+  mia uuid := privado.mi_organizacion();
+  mi_rol text := privado.mi_rol_en_organizacion();
   suyo text;
 begin
-  perform 1 from public.empresas e where e.id = mia for update;
-  select m.rol into suyo from public.empresa_miembros m where m.empresa_id = mia and m.perfil_id = p_perfil_id;
+  perform 1 from public.organizaciones e where e.id = mia for update;
+  select m.rol into suyo from public.miembros m where m.organizacion_id = mia and m.perfil_id = p_perfil_id;
   if suyo is null or mi_rol = 'reclutador' or (mi_rol = 'encargado' and (suyo <> 'reclutador' or exists (
        select 1 from public.miembro_sucursales ms
         where ms.perfil_id = p_perfil_id and ms.sucursal_id not in (select privado.mis_sucursales())
@@ -576,11 +576,11 @@ begin
     raise exception 'No puedes quitar a esa persona' using errcode = 'insufficient_privilege', hint = 'sin_permiso';
   end if;
   if suyo = 'dueno' and not exists (
-    select 1 from public.empresa_miembros m where m.empresa_id = mia and m.rol = 'dueno' and m.perfil_id <> p_perfil_id
+    select 1 from public.miembros m where m.organizacion_id = mia and m.rol = 'dueno' and m.perfil_id <> p_perfil_id
   ) then
     raise exception 'La cuenta necesita al menos un dueño' using errcode = 'check_violation', hint = 'ultimo_dueno';
   end if;
-  delete from public.empresa_miembros where empresa_id = mia and perfil_id = p_perfil_id;
+  delete from public.miembros where organizacion_id = mia and perfil_id = p_perfil_id;
   perform privado.registrar_auditoria('equipo.quitar', 'perfil', p_perfil_id::text);
 end;
 $$;
@@ -596,19 +596,19 @@ declare
   yo uuid := auth.uid();
   e record;
 begin
-  if privado.rol_actual() is distinct from 'empresa' or privado.mi_empresa() is not null then
+  if privado.rol_actual() is distinct from 'empresa' or privado.mi_organizacion() is not null then
     raise exception 'Esta cuenta no puede pedir acceso'
       using errcode = 'insufficient_privilege', hint = 'sin_permiso';
   end if;
   select em.id, em.nombre_comercial into e
-    from public.empresa_rfc r join public.empresas em on em.id = r.empresa_id
+    from public.organizacion_rfc r join public.organizaciones em on em.id = r.organizacion_id
    where r.rfc = upper(btrim(p_rfc)) and r.estado = 'verificado';
   if e.id is null then
     raise exception 'No encontramos una empresa con ese RFC'
       using errcode = 'check_violation', hint = 'empresa_no_encontrada';
   end if;
   begin
-    insert into public.solicitudes_acceso (empresa_id, perfil_id) values (e.id, yo);
+    insert into public.solicitudes_acceso (organizacion_id, perfil_id) values (e.id, yo);
   exception when unique_violation then
     raise exception 'Ya tienes una solicitud pendiente' using errcode = 'unique_violation', hint = 'ya_solicitado';
   end;
@@ -632,7 +632,7 @@ declare
   s public.solicitudes_acceso%rowtype;
 begin
   select x.* into s from public.solicitudes_acceso x
-   where x.id = p_id and x.empresa_id = mia and x.estado = 'pendiente' for update;
+   where x.id = p_id and x.organizacion_id = mia and x.estado = 'pendiente' for update;
   if s.id is null then
     raise exception 'No encontramos esa solicitud' using errcode = 'insufficient_privilege', hint = 'sin_permiso';
   end if;
@@ -640,13 +640,13 @@ begin
     if p_rol is null or (p_rol = 'dueno') <> (p_sucursal_id is null) then
       raise exception 'Elige el rol y la sucursal' using errcode = 'check_violation', hint = 'falta_sucursal';
     end if;
-    if exists (select 1 from public.empresa_miembros m where m.perfil_id = s.perfil_id) then
+    if exists (select 1 from public.miembros m where m.perfil_id = s.perfil_id) then
       raise exception 'Esa cuenta ya pertenece a una empresa'
         using errcode = 'check_violation', hint = 'ya_tiene_empresa';
     end if;
-    insert into public.empresa_miembros (empresa_id, perfil_id, rol) values (mia, s.perfil_id, p_rol);
+    insert into public.miembros (organizacion_id, perfil_id, rol) values (mia, s.perfil_id, p_rol);
     if p_sucursal_id is not null then
-      insert into public.miembro_sucursales (empresa_id, perfil_id, sucursal_id)
+      insert into public.miembro_sucursales (organizacion_id, perfil_id, sucursal_id)
       values (mia, s.perfil_id, p_sucursal_id);
     end if;
   end if;
@@ -668,17 +668,17 @@ revoke all on public.verificaciones, public.seguridad_eventos, public.invitacion
   public.solicitudes_acceso from anon, authenticated;
 
 -- Sin revisor_id ni actor_id: la empresa no ve quién la revisó.
-grant select (id, empresa_id, sucursal_id, rfc_id, tipo, resultado, nota, creado_en)
+grant select (id, organizacion_id, sucursal_id, rfc_id, tipo, resultado, nota, creado_en)
   on public.verificaciones to authenticated;
-grant select (id, empresa_id, sucursal_id, vacante_id, a_estado, motivo, creado_en)
+grant select (id, organizacion_id, sucursal_id, vacante_id, a_estado, motivo, creado_en)
   on public.seguridad_eventos to authenticated;
 grant select on public.invitaciones_equipo, public.solicitudes_acceso to authenticated;
 
 create policy "verificaciones: el dueño lee las resoluciones"
 on public.verificaciones for select to authenticated
 using (
-  tipo = 'resolucion' and empresa_id = (select privado.mi_empresa())
-  and (select privado.mi_rol_empresa()) = 'dueno'
+  tipo = 'resolucion' and organizacion_id = (select privado.mi_organizacion())
+  and (select privado.mi_rol_en_organizacion()) = 'dueno'
 );
 create policy "verificaciones: admin lee todas"
 on public.verificaciones for select to authenticated
@@ -687,9 +687,9 @@ using ((select privado.es_admin()));
 create policy "seguridad_eventos: el dueño y el encargado leen los suyos"
 on public.seguridad_eventos for select to authenticated
 using (
-  empresa_id = (select privado.mi_empresa())
-  and ((select privado.mi_rol_empresa()) = 'dueno'
-       or ((select privado.mi_rol_empresa()) = 'encargado'
+  organizacion_id = (select privado.mi_organizacion())
+  and ((select privado.mi_rol_en_organizacion()) = 'dueno'
+       or ((select privado.mi_rol_en_organizacion()) = 'encargado'
            and (sucursal_id is null or sucursal_id in (select privado.mis_sucursales()))))
 );
 create policy "seguridad_eventos: admin lee todos"
@@ -699,9 +699,9 @@ using ((select privado.es_admin()));
 create policy "invitaciones_equipo: el dueño lee todas y el encargado las de su sucursal"
 on public.invitaciones_equipo for select to authenticated
 using (
-  empresa_id = (select privado.mi_empresa())
-  and ((select privado.mi_rol_empresa()) = 'dueno'
-       or ((select privado.mi_rol_empresa()) = 'encargado' and sucursal_id in (select privado.mis_sucursales())))
+  organizacion_id = (select privado.mi_organizacion())
+  and ((select privado.mi_rol_en_organizacion()) = 'dueno'
+       or ((select privado.mi_rol_en_organizacion()) = 'encargado' and sucursal_id in (select privado.mis_sucursales())))
 );
 create policy "invitaciones_equipo: admin lee todas"
 on public.invitaciones_equipo for select to authenticated
@@ -711,7 +711,7 @@ create policy "solicitudes_acceso: el dueño y quien la pidió"
 on public.solicitudes_acceso for select to authenticated
 using (
   perfil_id = (select auth.uid())
-  or (empresa_id = (select privado.mi_empresa()) and (select privado.mi_rol_empresa()) = 'dueno')
+  or (organizacion_id = (select privado.mi_organizacion()) and (select privado.mi_rol_en_organizacion()) = 'dueno')
 );
 create policy "solicitudes_acceso: admin lee todas"
 on public.solicitudes_acceso for select to authenticated

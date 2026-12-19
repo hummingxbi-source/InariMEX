@@ -39,21 +39,21 @@ begin
 end;
 $$;
 
-insert into public.empresas (id, nombre_comercial, tipo, sector, municipio, descripcion, verificada, estado_verificacion) values
+insert into public.organizaciones (id, nombre_comercial, tipo, sector, municipio, descripcion, estado_verificacion) values
   ('e1000000-0000-4000-8000-000000000011', 'Hospital Ficticio Jardín', 'clinica_hospital', 'salud',
-   'Nezahualcóyotl', 'Grupo de hospitales de prueba con dos sedes en el Estado de México.', true, 'verificada'),
+   'Nezahualcóyotl', 'Grupo de hospitales de prueba con dos sedes en el Estado de México.', 'verificada'),
   ('e1000000-0000-4000-8000-000000000012', 'Escuela Ejemplo Horizonte', 'escuela', 'escuelas',
-   'Toluca', 'Primaria de prueba que espera su verificación.', false, 'en_revision');
+   'Toluca', 'Primaria de prueba que espera su verificación.', 'en_revision');
 
 -- Los RFC son inventados: ninguno es de una empresa real.
-insert into public.empresa_rfc (id, empresa_id, rfc, razon_social, cp_fiscal, constancia_path, estado, verificado_en) values
+insert into public.organizacion_rfc (id, organizacion_id, rfc, razon_social, cp_fiscal, constancia_path, estado, verificado_en) values
   ('e3000000-0000-4000-8000-000000000011', 'e1000000-0000-4000-8000-000000000011', 'HFJ010101AA1',
    'Hospital Ficticio Jardín de Prueba SA de CV', '57000',
    'e1000000-0000-4000-8000-000000000011/constancia.pdf', 'verificado', now() - interval '20 days'),
   ('e3000000-0000-4000-8000-000000000012', 'e1000000-0000-4000-8000-000000000012', 'EEH020202BB2',
    'Escuela Ejemplo Horizonte de Prueba SC', '50000',
    'e1000000-0000-4000-8000-000000000012/constancia.pdf', 'pendiente', null);
-insert into public.verificaciones (empresa_id, tipo, resultado, creado_en) values
+insert into public.verificaciones (organizacion_id, tipo, resultado, creado_en) values
   ('e1000000-0000-4000-8000-000000000012', 'resolucion', 'enviada', now() - interval '3 hours');
 
 -- La primera sucursal ya la creó la base; aquí se le ponen nombre y domicilio, y se agrega la segunda.
@@ -61,14 +61,14 @@ update public.sucursales
    set id = 'e4000000-0000-4000-8000-000000000011', nombre_corto = 'Neza',
        domicilio = 'Avenida Ficticia 11, Benito Juárez', cp = '57000',
        rfc_id = 'e3000000-0000-4000-8000-000000000011'
- where empresa_id = 'e1000000-0000-4000-8000-000000000011';
-insert into public.sucursales (id, empresa_id, nombre_corto, domicilio, municipio, cp, rfc_id, estado_verificacion) values
+ where organizacion_id = 'e1000000-0000-4000-8000-000000000011';
+insert into public.sucursales (id, organizacion_id, nombre_corto, domicilio, municipio, cp, rfc_id, estado_verificacion) values
   ('e4000000-0000-4000-8000-000000000012', 'e1000000-0000-4000-8000-000000000011', 'Metepec',
    'Calle Ficticia 22, Centro', 'Metepec', '52140', 'e3000000-0000-4000-8000-000000000011', 'verificada');
 update public.sucursales set domicilio = 'Calle Ejemplo 33, Centro', cp = '50000'
- where empresa_id = 'e1000000-0000-4000-8000-000000000012';
+ where organizacion_id = 'e1000000-0000-4000-8000-000000000012';
 
-insert into public.empresa_miembros (empresa_id, perfil_id, rol, puesto, celular) values
+insert into public.miembros (organizacion_id, perfil_id, rol, puesto, celular) values
   ('e1000000-0000-4000-8000-000000000011', 'e0000000-0000-4000-8000-000000000011', 'dueno',
    'Directora de recursos humanos', '5500000111'),
   ('e1000000-0000-4000-8000-000000000011', 'e0000000-0000-4000-8000-000000000012', 'encargado',
@@ -77,15 +77,15 @@ insert into public.empresa_miembros (empresa_id, perfil_id, rol, puesto, celular
    'Auxiliar de recursos humanos', '5500000113'),
   ('e1000000-0000-4000-8000-000000000012', 'e0000000-0000-4000-8000-000000000014', 'dueno',
    'Director', '5500000114');
-insert into public.miembro_sucursales (empresa_id, perfil_id, sucursal_id) values
+insert into public.miembro_sucursales (organizacion_id, perfil_id, sucursal_id) values
   ('e1000000-0000-4000-8000-000000000011', 'e0000000-0000-4000-8000-000000000012', 'e4000000-0000-4000-8000-000000000011'),
   ('e1000000-0000-4000-8000-000000000011', 'e0000000-0000-4000-8000-000000000013', 'e4000000-0000-4000-8000-000000000012');
 
-update public.empresa_plan set estado = 'prueba', vence_en = now() + interval '30 days'
- where empresa_id = 'e1000000-0000-4000-8000-000000000011';
+update public.organizacion_plan set estado = 'prueba', vence_en = now() + interval '30 days'
+ where organizacion_id = 'e1000000-0000-4000-8000-000000000011';
 
 insert into public.vacantes (
-  id, empresa_id, sucursal_id, titulo, sector, area, plazas, descripcion, sueldo_min, sueldo_max, turno,
+  id, organizacion_id, sucursal_id, titulo, sector, area, plazas, descripcion, sueldo_min, sueldo_max, turno,
   horario, contrato, prestaciones, municipio, escolaridad_min, experiencia_min_meses, habilidades, estado,
   publicada_en
 ) values
@@ -101,7 +101,7 @@ insert into public.vacantes (
    'Metepec', 'licenciatura', 12, '{"Toma de signos vitales","Curaciones"}', 'publicada', now() - interval '1 day');
 
 -- Ana se postuló a las dos: cada sede lleva su proceso y no sabe de la otra.
-insert into public.postulaciones (id, candidato_id, vacante_id, empresa_id, estado, coincidencia, creado_en, actualizado_en)
+insert into public.postulaciones (id, candidato_id, vacante_id, organizacion_id, estado, coincidencia, creado_en, actualizado_en)
 select p.id, '11111111-1111-4111-8111-111111111111', p.vacante, 'e1000000-0000-4000-8000-000000000011', p.estado,
        privado.calcular_coincidencia('11111111-1111-4111-8111-111111111111', p.vacante), now() - p.hace, now() - p.hace
   from (values
@@ -113,8 +113,8 @@ select id, 'enviada', candidato_id, 'candidato', creado_en from public.postulaci
  where id in ('e5000000-0000-4000-8000-000000000031', 'e5000000-0000-4000-8000-000000000032');
 
 -- La entrevista que Ana ya tiene con la Clínica Santa Lucía (30_postulaciones.sql), sin confirmar.
-insert into public.entrevistas (postulacion_id, empresa_id, sucursal_id, numero, modalidad, inicia_en, quien_recibe, indicaciones)
-select p.id, p.empresa_id, v.sucursal_id, 1, 'presencial',
+insert into public.entrevistas (postulacion_id, organizacion_id, sucursal_id, numero, modalidad, inicia_en, quien_recibe, indicaciones)
+select p.id, p.organizacion_id, v.sucursal_id, 1, 'presencial',
        date_trunc('day', now() at time zone 'America/Mexico_City' + interval '3 days') at time zone 'America/Mexico_City' + interval '10 hours',
        'Laura Prueba Gómez', 'Pregunta por recursos humanos en la recepción.'
   from public.postulaciones p join public.vacantes v on v.id = p.vacante_id

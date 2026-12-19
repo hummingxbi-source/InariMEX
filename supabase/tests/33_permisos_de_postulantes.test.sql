@@ -26,7 +26,7 @@ select is((select count(*)::int from public.postulaciones) + (select count(*)::i
 select pruebas.salir();
 
 select pruebas.entrar_como(:'encargada', 'empresa');
-select is((select count(*)::int from public.candidatos), 0, 'la empresa ya no lee la tabla candidatos (trae el celular)');
+select is((select count(*)::int from public.candidatos), 0, 'la empresa no lee candidatos directo: abrir_cv deja registro');
 select is((select municipio from public.abrir_cv(:'p_ana')), 'Toluca', 'abre el CV con abrir_cv');
 select is((select count(*)::int from public.abrir_cv(:'p_ana')), 1, 'otra vez en la misma hora');
 select is((select count(*)::int from public.experiencias where candidato_id = :'ana'), 1, 've su experiencia');
@@ -43,7 +43,7 @@ select pruebas.salir();
 select pruebas.entrar_como(:'ana', 'candidato');
 select is(pruebas.pista($$ select cumple_descarte from public.postulaciones $$), '42501', 'el candidato no puede ver si cumplió el descarte');
 select is((select count(*)::int from public.vistas_perfil), 0, 'ni quién abrió su CV');
-select is((select celular from public.candidatos), '5512345678', 'sí lee su propio celular');
+select is((select celular from public.candidato_contacto), '5512345678', 'sí lee su propio celular');
 select pruebas.salir();
 
 ---------------------------------------------------------------------------------------------------
@@ -77,13 +77,14 @@ select is(pruebas.pista(format($$ select public.agendar_entrevista(%L, 'videolla
 select is((select estado from public.postulaciones), 'entrevista', 'agendar pasa la postulación a entrevista');
 select is((select string_agg(numero || modalidad, ',' order by numero) from public.entrevistas), '1presencial,2videollamada', 'varias por postulación');
 select is((select count(*)::int from public.contacto_de_postulante(:'p_ana')), 0, 'agendar no da el contacto');
+select is((select count(*)::int from public.candidato_contacto), 0, 'ni leyendo la tabla del celular');
 select is(pruebas.pista($$ update public.entrevistas set confirmada_en = now() $$), '42501', 'la empresa no la confirma por el candidato');
 select id as e1 from public.entrevistas where numero = 1 \gset
 select is(pruebas.pista(format($$ select public.responder_entrevista(%L, 'confirmada') $$, :'e1')), 'sin_permiso', 'ni con la función');
 select pruebas.salir();
 
 -- Un domicilio que no es de la empresa
-select id as suc_ajena from public.sucursales where empresa_id = :otra \gset
+select id as suc_ajena from public.sucursales where organizacion_id = :otra \gset
 select pruebas.entrar_como(:'encargada', 'empresa');
 select is(pruebas.pista(format($$ select public.agendar_entrevista(%L, 'presencial', now() + interval '1 day', %L) $$, :'p_ana', :'suc_ajena')), 'domicilio_no_verificado', 'no cita en un domicilio ajeno');
 select pruebas.salir();
@@ -120,6 +121,15 @@ select pruebas.entrar_como(:'ana', 'candidato');
 select is((select count(*)::int from public.contacto_de_postulante(:'p_ana')), 0, 'un candidato no usa esa función');
 select pruebas.salir();
 
+select pruebas.entrar_como(:'duena', 'empresa');
+select is((select count(*)::int from public.candidato_contacto), 0, 'confirmada: sigue sin leer la tabla, solo por la función');
+select pruebas.salir();
+
+-- Mis postulaciones (A)
+select pruebas.entrar_como(:'ana', 'candidato');
+select is((select empresa_nombre from public.mis_postulaciones()), 'Hospital Jardín Pgtap Neza', 'el candidato ve de qué sucursal es');
+select pruebas.salir();
+
 -- Sucursal en pausa: se corta también el contacto ya compartido.
 update public.sucursales set estado_seguridad = 'pausada' where id = :neza;
 select pruebas.entrar_como(:'duena', 'empresa');
@@ -128,24 +138,25 @@ select is(public.video_de_postulacion(:'p_ana'), null, 'ni el video');
 select pruebas.salir();
 select pruebas.entrar_como(:'ana', 'candidato');
 select is((select count(*)::int from public.entrevistas), 2, 'Ana sigue viendo su cita, para saber que no debe ir');
+select is((select vacante_abierta from public.mis_postulaciones()), false, 'y la vacante ya no sale como abierta');
 select is(pruebas.pista($$ select public.responder_entrevista((select id from public.entrevistas where numero = 2), 'confirmada') $$), 'empresa_pausada', 'y no puede confirmar otra');
 select pruebas.salir();
 update public.sucursales set estado_seguridad = 'normal' where id = :neza;
 
 -- Plan en disputa: ve, pero no mueve.
-update public.empresa_plan set estado = 'en_disputa' where empresa_id = :org;
+update public.organizacion_plan set estado = 'en_disputa' where organizacion_id = :org;
 select pruebas.entrar_como(:'encargada', 'empresa');
 select is((select count(*)::int from public.postulaciones), 1, 'en disputa sigue viendo a sus postulantes');
 select is(pruebas.pista(format($$ select public.cambiar_estado_postulacion(%L, 'contratado') $$, :'p_ana')), 'solo_lectura', 'pero no los mueve');
 select pruebas.salir();
-update public.empresa_plan set estado = 'vencido' where empresa_id = :org;
+update public.organizacion_plan set estado = 'vencido' where organizacion_id = :org;
 select pruebas.entrar_como(:'encargada', 'empresa');
 select is(pruebas.pista(format($$ select public.terminar_entrevista(%L, 'realizada') $$, :'e1')), 'transicion_invalida', 'no marca como hecha una entrevista futura');
 select is(pruebas.pista(format($$ select public.cambiar_estado_postulacion(%L, 'contratado') $$, :'p_ana')), 'bien', 'recién vencido todavía puede contestar 30 días');
 select pruebas.salir();
 
 -- Si el candidato se retira, se cancelan sus citas y se corta todo.
-update public.empresa_plan set estado = 'activo' where empresa_id = :org;
+update public.organizacion_plan set estado = 'activo' where organizacion_id = :org;
 select pruebas.entrar_como(:'reclutador', 'empresa');
 select public.cambiar_estado_postulacion(:'p_bety', 'vista');
 select public.cambiar_estado_postulacion(:'p_bety', 'en_revision');

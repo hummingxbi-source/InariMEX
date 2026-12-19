@@ -72,7 +72,6 @@ export function busquedaDelToken(tokenAcceso: string): BusquedaPrevia | null {
 
 const aColumnas = (c: CamposPerfil) => {
   const columnas: Record<string, unknown> = {
-    celular: c.celular,
     municipio: c.municipio,
     sector: c.sector,
     puesto_deseado: c.puestoDeseado,
@@ -127,7 +126,7 @@ function aCv(fila: Fila, correo: string | null): Cv {
     candidatoId: fila.perfil_id as string,
     nombre: ((fila.perfiles as Fila | null)?.nombre as string | null) ?? null,
     correo,
-    celular: (fila.celular as string | null) ?? null,
+    celular: ((fila.candidato_contacto as Fila | null)?.celular as string | null) ?? null,
     municipio: (fila.municipio as string | null) ?? null,
     sector: (fila.sector as Cv["sector"]) ?? null,
     puestoDeseado: (fila.puesto_deseado as string | null) ?? null,
@@ -177,10 +176,11 @@ function aCv(fila: Fila, correo: string | null): Cv {
 }
 
 const SELECCION = `
-  perfil_id, celular, municipio, sector, puesto_deseado, foto_path, sin_experiencia,
+  perfil_id, municipio, sector, puesto_deseado, foto_path, sin_experiencia,
   sueldo_min, sueldo_max, turnos, disponibilidad, traslado_min, habilidades, idiomas, resumen,
   diseno, visible,
   perfiles ( nombre ),
+  candidato_contacto ( celular ),
   experiencias ( id, puesto, empresa, inicio, fin, actividades ),
   formaciones ( id, grado, escuela, carrera, inicio, fin, en_curso, cedula ),
   certificaciones ( id, nombre, emisor, anio )
@@ -223,6 +223,13 @@ export function crearRepositorioCv(
     },
 
     async actualizar(candidatoId, campos) {
+      // El celular va en su propia tabla, aparte del CV que ven las empresas (D-062).
+      if (campos.celular) {
+        const { error } = await cliente
+          .from("candidato_contacto")
+          .upsert({ candidato_id: candidatoId, celular: campos.celular });
+        if (error) fallo("actualizar_celular", error);
+      }
       const columnas = aColumnas(campos);
       if (Object.keys(columnas).length === 0) return;
       const { error } = await cliente

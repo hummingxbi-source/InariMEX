@@ -52,13 +52,13 @@ begin
        array['enviada', 'vista', 'en_revision'], interval '4 days', interval '1 day', null)
     ) as t (candidato, vacante, estados, hace, paso, nota)
   loop
-    select v.empresa_id into empresa from public.vacantes v where v.id = p.vacante;
+    select v.organizacion_id into empresa from public.vacantes v where v.id = p.vacante;
     select m.perfil_id into dueno
-      from public.empresa_miembros m
-     where m.empresa_id = empresa and m.rol = 'dueno';
+      from public.miembros m
+     where m.organizacion_id = empresa and m.rol = 'dueno';
 
     insert into public.postulaciones (
-      candidato_id, vacante_id, empresa_id, estado, coincidencia, creado_en, actualizado_en
+      candidato_id, vacante_id, organizacion_id, estado, coincidencia, creado_en, actualizado_en
     ) values (
       p.candidato, p.vacante, empresa, p.estados[cardinality(p.estados)],
       privado.calcular_coincidencia(p.candidato, p.vacante),
