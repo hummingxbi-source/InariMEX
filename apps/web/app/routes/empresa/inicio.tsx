@@ -6,6 +6,7 @@ import {
   semaforo,
   servicioDeVacantes,
 } from "../../../server/dominios/empresa";
+import { EstadoEmpresa } from "../../features/registro-empresa/EstadoEmpresa";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
 import { NotaZorro } from "../../features/vacantes/NotaZorro";
 import { type ResumenVacante, TarjetaVacante } from "../../features/vacantes/TarjetaVacante";
@@ -18,7 +19,7 @@ import {
 } from "./acceso.server";
 
 // Inicio de la empresa (Parte B): sus vacantes agrupadas, con el semáforo de vigencia (RF-21).
-// Sin empresa registrada, manda al primer ingreso (/empresa/perfil).
+// Sin empresa registrada, manda al primer ingreso (/empresa/empezar).
 
 export function meta(_: Route.MetaArgs) {
   return [{ title: "Mis vacantes · InariMex" }];
@@ -49,7 +50,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     return data(
       {
         empresa: empresa.nombreComercial,
-        bienvenida: parametros.get("bienvenida") === "1",
+        estado: empresa.estadoVerificacion,
+        esDueno: empresa.rol === "dueno",
+        avanceGuardado: parametros.get("avance") === "guardado",
         perfilGuardado: parametros.get("perfil") === "guardado",
         activas: resumen.filter((v) => ["publicada", "en_revision", "pausada"].includes(v.estado)),
         borradores: resumen.filter((v) => v.estado === "borrador"),
@@ -81,7 +84,10 @@ function Grupo({ titulo, vacantes }: { titulo: string; vacantes: ResumenVacante[
 }
 
 export default function InicioEmpresa({ loaderData }: Route.ComponentProps) {
-  const { activas, borradores, cerradas, bienvenida, perfilGuardado } = loaderData;
+  const { activas, borradores, cerradas, estado, esDueno, perfilGuardado, avanceGuardado } =
+    loaderData;
+  // Un solo botón naranja: mientras falte verificar, es ese; luego, el de las vacantes.
+  const faltaVerificar = esDueno && estado !== "verificada" && estado !== "en_revision";
   const sinVacantes = activas.length + borradores.length + cerradas.length === 0;
   return (
     <MarcoEmpresa empresa={loaderData.empresa}>
@@ -90,18 +96,21 @@ export default function InicioEmpresa({ loaderData }: Route.ComponentProps) {
         <p className="text-ink-soft">{loaderData.empresa}</p>
       </header>
 
-      {bienvenida && (
-        <NotaZorro>
-          Listo, tu empresa quedó registrada. Ya puedes publicar tu primera vacante.
-        </NotaZorro>
+      {avanceGuardado && (
+        <p className="text-sm text-ink-muted">Guardé tu avance. Sigue cuando quieras.</p>
       )}
       {perfilGuardado && <p className="text-sm text-ink-muted">Guardé los cambios de tu perfil.</p>}
 
-      <Link to="/empresa/vacantes/nueva" className={clasesBoton("principal", true)}>
-        Publicar vacante
+      <EstadoEmpresa estado={estado} esDueno={esDueno} />
+
+      <Link
+        to="/empresa/vacantes/nueva"
+        className={clasesBoton(faltaVerificar ? "contorno" : "principal", true)}
+      >
+        {estado === "verificada" ? "Publicar vacante" : "Preparar una vacante"}
       </Link>
 
-      {sinVacantes && !bienvenida && (
+      {sinVacantes && (
         <NotaZorro>
           Aún no publicas vacantes. Cuando publiques la primera, aquí verás cuántos días le quedan.
         </NotaZorro>

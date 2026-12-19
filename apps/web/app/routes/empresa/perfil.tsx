@@ -1,18 +1,18 @@
 import { esquemaPerfilEmpresa, SECTORES, TIPOS_EMPRESA } from "@inarimex/esquemas";
 import { Aviso, Boton, Campo } from "@inarimex/ui";
 import { useState } from "react";
-import { data, Form, redirect, useNavigation } from "react-router";
-import { servicioDeEmpresa } from "../../../server/dominios/empresa";
+import { data, Form, Link, redirect, useNavigation } from "react-router";
+import { servicioDeEmpresa, servicioDeVerificacion } from "../../../server/dominios/empresa";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
 import { Chips, Seleccion } from "../../features/cv/Seleccion";
+import { PasoRegistro } from "../../features/registro-empresa/PasoRegistro";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
-import { NotaZorro } from "../../features/vacantes/NotaZorro";
 import { NOMBRE_SECTOR, NOMBRE_TIPO_EMPRESA } from "../../features/vacantes/textos";
 import type { Route } from "./+types/perfil";
 import { encabezadosPrivados, entrarComoEmpresa, errorConEncabezados } from "./acceso.server";
 
 // RF-02 · Perfil de la empresa. La primera vez que entra una cuenta de empresa llega aquí
-// (D-021: los datos de la empresa no se piden en /registro). Después sirve para editarlo.
+// después de decir para cuántos locales contrata (/empresa/empezar). Después sirve para editarlo.
 
 export function meta({ data }: Route.MetaArgs) {
   return [{ title: `${data?.primeraVez ? "Tu empresa" : "Perfil de tu empresa"} · InariMex` }];
@@ -24,8 +24,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const { usuario, sesion, encabezados } = await entrarComoEmpresa(request, env);
   const empresa = await servicioDeEmpresa(sesion, env).obtenerMia(usuario.id);
+  const locales = new URL(request.url).searchParams.get("locales");
+  if (!empresa && locales !== "uno" && locales !== "varios") {
+    throw redirect("/empresa/empezar", { headers: encabezados });
+  }
   return data(
     {
+      varios: locales === "varios",
+      esDueno: empresa?.rol === "dueno",
       primeraVez: !empresa,
       valores: {
         nombreComercial: empresa?.nombreComercial ?? "",
@@ -54,9 +60,16 @@ export async function action({ request, context }: Route.ActionArgs) {
       acceso.usuario.id,
       datos,
     );
-    return redirect(creada ? "/empresa?bienvenida=1" : "/empresa?perfil=guardado", {
-      headers: encabezados,
-    });
+    if (!creada) return redirect("/empresa?perfil=guardado", { headers: encabezados });
+    // Con varios locales sigue el primero; con uno, todo se completa en verificación.
+    if (new URL(request.url).searchParams.get("locales") === "varios") {
+      const { locales } = await servicioDeVerificacion(acceso.sesion, env).expediente(
+        acceso.usuario.id,
+      );
+      if (locales[0])
+        return redirect(`/empresa/locales/${locales[0].id}`, { headers: encabezados });
+    }
+    return redirect("/empresa/verificacion", { headers: encabezados });
   } catch (error) {
     return errorConEncabezados(error, encabezados);
   }
@@ -64,34 +77,46 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export default function PerfilEmpresa({ loaderData, actionData }: Route.ComponentProps) {
   const enviando = useNavigation().state === "submitting";
-  const { valores, primeraVez } = loaderData;
+  const { valores, primeraVez, varios } = loaderData;
   const campos = actionData?.campos ?? {};
   const [descripcion, setDescripcion] = useState(valores.descripcion);
 
   return (
     <MarcoEmpresa empresa={loaderData.nombreEmpresa ?? undefined}>
-      <header className="flex flex-col gap-3">
-        <h1 className="text-2xl font-semibold text-navy sm:text-3xl">
-          {primeraVez ? "Tu empresa" : "Perfil de tu empresa"}
-        </h1>
-        {primeraVez ? (
-          <NotaZorro>
-            Te doy la bienvenida a InariMex. Antes de publicar tu primera vacante, cuéntame de tu
-            empresa.
-          </NotaZorro>
-        ) : (
+      {primeraVez ? (
+        <PasoRegistro
+          paso="empresa"
+          regresar="/empresa/empezar"
+          descripcion={
+            varios
+              ? "Empieza por los datos generales. Después agregas cada local."
+              : "Así te verán los candidatos."
+          }
+        />
+      ) : (
+        <header className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold text-navy sm:text-3xl">Perfil de tu empresa</h1>
           <p className="text-ink-soft">Así te presentas con los candidatos.</p>
-        )}
-      </header>
+          {loaderData.esDueno && (
+            <Link
+              to="/empresa/verificacion"
+              className="inline-flex min-h-11 items-center self-start text-sky-600 underline-offset-4 hover:underline"
+            >
+              Ver datos fiscales y locales
+            </Link>
+          )}
+        </header>
+      )}
 
       <Form method="post" noValidate className="flex flex-col gap-6">
         {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
 
         <Campo
-          etiqueta="Nombre comercial"
+          etiqueta={varios ? "Nombre general de la empresa" : "Nombre comercial"}
           name="nombreComercial"
           autoComplete="organization"
-          placeholder="Ej. Clínica Santa Lucía"
+          placeholder={varios ? "Ej. Hospital Jardín" : "Ej. Clínica Santa Lucía"}
+          ayuda={varios ? "El que comparten todos tus locales, sin la sede." : undefined}
           defaultValue={valores.nombreComercial}
           error={campos.nombreComercial}
         />

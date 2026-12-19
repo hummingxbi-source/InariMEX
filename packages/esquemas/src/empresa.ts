@@ -30,6 +30,16 @@ export const ESTADOS_VACANTE = [
   "vencida",
 ] as const;
 
+/** Semáforo de verificación de la empresa (EMPRESA-CIERRE 3.1). */
+export const ESTADOS_VERIFICACION = [
+  "sin_datos",
+  "en_revision",
+  "correccion_pedida",
+  "rechazada",
+  "verificada",
+] as const;
+
+export type EstadoVerificacion = (typeof ESTADOS_VERIFICACION)[number];
 export type TipoEmpresa = (typeof TIPOS_EMPRESA)[number];
 export type Contrato = (typeof CONTRATOS)[number];
 export type Prestacion = (typeof PRESTACIONES)[number];
@@ -107,6 +117,63 @@ export const esquemaPerfilEmpresa = z.object({
   puesto: texto("tu puesto", 2, 120),
   celular,
 });
+
+// ------------------------------------------------------------------------------------------------
+// Registro y verificación (RF-95, RF-110). Mismas reglas que la base (20261219120000).
+// ------------------------------------------------------------------------------------------------
+const RFC = /^[A-ZÑ&]{3,4}[0-9]{2}(0[1-9]|1[0-2])(0[1-9]|[12][0-9]|3[01])[A-Z0-9]{3}$/;
+/** RFC genéricos del SAT (público en general y extranjeros): no identifican a nadie. */
+const RFC_GENERICOS = ["XAXX010101000", "XEXX010101000"];
+
+const codigoPostal = (nombre: string) =>
+  z
+    .string({ error: `Escribe ${nombre}` })
+    .trim()
+    .min(1, `Escribe ${nombre}`)
+    .regex(/^[0-9]{5}$/, "El código postal tiene 5 números");
+
+export const esquemaDatosFiscales = z.object({
+  rfc: z
+    .string({ error: "Escribe el RFC" })
+    .transform((v) => v.toUpperCase().replace(/[\s\-.]/g, ""))
+    .pipe(
+      z
+        .string()
+        .min(1, "Escribe el RFC")
+        .refine(
+          (v) => v.length === 12 || v.length === 13,
+          "El RFC tiene 12 caracteres (empresa) o 13 (persona física)",
+        )
+        .refine(
+          (v) => ![12, 13].includes(v.length) || RFC.test(v),
+          "Revisa el RFC: cópialo igual que en la constancia",
+        )
+        .refine(
+          (v) => !RFC_GENERICOS.includes(v),
+          "Ese es un RFC genérico. Escribe el de tu empresa",
+        ),
+    ),
+  razonSocial: texto("el nombre o razón social", 2, 200),
+  cpFiscal: codigoPostal("el código postal fiscal"),
+});
+
+/** Domicilio de un local. Solo Ciudad de México (01 a 16) y Estado de México (50 a 57). */
+export const esquemaDomicilio = z.object({
+  domicilio: texto("la calle, el número y la colonia", 5, 200),
+  municipio: texto("el municipio o alcaldía", 2, 120),
+  cp: codigoPostal("el código postal").refine(
+    (v) => !/^[0-9]{5}$/.test(v) || /^(0[1-9]|1[0-6]|5[0-7])/.test(v),
+    "Por ahora solo trabajamos con locales en Ciudad de México y Estado de México",
+  ),
+});
+
+/** Un local de una empresa con varios: lleva nombre corto ("Neza"). */
+export const esquemaLocal = esquemaDomicilio.extend({
+  nombreCorto: texto("cómo le dicen a este local", 2, 60),
+});
+
+/** Id de un local que llega en la URL. */
+export const esquemaIdLocal = z.uuid({ error: "No encontramos ese local" });
 
 // ------------------------------------------------------------------------------------------------
 // Publicar vacante (RF-20). Cada paso guarda el borrador.
@@ -203,6 +270,9 @@ export const esquemaMoverPostulante = z.object({
 export type DatosMoverPostulante = z.output<typeof esquemaMoverPostulante>;
 
 export type DatosPerfilEmpresa = z.output<typeof esquemaPerfilEmpresa>;
+export type DatosFiscales = z.output<typeof esquemaDatosFiscales>;
+export type DatosDomicilio = z.output<typeof esquemaDomicilio>;
+export type DatosLocal = z.output<typeof esquemaLocal>;
 export type DatosVacantePuesto = z.output<typeof esquemaVacantePuesto>;
 export type DatosVacanteCondiciones = z.output<typeof esquemaVacanteCondiciones>;
 export type DatosVacanteRequisitos = z.output<typeof esquemaVacanteRequisitos>;

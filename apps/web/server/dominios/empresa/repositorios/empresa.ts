@@ -45,7 +45,7 @@ export function crearRepositorioEmpresa(
       const { data, error } = await cliente
         .from("miembros")
         .select(
-          "puesto, celular, organizaciones ( id, nombre_comercial, tipo, sector, municipio, descripcion, estado_verificacion )",
+          "rol, puesto, celular, organizaciones ( id, nombre_comercial, tipo, sector, municipio, descripcion, estado_verificacion )",
         )
         .eq("perfil_id", usuarioId)
         .maybeSingle();
@@ -61,6 +61,8 @@ export function crearRepositorioEmpresa(
         municipio: empresa.municipio as string,
         descripcion: (empresa.descripcion as string | null) ?? null,
         verificada: empresa.estado_verificacion === "verificada",
+        estadoVerificacion: empresa.estado_verificacion as MiEmpresa["estadoVerificacion"],
+        rol: fila.rol as MiEmpresa["rol"],
         puesto: (fila.puesto as string | null) ?? null,
         celular: (fila.celular as string | null) ?? null,
       };

@@ -1,13 +1,16 @@
 // Dominio empresa (Parte B). Lo que las rutas y otros dominios pueden usar.
 import type { Sesion } from "../../nucleo";
+import { crearRepositorioConstancias } from "./repositorios/constancias";
 import { crearRepositorioEmpresa } from "./repositorios/empresa";
 import { crearRepositorioLogos } from "./repositorios/logos";
 import { crearRepositorioPostulantes } from "./repositorios/postulantes";
 import { crearRepositorioVacantes } from "./repositorios/vacantes";
+import { crearRepositorioVerificacion } from "./repositorios/verificacion";
 import { crearServicioEmpresa } from "./servicios/empresa";
 import { crearServicioPostulantes } from "./servicios/postulantes";
 import { crearServicioVacantesPublicadas } from "./servicios/publicadas";
 import { crearServicioVacantes } from "./servicios/vacantes";
+import { crearServicioVerificacion } from "./servicios/verificacion";
 
 export { reglasEmpresa } from "./permisos";
 export {
@@ -36,11 +39,17 @@ export {
   type ServicioVacantes,
   semaforo,
 } from "./servicios/vacantes";
+export {
+  type Expediente,
+  type ServicioVerificacion,
+  TAMANO_MAXIMO_CONSTANCIA,
+} from "./servicios/verificacion";
 export type {
   ContactoDePostulante,
   CvDePostulante,
   Empresa,
   EstadoPostulacion,
+  Local,
   MiEmpresa,
   PasoDelProceso,
   Postulante,
@@ -51,6 +60,15 @@ export { SinEmpresa } from "./tipos";
 /** Perfil de la empresa con el cliente del usuario (RLS aplica). */
 export function servicioDeEmpresa(sesion: Sesion, env: object) {
   return crearServicioEmpresa({ repo: crearRepositorioEmpresa(sesion, env) });
+}
+
+/** Datos fiscales, constancia y locales de la empresa (RF-95), con el cliente del usuario. */
+export function servicioDeVerificacion(sesion: Sesion, env: object) {
+  return crearServicioVerificacion({
+    empresas: crearRepositorioEmpresa(sesion, env),
+    repo: crearRepositorioVerificacion(sesion, env),
+    constancias: crearRepositorioConstancias(sesion, env),
+  });
 }
 
 /** Vacantes de la empresa con el cliente del usuario (RLS aplica). */

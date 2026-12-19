@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { cookieDeSesion, sesionDesdeTokens } from "../../../server/nucleo";
 import { entornoDePrueba, ID_BETO, tokensDe } from "../../../server/nucleo/pruebas/apoyo";
+import { loader as cargarConstancia } from "./constancia";
+import { loader as cargarEmpezar } from "./empezar";
 import { loader as cargarInicio } from "./inicio";
+import { action as accionLocal, loader as cargarLocal } from "./local";
 import { action as accionPerfil, loader as cargarPerfil } from "./perfil";
 import { action as accionPostulante, loader as cargarPostulante } from "./postulante";
 import { loader as cargarPostulantes } from "./postulantes";
@@ -10,6 +13,7 @@ import { action as accionCondiciones } from "./vacante-condiciones";
 import { action as accionPuesto, loader as cargarPuesto } from "./vacante-puesto";
 import { action as accionRequisitos } from "./vacante-requisitos";
 import { action as accionRevisar } from "./vacante-revisar";
+import { action as accionVerificacion, loader as cargarVerificacion } from "./verificacion";
 
 // Las rutas de la empresa rechazan sin sesión, con rol equivocado, desde otro origen y con
 // entrada inválida, antes de llegar a la base (CONTRIBUTING 6). Ninguna de estas pruebas
@@ -366,5 +370,84 @@ describe("bandeja de postulantes (RF-40 a RF-42)", () => {
       ),
     );
     expect(resultado(r).estado).toBe(404);
+  });
+});
+
+describe("registro y verificación (RF-95, RF-110)", () => {
+  const ID_LOCAL = "e4000000-0000-4000-8000-000000000011";
+
+  it.each([
+    ["/empresa/empezar", cargarEmpezar],
+    ["/empresa/verificacion", cargarVerificacion],
+    ["/empresa/verificacion/constancia", cargarConstancia],
+    ["/empresa/locales/nuevo", cargarLocal],
+  ] as const)(
+    "%s: sin sesión manda a /entrar y un candidato regresa a su inicio",
+    async (r, cargar) => {
+      const sin = (await correr(() => cargar(argumentos(r, {})))) as Response;
+      expect(sin.headers.get("Location")).toBe(`/entrar?siguiente=${encodeURIComponent(r)}`);
+      const candidato = (await correr(async () =>
+        cargar(argumentos(r, { cookie: await cookieDe("candidato") })),
+      )) as Response;
+      expect(candidato.headers.get("Location")).toBe("/candidato");
+    },
+  );
+
+  const enviar = async (cuerpo: FormData, extra: object = {}) =>
+    resultado(
+      await correr(async () =>
+        accionVerificacion(
+          argumentos("/empresa/verificacion", {
+            cookie: await cookieDe("empresa"),
+            cuerpo,
+            ...extra,
+          }),
+        ),
+      ),
+    );
+
+  it("no se envía desde otro sitio (CSRF)", async () => {
+    const r = await enviar(formulario({ intento: "enviar" }), {
+      origen: "https://sitio-malo.test",
+    });
+    expect(r.estado).toBe(403);
+  });
+
+  it("enviar vacío dice todo lo que falta de una vez", async () => {
+    const r = await enviar(formulario({ intento: "enviar", domicilio: "", municipio: "", cp: "" }));
+    expect(r.estado).toBe(400);
+    expect(Object.keys(r.cuerpo.campos as object).sort()).toEqual(
+      ["cp", "cpFiscal", "domicilio", "municipio", "razonSocial", "rfc"].sort(),
+    );
+  });
+
+  it("guardar un avance solo revisa el bloque que se empezó", async () => {
+    const r = await enviar(
+      formulario({ intento: "guardar", rfc: "MAL", domicilio: "", municipio: "Toluca", cp: "" }),
+    );
+    expect(Object.keys(r.cuerpo.campos as object).sort()).toEqual(
+      ["cpFiscal", "razonSocial", "rfc"].sort(),
+    );
+  });
+
+  it("un archivo de más de 10 MB se rechaza", async () => {
+    const f = formulario({ intento: "guardar" });
+    f.append("constancia", new File([new Uint8Array(10 * 1024 * 1024 + 1)], "c.pdf"));
+    expect((await enviar(f)).cuerpo.campos).toHaveProperty("constancia");
+  });
+
+  it("un local pide sus datos y un id que no es UUID es 404", async () => {
+    const guardar = (id: string) =>
+      correr(async () =>
+        accionLocal(
+          argumentos(`/empresa/locales/${id}`, {
+            cookie: await cookieDe("empresa"),
+            cuerpo: formulario({ nombreCorto: "" }),
+            params: { id },
+          }),
+        ),
+      );
+    expect(resultado(await guardar(ID_LOCAL)).cuerpo.campos).toHaveProperty("nombreCorto");
+    expect(resultado(await guardar("../x")).estado).toBe(404);
   });
 });

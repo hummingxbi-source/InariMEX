@@ -19,6 +19,8 @@ export function empresaDe(id = CLINICA): MiEmpresa {
     municipio: "Metepec",
     descripcion: null,
     verificada: true,
+    estadoVerificacion: "verificada",
+    rol: "dueno",
     puesto: "Recursos humanos",
     celular: "5500000101",
   };

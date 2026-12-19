@@ -1,0 +1,163 @@
+import type { DatosDomicilio, DatosFiscales } from "@inarimex/esquemas";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Sesion } from "../../../nucleo";
+import { clienteDeUsuario } from "../../../nucleo/supabase/usuario";
+import type { Local, Resolucion, RfcDeEmpresa } from "../tipos";
+
+/** La base no aceptó el cambio. `pista` dice qué regla falló (hint), o "repetido" si ya existe. */
+export class VerificacionRechazada extends Error {
+  constructor(readonly pista?: string) {
+    super("La base no aceptó el cambio de verificación");
+    this.name = "VerificacionRechazada";
+  }
+}
+
+export type CamposLocal = DatosDomicilio & { nombreCorto?: string };
+
+/** Datos de verificación con el token del usuario: RLS solo deja leer y escribir al dueño. */
+export type RepositorioVerificacion = {
+  /** El RFC vigente: el más reciente que no fue rechazado. */
+  rfcVigente(empresaId: string): Promise<RfcDeEmpresa | null>;
+  crearRfc(id: string, empresaId: string, datos: DatosFiscales): Promise<void>;
+  actualizarRfc(id: string, datos: DatosFiscales): Promise<void>;
+  ponerConstancia(rfcId: string, ruta: string): Promise<void>;
+  /** Locales activos, del más antiguo al más nuevo. */
+  locales(empresaId: string): Promise<Local[]>;
+  crearLocal(id: string, empresaId: string, campos: CamposLocal): Promise<void>;
+  actualizarLocal(id: string, campos: CamposLocal): Promise<void>;
+  ultimaResolucion(empresaId: string): Promise<Resolucion | null>;
+  enviar(): Promise<void>;
+};
+
+const MAXIMO_LOCALES = 100;
+
+function fallo(operacion: string, error: { code?: string; hint?: string | null }): never {
+  if (error.code === "23505") throw new VerificacionRechazada("repetido");
+  if (error.hint && /^[a-z_]+$/.test(error.hint)) throw new VerificacionRechazada(error.hint);
+  // Sin datos personales ni fiscales en el registro (RNF-38).
+  console.error("verificacion_repositorio_fallo", { operacion, codigo: error.code });
+  throw new Error(`Falló ${operacion}`);
+}
+
+const columnasFiscales = (d: DatosFiscales) => ({
+  rfc: d.rfc,
+  razon_social: d.razonSocial,
+  cp_fiscal: d.cpFiscal,
+});
+
+const columnasLocal = (c: CamposLocal) => ({
+  domicilio: c.domicilio,
+  municipio: c.municipio,
+  cp: c.cp,
+  ...(c.nombreCorto === undefined ? {} : { nombre_corto: c.nombreCorto }),
+});
+
+export function crearRepositorioVerificacion(
+  sesion: Sesion,
+  env: object,
+  cliente: SupabaseClient = clienteDeUsuario(sesion, env),
+): RepositorioVerificacion {
+  return {
+    async rfcVigente(empresaId) {
+      const { data, error } = await cliente
+        .from("organizacion_rfc")
+        .select("id, rfc, razon_social, cp_fiscal, constancia_path, estado")
+        .eq("organizacion_id", empresaId)
+        .neq("estado", "rechazado")
+        .order("creado_en", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) fallo("rfc_vigente", error);
+      if (!data) return null;
+      return {
+        id: data.id,
+        rfc: data.rfc,
+        razonSocial: data.razon_social,
+        cpFiscal: data.cp_fiscal,
+        constanciaRuta: data.constancia_path,
+        verificado: data.estado === "verificado",
+      };
+    },
+
+    async crearRfc(id, empresaId, datos) {
+      const { error } = await cliente
+        .from("organizacion_rfc")
+        .insert({ id, organizacion_id: empresaId, ...columnasFiscales(datos) });
+      if (error) fallo("crear_rfc", error);
+    },
+
+    async actualizarRfc(id, datos) {
+      const { error } = await cliente
+        .from("organizacion_rfc")
+        .update(columnasFiscales(datos))
+        .eq("id", id);
+      if (error) fallo("actualizar_rfc", error);
+    },
+
+    async ponerConstancia(rfcId, ruta) {
+      const { error } = await cliente
+        .from("organizacion_rfc")
+        .update({ constancia_path: ruta })
+        .eq("id", rfcId);
+      if (error) fallo("poner_constancia", error);
+    },
+
+    async locales(empresaId) {
+      const { data, error } = await cliente
+        .from("sucursales")
+        .select("id, nombre_corto, domicilio, municipio, cp, estado_verificacion")
+        .eq("organizacion_id", empresaId)
+        .eq("estado", "activa")
+        .order("creado_en", { ascending: true })
+        .order("id", { ascending: true })
+        .limit(MAXIMO_LOCALES);
+      if (error) fallo("locales", error);
+      return (data ?? []).map((l) => ({
+        id: l.id,
+        nombreCorto: l.nombre_corto,
+        domicilio: l.domicilio,
+        municipio: l.municipio,
+        cp: l.cp,
+        estadoVerificacion: l.estado_verificacion as Local["estadoVerificacion"],
+      }));
+    },
+
+    async crearLocal(id, empresaId, campos) {
+      const { error } = await cliente
+        .from("sucursales")
+        .insert({ id, organizacion_id: empresaId, ...columnasLocal(campos) });
+      if (error) fallo("crear_local", error);
+    },
+
+    async actualizarLocal(id, campos) {
+      const { error } = await cliente.from("sucursales").update(columnasLocal(campos)).eq("id", id);
+      if (error) fallo("actualizar_local", error);
+    },
+
+    async ultimaResolucion(empresaId) {
+      const { data, error } = await cliente
+        .from("verificaciones")
+        .select("resultado, nota, creado_en")
+        .eq("organizacion_id", empresaId)
+        .eq("tipo", "resolucion")
+        .is("sucursal_id", null)
+        .is("rfc_id", null)
+        .order("creado_en", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) fallo("ultima_resolucion", error);
+      if (!data) return null;
+      return {
+        resultado: data.resultado as Resolucion["resultado"],
+        nota: data.nota,
+        fecha: data.creado_en,
+      };
+    },
+
+    async enviar() {
+      const { error } = await cliente.rpc("enviar_a_verificacion");
+      if (error) fallo("enviar_a_verificacion", error);
+    },
+  };
+}

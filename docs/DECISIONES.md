@@ -7,7 +7,7 @@
 - **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
 - **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
 
-Última actualización: 19 dic 2026 (D-064 y D-065: Fase 1 de la Parte B). El cierre de la parte Empresa está en [`EMPRESA-CIERRE.md`](EMPRESA-CIERRE.md) y lo que cambia para A y C en [`PEDIDOS-DE-B-PARA-A-Y-C.md`](PEDIDOS-DE-B-PARA-A-Y-C.md).
+Última actualización: 19 dic 2026 (D-064 a D-066: Fase 1 de la Parte B). El cierre de la parte Empresa está en [`EMPRESA-CIERRE.md`](EMPRESA-CIERRE.md) y lo que cambia para A y C en [`PEDIDOS-DE-B-PARA-A-Y-C.md`](PEDIDOS-DE-B-PARA-A-Y-C.md).
 
 ---
 
@@ -27,6 +27,7 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-066 | 19 dic | Juan Pablo (B); **Curiel revisa `packages/esquemas`** | **Registro y verificación de la empresa (RF-95, RF-110, caminos 1 y 2).** Primer ingreso en 3 pasos: "¿Para cuántos locales vas a contratar?", datos de la empresa y verificación.<br>• En la interfaz se dice **"local"**, no "sucursal". Quien contrata para uno no ve nombres cortos ni listas.<br>• Verificación en una pantalla: constancia primero, porque de ahí se copian RFC, razón social y código postal. Se puede guardar y seguir después.<br>• Solo el dueño la ve. En revisión o verificada, los datos quedan fijos.<br>• Mientras no esté verificada, el inicio dice "Preparar una vacante" y no "Publicar" (RN-27).<br>• **Falta de la Fase 1:** equipo e invitaciones (camino 3), pedir acceso (camino 5), "¿Tu local es parte de una marca?" e INE | `b/registro-verificacion` |
 | D-065 | 19 dic | Juan Pablo (B); **Curiel revisa (RLS y Storage)** | **Constancias en un lugar privado:** bucket `constancias-fiscales`, un archivo por RFC en `<organizacion_id>/<rfc_id>`. PDF, JPG, PNG o WebP de hasta 10 MB; el Worker revisa el formato por sus primeros bytes.<br>• **Dueño:** lee la suya y la cambia solo mientras el RFC está pendiente y nadie lo revisa. El encargado y el reclutador no la ven.<br>• **Administrador con segundo factor:** lee todas y borra solo la de una persona física ya revisada (EMPRESA-CIERRE, decisión 16). Después llama a `constancia_borrada(rfc_id)`.<br>• La INE todavía no se pide en la app: primero debe existir quien la borre desde el panel | `b/constancias-privadas` |
 | D-064 | 19 dic | Juan Pablo (B), con Curiel | **Acuerdos al cerrar la Fase 0.** Curiel aprobó la Fase 0 (D-061 a D-063) y ya está en `main`.<br>• **Las ramas salen de `main`**, ya no de `b/empresa`, y regresan a `main` con PR. Termina la excepción de D-042.<br>• **A la Parte B también le tocan:** el lugar privado para las constancias (Fase 1) y las tablas `mensajes` (Fase 3) y `reportes` (Fase 4), con su RLS y pgTAP. El panel que resuelve los reportes y el envío de correos siguen siendo de C | `b/constancias-privadas` |
 | D-063 | 19 dic | Juan Pablo (B); **Curiel revisa** | **Las demás tablas de empresa:** `preguntas_descarte`, `postulacion_descartes`, `notas_internas`, `cambios_por_revisar`, `listas_guardadas`, `invitaciones`, `headhunting_solicitudes`, `headhunting_ternas`, `solicitudes_factura` y `vacante_vistas`.<br>• `postularme` acepta un segundo dato opcional con las respuestas de descarte. Sin preguntas funciona igual que antes.<br>• Editar puesto, sueldo, descripción o domicilio de una vacante publicada ya no cambia lo publicado: se aparta en `cambios_por_revisar` hasta que un administrador use `resolver_cambio`.<br>• Los topes salen de `config` si existe la clave (`talento.cv_por_dia_usuario`, `talento.cv_en_la_prueba`, `invitaciones.por_dia_empresa`, `invitaciones.por_semana_candidato`, `vacantes.salario_minimo_mensual`, `plan.dias_de_gracia`, `plan.gracias_por_anio`, `plan.dias_para_contestar`, `verificacion.dias_para_reintentar`, `entrevistas.max_cambios`, `entrevistas.dominios_video`); si no, del valor inicial. El de la prueba (10 CV) es provisional hasta que Luis lo defina | `b/fase-0-tablas` |
@@ -224,6 +225,7 @@
 | `/candidato/vacantes` (con filtros en la URL), `/candidato/vacantes/:id` | A | #30 (D-024), `a/buscar-filtrar` (D-025) |
 | `/candidato/postulaciones`, `/candidato/postulaciones/:id` | A | `a/postulaciones` (D-027) |
 | `/empresa` (mis vacantes), `/empresa/perfil` (primer ingreso y perfil) | B | #28 |
+| `/empresa/empezar`, `/empresa/verificacion`, `/empresa/verificacion/constancia`, `/empresa/locales/{nuevo,:id}` | B | `b/registro-verificacion` (D-066) |
 | `/empresa/vacantes/nueva`, `/empresa/vacantes/:id/{puesto,condiciones,requisitos,revisar,publicada}` | B | #28 |
 | `/empresa/vacantes/:id` (vacante, vigencia y acciones) | B | `b/mis-vacantes` |
 | `/empresa/vacantes/:id/postulantes`, `/empresa/vacantes/:id/postulantes/:postulacionId` | B | `b/bandeja` (D-029) |

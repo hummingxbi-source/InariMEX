@@ -1,6 +1,7 @@
 import type {
   Contrato,
   EstadoVacante,
+  EstadoVerificacion,
   Grado,
   Prestacion,
   Sector,
@@ -29,10 +30,43 @@ export type Empresa = {
   verificada: boolean;
 };
 
+export type RolEquipo = "dueno" | "encargado" | "reclutador";
+
 /** La empresa vista por uno de sus miembros: incluye sus propios datos de contacto. */
 export type MiEmpresa = Empresa & {
+  rol: RolEquipo;
+  estadoVerificacion: EstadoVerificacion;
   puesto: string | null;
   celular: string | null;
+};
+
+/** El RFC que se está verificando (o ya verificado). Solo lo ve el dueño. */
+export type RfcDeEmpresa = {
+  id: string;
+  rfc: string;
+  razonSocial: string;
+  cpFiscal: string;
+  /** Ruta en el bucket privado; la sirve el Worker (nunca va al navegador). */
+  constanciaRuta: string | null;
+  verificado: boolean;
+};
+
+/** Una sucursal. En la interfaz se le dice "local". */
+export type Local = {
+  id: string;
+  /** "Neza". Nulo mientras la empresa contrata para un solo local. */
+  nombreCorto: string | null;
+  domicilio: string | null;
+  municipio: string | null;
+  cp: string | null;
+  estadoVerificacion: "pendiente" | "verificada" | "rechazada";
+};
+
+/** La última respuesta de InariMex sobre la empresa completa. */
+export type Resolucion = {
+  resultado: "enviada" | "aprobada" | "correccion_pedida" | "rechazada";
+  nota: string | null;
+  fecha: string;
 };
 
 export type Vacante = {

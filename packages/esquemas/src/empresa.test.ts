@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   esquemaAccionVacante,
+  esquemaDatosFiscales,
+  esquemaDomicilio,
+  esquemaLocal,
   esquemaPerfilEmpresa,
   esquemaVacanteCondiciones,
   esquemaVacantePuesto,
@@ -42,6 +45,39 @@ describe("perfil de empresa (RF-02)", () => {
     const r = esquemaPerfilEmpresa.parse({ ...valido, rol: "admin", empresaId: "x" });
     expect(r).not.toHaveProperty("rol");
     expect(r).not.toHaveProperty("empresaId");
+  });
+});
+
+describe("datos de verificación (RF-95)", () => {
+  const fiscales = {
+    rfc: "hfj-010101 aa1",
+    razonSocial: "Hospital Ficticio SC",
+    cpFiscal: "57000",
+  };
+
+  it("acepta el RFC en minúsculas, con guiones o espacios", () => {
+    expect(esquemaDatosFiscales.parse(fiscales).rfc).toBe("HFJ010101AA1");
+    expect(esquemaDatosFiscales.parse({ ...fiscales, rfc: "PEPJ800101AB1" }).rfc).toHaveLength(13);
+  });
+
+  it.each([
+    ["", "Escribe el RFC"],
+    ["HFJ0101", "El RFC tiene 12 caracteres (empresa) o 13 (persona física)"],
+    ["HFJ011301AA1", "Revisa el RFC: cópialo igual que en la constancia"],
+    ["XAXX010101000", "Ese es un RFC genérico. Escribe el de tu empresa"],
+  ])("el RFC %s dice qué corregir", (rfc, mensaje) => {
+    const r = esquemaDatosFiscales.safeParse({ ...fiscales, rfc });
+    expect(r.error?.issues[0]?.message).toBe(mensaje);
+  });
+
+  it("el local solo puede estar en Ciudad de México o Estado de México; el domicilio fiscal, donde sea", () => {
+    const local = { domicilio: "Calle Ficticia 1, Centro", municipio: "Toluca", cp: "50000" };
+    expect(esquemaDomicilio.safeParse(local).success).toBe(true);
+    for (const cp of ["64000", "17000", "58000", "00100"]) {
+      expect(errores(esquemaDomicilio.safeParse({ ...local, cp }))).toEqual(["cp"]);
+    }
+    expect(esquemaDatosFiscales.safeParse({ ...fiscales, cpFiscal: "64000" }).success).toBe(true);
+    expect(errores(esquemaLocal.safeParse(local))).toEqual(["nombreCorto"]);
   });
 });
 
