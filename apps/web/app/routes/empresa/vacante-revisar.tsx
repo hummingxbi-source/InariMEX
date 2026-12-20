@@ -18,6 +18,7 @@ import {
 
 // RF-20, paso 4 · Revisar y publicar, con la vista previa de cómo la verá el candidato.
 // Si la vacante ya estaba publicada, solo confirma que los cambios se guardaron.
+// Cada paso ya guarda la vacante; "Guardar como borrador" solo lo hace visible y lleva a Vacantes.
 
 export function meta(_: Route.MetaArgs) {
   return [{ title: "Revisar y publicar · InariMex" }];
@@ -43,6 +44,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
           (p) => ({ clave: p.clave, titulo: p.titulo }),
         ),
         empresa: empresa.nombreComercial,
+        verificada: empresa.estadoVerificacion === "verificada",
         vistaPrevia: {
           empresa: empresa.nombreComercial,
           titulo: v.titulo,
@@ -92,14 +94,16 @@ export async function action({ request, context, params }: Route.ActionArgs) {
 
 export default function VacanteRevisar({ loaderData, actionData }: Route.ComponentProps) {
   const enviando = useNavigation().state === "submitting";
-  const { id, estado, faltan } = loaderData;
+  const { id, estado, faltan, verificada } = loaderData;
   const esBorrador = estado === "borrador";
+  const puedePublicar = verificada && faltan.length === 0;
 
   return (
     <PasoVacante
       empresa={loaderData.empresa}
       paso="revisar"
       id={id}
+      ancho="amplio"
       descripcion={
         esBorrador
           ? "Así la verán los candidatos. Revísala antes de publicar."
@@ -123,35 +127,55 @@ export default function VacanteRevisar({ loaderData, actionData }: Route.Compone
         </Aviso>
       )}
 
-      <VistaPreviaVacante v={loaderData.vistaPrevia} />
+      {/* En pantalla grande, la vacante a la izquierda y lo que sigue a la derecha, a la vista. */}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,40rem)_minmax(16rem,20rem)] xl:items-start xl:gap-10">
+        <div className="flex min-w-0 flex-col gap-4">
+          <VistaPreviaVacante v={loaderData.vistaPrevia} />
+          <nav aria-label="Editar la vacante" className="flex flex-wrap gap-x-5 gap-y-1">
+            {PASOS_PUBLICAR.filter((p) => p.clave !== "revisar").map((p) => (
+              <Link
+                key={p.clave}
+                to={rutaPaso(id, p.clave)}
+                className="inline-flex min-h-11 items-center text-sky-600 underline-offset-4 hover:underline"
+              >
+                Editar {p.titulo.toLowerCase()}
+              </Link>
+            ))}
+          </nav>
+        </div>
 
-      <nav aria-label="Editar la vacante" className="flex flex-wrap gap-x-5 gap-y-1">
-        {PASOS_PUBLICAR.filter((p) => p.clave !== "revisar").map((p) => (
-          <Link
-            key={p.clave}
-            to={rutaPaso(id, p.clave)}
-            className="inline-flex min-h-11 items-center text-sky-600 underline-offset-4 hover:underline"
-          >
-            Editar {p.titulo.toLowerCase()}
-          </Link>
-        ))}
-      </nav>
-
-      {esBorrador ? (
-        <Form method="post" className="flex flex-col gap-3">
-          <input type="hidden" name="accion" value="publicar" />
-          <Boton type="submit" anchoCompleto cargando={enviando} disabled={faltan.length > 0}>
-            Publicar vacante
-          </Boton>
-          <p className="text-center text-sm text-ink-muted">
-            Estará visible 30 días. Puedes pausarla o cerrarla cuando quieras.
-          </p>
-        </Form>
-      ) : (
-        <Link to="/empresa" className={clasesBoton("principal", true)}>
-          Volver a mis vacantes
-        </Link>
-      )}
+        <aside className="flex flex-col gap-3 xl:sticky xl:top-8">
+          {esBorrador ? (
+            <>
+              {puedePublicar ? (
+                <Form method="post">
+                  <input type="hidden" name="accion" value="publicar" />
+                  <Boton type="submit" anchoCompleto cargando={enviando}>
+                    Publicar vacante
+                  </Boton>
+                </Form>
+              ) : null}
+              <Link
+                to="/empresa/vacantes?borrador=guardado"
+                className={clasesBoton(puedePublicar ? "contorno" : "principal", true)}
+              >
+                Guardar como borrador
+              </Link>
+              <p className="text-sm text-pretty text-ink-muted">
+                {!verificada
+                  ? "Podrás publicarla en cuanto verifiquemos tu empresa. Queda en Vacantes, en Borradores."
+                  : faltan.length > 0
+                    ? "Complétala para publicarla. Mientras, queda en Vacantes, en Borradores."
+                    : "Al publicarla estará visible 30 días. Puedes pausarla o cerrarla cuando quieras."}
+              </p>
+            </>
+          ) : (
+            <Link to="/empresa/vacantes" className={clasesBoton("principal", true)}>
+              Volver a mis vacantes
+            </Link>
+          )}
+        </aside>
+      </div>
     </PasoVacante>
   );
 }

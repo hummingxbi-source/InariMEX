@@ -32,7 +32,9 @@ Con `empresa-nueva@prueba.test`, recién hecho el `db reset`:
 6. **Revisa y envía.** Todo junto por grupo, con "Cambiar" en cada uno. Toca "Cambiar" en Tu empresa, guarda y vuelve a seguir. "Enviar a revisión" lleva a "Estamos revisando tu empresa" con el zorro y la línea de tiempo.
 7. **Panel.** Entra a `/empresa`: menú lateral en computadora; cambia el ancho a unos 900 px y ves el riel de íconos; a 390 px, la barra de abajo con 4 destinos y "Más" (abre una hoja desde abajo; se cierra tocando fuera o con Esc). El Inicio muestra lo que falta y el primer pendiente es el único botón naranja. Las vacantes ahora viven en "Vacantes".
 8. **Regresar y seguir después.** A media etapa toca "Seguir después": te lleva al Inicio y la lista "Para empezar a contratar" sabe en qué ibas.
-9. **Lo de antes sigue igual:** celular con formato `55 1234 5678`, errores al salir del campo que se quitan al corregir, subir con avance real, cancelar a la mitad con red lenta.
+9. **Pantalla grande (D-078).** A 1440 px o más: en el domicilio los campos van a la izquierda y el mapa a la derecha; "Revisa y envía" muestra cuatro tarjetas numeradas, dos por renglón, con "Cambiar" junto a cada título. Con la ventana baja (unos 650 px de alto) el menú lateral cabe completo o se desplaza todo junto, sin barra a media columna.
+10. **Vacante en borrador.** En "Revisar y publicar", sin estar verificada, solo aparece "Guardar como borrador": lleva a Vacantes con el aviso verde y la vacante en Borradores. Ya verificada aparecen "Publicar vacante" (naranja) y "Guardar como borrador".
+11. **Lo de antes sigue igual:** celular con formato `55 1234 5678`, errores al salir del campo que se quitan al corregir, subir con avance real, cancelar a la mitad con red lenta.
 
 ## 1. Una sucursal, con correo de empresa
 

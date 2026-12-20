@@ -200,8 +200,17 @@ export function MapaUbicacion({
     setMensaje("Buscando dónde estás…");
     navigator.geolocation.getCurrentPosition(
       (p) => {
+        const { latitude: lat, longitude: lng } = p.coords;
+        // El mapa no sale de la zona: si la persona está lejos, se lo decimos en vez de dejar el
+        // pin pegado a la orilla.
+        if (lat < 18 || lat > 21 || lng < -101 || lng > -98) {
+          setMensaje(
+            "Parece que no estás en la Ciudad de México ni en el Estado de México. Por ahora solo contratamos ahí: mueve el mapa hasta tu sucursal.",
+          );
+          return;
+        }
         confiable.current = true;
-        mapa.current?.jumpTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 17 });
+        mapa.current?.jumpTo({ center: [lng, lat], zoom: 17 });
       },
       () => setMensaje("No pude saber dónde estás. Mueve el mapa hasta tu sucursal."),
       { enableHighAccuracy: true, timeout: 8000 },
@@ -219,11 +228,13 @@ export function MapaUbicacion({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="relative h-72 overflow-hidden rounded-tarjeta border border-mist bg-sky-100 sm:h-80">
+      <div className="relative h-72 overflow-hidden rounded-tarjeta border border-mist bg-sky-100 sm:h-80 xl:h-[28rem]">
         <section
           ref={contenedor}
           aria-label="Mapa de tu sucursal. Usa las flechas del teclado para moverlo."
-          className="absolute inset-0"
+          // h-full y no absolute: la hoja de MapLibre le pone position: relative al contenedor y,
+          // sin capa, le gana a Tailwind; con absolute el mapa se quedaba en 0 px de alto.
+          className="h-full w-full"
         />
         {estado === "cargando" && (
           <div className="absolute inset-0 animate-pulse bg-sky-100" aria-hidden="true" />

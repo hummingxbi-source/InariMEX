@@ -172,3 +172,9 @@
 .avance-inicio[data-total="6"][data-hechos="5"] {
   width: 83.3333%;
 }
+
+/* D-076 · Menú lateral: si la pantalla es baja, se desplaza todo junto con una barra discreta. */
+.menu-lateral {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-navy-700) transparent;
+}

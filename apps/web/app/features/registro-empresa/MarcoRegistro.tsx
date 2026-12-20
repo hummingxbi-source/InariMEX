@@ -101,6 +101,7 @@ export function MarcoRegistro({
   porQue,
   regresar,
   seguirDespues = false,
+  ancho = "normal",
   children,
 }: {
   etapa: NumeroEtapa;
@@ -113,6 +114,11 @@ export function MarcoRegistro({
   regresar?: string | undefined;
   /** Ya hay empresa: puede salir al panel y regresar después sin perder lo guardado. */
   seguirDespues?: boolean;
+  /**
+   * "normal": una columna de lectura cómoda. "amplio": en pantalla grande usa el ancho para poner
+   * cosas lado a lado (campos y mapa, grupos del resumen) en vez de una columna larga.
+   */
+  ancho?: "normal" | "amplio";
   children: ReactNode;
 }) {
   const [conCarga] = useState(seMuestraPantallaDeCarga);
@@ -194,7 +200,10 @@ export function MarcoRegistro({
       <main className="flex min-w-0 flex-col">
         <div
           className={unir(
-            "mx-auto flex w-full max-w-[36rem] flex-1 flex-col gap-6 px-5 pt-8 pb-8 sm:px-6 lg:pt-20 lg:pb-16",
+            "mx-auto flex w-full flex-1 flex-col gap-6 px-5 pt-8 pb-8 sm:px-6 lg:px-10 lg:pt-14 lg:pb-16 xl:pt-16",
+            ancho === "amplio"
+              ? "max-w-[40rem] xl:max-w-[68rem]"
+              : "max-w-[40rem] xl:max-w-[44rem]",
             conCarga ? "entrada-tras-carga" : "entrada-pantalla",
           )}
         >
@@ -225,9 +234,20 @@ export function MarcoRegistro({
  * El botón principal del paso. En celular se queda abajo mientras se desplaza la pantalla, como en
  * las apps que se usan con el pulgar; en computadora va al final del formulario.
  */
-export function AccionRegistro({ children }: { children: ReactNode }) {
+export function AccionRegistro({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="sticky bottom-0 z-20 -mx-5 flex flex-col gap-3 border-t border-mist bg-paper px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0">
+    <div
+      className={unir(
+        "sticky bottom-0 z-20 -mx-5 flex flex-col gap-3 border-t border-mist bg-paper px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0",
+        className,
+      )}
+    >
       {children}
     </div>
   );

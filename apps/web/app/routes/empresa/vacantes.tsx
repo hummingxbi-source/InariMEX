@@ -1,4 +1,4 @@
-import { clasesBoton } from "@inarimex/ui";
+import { Aviso, clasesBoton } from "@inarimex/ui";
 import { data, Link } from "react-router";
 import { servicioDeVacantes } from "../../../server/dominios/empresa";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
@@ -29,7 +29,11 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   try {
     const vacantes = await servicioDeVacantes(acceso.sesion, env).listarMias(acceso.usuario.id);
     return data(
-      { verificada: empresa.estadoVerificacion === "verificada", ...resumirVacantes(vacantes) },
+      {
+        verificada: empresa.estadoVerificacion === "verificada",
+        borradorGuardado: new URL(request.url).searchParams.get("borrador") === "guardado",
+        ...resumirVacantes(vacantes),
+      },
       { headers: acceso.encabezados },
     );
   } catch (error) {
@@ -56,7 +60,7 @@ function Grupo({ titulo, vacantes }: { titulo: string; vacantes: ResumenVacante[
 }
 
 export default function Vacantes({ loaderData }: Route.ComponentProps) {
-  const { activas, borradores, cerradas, verificada } = loaderData;
+  const { activas, borradores, cerradas, verificada, borradorGuardado } = loaderData;
   const sinVacantes = activas.length + borradores.length + cerradas.length === 0;
   return (
     <MarcoEmpresa
@@ -68,6 +72,13 @@ export default function Vacantes({ loaderData }: Route.ComponentProps) {
         </Link>
       }
     >
+      {borradorGuardado && (
+        <Aviso tono="exito" titulo="Guardamos tu vacante como borrador">
+          {verificada
+            ? "Está en Borradores. Ábrela cuando quieras para publicarla."
+            : "Está en Borradores. Podrás publicarla en cuanto verifiquemos tu empresa."}
+        </Aviso>
+      )}
       {sinVacantes && (
         <NotaZorro>
           Aún no tienes vacantes. Cuando publiques la primera, aquí verás cuántos días le quedan y

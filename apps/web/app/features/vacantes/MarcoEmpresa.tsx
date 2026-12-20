@@ -81,7 +81,9 @@ function Enlace({
         to={destino.ruta}
         aria-current={activo ? "page" : undefined}
         className={unir(
-          "flex min-h-11 items-center gap-3 rounded-campo px-3 font-medium transition-colors",
+          "flex items-center gap-3 rounded-campo px-3 font-medium transition-colors",
+          // En el menú lateral, renglones de 40 px: caben todos sin desplazar en una laptop.
+          oscuro ? "min-h-10 text-[0.9375rem]" : "min-h-11",
           oscuro
             ? activo
               ? "bg-navy-700 text-paper-2"
@@ -124,7 +126,8 @@ function Salir({ oscuro }: { oscuro: boolean }) {
       <button
         type="submit"
         className={unir(
-          "flex min-h-11 w-full items-center gap-3 rounded-campo px-3 font-medium",
+          "flex w-full items-center gap-3 rounded-campo px-3 font-medium",
+          oscuro ? "min-h-10 text-[0.9375rem]" : "min-h-11",
           oscuro
             ? "text-sky-200 hover:bg-navy-700/60 hover:text-paper-2"
             : "text-ink-soft hover:bg-sky-100 hover:text-navy",
@@ -151,11 +154,13 @@ function MenuLateral({
     { clave: "empresa", titulo: "Tu empresa" },
   ] as const;
   return (
+    // Un solo bloque que se desplaza (con barra delgada) si la pantalla es muy baja: sin una
+    // barra de desplazamiento a media columna.
     <nav
       aria-label="Secciones de tu empresa"
-      className="fixed inset-y-0 left-0 z-30 hidden w-62 flex-col bg-navy-deep text-paper-2 lg:flex"
+      className="menu-lateral fixed inset-y-0 left-0 z-30 hidden w-62 flex-col overflow-y-auto bg-navy-deep text-paper-2 lg:flex"
     >
-      <div className="flex flex-col gap-5 px-4 pt-6 pb-4">
+      <div className="flex flex-col gap-4 px-4 pt-5 pb-3">
         <Link
           to="/empresa"
           aria-label="Ir al inicio"
@@ -163,7 +168,7 @@ function MenuLateral({
         >
           <Logo fondo="oscuro" />
         </Link>
-        <div className="flex items-center gap-3 rounded-campo border border-navy-700 px-3 py-2.5">
+        <div className="flex items-center gap-3 rounded-campo bg-navy-700/50 px-3 py-2">
           <span
             aria-hidden="true"
             className="flex size-9 shrink-0 items-center justify-center rounded-full bg-navy-700 text-sm font-semibold"
@@ -176,13 +181,13 @@ function MenuLateral({
           </span>
         </div>
       </div>
-      <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-4 pb-4">
+      <div className="flex flex-col gap-4 px-4 pb-4">
         {grupos.map((g) => {
           const delGrupo = destinos.filter((d) => d.grupo === g.clave);
           if (delGrupo.length === 0) return null;
           return (
-            <div key={g.clave} className="flex flex-col gap-1">
-              <p className="px-3 pb-1 text-sm text-sky-200/80">{g.titulo}</p>
+            <div key={g.clave} className="flex flex-col gap-0.5">
+              <p className="px-3 pb-1 text-sm text-sky-200/70">{g.titulo}</p>
               {delGrupo.map((d) => (
                 <Enlace key={d.clave} destino={d} activo={actual === d.clave} forma="lateral" />
               ))}
@@ -190,7 +195,7 @@ function MenuLateral({
           );
         })}
       </div>
-      <div className="flex flex-col gap-1 border-t border-navy-700 px-4 py-3">
+      <div className="mt-auto flex flex-col gap-0.5 border-t border-navy-700 px-4 py-3">
         {destinos
           .filter((d) => d.grupo === "cuenta")
           .map((d) => (

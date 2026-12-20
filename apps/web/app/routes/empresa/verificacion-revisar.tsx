@@ -1,4 +1,4 @@
-import { Aviso, Boton } from "@inarimex/ui";
+import { Aviso, Boton, unir } from "@inarimex/ui";
 import type { ReactNode } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { servicioDeVerificacion } from "../../../server/dominios/empresa";
@@ -83,35 +83,58 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 /** Un grupo de lo capturado, con su "Cambiar" que lleva a la pantalla donde se escribió. */
+/**
+ * Una etapa del registro en una tarjeta: arriba su número, su nombre y "Cambiar" (a la mano, no al
+ * otro extremo de la pantalla); abajo los datos, la etiqueta chica encima del valor.
+ */
 function Grupo({
+  numero,
   titulo,
   cambiar,
   children,
 }: {
+  numero: number;
   titulo: string;
   cambiar: string;
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-3 border-t border-mist pt-5">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 className="text-lg font-semibold text-navy">{titulo}</h2>
+    <section className="flex flex-col overflow-hidden rounded-tarjeta border border-mist bg-paper-2">
+      <div className="flex items-center justify-between gap-3 border-b border-mist py-2 pr-2 pl-4">
+        <h2 className="flex items-center gap-3 font-semibold text-navy">
+          <span
+            aria-hidden="true"
+            className="flex size-7 shrink-0 items-center justify-center rounded-full bg-navy text-sm text-paper-2 tabular-nums"
+          >
+            {numero}
+          </span>
+          {titulo}
+        </h2>
         <Link
           to={cambiar}
-          className="inline-flex min-h-11 items-center font-medium text-sky-600 underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center rounded-full px-4 text-sm font-medium text-sky-600 hover:bg-sky-100 hover:text-navy"
         >
           Cambiar<span className="sr-only"> {titulo.toLowerCase()}</span>
         </Link>
       </div>
-      <dl className="flex flex-col gap-3">{children}</dl>
+      <dl className="grid gap-x-6 gap-y-4 p-4 sm:grid-cols-2">{children}</dl>
     </section>
   );
 }
 
-function Dato({ nombre, children }: { nombre: string; children: ReactNode }) {
+function Dato({
+  nombre,
+  completo = false,
+  children,
+}: {
+  nombre: string;
+  /** Ocupa las dos columnas (domicilios, razón social larga). */
+  completo?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-4">
-      <dt className="text-sm text-ink-muted sm:w-44 sm:shrink-0 sm:pt-0.5">{nombre}</dt>
+    <div className={unir("flex min-w-0 flex-col gap-0.5", completo && "sm:col-span-2")}>
+      <dt className="text-sm text-ink-muted">{nombre}</dt>
       <dd className="font-medium break-words text-navy">{children}</dd>
     </div>
   );
@@ -132,15 +155,18 @@ export default function Revisar({ loaderData: d, actionData }: Route.ComponentPr
     >
       <AvisoRevision estado={d.estado} motivo={d.motivo} />
       {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
-      <div className="flex flex-col gap-6">
-        <Grupo titulo="Tu empresa" cambiar="/empresa/perfil?registro=si">
-          <Dato nombre="Nombre">{d.empresa}</Dato>
+      {/* En pantalla grande, dos tarjetas por renglón: se lee de un vistazo y "Cambiar" queda cerca. */}
+      <div className="grid gap-4 xl:grid-cols-2">
+        <Grupo numero={1} titulo="Tu empresa" cambiar="/empresa/perfil?registro=si">
+          <Dato nombre="Nombre" completo>
+            {d.empresa}
+          </Dato>
           <Dato nombre="Sector">{d.sector}</Dato>
           {d.marca && <Dato nombre="Marca">{d.marca}</Dato>}
         </Grupo>
-        <Grupo titulo="Dónde contratas" cambiar="/empresa/verificacion/domicilio">
+        <Grupo numero={2} titulo="Dónde contratas" cambiar="/empresa/verificacion/domicilio">
           {d.sucursales.map((s) => (
-            <Dato key={s.id} nombre={d.varias ? (s.nombre ?? "Sucursal") : "Domicilio"}>
+            <Dato key={s.id} nombre={d.varias ? (s.nombre ?? "Sucursal") : "Domicilio"} completo>
               {s.domicilio}
               {!s.conPin && (
                 <span className="block text-sm font-normal text-ink-muted">
@@ -150,18 +176,20 @@ export default function Revisar({ loaderData: d, actionData }: Route.ComponentPr
             </Dato>
           ))}
         </Grupo>
-        <Grupo titulo="Verificación" cambiar="/empresa/verificacion">
+        <Grupo numero={3} titulo="Verificación" cambiar="/empresa/verificacion">
+          <Dato nombre="Razón social" completo>
+            {d.fiscales.razonSocial}
+          </Dato>
           <Dato nombre="RFC">
             <span className="tabular-nums">{d.fiscales.rfc}</span>
           </Dato>
-          <Dato nombre="Razón social">{d.fiscales.razonSocial}</Dato>
           <Dato nombre="Código postal fiscal">
             <span className="tabular-nums">{d.fiscales.cpFiscal}</span>
           </Dato>
           <Dato nombre="Constancia">Subida</Dato>
           {d.conIdentificacion && <Dato nombre="INE">Por los dos lados</Dato>}
         </Grupo>
-        <Grupo titulo="Tu contacto" cambiar="/empresa/verificacion/contacto">
+        <Grupo numero={4} titulo="Tu contacto" cambiar="/empresa/verificacion/contacto">
           <Dato nombre="Puesto">{d.contacto.puesto}</Dato>
           <Dato nombre="Celular">
             <span className="tabular-nums">{d.contacto.celular}</span>
@@ -169,7 +197,7 @@ export default function Revisar({ loaderData: d, actionData }: Route.ComponentPr
         </Grupo>
       </div>
       <Form method="post">
-        <AccionRegistro>
+        <AccionRegistro className="xl:max-w-[26rem]">
           <Boton type="submit" anchoCompleto cargando={enviando}>
             Enviar a revisión
           </Boton>

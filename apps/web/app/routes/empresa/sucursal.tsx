@@ -6,6 +6,7 @@ import { servicioDeVerificacion } from "../../../server/dominios/empresa";
 import { datosDeFormulario, NoEncontrado, validar, verificarOrigen } from "../../../server/nucleo";
 import { useValidacion } from "../../features/formularios/useValidacion";
 import { CamposDomicilio } from "../../features/registro-empresa/CamposDomicilio";
+import { DomicilioConMapa } from "../../features/registro-empresa/DomicilioConMapa";
 import { type Busqueda, MapaUbicacion } from "../../features/registro-empresa/MapaUbicacion";
 import { AccionRegistro, GrupoRegistro } from "../../features/registro-empresa/MarcoRegistro";
 import { PasoRegistro } from "../../features/registro-empresa/PasoRegistro";
@@ -102,48 +103,54 @@ export default function SucursalDeEmpresa({ loaderData, actionData }: Route.Comp
       La estamos revisando o ya está verificada.
     </Aviso>
   ) : (
-    <Form method="post" {...formulario} className="flex flex-col gap-8">
-      {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
-      <GrupoRegistro
-        titulo="Cómo la distingues"
-        texto={
-          <>
-            Los candidatos verán{" "}
-            <span className="font-semibold text-navy">
-              {empresa} {nombreCorto.trim() || "Neza"}
-            </span>
-          </>
+    <Form method="post" {...formulario}>
+      <DomicilioConMapa
+        campos={
+          <div className="flex flex-col gap-8">
+            {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
+            <GrupoRegistro
+              titulo="Cómo la distingues"
+              texto={
+                <>
+                  Los candidatos verán{" "}
+                  <span className="font-semibold text-navy">
+                    {empresa} {nombreCorto.trim() || "Neza"}
+                  </span>
+                </>
+              }
+            >
+              {pideNombreActual && (
+                <Campo
+                  {...campo("nombreActual")}
+                  etiqueta="¿Cómo le dicen a la que ya tienes?"
+                  maxLength={60}
+                  placeholder="Ej. Centro"
+                />
+              )}
+              <Campo
+                {...campo("nombreCorto")}
+                etiqueta={nueva ? "¿Cómo le dicen a la nueva?" : "¿Cómo le dicen a esta sucursal?"}
+                maxLength={60}
+                placeholder="Ej. Neza"
+                value={nombreCorto}
+                onChange={(e) => setNombreCorto(e.currentTarget.value)}
+              />
+            </GrupoRegistro>
+            <GrupoRegistro
+              titulo="Dónde está"
+              texto="Aquí también serán las entrevistas. No puede ser una casa particular."
+            >
+              <CamposDomicilio valores={valores} campo={campo} alTerminar={setBusqueda} />
+            </GrupoRegistro>
+            <AccionRegistro>
+              <Boton type="submit" anchoCompleto cargando={enviando}>
+                Guardar sucursal
+              </Boton>
+            </AccionRegistro>
+          </div>
         }
-      >
-        {pideNombreActual && (
-          <Campo
-            {...campo("nombreActual")}
-            etiqueta="¿Cómo le dicen a la que ya tienes?"
-            maxLength={60}
-            placeholder="Ej. Centro"
-          />
-        )}
-        <Campo
-          {...campo("nombreCorto")}
-          etiqueta={nueva ? "¿Cómo le dicen a la nueva?" : "¿Cómo le dicen a esta sucursal?"}
-          maxLength={60}
-          placeholder="Ej. Neza"
-          value={nombreCorto}
-          onChange={(e) => setNombreCorto(e.currentTarget.value)}
-        />
-      </GrupoRegistro>
-      <GrupoRegistro
-        titulo="Dónde está"
-        texto="Aquí también serán las entrevistas. No puede ser una casa particular."
-      >
-        <CamposDomicilio valores={valores} campo={campo} alTerminar={setBusqueda} />
-        <MapaUbicacion inicial={loaderData.pin} busqueda={busqueda} />
-      </GrupoRegistro>
-      <AccionRegistro>
-        <Boton type="submit" anchoCompleto cargando={enviando}>
-          Guardar sucursal
-        </Boton>
-      </AccionRegistro>
+        mapa={<MapaUbicacion inicial={loaderData.pin} busqueda={busqueda} />}
+      />
     </Form>
   );
 
@@ -167,6 +174,7 @@ export default function SucursalDeEmpresa({ loaderData, actionData }: Route.Comp
   }
   return (
     <MarcoEmpresa
+      ancho="amplio"
       regresar={{ a: "/empresa/sucursales", texto: "Sucursales" }}
       titulo={nueva ? "Agrega una sucursal" : valores.nombreCorto || "Tu sucursal"}
       detalle={

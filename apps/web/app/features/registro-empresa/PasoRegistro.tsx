@@ -48,6 +48,7 @@ export function PasoRegistro({
   porQue,
   regresar,
   seguirDespues,
+  ancho,
   children,
 }: {
   paso: ClavePasoRegistro;
@@ -58,6 +59,8 @@ export function PasoRegistro({
   regresar?: string | undefined;
   /** Ya existe la empresa: puede ir al panel y seguir después. */
   seguirDespues?: boolean;
+  /** Por omisión, el domicilio (mapa) y el resumen final usan el ancho de la pantalla grande. */
+  ancho?: "normal" | "amplio";
   children: ReactNode;
 }) {
   const { etapa, porQue: delPaso } = PASOS[paso];
@@ -69,6 +72,7 @@ export function PasoRegistro({
       porQue={porQue ?? delPaso}
       regresar={regresar}
       seguirDespues={seguirDespues ?? paso !== "sucursales"}
+      ancho={ancho ?? (paso === "domicilio" || paso === "revisar" ? "amplio" : "normal")}
     >
       {children}
     </MarcoRegistro>

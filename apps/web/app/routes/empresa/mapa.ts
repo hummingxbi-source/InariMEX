@@ -10,8 +10,11 @@ import type { Route } from "./+types/mapa";
 
 const ORIGEN = "https://tiles.openfreemap.org";
 const PREFIJO = "/empresa/mapa";
-/** Solo lo que pide MapLibre: estilos, TileJSON, mosaicos, fuentes e íconos. */
-const PERMITIDO = /^(styles|planet|fonts|sprites|natural_earth)\/[A-Za-z0-9_\-./,% ]+$/;
+/**
+ * Solo lo que pide MapLibre: estilos, TileJSON, mosaicos, fuentes e íconos. El TileJSON es
+ * `planet` sin nada más, por eso la segunda parte es opcional.
+ */
+const PERMITIDO = /^(styles|planet|fonts|sprites|natural_earth)(\/[A-Za-z0-9_\-./,% ]+)?$/;
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const ruta = params["*"] ?? "";

@@ -13,6 +13,7 @@ import {
 import { useValidacion } from "../../features/formularios/useValidacion";
 import { AvisoRevision } from "../../features/registro-empresa/AvisoRevision";
 import { CamposDomicilio } from "../../features/registro-empresa/CamposDomicilio";
+import { DomicilioConMapa } from "../../features/registro-empresa/DomicilioConMapa";
 import { ListaSucursales } from "../../features/registro-empresa/ListaSucursales";
 import { type Busqueda, MapaUbicacion } from "../../features/registro-empresa/MapaUbicacion";
 import { AccionRegistro } from "../../features/registro-empresa/MarcoRegistro";
@@ -105,6 +106,19 @@ export default function VerificacionDomicilio({ loaderData: d, actionData }: Rou
     actionData,
   );
   const [busqueda, setBusqueda] = useState<Busqueda | null>(null);
+  const guardar = (
+    <AccionRegistro>
+      <Boton
+        type="submit"
+        name="intento"
+        value="seguir"
+        anchoCompleto
+        cargando={intento === "seguir"}
+      >
+        Guardar y seguir
+      </Boton>
+    </AccionRegistro>
+  );
 
   return (
     <PasoRegistro
@@ -121,42 +135,41 @@ export default function VerificacionDomicilio({ loaderData: d, actionData }: Rou
       <Form method="post" {...formulario} className="flex flex-col gap-6">
         {actionData?.error && <Aviso tono="error">{errores.sucursales ?? actionData.error}</Aviso>}
         {unica ? (
-          <>
-            <CamposDomicilio valores={unica} campo={campo} alTerminar={setBusqueda} />
-            <MapaUbicacion
-              inicial={
-                unica.latitud !== null && unica.longitud !== null
-                  ? { latitud: unica.latitud, longitud: unica.longitud }
-                  : null
-              }
-              busqueda={busqueda}
-            />
-            {/* Guarda lo escrito antes de pasar a la pantalla de la sucursal. */}
-            <Boton
-              type="submit"
-              name="intento"
-              value="varias"
-              variante="texto"
-              className="-ml-5 self-start"
-              cargando={intento === "varias"}
-            >
-              Contrato para más de una sucursal
-            </Boton>
-          </>
+          <DomicilioConMapa
+            campos={
+              <>
+                <CamposDomicilio valores={unica} campo={campo} alTerminar={setBusqueda} />
+                {/* Guarda lo escrito antes de pasar a la pantalla de la sucursal. */}
+                <Boton
+                  type="submit"
+                  name="intento"
+                  value="varias"
+                  variante="texto"
+                  className="-ml-5 self-start"
+                  cargando={intento === "varias"}
+                >
+                  Contrato para más de una sucursal
+                </Boton>
+                {guardar}
+              </>
+            }
+            mapa={
+              <MapaUbicacion
+                inicial={
+                  unica.latitud !== null && unica.longitud !== null
+                    ? { latitud: unica.latitud, longitud: unica.longitud }
+                    : null
+                }
+                busqueda={busqueda}
+              />
+            }
+          />
         ) : (
-          <ListaSucursales sucursales={d.sucursales} agregar />
+          <div className="flex max-w-[44rem] flex-col gap-6">
+            <ListaSucursales sucursales={d.sucursales} agregar />
+            {guardar}
+          </div>
         )}
-        <AccionRegistro>
-          <Boton
-            type="submit"
-            name="intento"
-            value="seguir"
-            anchoCompleto
-            cargando={intento === "seguir"}
-          >
-            Guardar y seguir
-          </Boton>
-        </AccionRegistro>
       </Form>
     </PasoRegistro>
   );

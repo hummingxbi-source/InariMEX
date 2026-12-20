@@ -639,6 +639,26 @@ describe("mapa del domicilio (D-074)", () => {
     expect((await pedir("admin/algo", "same-origin")).status).toBe(404);
   });
 
+  it("pasa el TileJSON (planet, sin más) y reescribe sus ligas para que vuelvan por aquí", async () => {
+    const original = globalThis.fetch;
+    const pedidas: string[] = [];
+    globalThis.fetch = (async (url: RequestInfo | URL) => {
+      pedidas.push(String(url));
+      return new Response(
+        JSON.stringify({ tiles: ["https://tiles.openfreemap.org/planet/v1/{z}/{x}/{y}.pbf"] }),
+        { headers: { "Content-Type": "application/json" } },
+      );
+    }) as typeof fetch;
+    try {
+      const r = await pedir("planet", "same-origin");
+      expect(r.status).toBe(200);
+      expect(pedidas).toEqual(["https://tiles.openfreemap.org/planet"]);
+      expect(await r.text()).toContain("/empresa/mapa/planet/v1/{z}/{x}/{y}.pbf");
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
   it("buscar el domicilio pide sus tres datos antes de salir a internet", async () => {
     const r = await correr(async () =>
       accionUbicacion(

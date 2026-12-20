@@ -58,7 +58,7 @@ const TODOS: (Destino & { roles: readonly RolPanel[] })[] = [
   },
   {
     clave: "perfil",
-    texto: "Perfil de la empresa",
+    texto: "Perfil",
     corto: "Perfil",
     ruta: "/empresa/perfil",
     grupo: "empresa",
@@ -66,7 +66,7 @@ const TODOS: (Destino & { roles: readonly RolPanel[] })[] = [
   },
   {
     clave: "verificacion",
-    texto: "Verificación y datos fiscales",
+    texto: "Verificación",
     corto: "Verificación",
     ruta: "/empresa/verificacion",
     grupo: "empresa",
