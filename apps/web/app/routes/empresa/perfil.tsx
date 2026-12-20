@@ -168,7 +168,7 @@ export default function PerfilEmpresa({ loaderData, actionData }: Route.Componen
             <Desplegable
               Icono={IconoMarca}
               titulo="¿Tu sucursal es parte de una marca?"
-              texto="Por ejemplo, la sede Neza de una cadena."
+              texto="Por ejemplo, un restaurante con varias sucursales que se llaman igual."
               etiqueta="Opcional"
               abierto={Boolean(valores.marca || valores.sede)}
             >
@@ -178,13 +178,13 @@ export default function PerfilEmpresa({ loaderData, actionData }: Route.Componen
               <Campo
                 {...campo("marca")}
                 etiqueta="Marca"
-                placeholder="Ej. Hospital Jardín"
+                placeholder="Ej. Tacos El Ejemplo"
                 defaultValue={valores.marca}
               />
               <Campo
                 {...campo("sede")}
-                etiqueta="Tu sede"
-                placeholder="Ej. Neza"
+                etiqueta="Tu sucursal"
+                placeholder="Ej. Centro"
                 defaultValue={valores.sede}
               />
             </Desplegable>
@@ -217,8 +217,7 @@ export default function PerfilEmpresa({ loaderData, actionData }: Route.Componen
     return (
       <PasoRegistro
         paso="empresa"
-        // Con la empresa ya creada, el paso 1 no tiene nada que cambiar.
-        {...(primeraVez && { regresar: "/empresa/empezar" })}
+        regresar={primeraVez ? "/empresa/empezar" : "/empresa/empezar?registro=si"}
         conIdentificacion={loaderData.conIdentificacion}
         descripcion={
           varias ? "Empieza por los datos generales. Después agregas cada sucursal." : undefined
@@ -233,6 +232,7 @@ export default function PerfilEmpresa({ loaderData, actionData }: Route.Componen
       empresa={loaderData.nombreEmpresa ?? undefined}
       titulo={soloContacto ? "Tus datos" : "Perfil de tu empresa"}
       detalle={soloContacto ? "Los demás datos los cambia quien administra la cuenta." : undefined}
+      regresar={{ a: "/empresa", texto: "Mis vacantes" }}
       junto={
         <nav aria-label="Mi empresa" className="flex flex-wrap gap-x-6">
           {loaderData.esDueno && (

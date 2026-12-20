@@ -23,7 +23,7 @@ Usa solo archivos de mentira: cualquier PDF o foto sirve de constancia o de INE.
 Con `empresa-nueva@prueba.test`, recién hecho el `db reset`:
 
 1. **Cabecera:** en cada pantalla, arriba van la flecha, la barra con "2 de 4" y el título, con los volcanes completos abajo. Cambia el ancho de la ventana: no se cortan ni se deforman.
-   - **Regresar:** en "Datos fiscales" toca la flecha. Vuelves a "Tu empresa" como paso 2, con lo que escribiste. Cambia algo y guarda: sigues en "Datos fiscales", no en "Mis vacantes".
+   - **Regresar:** en "Datos fiscales" toca la flecha. Vuelves a "Tu empresa" como paso 2, con lo que escribiste. Otra flecha y vuelves al paso 1; elige "Solo una" y sigues donde ibas. Cambia algo y guarda: sigues en "Datos fiscales", no en "Mis vacantes".
 2. **Celular:** escribe `5512345678`, queda `55 1234 5678`. Escribe `7221234567`, queda `722 123 4567`. Borra un número de en medio: el cursor no salta al final.
 3. **Errores:** deja el celular en 9 números y cambia de campo: vibra y dice qué falta. Agrega el que falta: el error se quita y sale la palomita.
 4. **Marca:** abre la sección, escribe solo `x`, ciérrala y guarda. Se abre sola y marca el error.
