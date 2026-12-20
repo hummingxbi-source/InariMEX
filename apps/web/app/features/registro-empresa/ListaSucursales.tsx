@@ -1,4 +1,5 @@
 import { clasesBoton, IconoFlecha } from "@inarimex/ui";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { IconoSucursal } from "../vacantes/iconos";
 
@@ -11,15 +12,37 @@ export type SucursalEnLista = {
   estado: "pendiente" | "verificada" | "rechazada";
 };
 
+/** Un renglón que abre la sucursal, o solo la muestra. */
+function Fila({
+  a,
+  className,
+  children,
+}: {
+  a: string | null;
+  className: string;
+  children: ReactNode;
+}) {
+  return a ? (
+    <Link to={a} className={`${className} hover:bg-sky-100`}>
+      {children}
+    </Link>
+  ) : (
+    <div className={className}>{children}</div>
+  );
+}
+
 /** Sucursales de la empresa. `mostrarEstado`: la empresa ya pasó su revisión. */
 export function ListaSucursales({
   sucursales,
   agregar,
   mostrarEstado = false,
+  editable = true,
 }: {
   sucursales: SucursalEnLista[];
   agregar: boolean;
   mostrarEstado?: boolean;
+  /** Quien no administra la cuenta las ve, pero no las abre para cambiarlas. */
+  editable?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-3">
@@ -29,9 +52,9 @@ export function ListaSucursales({
           const domicilio = `${s.domicilio}, ${s.municipio}`;
           return (
             <li key={s.id}>
-              <Link
-                to={`/empresa/sucursales/${s.id}`}
-                className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-sky-100"
+              <Fila
+                a={editable ? `/empresa/sucursales/${s.id}` : null}
+                className="flex min-h-16 items-center gap-3 px-4 py-3"
               >
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sky-100 text-navy">
                   <IconoSucursal tamano={22} />
@@ -51,8 +74,8 @@ export function ListaSucursales({
                     </span>
                   )}
                 </span>
-                <IconoFlecha tamano={18} className="shrink-0 text-sky-600" />
-              </Link>
+                {editable && <IconoFlecha tamano={18} className="shrink-0 text-sky-600" />}
+              </Fila>
             </li>
           );
         })}

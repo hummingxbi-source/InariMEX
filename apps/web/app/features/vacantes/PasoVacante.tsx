@@ -36,7 +36,7 @@ export function PasoVacante({
       regresar={
         anterior && id
           ? { a: rutaPaso(id, anterior.clave), texto: anterior.titulo }
-          : { a: "/empresa", texto: "Mis vacantes" }
+          : { a: "/empresa/vacantes", texto: "Vacantes" }
       }
       avance={{
         nombre: "Pasos para publicar la vacante",

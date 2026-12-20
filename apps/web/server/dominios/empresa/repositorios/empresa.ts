@@ -11,13 +11,16 @@ export type RepositorioEmpresa = {
   /** La empresa de quien tiene la sesión, o null si aún no la registra. */
   obtenerMia(usuarioId: string): Promise<MiEmpresa | null>;
   /** Crea la empresa; la base hace dueño a quien tiene la sesión. */
-  crear(id: string, datos: Omit<Empresa, "id" | "verificada">): Promise<void>;
-  actualizar(id: string, datos: Omit<Empresa, "id" | "verificada">): Promise<void>;
+  crear(id: string, datos: DatosDeEmpresa): Promise<void>;
+  actualizar(id: string, datos: DatosDeEmpresa): Promise<void>;
   actualizarContacto(
     usuarioId: string,
     contacto: { puesto: string; celular: string },
   ): Promise<void>;
 };
+
+/** Lo que la empresa escribe de sí misma. El municipio sale de cada sucursal (D-073). */
+export type DatosDeEmpresa = Omit<Empresa, "id" | "verificada" | "municipio">;
 
 type Fila = Record<string, unknown>;
 
@@ -27,10 +30,9 @@ function fallo(operacion: string, error: { code?: string }): never {
   throw new Error(`Falló ${operacion}`);
 }
 
-const aColumnas = (d: Omit<Empresa, "id" | "verificada">) => ({
+const aColumnas = (d: DatosDeEmpresa) => ({
   nombre_comercial: d.nombreComercial,
   sector: d.sector,
-  municipio: d.municipio,
   descripcion: d.descripcion,
   marca: d.marca,
   sede: d.sede,
@@ -58,7 +60,7 @@ export function crearRepositorioEmpresa(
         id: empresa.id as string,
         nombreComercial: empresa.nombre_comercial as string,
         sector: empresa.sector as Empresa["sector"],
-        municipio: empresa.municipio as string,
+        municipio: (empresa.municipio as string | null) ?? null,
         descripcion: (empresa.descripcion as string | null) ?? null,
         marca: (empresa.marca as string | null) ?? null,
         sede: (empresa.sede as string | null) ?? null,

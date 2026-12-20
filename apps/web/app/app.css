@@ -7,6 +7,10 @@
 @import "./features/vacantes/marca.css";
 @import "./features/primeros-pasos/primeros-pasos.css";
 @import "./features/recorrido/paisaje.css";
+/* Parte B: empresa. Van aquí y no importados en cada componente: en desarrollo Vite los pondría
+   como <style> en línea y la CSP los bloquea. */
+@import "./features/vacantes/empresa.css";
+@import "./features/registro-empresa/registro.css";
 
 /* Celular acostado: poca altura, así que las cabeceras altas se acomodan en dos columnas. */
 @custom-variant apaisado (@media (max-height: 599px) and (min-width: 640px));

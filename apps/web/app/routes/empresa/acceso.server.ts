@@ -13,6 +13,7 @@ import {
   NoAutenticado,
   NoEncontrado,
   obtenerSesion,
+  PERMISOS_POR_DEFECTO,
   Prohibido,
   type Sesion,
   type Usuario,
@@ -115,5 +116,18 @@ export function encabezadosPrivados({
   for (const origen of [loaderHeaders, actionHeaders]) {
     for (const cookie of origen.getSetCookie()) unidos.append("Set-Cookie", cookie);
   }
+  return unidos;
+}
+
+/**
+ * Igual que `encabezadosPrivados`, pero deja usar la ubicación del dispositivo en esta página: el
+ * botón "Usar mi ubicación" del mapa del domicilio (D-074). Las demás páginas la siguen apagada.
+ */
+export function encabezadosConUbicacion(args: { loaderHeaders: Headers; actionHeaders: Headers }) {
+  const unidos = encabezadosPrivados(args);
+  unidos.set(
+    "Permissions-Policy",
+    PERMISOS_POR_DEFECTO.replace("geolocation=()", "geolocation=(self)"),
+  );
   return unidos;
 }

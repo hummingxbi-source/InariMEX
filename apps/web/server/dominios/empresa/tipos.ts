@@ -24,7 +24,8 @@ export type Empresa = {
   id: string;
   nombreComercial: string;
   sector: Sector;
-  municipio: string;
+  /** Opcional desde D-073: el que cuenta es el de cada sucursal. */
+  municipio: string | null;
   descripcion: string | null;
   /** Una sucursal suelta de una marca con más sedes (RF-110). */
   marca: string | null;
@@ -59,6 +60,9 @@ export type Sucursal = {
   domicilio: string | null;
   municipio: string | null;
   cp: string | null;
+  /** Donde quedó el pin del mapa (D-074), o null si no se puso. */
+  latitud: number | null;
+  longitud: number | null;
   estadoVerificacion: "pendiente" | "verificada" | "rechazada";
 };
 

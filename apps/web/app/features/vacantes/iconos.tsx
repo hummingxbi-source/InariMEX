@@ -134,3 +134,19 @@ export const IconoRegalo = (p: PropsIcono) => (
     <path d="M5 11.5h14V19a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zM4 8h16v3.5H4zM12 8v12M12 8c-1-3-5-4-5-1.8C7 7.5 9 8 12 8ZM12 8c1-3 5-4 5-1.8C17 7.5 15 8 12 8Z" />
   </Icono>
 );
+/** Equipo de la empresa: dos personas (menú del panel, D-076). */
+export const IconoEquipo = (p: PropsIcono) => (
+  <Icono {...p}>
+    <circle cx="9" cy="8.5" r="3" />
+    <path d="M3.5 19c.7-3 2.8-4.6 5.5-4.6s4.8 1.6 5.5 4.6" />
+    <path d="M15.5 5.8a3 3 0 0 1 0 5.4M17.5 14.6c1.6.6 2.6 2 3 4.4" />
+  </Icono>
+);
+/** "Más" del menú en celular: tres puntos. */
+export const IconoMasOpciones = (p: PropsIcono) => (
+  <Icono {...p}>
+    <circle cx="5.5" cy="12" r="1.2" />
+    <circle cx="12" cy="12" r="1.2" />
+    <circle cx="18.5" cy="12" r="1.2" />
+  </Icono>
+);

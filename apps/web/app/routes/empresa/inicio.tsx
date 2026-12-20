@@ -1,16 +1,16 @@
-import { Aviso, clasesBoton } from "@inarimex/ui";
+import { Aviso, clasesBoton, unir } from "@inarimex/ui";
 import { data, Link } from "react-router";
 import {
-  diasRestantes,
-  estadoVisible,
-  semaforo,
   servicioDeEquipo,
   servicioDeVacantes,
+  servicioDeVerificacion,
 } from "../../../server/dominios/empresa";
+import { ParaEmpezar, type PasoInicial } from "../../features/panel-empresa/ParaEmpezar";
+import { AvisoRevision } from "../../features/registro-empresa/AvisoRevision";
 import { EstadoEmpresa } from "../../features/registro-empresa/EstadoEmpresa";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
 import { NotaZorro } from "../../features/vacantes/NotaZorro";
-import { type ResumenVacante, TarjetaVacante } from "../../features/vacantes/TarjetaVacante";
+import { TarjetaVacante } from "../../features/vacantes/TarjetaVacante";
 import type { Route } from "./+types/inicio";
 import {
   empresaDeLaSesion,
@@ -18,15 +18,21 @@ import {
   entrarComoEmpresa,
   errorDeCarga,
 } from "./acceso.server";
+import { RUTA_PENDIENTE } from "./documentos.server";
+import { resumirVacantes } from "./vacantes.server";
 
-// Inicio de la empresa (Parte B): sus vacantes agrupadas, con el semáforo de vigencia (RF-21).
+// Inicio de la empresa (D-076): primero lo que pide atención y qué sigue; después las vacantes
+// activas. La lista completa de vacantes vive en /empresa/vacantes.
 // Sin empresa registrada, manda al primer ingreso (/empresa/empezar).
 
 export function meta(_: Route.MetaArgs) {
-  return [{ title: "Mis vacantes · InariMex" }];
+  return [{ title: "Inicio · InariMex" }];
 }
 
 export const headers = encabezadosPrivados;
+
+/** Cuántas activas se ven en el inicio; las demás, en Vacantes. */
+const EN_INICIO = 4;
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
@@ -34,31 +40,72 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const empresa = await empresaDeLaSesion(acceso, env);
   const parametros = new URL(request.url).searchParams;
   try {
-    const ahora = new Date();
     const vacantes = await servicioDeVacantes(acceso.sesion, env).listarMias(acceso.usuario.id);
-    // Solo lo que la tarjeta necesita: el renglón completo no llega al navegador.
-    const resumen: ResumenVacante[] = vacantes.map((v) => ({
-      id: v.id,
-      titulo: v.titulo,
-      estado: estadoVisible(v, ahora),
-      semaforo: semaforo(v, ahora),
-      dias: diasRestantes(v, ahora),
-      municipio: v.municipio,
-      turno: v.turno,
-      sueldoMin: v.sueldoMin,
-      sueldoMax: v.sueldoMax,
-    }));
+    const { activas, borradores } = resumirVacantes(vacantes);
+    const esDueno = empresa.rol === "dueno";
+
+    // Lo que le falta a una empresa que todavía se registra (solo lo ve el dueño).
+    let pasos: PasoInicial[] | null = null;
+    let motivo: string | null = null;
+    if (esDueno && empresa.estadoVerificacion !== "verificada") {
+      const e = await servicioDeVerificacion(acceso.sesion, env).expediente(acceso.usuario.id);
+      motivo = e.motivo;
+      if (e.editable) {
+        const verificacion = e.faltan.find((f) => f !== "domicilio");
+        pasos = [
+          { clave: "cuenta", titulo: "Crea tu cuenta", texto: "", hecho: true, ruta: "/empresa" },
+          {
+            clave: "empresa",
+            titulo: "Datos de tu empresa",
+            texto: "",
+            hecho: true,
+            ruta: "/empresa/perfil",
+          },
+          {
+            clave: "domicilio",
+            titulo: "Dónde contratas",
+            texto: "El domicilio de tu sucursal y su lugar en el mapa.",
+            hecho: !e.faltan.includes("domicilio"),
+            ruta: RUTA_PENDIENTE.domicilio,
+          },
+          {
+            clave: "verificacion",
+            titulo: "Verifica tu empresa",
+            texto: "Tu constancia de situación fiscal y tus datos de contacto.",
+            hecho: !verificacion,
+            ruta: verificacion ? RUTA_PENDIENTE[verificacion] : "/empresa/verificacion",
+          },
+          {
+            clave: "enviar",
+            titulo: "Envía a revisión",
+            texto: "Revisamos tu empresa en 1 día hábil.",
+            hecho: false,
+            ruta: "/empresa/verificacion/revisar",
+          },
+          {
+            clave: "vacante",
+            titulo: "Prepara tu primera vacante",
+            texto: "La publicas en cuanto te verifiquemos.",
+            hecho: vacantes.length > 0,
+            ruta: "/empresa/vacantes/nueva",
+          },
+        ];
+      }
+    }
+
     return data(
       {
         empresa: empresa.nombreComercial,
         estado: empresa.estadoVerificacion,
-        esDueno: empresa.rol === "dueno",
+        esDueno,
+        pasos,
+        motivo,
         pidenEntrar: await servicioDeEquipo(acceso.sesion, env).solicitudesPendientes(empresa),
         avanceGuardado: parametros.get("avance") === "guardado",
-        perfilGuardado: parametros.get("perfil") === "guardado",
-        activas: resumen.filter((v) => ["publicada", "en_revision", "pausada"].includes(v.estado)),
-        borradores: resumen.filter((v) => v.estado === "borrador"),
-        cerradas: resumen.filter((v) => v.estado === "cerrada" || v.estado === "vencida"),
+        activas: activas.slice(0, EN_INICIO),
+        masActivas: Math.max(0, activas.length - EN_INICIO),
+        borradores: borradores.length,
+        sinVacantes: vacantes.length === 0,
       },
       { headers: acceso.encabezados },
     );
@@ -67,76 +114,91 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   }
 }
 
-function Grupo({ titulo, vacantes }: { titulo: string; vacantes: ResumenVacante[] }) {
-  if (vacantes.length === 0) return null;
+export default function InicioEmpresa({ loaderData: d }: Route.ComponentProps) {
+  const verificada = d.estado === "verificada";
+  // Un solo botón naranja: mientras haya pasos o algo que resolver de la verificación, es ese;
+  // si no, el de vacantes.
+  const otroPrincipal =
+    Boolean(d.pasos) ||
+    (d.esDueno && ["sin_datos", "correccion_pedida", "rechazada"].includes(d.estado));
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-sm font-semibold tracking-wide text-ink-muted uppercase">
-        {titulo} <span className="tabular-nums">({vacantes.length})</span>
-      </h2>
-      <ul className="flex flex-col gap-3">
-        {vacantes.map((v) => (
-          <li key={v.id}>
-            <TarjetaVacante v={v} />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-export default function InicioEmpresa({ loaderData }: Route.ComponentProps) {
-  const { activas, borradores, cerradas, estado, esDueno, perfilGuardado, avanceGuardado } =
-    loaderData;
-  // Un solo botón naranja: mientras falte verificar, es ese; luego, el de las vacantes.
-  const faltaVerificar = esDueno && estado !== "verificada" && estado !== "en_revision";
-  const sinVacantes = activas.length + borradores.length + cerradas.length === 0;
-  return (
-    <MarcoEmpresa empresa={loaderData.empresa} titulo="Mis vacantes">
-      {avanceGuardado && (
-        <p className="text-sm text-ink-muted">Guardé tu avance. Sigue cuando quieras.</p>
+    <MarcoEmpresa
+      titulo="Inicio"
+      ancho="amplio"
+      accion={
+        <Link
+          to="/empresa/vacantes/nueva"
+          className={clasesBoton(otroPrincipal ? "contorno" : "principal")}
+        >
+          {verificada ? "Publicar vacante" : "Preparar una vacante"}
+        </Link>
+      }
+    >
+      {d.avanceGuardado && (
+        <p className="text-ink-soft" role="status">
+          Guardé tu avance. Sigue cuando quieras.
+        </p>
       )}
-      {perfilGuardado && <p className="text-sm text-ink-muted">Guardé los cambios de tu perfil.</p>}
 
-      {loaderData.pidenEntrar > 0 && (
+      {d.pidenEntrar > 0 && (
         <Aviso tono="atencion" titulo="Alguien pide entrar a tu empresa">
           <Link to="/empresa/equipo" className="font-semibold underline">
-            Revisar {loaderData.pidenEntrar === 1 ? "la solicitud" : "las solicitudes"}
+            Revisar {d.pidenEntrar === 1 ? "la solicitud" : "las solicitudes"}
           </Link>
         </Aviso>
       )}
 
-      <EstadoEmpresa estado={estado} esDueno={esDueno} />
-
-      <Link
-        to="/empresa/vacantes/nueva"
-        className={clasesBoton(faltaVerificar ? "contorno" : "principal", true)}
-      >
-        {estado === "verificada" ? "Publicar vacante" : "Preparar una vacante"}
-      </Link>
-
-      {sinVacantes && (
-        <NotaZorro>
-          Aún no publicas vacantes. Cuando publiques la primera, aquí verás cuántos días le quedan.
-        </NotaZorro>
+      {d.pasos ? (
+        <>
+          <AvisoRevision estado={d.estado} motivo={d.motivo} />
+          <ParaEmpezar pasos={d.pasos} />
+        </>
+      ) : (
+        <EstadoEmpresa estado={d.estado} esDueno={d.esDueno} />
       )}
 
-      <Grupo titulo="Activas" vacantes={activas} />
-      <Grupo titulo="Borradores" vacantes={borradores} />
-      {cerradas.length > 0 && (
-        <details className="group flex flex-col gap-3">
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold tracking-wide text-ink-muted uppercase">
-            Cerradas y vencidas <span className="ml-1 tabular-nums">({cerradas.length})</span>
-          </summary>
-          <ul className="mt-3 flex flex-col gap-3">
-            {cerradas.map((v) => (
+      <section className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 className="text-lg font-semibold text-navy">Vacantes activas</h2>
+          {!d.sinVacantes && (
+            <Link
+              to="/empresa/vacantes"
+              className="inline-flex min-h-11 items-center font-medium text-sky-600 underline-offset-4 hover:underline"
+            >
+              Ver todas
+              {d.borradores > 0 && (
+                <span className="ml-1 text-ink-muted tabular-nums">
+                  ({d.borradores} {d.borradores === 1 ? "borrador" : "borradores"})
+                </span>
+              )}
+            </Link>
+          )}
+        </div>
+        {d.activas.length > 0 ? (
+          <ul className={unir("grid gap-3", d.activas.length > 1 && "lg:grid-cols-2")}>
+            {d.activas.map((v) => (
               <li key={v.id}>
                 <TarjetaVacante v={v} />
               </li>
             ))}
           </ul>
-        </details>
-      )}
+        ) : (
+          <NotaZorro>
+            {d.sinVacantes
+              ? "Aún no publicas vacantes. Cuando publiques la primera, aquí verás cuántos días le quedan."
+              : "No tienes vacantes activas ahora. Tus borradores están en Vacantes."}
+          </NotaZorro>
+        )}
+        {d.masActivas > 0 && (
+          <p className="text-sm text-ink-muted">
+            Y {d.masActivas} más en{" "}
+            <Link to="/empresa/vacantes" className="text-sky-600 underline underline-offset-4">
+              Vacantes
+            </Link>
+            .
+          </p>
+        )}
+      </section>
     </MarcoEmpresa>
   );
 }

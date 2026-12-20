@@ -80,7 +80,8 @@ const OPCIONES = [
     valor: "varias",
     Icono: IconoSucursales,
     titulo: "Varias",
-    texto: "Llevas la contratación de dos o más sucursales de la misma empresa.",
+    texto:
+      "Llevas la contratación de dos o más sucursales de la misma empresa, como Recursos Humanos de una cadena.",
   },
 ] as const;
 
@@ -133,8 +134,9 @@ export default function Empezar({ loaderData, actionData }: Route.ComponentProps
   return (
     <PasoRegistro
       paso="sucursales"
-      conIdentificacion={loaderData.conIdentificacion}
-      descripcion="Cuenta solo las que tú vas a manejar. Puedes agregar más después."
+      pregunta="¿Para cuántas sucursales vas a contratar?"
+      ayuda="Cuenta solo las que tú vas a manejar. Si te equivocas, agregas otra después sin volver a registrarte."
+      seguirDespues={loaderData.regreso}
     >
       {solicitud?.estado === "pendiente" ? (
         <Aviso tono="info" titulo={`Pediste acceso a ${solicitud.empresa}`}>
@@ -146,9 +148,11 @@ export default function Empezar({ loaderData, actionData }: Route.ComponentProps
           Habla con quien administra la cuenta, o registra tu empresa.
         </Aviso>
       ) : (
-        <NotaZorro>
-          Te doy la bienvenida a InariMex. En unos minutos dejamos lista tu empresa.
-        </NotaZorro>
+        !loaderData.regreso && (
+          <NotaZorro>
+            Te doy la bienvenida a InariMex. Son tres etapas cortas y puedes salir y seguir después.
+          </NotaZorro>
+        )
       )}
       <ul className="flex flex-col gap-3">
         {OPCIONES.map((o) => (

@@ -109,17 +109,21 @@ const celular = z
 export const esquemaPerfilEmpresa = z.object({
   nombreComercial: texto("el nombre de tu empresa", 2, 120),
   sector: z.enum(SECTORES, { error: "Elige el sector" }),
-  municipio: texto("el municipio o alcaldía", 2, 120),
+  /** Se escribe después, en el perfil público; en el registro no se pide (D-073). */
   descripcion: textoOpcional(600, 10),
   /** "¿Tu sucursal es parte de una marca?" Opcional (RF-110). */
   marca: textoOpcional(120, 2),
   sede: textoOpcional(60, 2),
+});
+
+/**
+ * Puesto y celular de quien usa la cuenta, con cualquier rol. En el registro van en la etapa de
+ * verificación, porque son de la persona y no de la empresa (D-073).
+ */
+export const esquemaContactoEquipo = z.object({
   puesto: texto("tu puesto", 2, 120),
   celular,
 });
-
-/** Un encargado o reclutador solo edita sus datos de contacto. */
-export const esquemaContactoEquipo = esquemaPerfilEmpresa.pick({ puesto: true, celular: true });
 
 // ------------------------------------------------------------------------------------------------
 // Registro y verificación (RF-95, RF-110). Mismas reglas que la base (20261219120000).
@@ -160,6 +164,18 @@ export const esquemaDatosFiscales = z.object({
   cpFiscal: codigoPostal("el código postal fiscal"),
 });
 
+/** Coordenada del pin del mapa. Vacía se vuelve null; fuera del rango de la base, error. */
+const coordenada = (min: number, max: number) =>
+  z
+    .union([z.string(), z.number()])
+    .optional()
+    .transform((v) => (v === undefined || String(v).trim() === "" ? null : Number(v)))
+    .refine(
+      (v) => v === null || (Number.isFinite(v) && v >= min && v <= max),
+      "Mueve el mapa hasta tu sucursal, en Ciudad de México o Estado de México",
+    )
+    .transform((v) => (v === null ? null : Math.round(v * 1e6) / 1e6));
+
 /** Domicilio de una sucursal. Solo Ciudad de México (01 a 16) y Estado de México (50 a 57). */
 export const esquemaDomicilio = z.object({
   domicilio: texto("la calle, el número y la colonia", 5, 200),
@@ -168,6 +184,9 @@ export const esquemaDomicilio = z.object({
     (v) => !/^[0-9]{5}$/.test(v) || /^(0[1-9]|1[0-6]|5[0-7])/.test(v),
     "Por ahora solo trabajamos con sucursales en Ciudad de México y Estado de México",
   ),
+  /** Donde quedó el pin del mapa (D-074). Opcional: sin mapa, la distancia sale del código postal. */
+  latitud: coordenada(18, 21),
+  longitud: coordenada(-101, -98),
 });
 
 /** Una sucursal de una empresa con varias: lleva nombre corto ("Neza"). */

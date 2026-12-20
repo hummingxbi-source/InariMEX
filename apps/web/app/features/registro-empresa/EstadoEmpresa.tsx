@@ -29,7 +29,7 @@ const TEXTOS: Record<
   },
 };
 
-/** En qué va la verificación, arriba de "Mis vacantes". Verificada no muestra nada. */
+/** En qué va la verificación, en el Inicio. Verificada no muestra nada. */
 export function EstadoEmpresa({
   estado,
   esDueno,

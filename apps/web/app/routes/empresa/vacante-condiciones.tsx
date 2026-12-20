@@ -65,7 +65,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
           sueldoMin: v.sueldoMin,
           sueldoMax: v.sueldoMax,
           turno: v.turno,
-          municipio: v.municipio ?? empresa.municipio,
+          municipio: v.municipio ?? empresa.municipio ?? "",
         },
         valores: {
           sueldoMin: conComasDeMiles(v.sueldoMin?.toString() ?? ""),
@@ -74,7 +74,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
           horario: v.horario ?? "",
           contrato: v.contrato ?? "",
           prestaciones: v.prestaciones as string[],
-          municipio: v.municipio ?? empresa.municipio,
+          municipio: v.municipio ?? empresa.municipio ?? "",
           direccion: v.direccion ?? "",
           mostrarDireccion: v.mostrarDireccion,
         },

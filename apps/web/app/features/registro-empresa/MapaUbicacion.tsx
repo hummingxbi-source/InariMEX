@@ -1,0 +1,252 @@
+import { Icono, type PropsIcono, unir } from "@inarimex/ui";
+import type { Map as MapaLibre } from "maplibre-gl";
+import { useEffect, useRef, useState } from "react";
+
+/**
+ * Mapa para poner la sucursal en su lugar (D-074). Mismo patrón que las apps de viaje: el pin se
+ * queda fijo al centro y se mueve el mapa; mientras se mueve, el pin se levanta y el texto dice qué
+ * hacer; al soltar, queda el punto.
+ *
+ *   - Carga MapLibre solo en esta pantalla y solo en el navegador (pesa; el resto de la app no).
+ *   - Los mosaicos pasan por el Worker (/empresa/mapa): la CSP no cambia.
+ *   - Cuando la persona termina de escribir su domicilio, se busca una vez y el mapa vuela ahí.
+ *   - Sin mapa (sin WebGL, sin red), el formulario sigue funcionando: el pin es opcional y la
+ *     distancia sale del código postal.
+ */
+export type Busqueda = { domicilio: string; municipio: string; cp: string };
+type Punto = { latitud: number; longitud: number };
+
+const ESTILO = "/empresa/mapa/styles/positron";
+/** Sin domicilio todavía: Ciudad de México o Toluca según el código postal. */
+const CDMX: Punto = { latitud: 19.4326, longitud: -99.1332 };
+const TOLUCA: Punto = { latitud: 19.2826, longitud: -99.6557 };
+const centroDe = (cp: string | undefined) => (cp?.startsWith("5") ? TOLUCA : CDMX);
+
+const IconoMiUbicacion = (p: PropsIcono) => (
+  <Icono {...p}>
+    <circle cx="12" cy="12" r="4.5" />
+    <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+  </Icono>
+);
+
+/** El pin de la marca: navy con el centro claro y un punto naranja. */
+function Pin({ moviendo }: { moviendo: boolean }) {
+  return (
+    <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-full">
+      <svg
+        data-moviendo={moviendo}
+        className="pin-mapa block"
+        width="36"
+        height="46"
+        viewBox="0 0 36 46"
+        aria-hidden="true"
+      >
+        <path
+          d="M18 45c-1-1.4-15.5-16.5-15.5-27.5a15.5 15.5 0 0 1 31 0C33.5 28.5 19 43.6 18 45Z"
+          className="fill-navy"
+        />
+        <circle cx="18" cy="17.5" r="7.5" className="fill-paper-2" />
+        <circle cx="18" cy="17.5" r="3.5" className="fill-orange" />
+      </svg>
+      <span
+        aria-hidden="true"
+        className="pin-sombra mx-auto -mt-1 block h-1.5 w-3 rounded-full bg-navy/30"
+      />
+    </div>
+  );
+}
+
+export function MapaUbicacion({
+  inicial,
+  busqueda,
+}: {
+  /** El pin que ya estaba guardado, o null. */
+  inicial: Punto | null;
+  /** Cambia cuando la persona termina de escribir el domicilio: el mapa lo busca una vez. */
+  busqueda: Busqueda | null;
+}) {
+  const contenedor = useRef<HTMLElement>(null);
+  const mapa = useRef<MapaLibre | null>(null);
+  /** El punto solo cuenta si lo puso la persona o salió de su domicilio, no el centro por omisión. */
+  const confiable = useRef(inicial !== null);
+  const [estado, setEstado] = useState<"cargando" | "listo" | "sin-mapa">("cargando");
+  const [moviendo, setMoviendo] = useState(false);
+  const [punto, setPunto] = useState<Punto | null>(inicial);
+  const [mensaje, setMensaje] = useState(
+    inicial
+      ? "Tu sucursal está aquí. Mueve el mapa si hace falta."
+      : "Escribe tu domicilio y te lo busco en el mapa.",
+  );
+
+  // Carga el mapa una sola vez; la búsqueda tiene su propio efecto.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: el mapa se crea una vez, al montar.
+  useEffect(() => {
+    let cancelado = false;
+    // En el servidor no existe el mapa: así MapLibre tampoco entra al paquete del Worker.
+    if (import.meta.env.SSR) return;
+    void (async () => {
+      try {
+        const [ml, { default: urlTrabajador }] = await Promise.all([
+          import("maplibre-gl"),
+          import("maplibre-gl/dist/maplibre-gl-worker.mjs?url"),
+        ]);
+        if (cancelado || !contenedor.current) return;
+        ml.setWorkerUrl(urlTrabajador);
+        const centro = inicial ?? centroDe(busqueda?.cp);
+        const m = new ml.Map({
+          container: contenedor.current,
+          style: `${window.location.origin}${ESTILO}`,
+          center: [centro.longitud, centro.latitud],
+          zoom: inicial ? 17 : 10,
+          minZoom: 8,
+          maxBounds: [
+            [-101, 18],
+            [-98, 21],
+          ],
+          attributionControl: { compact: true },
+          dragRotate: false,
+          pitchWithRotate: false,
+          touchPitch: false,
+          // En celular, un dedo desplaza la página y dos mueven el mapa: no atrapa el scroll.
+          cooperativeGestures: window.matchMedia("(pointer: coarse)").matches,
+        });
+        m.touchZoomRotate.disableRotation();
+        m.keyboard.disableRotation();
+        m.on("load", () => {
+          // Los colores de la marca sobre el mapa claro de OpenFreeMap.
+          for (const capa of m.getStyle().layers ?? []) {
+            try {
+              if (capa.type === "background")
+                m.setPaintProperty(capa.id, "background-color", "#F6F1E8");
+              if (capa.type === "fill" && capa.id.includes("water"))
+                m.setPaintProperty(capa.id, "fill-color", "#CFDDF0");
+            } catch {
+              // Una capa que no acepta el cambio se queda como viene.
+            }
+          }
+          setEstado("listo");
+        });
+        m.on("error", () => {
+          if (!m.loaded()) setEstado("sin-mapa");
+        });
+        m.on("movestart", (e) => {
+          if (!("originalEvent" in e) || !e.originalEvent) return;
+          confiable.current = true;
+          setMoviendo(true);
+          setMensaje("Suelta el mapa cuando el pin quede en la entrada de tu sucursal.");
+        });
+        m.on("moveend", () => {
+          setMoviendo(false);
+          if (!confiable.current) return;
+          const c = m.getCenter();
+          setPunto({ latitud: c.lat, longitud: c.lng });
+          setMensaje("Tu sucursal quedó aquí. Mueve el mapa si hace falta.");
+        });
+        mapa.current = m;
+      } catch {
+        if (!cancelado) setEstado("sin-mapa");
+      }
+    })();
+    return () => {
+      cancelado = true;
+      mapa.current?.remove();
+      mapa.current = null;
+    };
+  }, []);
+
+  // Busca el domicilio cuando la persona termina de escribirlo.
+  const clave = busqueda ? `${busqueda.domicilio}|${busqueda.municipio}|${busqueda.cp}` : "";
+  // biome-ignore lint/correctness/useExhaustiveDependencies: la clave resume la búsqueda; solo se repite si cambió el domicilio.
+  useEffect(() => {
+    if (!busqueda) return;
+    const controlador = new AbortController();
+    setMensaje("Buscando tu calle…");
+    const datos = new FormData();
+    datos.set("domicilio", busqueda.domicilio);
+    datos.set("municipio", busqueda.municipio);
+    datos.set("cp", busqueda.cp);
+    fetch("/empresa/ubicacion", { method: "POST", body: datos, signal: controlador.signal })
+      .then((r) => r.json() as Promise<{ punto: Punto | null }>)
+      .then(({ punto: encontrado }) => {
+        const m = mapa.current;
+        const destino = encontrado ?? centroDe(busqueda.cp);
+        confiable.current = Boolean(encontrado);
+        if (m) {
+          const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          const camara = {
+            center: [destino.longitud, destino.latitud] as [number, number],
+            zoom: encontrado ? 17 : 12,
+          };
+          if (quieto) m.jumpTo(camara);
+          else m.flyTo({ ...camara, duration: 900 });
+        } else if (encontrado) {
+          setPunto(encontrado);
+        }
+        setMensaje(
+          encontrado
+            ? "Encontré tu calle. Mueve el mapa para que el pin quede en la entrada."
+            : "No encontré la calle exacta. Mueve el mapa hasta tu sucursal.",
+        );
+      })
+      .catch(() => {
+        if (!controlador.signal.aborted)
+          setMensaje("No pude buscarla. Mueve el mapa hasta tu sucursal.");
+      });
+    return () => controlador.abort();
+  }, [clave]);
+
+  function miUbicacion() {
+    if (!("geolocation" in navigator)) return;
+    setMensaje("Buscando dónde estás…");
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        confiable.current = true;
+        mapa.current?.jumpTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 17 });
+      },
+      () => setMensaje("No pude saber dónde estás. Mueve el mapa hasta tu sucursal."),
+      { enableHighAccuracy: true, timeout: 8000 },
+    );
+  }
+
+  if (estado === "sin-mapa") {
+    return (
+      <p className="rounded-tarjeta border border-mist bg-paper-2 p-4 text-sm text-ink-soft">
+        No pudimos mostrar el mapa en este dispositivo. No pasa nada: con tu domicilio y código
+        postal es suficiente.
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="relative h-72 overflow-hidden rounded-tarjeta border border-mist bg-sky-100 sm:h-80">
+        <section
+          ref={contenedor}
+          aria-label="Mapa de tu sucursal. Usa las flechas del teclado para moverlo."
+          className="absolute inset-0"
+        />
+        {estado === "cargando" && (
+          <div className="absolute inset-0 animate-pulse bg-sky-100" aria-hidden="true" />
+        )}
+        <Pin moviendo={moviendo} />
+        <button
+          type="button"
+          onClick={miUbicacion}
+          aria-label="Usar mi ubicación"
+          title="Usar mi ubicación"
+          className="absolute right-3 bottom-8 flex size-11 items-center justify-center rounded-full border border-mist bg-paper-2 text-navy hover:border-navy"
+        >
+          <IconoMiUbicacion tamano={20} />
+        </button>
+      </div>
+      <p
+        className={unir("text-sm", moviendo ? "text-ink-muted" : "text-ink-soft")}
+        aria-live="polite"
+      >
+        {mensaje}
+      </p>
+      <input type="hidden" name="latitud" value={punto ? punto.latitud.toFixed(6) : ""} />
+      <input type="hidden" name="longitud" value={punto ? punto.longitud.toFixed(6) : ""} />
+    </div>
+  );
+}

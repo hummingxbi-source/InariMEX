@@ -1,4 +1,4 @@
-import { index, prefix, type RouteConfig, route } from "@react-router/dev/routes";
+import { index, layout, prefix, type RouteConfig, route } from "@react-router/dev/routes";
 
 // Mapa de rutas de toda la app. Cada parte agrega aquí las suyas (ver CONTRIBUTING.md).
 export default [
@@ -33,34 +33,44 @@ export default [
     route("vacantes/:id/logo", "routes/candidato/vacante-logo.ts"),
   ]),
 
-  // Parte B · empresa
+  // Parte B · empresa. Todo va dentro de marco.tsx, que carga el menú del panel (D-076); el mapa y
+  // la ubicación son recursos sin pantalla.
   ...prefix("empresa", [
-    index("routes/empresa/inicio.tsx"),
-    route("empezar", "routes/empresa/empezar.tsx"),
-    route("acceso", "routes/empresa/acceso.tsx"),
-    route("perfil", "routes/empresa/perfil.tsx"),
-    route("equipo", "routes/empresa/equipo.tsx"),
-    route("equipo/invitar", "routes/empresa/equipo-invitar.tsx"),
-    route("equipo/:id", "routes/empresa/equipo-persona.tsx"),
-    route("verificacion", "routes/empresa/verificacion.tsx"),
-    route("verificacion/domicilio", "routes/empresa/verificacion-domicilio.tsx"),
-    route("verificacion/identificacion", "routes/empresa/verificacion-identificacion.tsx"),
+    route("mapa/*", "routes/empresa/mapa.ts"),
+    route("ubicacion", "routes/empresa/ubicacion.ts"),
     route("verificacion/documento", "routes/empresa/documento.ts"),
     route("verificacion/constancia", "routes/empresa/constancia.ts"),
-    route("sucursales/nueva", "routes/empresa/sucursal.tsx", { id: "empresa-sucursal-nueva" }),
-    route("sucursales/:id", "routes/empresa/sucursal.tsx", { id: "empresa-sucursal" }),
-    route("vacantes/nueva", "routes/empresa/vacante-puesto.tsx", { id: "empresa-vacante-nueva" }),
-    route("vacantes/:id", "routes/empresa/vacante.tsx"),
-    route("vacantes/:id/puesto", "routes/empresa/vacante-puesto.tsx", {
-      id: "empresa-vacante-puesto",
-    }),
-    route("vacantes/:id/condiciones", "routes/empresa/vacante-condiciones.tsx"),
-    route("vacantes/:id/requisitos", "routes/empresa/vacante-requisitos.tsx"),
-    route("vacantes/:id/revisar", "routes/empresa/vacante-revisar.tsx"),
-    route("vacantes/:id/publicada", "routes/empresa/vacante-publicada.tsx"),
-    route("vacantes/:id/postulantes", "routes/empresa/postulantes.tsx"),
-    route("vacantes/:id/postulantes/:postulacionId", "routes/empresa/postulante.tsx"),
     route("vacantes/:id/postulantes/:postulacionId/foto", "routes/empresa/postulante-foto.ts"),
+    layout("routes/empresa/marco.tsx", [
+      index("routes/empresa/inicio.tsx"),
+      route("empezar", "routes/empresa/empezar.tsx"),
+      route("acceso", "routes/empresa/acceso.tsx"),
+      route("perfil", "routes/empresa/perfil.tsx"),
+      route("mis-datos", "routes/empresa/mis-datos.tsx"),
+      route("equipo", "routes/empresa/equipo.tsx"),
+      route("equipo/invitar", "routes/empresa/equipo-invitar.tsx"),
+      route("equipo/:id", "routes/empresa/equipo-persona.tsx"),
+      route("verificacion", "routes/empresa/verificacion.tsx"),
+      route("verificacion/domicilio", "routes/empresa/verificacion-domicilio.tsx"),
+      route("verificacion/contacto", "routes/empresa/verificacion-contacto.tsx"),
+      route("verificacion/identificacion", "routes/empresa/verificacion-identificacion.tsx"),
+      route("verificacion/revisar", "routes/empresa/verificacion-revisar.tsx"),
+      route("sucursales", "routes/empresa/sucursales.tsx"),
+      route("sucursales/nueva", "routes/empresa/sucursal.tsx", { id: "empresa-sucursal-nueva" }),
+      route("sucursales/:id", "routes/empresa/sucursal.tsx", { id: "empresa-sucursal" }),
+      route("vacantes", "routes/empresa/vacantes.tsx"),
+      route("vacantes/nueva", "routes/empresa/vacante-puesto.tsx", { id: "empresa-vacante-nueva" }),
+      route("vacantes/:id", "routes/empresa/vacante.tsx"),
+      route("vacantes/:id/puesto", "routes/empresa/vacante-puesto.tsx", {
+        id: "empresa-vacante-puesto",
+      }),
+      route("vacantes/:id/condiciones", "routes/empresa/vacante-condiciones.tsx"),
+      route("vacantes/:id/requisitos", "routes/empresa/vacante-requisitos.tsx"),
+      route("vacantes/:id/revisar", "routes/empresa/vacante-revisar.tsx"),
+      route("vacantes/:id/publicada", "routes/empresa/vacante-publicada.tsx"),
+      route("vacantes/:id/postulantes", "routes/empresa/postulantes.tsx"),
+      route("vacantes/:id/postulantes/:postulacionId", "routes/empresa/postulante.tsx"),
+    ]),
   ]),
 
   route("api/salud", "routes/api/salud.ts"),

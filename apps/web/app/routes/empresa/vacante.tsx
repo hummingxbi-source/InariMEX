@@ -146,7 +146,7 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
           ? `Vence el ${fechaLarga(v.venceEn)}.`
           : undefined
       }
-      regresar={{ a: "/empresa", texto: "Mis vacantes" }}
+      regresar={{ a: "/empresa/vacantes", texto: "Vacantes" }}
     >
       <div className="flex flex-wrap gap-2">
         <InsigniaEstado estado={v.estado} />

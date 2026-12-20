@@ -1,0 +1,37 @@
+/* Alta de empresa (MarcoRegistro.tsx, D-073). Todo se apaga con "reducir movimiento" (estilos base). */
+
+/* Los estilos de MapLibre (mapa del domicilio, D-074) van con el resto del CSS: importados desde el
+   componente, en desarrollo serían un <style> en línea y la CSP los bloquea. Pesan unos 10 KB. */
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+/* Barra de avance en celular: a media etapa, para que nunca se vea vacía ni llena antes de tiempo. */
+.barra-registro {
+  width: 16.6667%;
+  transition: width 280ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.barra-registro[data-etapa="2"] {
+  width: 50%;
+}
+.barra-registro[data-etapa="3"] {
+  width: 83.3333%;
+}
+.barra-registro[data-etapa="4"] {
+  width: 100%;
+}
+
+/* Pin del mapa (MapaUbicacion.tsx): se levanta mientras se mueve el mapa, como en las apps de viaje. */
+.pin-mapa {
+  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.pin-mapa[data-moviendo="true"] {
+  transform: translateY(-10px);
+}
+.pin-sombra {
+  transition:
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 180ms ease;
+}
+.pin-mapa[data-moviendo="true"] + .pin-sombra {
+  transform: scale(0.6);
+  opacity: 0.5;
+}

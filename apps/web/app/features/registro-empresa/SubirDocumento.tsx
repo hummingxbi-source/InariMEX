@@ -8,6 +8,12 @@ const TIPOS = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
 const SIN_CONEXION = "No pudimos subirlo. Revisa tu conexión e inténtalo otra vez.";
 
 type Archivo = { nombre: string; bytes: number; miniatura: string | null };
+/** Lo que el servidor leyó de la constancia en PDF (D-075). */
+export type DatosLeidos = {
+  rfc: string | null;
+  razonSocial: string | null;
+  cpFiscal: string | null;
+};
 type Estado =
   | { fase: "vacio" }
   | { fase: "subiendo"; archivo: Archivo; avance: number }
@@ -39,6 +45,7 @@ export function SubirDocumento({
   descarga,
   error,
   alOcupar,
+  alLeer,
 }: {
   documento: "constancia" | "frente" | "reverso";
   etiqueta: string;
@@ -49,6 +56,8 @@ export function SubirDocumento({
   error?: string | undefined;
   /** Avisa si hay una subida en curso, para no enviar el formulario a medias. */
   alOcupar?: (ocupado: boolean) => void;
+  /** La constancia se pudo leer: llega lo que trae para llenar el formulario. */
+  alLeer?: (datos: DatosLeidos) => void;
 }) {
   const id = useId();
   const entrada = useRef<HTMLInputElement>(null);
@@ -86,7 +95,12 @@ export function SubirDocumento({
       };
       peticion.onload = () => {
         try {
-          const r = JSON.parse(peticion.responseText) as { ok?: boolean; error?: string };
+          const r = JSON.parse(peticion.responseText) as {
+            ok?: boolean;
+            error?: string;
+            datos?: DatosLeidos | null;
+          };
+          if (r.ok && r.datos) alLeer?.(r.datos);
           resolver(r.ok ? null : (r.error ?? SIN_CONEXION));
         } catch {
           // La sesión terminó y respondió otra página.

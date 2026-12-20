@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   esquemaAccionVacante,
+  esquemaContactoEquipo,
   esquemaDatosFiscales,
   esquemaDomicilio,
   esquemaInvitar,
@@ -18,32 +19,42 @@ describe("perfil de empresa (RF-02)", () => {
   const valido = {
     nombreComercial: "  Clínica Ficticia  ",
     sector: "salud",
-    municipio: "Metepec",
     descripcion: "",
-    puesto: "Recursos humanos",
-    celular: "+52 55 1234 5678",
   };
 
-  it("limpia espacios, normaliza el celular y deja vacía la descripción como null", () => {
+  it("limpia espacios y deja vacía la descripción como null", () => {
     const r = esquemaPerfilEmpresa.parse(valido);
     expect(r.nombreComercial).toBe("Clínica Ficticia");
-    expect(r.celular).toBe("5512345678");
     expect(r.descripcion).toBeNull();
+    expect(r.marca).toBeNull();
   });
 
-  it("rechaza un sector fuera del catálogo y celular corto", () => {
-    const r = esquemaPerfilEmpresa.safeParse({
+  it("rechaza un sector fuera del catálogo", () => {
+    const r = esquemaPerfilEmpresa.safeParse({ ...valido, sector: "mineria" });
+    expect(errores(r)).toEqual(["sector"]);
+  });
+
+  it("no acepta campos de más (como un rol, un id de empresa o el municipio)", () => {
+    const r = esquemaPerfilEmpresa.parse({
       ...valido,
-      sector: "mineria",
-      celular: "55123",
+      rol: "admin",
+      empresaId: "x",
+      municipio: "Toluca",
     });
-    expect(errores(r)).toEqual(expect.arrayContaining(["sector", "celular"]));
-  });
-
-  it("no acepta campos de más (como un rol o un id de empresa)", () => {
-    const r = esquemaPerfilEmpresa.parse({ ...valido, rol: "admin", empresaId: "x" });
     expect(r).not.toHaveProperty("rol");
     expect(r).not.toHaveProperty("empresaId");
+    expect(r).not.toHaveProperty("municipio");
+  });
+});
+
+describe("contacto de quien registra (D-073)", () => {
+  it("normaliza el celular y pide el puesto", () => {
+    expect(esquemaContactoEquipo.parse({ puesto: "RH", celular: "+52 55 1234 5678" })).toEqual({
+      puesto: "RH",
+      celular: "5512345678",
+    });
+    const r = esquemaContactoEquipo.safeParse({ puesto: "", celular: "55123" });
+    expect(errores(r)).toEqual(expect.arrayContaining(["puesto", "celular"]));
   });
 });
 
@@ -77,6 +88,20 @@ describe("datos de verificación (RF-95)", () => {
     }
     expect(esquemaDatosFiscales.safeParse({ ...fiscales, cpFiscal: "64000" }).success).toBe(true);
     expect(errores(esquemaSucursal.safeParse(domicilio))).toEqual(["nombreCorto"]);
+  });
+
+  it("el pin del mapa es opcional y solo vale dentro de Ciudad de México y Estado de México", () => {
+    const domicilio = { domicilio: "Calle Ficticia 1, Centro", municipio: "Toluca", cp: "50000" };
+    expect(esquemaDomicilio.parse({ ...domicilio, latitud: "", longitud: "" })).toMatchObject({
+      latitud: null,
+      longitud: null,
+    });
+    expect(
+      esquemaDomicilio.parse({ ...domicilio, latitud: "19.2826981", longitud: "-99.6556501" }),
+    ).toMatchObject({ latitud: 19.282698, longitud: -99.65565 });
+    expect(
+      errores(esquemaDomicilio.safeParse({ ...domicilio, latitud: "25.6", longitud: "-90.1" })),
+    ).toEqual(["latitud", "longitud"]);
   });
 });
 

@@ -26,12 +26,13 @@ export async function action({ request, context }: Route.ActionArgs) {
     const servicio = servicioDeVerificacion(acceso.sesion, env);
     if (formulario.get("accion") === "quitar") {
       await servicio.quitarDocumento(acceso.usuario.id, cual);
-    } else {
-      const bytes = await archivoDe(formulario, "archivo");
-      if (!bytes) throw new EntradaInvalida({ archivo: "Elige un archivo" });
-      await servicio.subirDocumento(acceso.usuario.id, cual, bytes);
+      return Response.json({ ok: true }, { headers: encabezados });
     }
-    return Response.json({ ok: true }, { headers: encabezados });
+    const bytes = await archivoDe(formulario, "archivo");
+    if (!bytes) throw new EntradaInvalida({ archivo: "Elige un archivo" });
+    // Si es la constancia y se pudo leer, sus datos llenan el formulario (D-075).
+    const { datos } = await servicio.subirDocumento(acceso.usuario.id, cual, bytes);
+    return Response.json({ ok: true, datos }, { headers: encabezados });
   } catch (error) {
     const r = errorConEncabezados(error, encabezados);
     const mensaje = Object.values(r.data.campos ?? {})[0] ?? r.data.error;

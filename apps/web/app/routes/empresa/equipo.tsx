@@ -114,7 +114,6 @@ export default function Equipo({ loaderData: d, actionData }: Route.ComponentPro
       empresa={d.empresa}
       titulo="Equipo"
       detalle="Quién publica, revisa postulantes y maneja la cuenta."
-      regresar={{ a: "/empresa", texto: "Mis vacantes" }}
     >
       {d.invitada && (
         <Aviso tono="info" titulo="Invitación lista">

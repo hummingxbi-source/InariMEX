@@ -26,7 +26,13 @@ export default defineConfig({
       includeManifestIcons: false,
       // React Router deja lo del navegador en build/client, no en dist/.
       outDir: "build/client",
-      injectManifest: { globDirectory: "build/client", globPatterns: ARCHIVOS_DE_LA_VERSION },
+      injectManifest: {
+        globDirectory: "build/client",
+        globPatterns: ARCHIVOS_DE_LA_VERSION,
+        // El mapa del domicilio (D-074) pesa y solo lo usa el registro de empresa: no se guarda en
+        // la PWA de todos. Se descarga al abrir esa pantalla.
+        globIgnores: ["**/maplibre-gl*"],
+      },
       devOptions: { enabled: false },
     }),
   ],

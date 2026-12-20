@@ -12,6 +12,8 @@ const sucursal = (id: string): Sucursal => ({
   domicilio: "Calle Ficticia 1",
   municipio: "Toluca",
   cp: "50000",
+  latitud: null,
+  longitud: null,
   estadoVerificacion: "verificada",
 });
 const persona = (id: string, rol: RolEquipo): PersonaDeEquipo => ({
