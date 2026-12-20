@@ -23,7 +23,7 @@ export function PasoVacante({
   empresa: string;
   paso: ClavePasoVacante;
   id: string | null;
-  descripcion: ReactNode;
+  descripcion?: ReactNode;
   children: ReactNode;
 }) {
   const indice = PASOS_PUBLICAR.findIndex((p) => p.clave === paso);

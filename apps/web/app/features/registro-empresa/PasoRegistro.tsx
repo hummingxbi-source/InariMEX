@@ -28,7 +28,7 @@ export function PasoRegistro({
   conIdentificacion: boolean;
   titulo?: string;
   regresar?: string;
-  descripcion: ReactNode;
+  descripcion?: ReactNode;
   children: ReactNode;
 }) {
   const pasos = conIdentificacion ? PASOS : PASOS.slice(0, -1);

@@ -7,7 +7,7 @@
 - **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
 - **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
 
-Última actualización: 19 dic 2026 (D-064 a D-071: Fase 1 de la Parte B). El cierre de la parte Empresa está en [`EMPRESA-CIERRE.md`](EMPRESA-CIERRE.md) y lo que cambia para A y C en [`PEDIDOS-DE-B-PARA-A-Y-C.md`](PEDIDOS-DE-B-PARA-A-Y-C.md).
+Última actualización: 20 dic 2026 (D-064 a D-072: Fase 1 de la Parte B). El cierre de la parte Empresa está en [`EMPRESA-CIERRE.md`](EMPRESA-CIERRE.md) y lo que cambia para A y C en [`PEDIDOS-DE-B-PARA-A-Y-C.md`](PEDIDOS-DE-B-PARA-A-Y-C.md).
 
 ---
 
@@ -27,6 +27,7 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-072 | 20 dic | Juan Pablo (B) | **Cabecera de empresa, versión final.** Arriba solo va lo que ubica: regresar, barra de pasos ("2 de 4") y título. La explicación abre la parte clara, y solo si no repite una tarjeta. El paisaje (`PaisajeBajo`) va por capas de la landing: los volcanes salen completos y del mismo tamaño en cualquier ancho. Cambia D-070 y D-071.<br>**Regresar dentro del registro:** de "Datos fiscales" se vuelve a "Tu empresa" como paso 2 (`/empresa/perfil?registro=si`) y al guardar se sigue en el registro. | `b/equipo-y-acceso` |
 | D-071 | 19 dic | Juan Pablo (B) | **Sin panel lateral:** en todas las pantallas de empresa la cabecera va arriba y es igual en celular y computadora. Los pasos son una sola barra: en cuál vas y cuál sigue, sin repetir el título. Cambia D-070. | `b/equipo-y-acceso` |
 | D-070 | 19 dic | Juan Pablo (B) | **Rediseño de las pantallas de empresa, después de probarlas.**<br>• **Marco:** cabecera de noche con los volcanes (la de inarimex.com) y contenido claro por temas, cada uno con su ícono. `MarcoEmpresa` recibe título, detalle, regresar y pasos: ninguna pantalla arma su propio encabezado.<br>• **Errores:** al salir del campo, con el mismo esquema Zod del servidor (`features/formularios/useValidacion`). El campo vibra una vez (nada con "reducir movimiento") y el error se quita al corregirlo. Un campo vacío que solo se recorrió no se marca hasta enviar. A y C pueden usarlo.<br>• **Vacante:** la tarjeta que verá el candidato se actualiza mientras se escribe.<br>• **Cambios en `packages/ui` (C, avisado aquí):** `Campo` acepta `correcto` (palomita), `Boton` se hunde un poco al tocarlo, `Aviso` pierde la franja de color de la izquierda (RNF-04), y se exporta `Icono`. | `b/equipo-y-acceso` |
 | D-069 | 19 dic | Juan Pablo (B) | **"Tipo de empresa" ya no se pide:** repetía el sector. `organizaciones.tipo` queda en desuso y se borra en otro PR (dos pasos). Cambia RF-02.<br>**Los documentos se suben en cuanto se eligen**, con su avance real, y se pueden quitar mientras la empresa no esté en revisión (`/empresa/verificacion/documento`). La constancia puede subirse antes de escribir el RFC: su nombre será el id del RFC. Siguen siendo privados y solo del dueño. El componente se inspira en `file-upload` de Kokonut UI (MIT), sin sus dependencias. **Pendiente de C:** al borrar empresas abandonadas, borrar también sus archivos sueltos. | `b/equipo-y-acceso` |

@@ -96,7 +96,7 @@ export default function SucursalDeEmpresa({ loaderData, actionData }: Route.Comp
       empresa={empresa}
       regresar={{ a: "/empresa/verificacion/domicilio", texto: "Tus sucursales" }}
       titulo={nueva ? "Agrega una sucursal" : valores.nombreCorto || "Tu primera sucursal"}
-      detalle="Cada vacante sale de una sucursal, con su propio domicilio."
+      detalle={nueva ? "Cada vacante sale de una sucursal, con su propio domicilio." : undefined}
     >
       {bloqueado ? (
         <Aviso tono="info" titulo="Esta sucursal no se puede cambiar por ahora">

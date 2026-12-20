@@ -92,7 +92,7 @@ export default function InicioEmpresa({ loaderData }: Route.ComponentProps) {
   const faltaVerificar = esDueno && estado !== "verificada" && estado !== "en_revision";
   const sinVacantes = activas.length + borradores.length + cerradas.length === 0;
   return (
-    <MarcoEmpresa empresa={loaderData.empresa} titulo="Mis vacantes" detalle={loaderData.empresa}>
+    <MarcoEmpresa empresa={loaderData.empresa} titulo="Mis vacantes">
       {avanceGuardado && (
         <p className="text-sm text-ink-muted">Guardé tu avance. Sigue cuando quieras.</p>
       )}

@@ -30,6 +30,8 @@ export function meta({ data }: Route.MetaArgs) {
 
 export const headers = encabezadosPrivados;
 
+const esRegistro = (request: Request) => new URL(request.url).searchParams.has("registro");
+
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const { usuario, sesion, encabezados } = await entrarComoEmpresa(request, env);
@@ -38,15 +40,17 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   if (!empresa && cuantas !== "una" && cuantas !== "varias") {
     throw redirect("/empresa/empezar", { headers: encabezados });
   }
+  // Regresó desde un paso del registro: la pantalla sigue siendo un paso, no otra distinta.
+  const enRegistro = !empresa || (empresa.rol === "dueno" && esRegistro(request));
   return data(
     {
       varias: cuantas === "varias",
       esDueno: empresa?.rol === "dueno",
       conEquipo: empresa?.rol === "dueno" || empresa?.rol === "encargado",
       primeraVez: !empresa,
-      conIdentificacion: empresa
-        ? false
-        : await servicioDeVerificacion(sesion, env).pideIdentificacion(),
+      enRegistro,
+      conIdentificacion:
+        enRegistro && (await servicioDeVerificacion(sesion, env).pideIdentificacion()),
       valores: {
         nombreComercial: empresa?.nombreComercial ?? "",
         sector: empresa?.sector ?? "",
@@ -85,7 +89,9 @@ export async function action({ request, context }: Route.ActionArgs) {
       acceso.usuario.id,
       datos,
     );
-    if (!creada) return redirect("/empresa?perfil=guardado", { headers: encabezados });
+    if (!creada && !esRegistro(request)) {
+      return redirect("/empresa?perfil=guardado", { headers: encabezados });
+    }
     // Con varias sucursales sigue la primera; con una, todo se completa en verificación.
     if (new URL(request.url).searchParams.get("sucursales") === "varias") {
       const { sucursales } = await servicioDeVerificacion(acceso.sesion, env).expediente(
@@ -106,7 +112,7 @@ const ENLACE =
 
 export default function PerfilEmpresa({ loaderData, actionData }: Route.ComponentProps) {
   const enviando = useNavigation().state === "submitting";
-  const { valores, primeraVez, varias } = loaderData;
+  const { valores, primeraVez, enRegistro, varias } = loaderData;
   const soloContacto = !primeraVez && !loaderData.esDueno;
   const { campo, errores, formulario } = useValidacion(
     soloContacto ? esquemaContactoEquipo : esquemaPerfilEmpresa,
@@ -202,21 +208,20 @@ export default function PerfilEmpresa({ loaderData, actionData }: Route.Componen
       </Seccion>
 
       <Boton type="submit" anchoCompleto cargando={enviando}>
-        {primeraVez ? "Guardar y continuar" : "Guardar cambios"}
+        {enRegistro ? "Guardar y seguir" : "Guardar cambios"}
       </Boton>
     </Form>
   );
 
-  if (primeraVez) {
+  if (enRegistro) {
     return (
       <PasoRegistro
         paso="empresa"
-        regresar="/empresa/empezar"
+        // Con la empresa ya creada, el paso 1 no tiene nada que cambiar.
+        {...(primeraVez && { regresar: "/empresa/empezar" })}
         conIdentificacion={loaderData.conIdentificacion}
         descripcion={
-          varias
-            ? "Empieza por los datos generales. Después agregas cada sucursal."
-            : "Así te verán los candidatos."
+          varias ? "Empieza por los datos generales. Después agregas cada sucursal." : undefined
         }
       >
         {contenido}
@@ -227,11 +232,7 @@ export default function PerfilEmpresa({ loaderData, actionData }: Route.Componen
     <MarcoEmpresa
       empresa={loaderData.nombreEmpresa ?? undefined}
       titulo={soloContacto ? "Tus datos" : "Perfil de tu empresa"}
-      detalle={
-        soloContacto
-          ? "Los demás datos los cambia quien administra la cuenta."
-          : "Así te presentas con los candidatos."
-      }
+      detalle={soloContacto ? "Los demás datos los cambia quien administra la cuenta." : undefined}
       junto={
         <nav aria-label="Mi empresa" className="flex flex-wrap gap-x-6">
           {loaderData.esDueno && (

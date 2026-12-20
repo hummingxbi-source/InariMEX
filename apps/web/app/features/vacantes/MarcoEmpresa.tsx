@@ -3,28 +3,18 @@ import { type ReactNode, useState } from "react";
 import { Form, Link } from "react-router";
 import { EsperaNavegacion } from "../recorrido/Esperas";
 import { IconoSalir } from "../recorrido/iconos";
-import { Estrellas, PaisajeVolcanes } from "../recorrido/Paisaje";
+import { Estrellas, PaisajeBajo } from "../recorrido/Paisaje";
 import { PantallaDeCarga, seMuestraPantallaDeCarga } from "../recorrido/PantallaDeCarga";
 import { inicialesEmpresa } from "./Marca";
 import "./empresa.css";
 
 export type Avance = { nombre: string; pasos: readonly string[]; actual: number };
 
-/**
- * En qué paso va y cuál sigue. No repite el nombre del paso actual: ese es el título. Se ve igual en
- * celular y en computadora.
- */
+/** En qué paso va. El nombre del paso no se repite: es el título. */
 function BarraDePasos({ nombre, pasos, actual }: Avance) {
-  const sigue = pasos[actual + 1];
   return (
-    <nav aria-label={nombre} className="flex flex-col gap-2.5">
-      <p className="flex justify-between gap-4 text-sm text-sky-200">
-        <span className="shrink-0 font-semibold text-paper-2">
-          Paso {actual + 1} de {pasos.length}
-        </span>
-        <span className="text-right">{sigue ? `Sigue: ${sigue}` : "Es el último"}</span>
-      </p>
-      <ol className="flex gap-1.5">
+    <nav aria-label={nombre} className="flex flex-1 items-center gap-3">
+      <ol className="flex flex-1 gap-1.5">
         {pasos.map((paso, i) => (
           <li key={paso} aria-current={i === actual ? "step" : undefined} className="flex-1">
             <span className="sr-only">
@@ -41,6 +31,9 @@ function BarraDePasos({ nombre, pasos, actual }: Avance) {
           </li>
         ))}
       </ol>
+      <span className="shrink-0 text-sm font-medium text-sky-200 tabular-nums">
+        {actual + 1} de {pasos.length}
+      </span>
     </nav>
   );
 }
@@ -48,7 +41,8 @@ function BarraDePasos({ nombre, pasos, actual }: Avance) {
 /**
  * Marco de las pantallas de la empresa (Parte B): la noche de inarimex.com arriba, con el título, y
  * lo que se llena o se lee abajo, en claro (D-070). Es el mismo en todas, con o sin pasos (D-071).
- * Sin `titulo` queda solo la barra.
+ * Arriba solo va lo que ubica: en qué paso va y el título. La explicación (`detalle`) abre la parte
+ * clara (D-072). Sin `titulo` queda solo la barra.
  */
 export function MarcoEmpresa({
   children,
@@ -62,6 +56,7 @@ export function MarcoEmpresa({
   children: ReactNode;
   empresa?: string | undefined;
   titulo?: ReactNode;
+  /** Una frase que no repita lo que ya dicen las tarjetas. */
   detalle?: ReactNode;
   regresar?: { a: string; texto: string } | undefined;
   avance?: Avance | undefined;
@@ -77,7 +72,7 @@ export function MarcoEmpresa({
         {titulo && (
           <div className="absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
             <Estrellas />
-            <PaisajeVolcanes className="h-14 object-top sm:top-[calc(100%-7rem)] sm:bottom-auto sm:h-auto" />
+            <PaisajeBajo />
           </div>
         )}
         <div className="mx-auto flex max-w-2xl flex-col px-4">
@@ -118,26 +113,27 @@ export function MarcoEmpresa({
             </div>
           </div>
           {titulo && (
-            <div className="flex flex-col pb-16 sm:pb-24">
-              {regresar && (
-                <Link
-                  to={regresar.a}
-                  className="inline-flex min-h-11 items-center gap-1.5 self-start text-sky-200 hover:text-paper-2 hover:underline"
-                >
-                  <IconoRegresar tamano={18} />
-                  {regresar.texto}
-                </Link>
-              )}
-              <div className="flex flex-col gap-5">
-                {avance && <BarraDePasos {...avance} />}
-                <div className="flex flex-col gap-1.5">
-                  <h1 className="text-2xl font-semibold tracking-tight text-balance break-words sm:text-3xl">
-                    {titulo}
-                  </h1>
-                  {detalle && <div className="text-pretty text-sky-200">{detalle}</div>}
-                  {junto && <div className="mt-2">{junto}</div>}
+            <div className="flex flex-col pb-32 sm:pb-40">
+              {(regresar || avance) && (
+                <div className="flex min-h-11 items-center gap-1">
+                  {regresar && (
+                    <Link
+                      to={regresar.a}
+                      aria-label={avance ? "Regresar" : undefined}
+                      title={avance ? "Regresar" : undefined}
+                      className="-ml-3 flex min-h-11 min-w-11 items-center gap-2 rounded-full px-3 text-sky-200 hover:bg-navy-700 hover:text-paper-2"
+                    >
+                      <IconoRegresar tamano={20} />
+                      {!avance && regresar.texto}
+                    </Link>
+                  )}
+                  {avance && <BarraDePasos {...avance} />}
                 </div>
-              </div>
+              )}
+              <h1 className="mt-2 text-[1.75rem] leading-tight font-semibold tracking-tight text-balance break-words sm:mt-3 sm:text-4xl">
+                {titulo}
+              </h1>
+              {junto && <div className="mt-2">{junto}</div>}
             </div>
           )}
         </div>
@@ -150,6 +146,7 @@ export function MarcoEmpresa({
             conCarga ? "entrada-tras-carga" : "entrada-pantalla",
           )}
         >
+          {detalle && <div className="text-lg text-pretty text-ink-soft">{detalle}</div>}
           {children}
         </div>
       </main>

@@ -113,7 +113,7 @@ export default function VerificacionDomicilio({ loaderData: d, actionData }: Rou
       conIdentificacion={d.conIdentificacion}
       regresar="/empresa/verificacion"
       titulo={d.varias ? "Tus sucursales" : "Domicilio"}
-      descripcion="Donde va a trabajar la gente y donde la entrevistas."
+      descripcion={d.varias ? "Donde va a trabajar la gente y donde la entrevistas." : undefined}
     >
       <AvisoRevision estado={d.estado} motivo={d.motivo} />
       <Form method="post" {...formulario} className="flex flex-col gap-6">

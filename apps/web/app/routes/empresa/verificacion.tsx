@@ -216,6 +216,7 @@ export default function Verificacion({ loaderData: d, actionData }: Route.Compon
       <PasoRegistro
         empresa={d.empresa}
         paso="fiscales"
+        regresar="/empresa/perfil?registro=si"
         conIdentificacion={d.conIdentificacion}
         descripcion="Revisamos a cada empresa antes de que publique. Así los candidatos confían en ti."
       >

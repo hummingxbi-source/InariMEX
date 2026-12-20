@@ -130,7 +130,7 @@ export default function VacantePuesto({ loaderData, actionData }: Route.Componen
       empresa={loaderData.empresa}
       paso="puesto"
       id={loaderData.id}
-      descripcion="Es lo primero que verán los candidatos. Guardamos tu avance en cada paso."
+      descripcion="Guardamos tu avance en cada paso."
     >
       <Form method="post" {...formulario} onInput={vivo.alEscribir} className="flex flex-col gap-6">
         {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
