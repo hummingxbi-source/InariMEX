@@ -27,7 +27,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 }
 
 export default function ColaDeVerificacion({ loaderData }: Route.ComponentProps) {
-  const { porRevisar, porBorrar, ahora } = loaderData;
+  const { porRevisar, porBorrar, en69b, ahora } = loaderData;
   return (
     <MarcoAdmin
       titulo="Empresas por revisar"
@@ -42,6 +42,24 @@ export default function ColaDeVerificacion({ loaderData }: Route.ComponentProps)
                 <Link to={`/admin/empresas/${e.id}`} className="underline underline-offset-4">
                   {e.nombre}
                 </Link>
+              </li>
+            ))}
+          </ul>
+        </Aviso>
+      )}
+      {en69b.length > 0 && (
+        <Aviso tono="error">
+          <p>Estas empresas verificadas aparecieron en la lista 69-B del SAT:</p>
+          <ul className="mt-1">
+            {en69b.map((e) => (
+              <li key={`${e.empresaId}-${e.rfc}`}>
+                <Link
+                  to={`/admin/empresas/${e.empresaId}`}
+                  className="underline underline-offset-4"
+                >
+                  {e.empresa}
+                </Link>
+                {` · ${e.rfc} · ${e.situacion}`}
               </li>
             ))}
           </ul>

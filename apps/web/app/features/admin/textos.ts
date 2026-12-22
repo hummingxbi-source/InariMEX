@@ -22,8 +22,18 @@ const NOMBRE_ANOTACION: Record<string, string> = {
   "correo_empresa:enviada": "Se registró con un correo propio",
   "ine:enviada": "Mandó su INE",
   "llamada:aprobada": "Llamada: la empresa la conoce",
+  "lista_69b:aprobada": "Lista 69-B: ya se revisó",
   "llamada:rechazada": "Llamada: no se confirmó",
 };
+
+/** Qué quiere decir cada situación de la lista 69-B. */
+export const SITUACION_69B = {
+  presunto: "presunto: el SAT sospecha que da facturas falsas, y todavía lo puede aclarar",
+  definitivo: "definitivo: el SAT ya resolvió que da facturas falsas",
+} as const;
+
+export const LISTA_69B_SAT =
+  "https://www.sat.gob.mx/minisitio/DatosAbiertos/contribuyentes_publicados.html";
 
 export const nombreAnotacion = (tipo: string, resultado: string) =>
   NOMBRE_ANOTACION[`${tipo}:${resultado}`] ?? `${tipo.replaceAll("_", " ")}: ${resultado}`;

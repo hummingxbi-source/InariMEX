@@ -1,4 +1,4 @@
-import { esquemaLlamada, esquemaResolucion } from "@inarimex/esquemas";
+import { esquemaLlamada, esquemaResolucion, esquemaRevision69b } from "@inarimex/esquemas";
 import { Aviso, Boton, Tarjeta } from "@inarimex/ui";
 import { data, Form, redirect, useNavigation } from "react-router";
 import { servicioDeVerificaciones } from "../../../server/dominios/plataforma";
@@ -12,9 +12,11 @@ import { MarcoAdmin } from "../../features/admin/MarcoAdmin";
 import { Revisiones } from "../../features/admin/Revisiones";
 import {
   fechaHora,
+  LISTA_69B_SAT,
   NOMBRE_ESTADO,
   NOMBRE_REVISION,
   nombreAnotacion,
+  SITUACION_69B,
 } from "../../features/admin/textos";
 import { NOMBRE_SECTOR } from "../../features/cv/textos";
 import { AreaTexto } from "../../features/formularios/AreaTexto";
@@ -46,6 +48,7 @@ const HECHO: Record<string, string> = {
   resuelta: "Guardé tu decisión. No quedan documentos personales por borrar.",
   correccion: "Guardé tu decisión. La empresa ya puede ver qué corregir.",
   llamada: "Anoté la llamada.",
+  lista: "Anoté tu revisión. Te aviso otra vez solo si cambia su situación.",
   borrado: "Listo, ya no quedan documentos personales por borrar.",
 };
 
@@ -92,6 +95,10 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     if (intento === "llamada") {
       await servicio.anotarLlamada(id, validar(esquemaLlamada, formulario));
       return listo("llamada");
+    }
+    if (intento === "lista") {
+      await servicio.revisar69b(id, validar(esquemaRevision69b, formulario));
+      return listo("lista");
     }
     if (intento === "borrar") {
       await servicio.borrarDocumentos(id);
@@ -148,6 +155,8 @@ export default function ExpedienteEmpresa({ loaderData, actionData }: Route.Comp
   const errores = (intento: string) => (actionData?.intento === intento ? actionData : undefined);
   const deDecision = errores("resolver");
   const deLlamada = errores("llamada");
+  const deLista = errores("lista");
+  const { sinRevisar, corte } = expediente.lista69b;
   const documento = (cual: string) => `/admin/empresas/${empresa.id}/documento/${cual}`;
 
   /** De qué sucursal o RFC habla una anotación. Vacío si es de la empresa completa. */
@@ -184,6 +193,45 @@ export default function ExpedienteEmpresa({ loaderData, actionData }: Route.Comp
             Borrar documentos
           </Boton>
         </Form>
+      )}
+
+      {sinRevisar.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <h2 className="text-xl font-semibold">Apareció en la lista 69-B</h2>
+          <Aviso tono="error">
+            <ul>
+              {sinRevisar.map((c) => (
+                <li key={c.rfc}>{`${c.rfc} está como ${SITUACION_69B[c.situacion]}.`}</li>
+              ))}
+            </ul>
+          </Aviso>
+          <p className="text-ink-soft">
+            {`Son datos del SAT${corte ? ` al ${corte}` : ""}. La empresa sigue activa hasta que tú decidas. `}
+            <a
+              href={LISTA_69B_SAT}
+              target="_blank"
+              rel="noreferrer"
+              className="text-sky-600 underline underline-offset-4"
+            >
+              Ver la lista del SAT
+            </a>
+          </p>
+          <Form method="post" noValidate className="flex flex-col items-start gap-5 [&>*]:w-full">
+            {deLista?.error && !deLista.campos?.nota && <Aviso tono="error">{deLista.error}</Aviso>}
+            <input type="hidden" name="intento" value="lista" />
+            <AreaTexto
+              etiqueta="Qué revisaste y qué decidiste"
+              ayuda="Es una nota interna. La empresa no la ve."
+              name="nota"
+              rows={2}
+              maximo={500}
+              error={deLista?.campos?.nota}
+            />
+            <Boton type="submit" variante="contorno" cargando={enCurso === "lista"}>
+              Marcar como revisada
+            </Boton>
+          </Form>
+        </section>
       )}
 
       <section className="flex flex-col gap-4">

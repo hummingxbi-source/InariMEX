@@ -39,6 +39,12 @@ export const esquemaLlamada = z.object({
   }),
 });
 
+/** Qué se revisó de una empresa que apareció en la lista 69-B. Es una nota interna. */
+export const esquemaRevision69b = z.object({
+  nota: nota.refine((v) => v !== "", { error: "Escribe qué revisaste y qué decidiste" }),
+});
+
+export type DatosRevision69b = z.output<typeof esquemaRevision69b>;
 export type DatosResolucion = z.output<typeof esquemaResolucion>;
 export type DatosLlamada = z.output<typeof esquemaLlamada>;
 

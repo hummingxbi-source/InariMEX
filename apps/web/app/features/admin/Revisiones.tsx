@@ -1,5 +1,5 @@
 import { IconoAlerta, IconoPalomita } from "@inarimex/ui";
-import { fechaHora } from "./textos";
+import { fechaHora, LISTA_69B_SAT, SITUACION_69B } from "./textos";
 
 /** Lo que necesita del expediente que manda el loader. */
 type DatosPorRevisar = {
@@ -14,6 +14,11 @@ type DatosPorRevisar = {
       historial: { objeto: string; estado: string; motivo: string | null; fecha: string }[];
     }[];
   };
+  lista69b: {
+    corte: string | null;
+    alDia: boolean;
+    encontrados: { rfc: string; situacion: "presunto" | "definitivo" }[];
+  };
   identidad: { dominio: string | null };
 };
 
@@ -24,7 +29,7 @@ const mapa = (busqueda: string) =>
 
 /** Lo que la app ya comprobó y lo que le toca a quien revisa (EMPRESA-CIERRE 2.1). */
 export function Revisiones({ expediente }: { expediente: DatosPorRevisar }) {
-  const { empresa, rfcs, sucursales, avisos, identidad } = expediente;
+  const { empresa, rfcs, sucursales, avisos, lista69b, identidad } = expediente;
   const domicilio = sucursales.find((s) => s.domicilio);
 
   const app: { bien: boolean; texto: string }[] = [
@@ -35,6 +40,18 @@ export function Revisiones({ expediente }: { expediente: DatosPorRevisar }) {
       ? { bien: false, texto: `Hay otra cuenta con este nombre: ${avisos.mismoNombre.join(", ")}` }
       : { bien: true, texto: "No hay otra cuenta con el mismo nombre" },
   ];
+  for (const { rfc, situacion } of lista69b.encontrados) {
+    app.push({
+      bien: false,
+      texto: `El RFC ${rfc} está en la lista 69-B como ${SITUACION_69B[situacion]}`,
+    });
+  }
+  if (lista69b.alDia && rfcs.length > 0 && lista69b.encontrados.length === 0) {
+    app.push({
+      bien: true,
+      texto: `El RFC no aparece en la lista 69-B del SAT${lista69b.corte ? ` (al ${lista69b.corte})` : ""}`,
+    });
+  }
   for (const c of avisos.cerradas) {
     const casos = c.historial.map(
       (h) => `${h.objeto} ${h.estado} el ${fechaHora(h.fecha)}${h.motivo ? ` (${h.motivo})` : ""}`,
@@ -54,13 +71,14 @@ export function Revisiones({ expediente }: { expediente: DatosPorRevisar }) {
   }
 
   const tuyas: Consulta[] = [
-    {
-      texto: "El RFC no aparece en la lista 69-B. La app todavía no la revisa.",
-      enlace: {
-        a: "http://omawww.sat.gob.mx/cifras_sat/Paginas/datos/vinculo.html?page=ListCompleta69B.html",
-        texto: "Lista del SAT",
-      },
-    },
+    ...(lista69b.alDia
+      ? []
+      : [
+          {
+            texto: "El RFC no aparece en la lista 69-B. No tengo la lista al día: búscalo ahí.",
+            enlace: { a: LISTA_69B_SAT, texto: "Lista del SAT" },
+          },
+        ]),
     {
       texto:
         "El código QR de la constancia abre una página de sat.gob.mx y los datos son los mismos.",

@@ -77,6 +77,10 @@ function preparar({
     mismoNombre: vi.fn(async () => []),
     mismoRfc: vi.fn(async () => []),
     cerradasConRfc: vi.fn(async () => []),
+    lista69b: vi.fn(async () => null),
+    enLista69b: vi.fn(async () => []),
+    coincidencias69b: vi.fn(async () => []),
+    anotarRevision69b: vi.fn(async () => undefined),
     resolver: vi.fn(async (_tipo: string, _id: string, resultado: string) => {
       if (resultado === "correccion_pedida") {
         empresa.estado = "correccion_pedida";
@@ -191,6 +195,38 @@ it("busca cuentas ya borradas con los mismos RFC", async () => {
   const { avisos, rfcs } = await servicio.expediente(ID);
   expect(avisos.cerradas).toEqual([cerrada]);
   expect(repo.cerradasConRfc).toHaveBeenCalledWith(rfcs.map((r) => r.rfc));
+});
+
+describe("lista 69-B", () => {
+  const hace = (dias: number) => new Date(Date.now() - dias * 86_400_000).toISOString();
+
+  it.each([
+    ["sin descargar", null, false],
+    ["de esta semana", { corte: "30 de noviembre de 2026", revisadaEn: hace(7) }, true],
+    ["vieja", { corte: "30 de junio de 2026", revisadaEn: hace(31) }, false],
+  ])("%s", async (_caso, lista, alDia) => {
+    const { servicio } = preparar({ cambios: { lista69b: vi.fn(async () => lista) } });
+    expect((await servicio.expediente(ID)).lista69b).toMatchObject({
+      corte: lista?.corte ?? null,
+      alDia,
+    });
+  });
+
+  it("busca los RFC de la empresa y pide sus coincidencias, no las de todas", async () => {
+    const { servicio, repo } = preparar();
+    await servicio.expediente(ID);
+    expect(repo.enLista69b).toHaveBeenCalledWith(["EEH020202BB2"]);
+    expect(repo.coincidencias69b).toHaveBeenCalledWith(ID);
+  });
+
+  it("anota la revisión solo si la empresa existe", async () => {
+    const { servicio, repo } = preparar();
+    await servicio.revisar69b(ID, { nota: "Ya lo aclaró" });
+    expect(repo.anotarRevision69b).toHaveBeenCalledWith(ID, "Ya lo aclaró");
+    vi.mocked(repo.empresa).mockResolvedValueOnce(null);
+    await expect(servicio.revisar69b(ID, { nota: "x" })).rejects.toThrow(NoEncontrado);
+    expect(repo.anotarRevision69b).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("documentos de una empresa rechazada", () => {

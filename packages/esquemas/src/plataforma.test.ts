@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esquemaLlamada, esquemaResolucion } from "./plataforma";
+import { esquemaLlamada, esquemaResolucion, esquemaRevision69b } from "./plataforma";
 
 const base = {
   tipo: "organizacion",
@@ -32,4 +32,9 @@ describe("esquemaResolucion", () => {
 
 it("la llamada siempre lleva nota", () => {
   expect(esquemaLlamada.safeParse({ resultado: "aprobada", nota: "" }).success).toBe(false);
+});
+
+it("la revisión de la lista 69-B siempre lleva nota", () => {
+  expect(esquemaRevision69b.safeParse({ nota: "  " }).success).toBe(false);
+  expect(esquemaRevision69b.parse({ nota: " Ya lo aclaró " }).nota).toBe("Ya lo aclaró");
 });

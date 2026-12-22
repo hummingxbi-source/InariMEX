@@ -6,8 +6,9 @@
   "main": "./workers/app.ts",
   "observability": { "enabled": true },
   // Tareas programadas (workers/tareas.ts), en hora UTC: cada minuto, la cola de correos; a las 13:00
-  // (7:00 del centro de México), las vacantes; a las 9:00 (3:00), la limpieza de datos.
-  "triggers": { "crons": ["* * * * *", "0 13 * * *", "0 9 * * *"] },
+  // (7:00 del centro de México), las vacantes; a las 9:00 (3:00), la limpieza de datos;
+  // los lunes a las 10:00 (4:00), la lista 69-B del SAT.
+  "triggers": { "crons": ["* * * * *", "0 13 * * *", "0 9 * * *", "0 10 * * MON"] },
   "vars": {
     "AMBIENTE": "local",
     // A dónde llevan los botones de los correos.

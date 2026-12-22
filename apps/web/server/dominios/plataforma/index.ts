@@ -12,6 +12,7 @@ import { crearRepositorioAvisos } from "./repositorios/avisos";
 import { crearRepositorioCorreos } from "./repositorios/correo-outbox";
 import { crearRepositorioCuenta } from "./repositorios/cuenta";
 import { crearRepositorioLimpieza } from "./repositorios/limpieza";
+import { crearRepositorioLista69b } from "./repositorios/lista-69b";
 import { crearRepositorioPreferencias } from "./repositorios/preferencias";
 import { crearRepositorioSegundoFactor } from "./repositorios/segundo-factor";
 import { correrTareasDeVacantes } from "./repositorios/tareas-vacantes";
@@ -22,6 +23,7 @@ import { crearServicioAvisos } from "./servicios/avisos";
 import { vaciarCorreos } from "./servicios/correos";
 import { crearServicioCuenta } from "./servicios/cuenta";
 import { limpiarDatos } from "./servicios/limpieza";
+import { actualizarLista69b } from "./servicios/lista-69b";
 import { crearServicioPreferencias } from "./servicios/preferencias";
 import { crearServicioSegundoFactor } from "./servicios/segundo-factor";
 import { crearServicioVerificaciones } from "./servicios/verificacion";
@@ -114,6 +116,12 @@ export async function tareaLimpieza(env: object) {
   const resultado = await limpiarDatos(crearRepositorioLimpieza(env));
   if (resultado.fallidas > 0 || !resultado.completa) console.error("limpieza", resultado);
   else console.info("limpieza", resultado);
+}
+
+/** Tarea semanal: la lista 69-B del SAT. Si falla, queda la anterior y el panel avisa si ya es vieja. */
+export async function tareaLista69b(env: object) {
+  const registros = await actualizarLista69b(crearRepositorioLista69b(env));
+  console.info("lista_69b", registros === null ? "sin cambios" : { registros });
 }
 
 /** "Vacantes cerca de ti" sin cuenta (vista previa pública, solo lectura). */

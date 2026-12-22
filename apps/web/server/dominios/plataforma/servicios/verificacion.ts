@@ -1,11 +1,13 @@
-import type { DatosLlamada, DatosResolucion } from "@inarimex/esquemas";
+import type { DatosLlamada, DatosResolucion, DatosRevision69b } from "@inarimex/esquemas";
 import { EntradaInvalida, NoEncontrado } from "../../../nucleo";
 import {
   type Anotacion,
   type Archivo,
+  type Coincidencia69b,
   type EmpresaCerrada,
   type EmpresaRevisada,
   type EnCola,
+  type EnLista69b,
   type RepositorioVerificaciones,
   ResolucionRechazada,
   type Responsable,
@@ -35,6 +37,14 @@ export type ExpedienteDeEmpresa = {
   /** Con qué se comprobó a quien registra. `dominio` solo si usó un correo propio. */
   identidad: { dominio: string | null; frente: boolean; reverso: boolean };
   avisos: { mismoNombre: string[]; mismoRfc: string[]; cerradas: EmpresaCerrada[] };
+  lista69b: {
+    corte: string | null;
+    /** Falso si no la hemos descargado o ya es vieja: hay que buscar a mano. */
+    alDia: boolean;
+    encontrados: EnLista69b[];
+    /** Ya verificada, apareció en la lista y nadie lo ha revisado. */
+    sinRevisar: EnLista69b[];
+  };
   /** Lo que toca decidir ahora, o null si no hay nada pendiente. */
   porRevisar: PorRevisar | null;
   /** Cuántas cosas esperan decisión en esta empresa. */
@@ -50,6 +60,9 @@ export const MENSAJES_VERIFICACION = {
     "La empresa cambió sus datos o alguien ya resolvió esto. Revisa otra vez antes de decidir.",
   motivo: "Escribe el motivo. La empresa lo va a leer",
 } as const;
+
+/** La tarea corre cada semana: más que esto son varias fallas seguidas. */
+const DIAS_69B_AL_DIA = 30;
 
 const LADOS = ["frente", "reverso"];
 const esLado = (d: string): d is "frente" | "reverso" => LADOS.includes(d);
@@ -135,13 +148,18 @@ export function crearServicioVerificaciones(repo: RepositorioVerificaciones) {
     borrarDocumentos,
 
     /** Lo que espera decisión, de lo más antiguo a lo más nuevo, y los borrados que fallaron. */
-    async cola(): Promise<{ porRevisar: EnCola[]; porBorrar: { id: string; nombre: string }[] }> {
-      const [empresas, sucursales, rfcs, conIne, conConstancia] = await Promise.all([
+    async cola(): Promise<{
+      porRevisar: EnCola[];
+      porBorrar: { id: string; nombre: string }[];
+      en69b: Coincidencia69b[];
+    }> {
+      const [empresas, sucursales, rfcs, conIne, conConstancia, en69b] = await Promise.all([
         repo.empresasEnRevision(),
         repo.sucursalesPendientes(),
         repo.rfcPendientes(),
         repo.resueltasConIdentificacion(),
         repo.resueltasConConstancia(),
+        repo.coincidencias69b(),
       ]);
       const candidatas = new Map([...conIne, ...conConstancia].map((e) => [e.id, e]));
       const confirmadas = [];
@@ -153,6 +171,7 @@ export function crearServicioVerificaciones(repo: RepositorioVerificaciones) {
           (a, b) => Date.parse(a.desde) - Date.parse(b.desde),
         ),
         porBorrar: confirmadas,
+        en69b,
       };
     },
 
@@ -160,12 +179,16 @@ export function crearServicioVerificaciones(repo: RepositorioVerificaciones) {
       const leido = await leer(empresaId);
       const { empresa, rfcs, sucursales, historial, identificacion, constancias } = leido;
       const claves = rfcs.map((r) => r.rfc);
-      const [responsables, mismoNombre, mismoRfc, cerradas] = await Promise.all([
-        repo.responsables(empresaId),
-        repo.mismoNombre(empresaId, empresa.nombre),
-        repo.mismoRfc(empresaId, claves),
-        repo.cerradasConRfc(claves),
-      ]);
+      const [responsables, mismoNombre, mismoRfc, cerradas, lista, encontrados, sinRevisar] =
+        await Promise.all([
+          repo.responsables(empresaId),
+          repo.mismoNombre(empresaId, empresa.nombre),
+          repo.mismoRfc(empresaId, claves),
+          repo.cerradasConRfc(claves),
+          repo.lista69b(),
+          repo.enLista69b(claves),
+          repo.coincidencias69b(empresaId),
+        ]);
       const pendientes = pendientesDe(leido);
       const comprobante = historial.find((h) => h.tipo === "correo_empresa" || h.tipo === "ine");
       const hay = (nombre: string) => identificacion.some((a) => a.nombre === nombre);
@@ -184,6 +207,13 @@ export function crearServicioVerificaciones(repo: RepositorioVerificaciones) {
           reverso: hay("reverso"),
         },
         avisos: { mismoNombre, mismoRfc, cerradas },
+        lista69b: {
+          corte: lista?.corte ?? null,
+          alDia:
+            !!lista && Date.now() - Date.parse(lista.revisadaEn) < DIAS_69B_AL_DIA * 86_400_000,
+          encontrados,
+          sinRevisar,
+        },
         porRevisar: pendientes.find((p) => p.id === revisar) ?? pendientes[0] ?? null,
         pendientes: pendientes.length,
         documentosPorBorrar: hayPorBorrar(porBorrar(leido)),
@@ -235,6 +265,11 @@ export function crearServicioVerificaciones(repo: RepositorioVerificaciones) {
       } catch {
         return { borrado: false };
       }
+    },
+
+    async revisar69b(empresaId: string, datos: DatosRevision69b): Promise<void> {
+      if (!(await repo.empresa(empresaId))) throw new NoEncontrado();
+      await repo.anotarRevision69b(empresaId, datos.nota);
     },
 
     async anotarLlamada(empresaId: string, datos: DatosLlamada): Promise<void> {

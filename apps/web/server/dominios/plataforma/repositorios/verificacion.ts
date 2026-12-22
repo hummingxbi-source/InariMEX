@@ -76,6 +76,11 @@ export type EmpresaCerrada = {
   historial: { objeto: string; estado: string; motivo: string | null; fecha: string }[];
 };
 
+/** Un RFC en la lista 69-B del SAT. */
+export type EnLista69b = { rfc: string; situacion: "presunto" | "definitivo" };
+export type EstadoLista69b = { corte: string | null; revisadaEn: string };
+export type Coincidencia69b = EnLista69b & { empresaId: string; empresa: string };
+
 export type Responsable = { nombre: string; puesto: string | null; celular: string | null };
 export type Archivo = { nombre: string; actualizadoEn: string };
 export type TipoDeDocumento = "frente" | "reverso" | "constancia";
@@ -99,6 +104,12 @@ export type RepositorioVerificaciones = {
   mismoRfc(empresaId: string, rfcs: string[]): Promise<string[]>;
   /** Cuentas ya borradas con alguno de estos RFC (EMPRESA-CIERRE 3.4). */
   cerradasConRfc(rfcs: string[]): Promise<EmpresaCerrada[]>;
+  /** Null si todavía no se ha descargado. */
+  lista69b(): Promise<EstadoLista69b | null>;
+  enLista69b(rfcs: string[]): Promise<EnLista69b[]>;
+  /** Empresas verificadas que aparecieron en la lista y nadie ha revisado. */
+  coincidencias69b(empresaId?: string): Promise<Coincidencia69b[]>;
+  anotarRevision69b(empresaId: string, nota: string): Promise<void>;
   resolver(tipo: TipoRevision, id: string, resultado: string, nota: string): Promise<void>;
   anotarLlamada(empresaId: string, resultado: string, nota: string): Promise<void>;
   archivos(bucket: BucketDeRevision, empresaId: string): Promise<Archivo[]>;
@@ -360,6 +371,49 @@ export function crearRepositorioVerificaciones(
         .limit(5);
       if (error) fallo("buscar_cerradas", error);
       return (data ?? []).map((e) => ({ cerradaEn: e.cerrada_en, historial: e.historial }));
+    },
+
+    async lista69b() {
+      const { data, error } = await cliente
+        .from("lista_69b_estado")
+        .select("corte, revisada_en")
+        .maybeSingle();
+      if (error) fallo("leer_estado_69b", error);
+      return data && { corte: data.corte, revisadaEn: data.revisada_en };
+    },
+
+    async enLista69b(rfcs) {
+      if (!rfcs.length) return [];
+      const { data, error } = await cliente
+        .from("lista_69b")
+        .select("rfc, situacion")
+        .in("rfc", rfcs);
+      if (error) fallo("buscar_69b", error);
+      return (data ?? []) as EnLista69b[];
+    },
+
+    async coincidencias69b(empresaId) {
+      const { data, error } = await cliente.rpc("coincidencias_69b", {
+        p_organizacion_id: empresaId ?? null,
+      });
+      if (error) fallo("coincidencias_69b", error);
+      type Fila = EnLista69b & { organizacion_id: string; empresa: string };
+      return ((data ?? []) as Fila[]).map((c) => ({
+        empresaId: c.organizacion_id,
+        empresa: c.empresa,
+        rfc: c.rfc,
+        situacion: c.situacion,
+      }));
+    },
+
+    async anotarRevision69b(empresaId, nota) {
+      const { error } = await cliente.rpc("anotar_verificacion", {
+        p_organizacion_id: empresaId,
+        p_tipo: "lista_69b",
+        p_resultado: "aprobada",
+        p_nota: nota,
+      });
+      if (error) fallo("anotar_69b", error);
     },
 
     async resolver(tipo, id, resultado, nota) {
