@@ -1,14 +1,23 @@
 // Dominio de plataforma (Parte C). Lo que otras partes y las rutas pueden usar.
-import { crearLimite, type Limitador, leerEntorno, verificarTurnstile } from "../../nucleo";
+import {
+  crearLimite,
+  type Limitador,
+  leerEntorno,
+  type Sesion,
+  verificarTurnstile,
+} from "../../nucleo";
 import { crearRepositorioAuth } from "./repositorios/auth";
+import { crearRepositorioSegundoFactor } from "./repositorios/segundo-factor";
 import { crearRepositorioVistaPrevia } from "./repositorios/vista-previa";
 import { crearServicioAcceso } from "./servicios/acceso";
+import { crearServicioSegundoFactor } from "./servicios/segundo-factor";
 
 export type { VacantePublica } from "./repositorios/vista-previa";
 export type { VistaPrevia } from "./servicios/vista-previa";
 
 import { crearServicioVistaPrevia } from "./servicios/vista-previa";
 
+export { reglasPlataforma } from "./permisos";
 export {
   destinoTrasEntrar,
   MENSAJES_ACCESO,
@@ -24,6 +33,17 @@ export function servicioDeAcceso(env: object & { LIMITE_ACCESO?: Limitador }, ur
     verificarHumano: (token, ip) => verificarTurnstile(token, TURNSTILE_SECRETO, ip),
     limitar: crearLimite(env.LIMITE_ACCESO, "acceso"),
     urlBase,
+  });
+}
+
+/** Segundo factor de quien tiene la sesión. */
+export function servicioDeSegundoFactor(
+  sesion: Sesion,
+  env: object & { LIMITE_ACCESO?: Limitador },
+) {
+  return crearServicioSegundoFactor({
+    repo: crearRepositorioSegundoFactor(sesion, env),
+    limitar: crearLimite(env.LIMITE_ACCESO, "segundo-factor"),
   });
 }
 

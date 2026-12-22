@@ -1,0 +1,134 @@
+import { describe, expect, it } from "vitest";
+import { cookieDeSesion, NoAutenticado, sesionDesdeTokens } from "../../../server/nucleo";
+import { entornoDePrueba, tokensDe } from "../../../server/nucleo/pruebas/apoyo";
+import { errorConEncabezados, errorDeCarga } from "./acceso.server";
+import { loader as cargarInicio } from "./inicio";
+import { action as accionFactor, loader as cargarFactor } from "./segundo-factor";
+
+// Quién pasa y quién no a /admin. Ninguna de estas pruebas necesita Supabase: si alguna llegara a
+// la base, fallaría por red.
+
+const ORIGEN = "https://app.inarimex.test";
+const EXP = Math.floor(Date.now() / 1000) + 3600;
+
+type Quien = { rol: "candidato" | "empresa" | "admin"; aal?: "aal1" | "aal2" };
+
+async function argumentos(
+  ruta: string,
+  { quien, cuerpo, origen = ORIGEN }: { quien?: Quien; cuerpo?: object; origen?: string } = {},
+) {
+  const encabezados = new Headers();
+  if (quien) {
+    const sesion = sesionDesdeTokens(tokensDe({ ...quien, exp: EXP }), { recordar: false });
+    if (!sesion) throw new Error("sesión de prueba inválida");
+    const [par] = (await cookieDeSesion(sesion, entornoDePrueba.SESION_SECRETO)).split(";");
+    encabezados.set("Cookie", par ?? "");
+  }
+  if (cuerpo) encabezados.set("Origin", origen);
+  return {
+    request: new Request(`${ORIGEN}${ruta}`, {
+      method: cuerpo ? "POST" : "GET",
+      headers: encabezados,
+      ...(cuerpo ? { body: new URLSearchParams({ ...cuerpo }) } : {}),
+    }),
+    params: {},
+    context: { cloudflare: { env: entornoDePrueba } },
+    // biome-ignore lint/suspicious/noExplicitAny: argumentos mínimos de una ruta en pruebas
+  } as any;
+}
+
+async function destinoDe(promesa: Promise<unknown>) {
+  const r = (await promesa.catch((e: unknown) => e)) as Response;
+  expect(r).toBeInstanceOf(Response);
+  expect(r.status).toBe(302);
+  return r.headers.get("Location");
+}
+
+async function correr(fn: () => unknown) {
+  try {
+    return await fn();
+  } catch (lanzado) {
+    return lanzado;
+  }
+}
+
+async function estadoDe(promesa: Promise<unknown>) {
+  return ((await promesa) as { init?: { status?: number } }).init?.status;
+}
+
+describe("/admin", () => {
+  it.each<[string, Quien | undefined, string]>([
+    ["sin sesión", undefined, "/entrar?siguiente=%2Fadmin"],
+    ["un candidato", { rol: "candidato" }, "/candidato"],
+    ["una empresa", { rol: "empresa" }, "/empresa"],
+    ["una empresa con segundo factor", { rol: "empresa", aal: "aal2" }, "/empresa"],
+    [
+      "un administrador sin segundo factor",
+      { rol: "admin" },
+      "/admin/segundo-factor?siguiente=%2Fadmin",
+    ],
+  ])("%s no entra", async (_caso, quien, destino) => {
+    const args = await argumentos("/admin", quien ? { quien } : {});
+    expect(await destinoDe(cargarInicio(args))).toBe(destino);
+  });
+
+  it("un administrador con segundo factor entra, sin caché", async () => {
+    const r = await cargarInicio(
+      await argumentos("/admin", { quien: { rol: "admin", aal: "aal2" } }),
+    );
+    expect(new Headers(r.init?.headers).get("Cache-Control")).toBe("private, no-store");
+  });
+});
+
+describe("/admin/segundo-factor", () => {
+  const RUTA = "/admin/segundo-factor";
+
+  it.each<[string, Quien | undefined, string]>([
+    ["sin sesión", undefined, "/entrar?siguiente=%2Fadmin%2Fsegundo-factor"],
+    ["un candidato", { rol: "candidato" }, "/candidato"],
+    ["quien ya puso su código", { rol: "admin", aal: "aal2" }, "/admin"],
+  ])("%s no ve la pantalla", async (_caso, quien, destino) => {
+    const args = await argumentos(RUTA, quien ? { quien } : {});
+    expect(await destinoDe(cargarFactor(args))).toBe(destino);
+  });
+
+  it("no redirige fuera de la app", async () => {
+    const args = await argumentos(`${RUTA}?siguiente=//sitio-malo.test`, {
+      quien: { rol: "admin", aal: "aal2" },
+    });
+    expect(await destinoDe(cargarFactor(args))).toBe("/admin");
+  });
+
+  it("un candidato no puede empezar la activación", async () => {
+    const args = await argumentos(RUTA, {
+      quien: { rol: "candidato" },
+      cuerpo: { intento: "empezar" },
+    });
+    expect(await destinoDe(accionFactor(args))).toBe("/candidato");
+  });
+
+  it("rechaza peticiones de otro sitio", async () => {
+    const args = await argumentos(RUTA, {
+      quien: { rol: "admin" },
+      cuerpo: { codigo: "123456" },
+      origen: "https://sitio-malo.test",
+    });
+    expect(await estadoDe(accionFactor(args))).toBe(403);
+  });
+
+  it("rechaza un código incompleto antes de llegar a la base", async () => {
+    const args = await argumentos(RUTA, { quien: { rol: "admin" }, cuerpo: { codigo: "123" } });
+    expect(await estadoDe(accionFactor(args))).toBe(400);
+  });
+});
+
+describe("sesión que Supabase ya cerró", () => {
+  it.each([
+    ["al abrir la pantalla", () => errorDeCarga(new NoAutenticado())],
+    ["al mandar el código", () => errorConEncabezados(new NoAutenticado(), new Headers())],
+  ])("%s borra la cookie y manda a entrar", async (_caso, fn) => {
+    const r = (await correr(fn)) as Response;
+    expect(r.headers.get("Location")).toBe("/entrar?siguiente=%2Fadmin");
+    expect(r.headers.get("Set-Cookie")).toContain("Max-Age=0");
+  });
+});

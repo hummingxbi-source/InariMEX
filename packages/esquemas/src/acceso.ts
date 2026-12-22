@@ -65,14 +65,16 @@ export const esquemaBusquedaPrevia = z.object({
   municipio: z.string().trim().max(120).default(""),
 });
 
+const codigoDe6 = z
+  .string({ error: "Escribe el código de 6 números" })
+  .transform((texto) => texto.replace(/\D/g, ""))
+  .pipe(z.string().length(6, "El código tiene 6 números"));
+
 /** Código de 6 dígitos del correo de confirmación (se escribe sin salir de la app). */
-export const esquemaConfirmarCodigo = z.object({
-  correo,
-  codigo: z
-    .string({ error: "Escribe el código de 6 números" })
-    .transform((texto) => texto.replace(/\D/g, ""))
-    .pipe(z.string().length(6, "El código tiene 6 números")),
-});
+export const esquemaConfirmarCodigo = z.object({ correo, codigo: codigoDe6 });
+
+/** RF-05: código de la app autenticadora de un administrador. */
+export const esquemaSegundoFactor = z.object({ codigo: codigoDe6 });
 
 /** Volver a mandar el correo de confirmación. */
 export const esquemaReenviarConfirmacion = z.object({ correo });
@@ -89,3 +91,4 @@ export type DatosConfirmar = z.infer<typeof esquemaConfirmar>;
 export type BusquedaPrevia = z.infer<typeof esquemaBusquedaPrevia>;
 export type DatosConfirmarCodigo = z.infer<typeof esquemaConfirmarCodigo>;
 export type DatosReenviarConfirmacion = z.infer<typeof esquemaReenviarConfirmacion>;
+export type DatosSegundoFactor = z.infer<typeof esquemaSegundoFactor>;

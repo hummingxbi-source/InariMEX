@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esquemaEntrar, esquemaRegistro, esquemaRestablecer } from "./acceso";
+import { esquemaEntrar, esquemaRegistro, esquemaRestablecer, esquemaSegundoFactor } from "./acceso";
 
 describe("esquemaEntrar", () => {
   const base = { correo: "  Ana@Correo.COM ", contrasena: "x", tokenHumano: "t" };
@@ -72,5 +72,15 @@ describe("esquemaRegistro", () => {
     const { aceptaLegales: _a, mayorDeEdad: _m, ...sinCasillas } = base;
     const r = esquemaRegistro.safeParse(sinCasillas);
     expect(r.error?.issues.map((i) => i.path[0])).toEqual(["aceptaLegales", "mayorDeEdad"]);
+  });
+});
+
+describe("esquemaSegundoFactor", () => {
+  it("acepta el código con el espacio que ponen algunas apps", () => {
+    expect(esquemaSegundoFactor.parse({ codigo: "123 456" }).codigo).toBe("123456");
+  });
+
+  it.each(["", "12345", "1234567", "abcdef"])("rechaza %o", (codigo) => {
+    expect(esquemaSegundoFactor.safeParse({ codigo }).success).toBe(false);
   });
 });

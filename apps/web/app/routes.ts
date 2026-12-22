@@ -63,6 +63,12 @@ export default [
     route("vacantes/:id/postulantes/:postulacionId/foto", "routes/empresa/postulante-foto.ts"),
   ]),
 
+  // Parte C · administración
+  ...prefix("admin", [
+    index("routes/admin/inicio.tsx"),
+    route("segundo-factor", "routes/admin/segundo-factor.tsx"),
+  ]),
+
   route("api/salud", "routes/api/salud.ts"),
   route("dev/ui", "routes/dev/ui.tsx"),
 ] satisfies RouteConfig;
