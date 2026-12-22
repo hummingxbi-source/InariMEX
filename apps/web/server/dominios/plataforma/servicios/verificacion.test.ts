@@ -94,6 +94,8 @@ function preparar({
     constanciaBorrada: vi.fn(async () => {
       rfc.constanciaRuta = null;
     }),
+    identificacionBorrada: vi.fn(async () => undefined),
+    documentoAbierto: vi.fn(async () => undefined),
     resueltasConIdentificacion: vi.fn(async () => []),
     resueltasConConstancia: vi.fn(async () => []),
     ...cambios,
@@ -124,6 +126,7 @@ describe("resolver", () => {
       expect(guardados.identificaciones).toEqual([]);
       expect(guardados["constancias-fiscales"]).toEqual([]);
       expect(repo.constanciaBorrada).toHaveBeenCalledWith(RFC);
+      expect(repo.identificacionBorrada).toHaveBeenCalledWith(ID);
       expect((await servicio.expediente(ID)).documentosPorBorrar).toBe(false);
     },
   );
@@ -274,6 +277,27 @@ describe("documento", () => {
     expect(repo.leer).toHaveBeenLastCalledWith("identificaciones", `${ID}/frente`);
     await servicio.documento(ID, RFC);
     expect(repo.leer).toHaveBeenLastCalledWith("constancias-fiscales", `${ID}/${RFC}`);
+  });
+
+  it("anota en la bitácora cada documento que se abre", async () => {
+    const { servicio, repo } = preparar();
+    await servicio.documento(ID, "reverso");
+    await servicio.documento(ID, RFC);
+    expect(vi.mocked(repo.documentoAbierto).mock.calls).toEqual([
+      [ID, "reverso"],
+      [ID, "constancia"],
+    ]);
+  });
+
+  it("si no se puede anotar, no lo entrega", async () => {
+    const { servicio } = preparar({
+      cambios: {
+        documentoAbierto: async () => {
+          throw new Error("sin base");
+        },
+      },
+    });
+    await expect(servicio.documento(ID, "frente")).rejects.toThrow("sin base");
   });
 
   it("no arma rutas con lo que venga en la dirección", async () => {

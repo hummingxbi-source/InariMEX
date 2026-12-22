@@ -72,6 +72,7 @@ export type Anotacion = {
 
 export type Responsable = { nombre: string; puesto: string | null; celular: string | null };
 export type Archivo = { nombre: string; actualizadoEn: string };
+export type TipoDeDocumento = "frente" | "reverso" | "constancia";
 export type BucketDeRevision = "constancias-fiscales" | "identificaciones";
 
 /** Todo con el token del administrador: RLS y Storage exigen su segundo factor. */
@@ -100,6 +101,9 @@ export type RepositorioVerificaciones = {
   /** Borra y comprueba que ya no estén: Storage no avisa si una regla lo impidió. */
   quitar(bucket: BucketDeRevision, empresaId: string, nombres: string[]): Promise<void>;
   constanciaBorrada(rfcId: string): Promise<void>;
+  identificacionBorrada(empresaId: string): Promise<void>;
+  /** Deja en la bitácora quién abrió el documento. */
+  documentoAbierto(empresaId: string, documento: TipoDeDocumento): Promise<void>;
   /** Empresas ya resueltas que todavía tienen archivos de identificación. */
   resueltasConIdentificacion(): Promise<{ id: string; nombre: string }[]>;
   resueltasConConstancia(): Promise<{ id: string; nombre: string }[]>;
@@ -377,6 +381,21 @@ export function crearRepositorioVerificaciones(
     async constanciaBorrada(rfcId) {
       const { error } = await cliente.rpc("constancia_borrada", { p_rfc_id: rfcId });
       if (error) fallo("constancia_borrada", error);
+    },
+
+    async identificacionBorrada(empresaId) {
+      const { error } = await cliente.rpc("identificacion_borrada", {
+        p_organizacion_id: empresaId,
+      });
+      if (error) fallo("identificacion_borrada", error);
+    },
+
+    async documentoAbierto(empresaId, documento) {
+      const { error } = await cliente.rpc("documento_abierto", {
+        p_organizacion_id: empresaId,
+        p_documento: documento,
+      });
+      if (error) fallo("documento_abierto", error);
     },
 
     async resueltasConIdentificacion() {

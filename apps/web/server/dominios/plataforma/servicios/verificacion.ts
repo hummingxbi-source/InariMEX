@@ -51,6 +51,7 @@ export const MENSAJES_VERIFICACION = {
 } as const;
 
 const LADOS = ["frente", "reverso"];
+const esLado = (d: string): d is "frente" | "reverso" => LADOS.includes(d);
 
 export function crearServicioVerificaciones(repo: RepositorioVerificaciones) {
   async function leer(empresaId: string) {
@@ -118,7 +119,10 @@ export function crearServicioVerificaciones(repo: RepositorioVerificaciones) {
 
   async function borrarDocumentos(empresaId: string): Promise<void> {
     const pendiente = porBorrar(await leer(empresaId));
-    await repo.quitar("identificaciones", empresaId, pendiente.identificacion);
+    if (pendiente.identificacion.length) {
+      await repo.quitar("identificaciones", empresaId, pendiente.identificacion);
+      await repo.identificacionBorrada(empresaId);
+    }
     for (const rfc of pendiente.constancias) {
       const nombre = rfc.constanciaRuta?.slice(empresaId.length + 1) ?? "";
       await repo.quitar("constancias-fiscales", empresaId, [nombre]);
@@ -186,10 +190,13 @@ export function crearServicioVerificaciones(repo: RepositorioVerificaciones) {
       };
     },
 
-    /** `documento`: "frente", "reverso" o el id del RFC de la constancia. */
+    /**
+     * `documento`: "frente", "reverso" o el id del RFC de la constancia. Si no se puede anotar en la
+     * bitácora quién lo abrió, no se entrega.
+     */
     async documento(empresaId: string, documento: string): Promise<Documento> {
       let archivo: Documento | null = null;
-      if (LADOS.includes(documento)) {
+      if (esLado(documento)) {
         archivo = await repo.leer("identificaciones", `${empresaId}/${documento}`);
       } else {
         const rfc = (await repo.rfcs(empresaId)).find((r) => r.id === documento);
@@ -198,6 +205,7 @@ export function crearServicioVerificaciones(repo: RepositorioVerificaciones) {
         }
       }
       if (!archivo) throw new NoEncontrado();
+      await repo.documentoAbierto(empresaId, esLado(documento) ? documento : "constancia");
       return archivo;
     },
 
