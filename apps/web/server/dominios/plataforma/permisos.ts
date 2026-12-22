@@ -4,9 +4,9 @@ import { definirRegla, reglasBase } from "../../nucleo";
 export const reglasPlataforma = {
   /** Todo el panel: administrador con segundo factor en esta sesión. */
   panel: reglasBase.esAdmin,
-  /** Qué correos quiere recibir. Un administrador no tiene correos que apagar. */
-  misAvisos: definirRegla(
-    "plataforma.mis_avisos",
+  /** Sus avisos y borrar su cuenta. Un administrador no hace ninguna de las dos desde la app. */
+  miCuenta: definirRegla(
+    "plataforma.mi_cuenta",
     (u) => u.rol === "candidato" || u.rol === "empresa",
   ),
   /** Solo la pantalla del segundo factor: entró con su contraseña y le falta el código. */

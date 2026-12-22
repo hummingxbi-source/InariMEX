@@ -9,6 +9,7 @@ import {
 import { crearCorreo } from "../../nucleo/correo";
 import { crearRepositorioAuth } from "./repositorios/auth";
 import { crearRepositorioCorreos } from "./repositorios/correo-outbox";
+import { crearRepositorioCuenta } from "./repositorios/cuenta";
 import { crearRepositorioPreferencias } from "./repositorios/preferencias";
 import { crearRepositorioSegundoFactor } from "./repositorios/segundo-factor";
 import { correrTareasDeVacantes } from "./repositorios/tareas-vacantes";
@@ -16,6 +17,7 @@ import { crearRepositorioVerificaciones } from "./repositorios/verificacion";
 import { crearRepositorioVistaPrevia } from "./repositorios/vista-previa";
 import { crearServicioAcceso } from "./servicios/acceso";
 import { vaciarCorreos } from "./servicios/correos";
+import { crearServicioCuenta } from "./servicios/cuenta";
 import { crearServicioPreferencias } from "./servicios/preferencias";
 import { crearServicioSegundoFactor } from "./servicios/segundo-factor";
 import { crearServicioVerificaciones } from "./servicios/verificacion";
@@ -81,6 +83,16 @@ export function darDeBaja(env: object, llave: string): Promise<boolean> {
 /** Qué correos quiere recibir quien tiene la sesión. */
 export function servicioDePreferencias(sesion: Sesion, env: object) {
   return crearServicioPreferencias(crearRepositorioPreferencias(sesion, env));
+}
+
+/** Borrar la cuenta de quien tiene la sesión. */
+export function servicioDeCuenta(sesion: Sesion, env: object & { LIMITE_ACCESO?: Limitador }) {
+  return crearServicioCuenta({
+    sesion,
+    repo: crearRepositorioCuenta(sesion, env),
+    auth: crearRepositorioAuth(env),
+    limitar: crearLimite(env.LIMITE_ACCESO, "borrar-cuenta"),
+  });
 }
 
 /** Tarea diaria: vacantes vencidas, por vencer y sin atender. Las reglas viven en la base. */

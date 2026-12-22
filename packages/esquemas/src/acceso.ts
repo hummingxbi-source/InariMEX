@@ -83,6 +83,16 @@ export const esquemaConfirmar = z.object({
   tokenHash: z.string({ error: "El enlace no es válido" }).min(10).max(500),
 });
 
+/** RF-06: borrar mi cuenta. */
+export const esquemaBorrarCuenta = z.object({
+  contrasena: z
+    .string({ error: "Escribe tu contraseña" })
+    .min(1, "Escribe tu contraseña")
+    .max(200, "Usa 200 caracteres o menos"),
+  confirmo: obligatoria("Marca la casilla para confirmar"),
+});
+
+export type DatosBorrarCuenta = z.infer<typeof esquemaBorrarCuenta>;
 export type DatosEntrar = z.infer<typeof esquemaEntrar>;
 export type DatosRecuperar = z.infer<typeof esquemaRecuperar>;
 export type DatosRestablecer = z.infer<typeof esquemaRestablecer>;

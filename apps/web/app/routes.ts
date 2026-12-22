@@ -17,6 +17,10 @@ export default [
   route("avisos", "routes/avisos/preferencias.tsx"),
   route("avisos/baja/:llave", "routes/avisos/baja.tsx"),
 
+  // Parte C · mi cuenta
+  route("cuenta/borrar", "routes/cuenta/borrar.tsx"),
+  route("cuenta/borrada", "routes/cuenta/borrada.tsx"),
+
   // Parte A · candidato
   ...prefix("candidato", [
     index("routes/candidato/inicio.tsx"),
