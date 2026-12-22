@@ -11,6 +11,7 @@ import { crearRepositorioAuth } from "./repositorios/auth";
 import { crearRepositorioAvisos } from "./repositorios/avisos";
 import { crearRepositorioCorreos } from "./repositorios/correo-outbox";
 import { crearRepositorioCuenta } from "./repositorios/cuenta";
+import { crearRepositorioLimpieza } from "./repositorios/limpieza";
 import { crearRepositorioPreferencias } from "./repositorios/preferencias";
 import { crearRepositorioSegundoFactor } from "./repositorios/segundo-factor";
 import { correrTareasDeVacantes } from "./repositorios/tareas-vacantes";
@@ -20,6 +21,7 @@ import { crearServicioAcceso } from "./servicios/acceso";
 import { crearServicioAvisos } from "./servicios/avisos";
 import { vaciarCorreos } from "./servicios/correos";
 import { crearServicioCuenta } from "./servicios/cuenta";
+import { limpiarDatos } from "./servicios/limpieza";
 import { crearServicioPreferencias } from "./servicios/preferencias";
 import { crearServicioSegundoFactor } from "./servicios/segundo-factor";
 import { crearServicioVerificaciones } from "./servicios/verificacion";
@@ -105,6 +107,13 @@ export function servicioDeCuenta(sesion: Sesion, env: object & { LIMITE_ACCESO?:
 /** Tarea diaria: vacantes vencidas, por vencer y sin atender. Las reglas viven en la base. */
 export async function tareaVacantes(env: object) {
   console.info("vacantes", await correrTareasDeVacantes(env));
+}
+
+/** Tarea diaria: archivos y empresas que ya no se deben guardar. Las reglas viven en la base. */
+export async function tareaLimpieza(env: object) {
+  const resultado = await limpiarDatos(crearRepositorioLimpieza(env));
+  if (resultado.fallidas > 0 || !resultado.completa) console.error("limpieza", resultado);
+  else console.info("limpieza", resultado);
 }
 
 /** "Vacantes cerca de ti" sin cuenta (vista previa pública, solo lectura). */

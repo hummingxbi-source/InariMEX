@@ -70,6 +70,12 @@ export type Anotacion = {
   parteId: string | null;
 };
 
+export type EmpresaCerrada = {
+  cerradaEn: string;
+  /** Veces que se pausó o suspendió por seguridad, de la más antigua a la más nueva. */
+  historial: { objeto: string; estado: string; motivo: string | null; fecha: string }[];
+};
+
 export type Responsable = { nombre: string; puesto: string | null; celular: string | null };
 export type Archivo = { nombre: string; actualizadoEn: string };
 export type TipoDeDocumento = "frente" | "reverso" | "constancia";
@@ -91,6 +97,8 @@ export type RepositorioVerificaciones = {
   mismoNombre(empresaId: string, nombre: string): Promise<string[]>;
   /** Otras cuentas que usaron alguno de estos RFC (la base no deja dos activos). */
   mismoRfc(empresaId: string, rfcs: string[]): Promise<string[]>;
+  /** Cuentas ya borradas con alguno de estos RFC (EMPRESA-CIERRE 3.4). */
+  cerradasConRfc(rfcs: string[]): Promise<EmpresaCerrada[]>;
   resolver(tipo: TipoRevision, id: string, resultado: string, nota: string): Promise<void>;
   anotarLlamada(empresaId: string, resultado: string, nota: string): Promise<void>;
   archivos(bucket: BucketDeRevision, empresaId: string): Promise<Archivo[]>;
@@ -340,6 +348,18 @@ export function crearRepositorioVerificaciones(
       return ((data ?? []) as unknown as ConEmpresa[]).map(
         (r) => r.organizaciones.nombre_comercial,
       );
+    },
+
+    async cerradasConRfc(rfcs) {
+      if (!rfcs.length) return [];
+      const { data, error } = await cliente
+        .from("empresas_cerradas")
+        .select("cerrada_en, historial")
+        .overlaps("rfcs", rfcs)
+        .order("cerrada_en", { ascending: false })
+        .limit(5);
+      if (error) fallo("buscar_cerradas", error);
+      return (data ?? []).map((e) => ({ cerradaEn: e.cerrada_en, historial: e.historial }));
     },
 
     async resolver(tipo, id, resultado, nota) {

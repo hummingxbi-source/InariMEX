@@ -76,6 +76,7 @@ function preparar({
     responsables: vi.fn(async () => []),
     mismoNombre: vi.fn(async () => []),
     mismoRfc: vi.fn(async () => []),
+    cerradasConRfc: vi.fn(async () => []),
     resolver: vi.fn(async (_tipo: string, _id: string, resultado: string) => {
       if (resultado === "correccion_pedida") {
         empresa.estado = "correccion_pedida";
@@ -180,6 +181,16 @@ describe("resolver", () => {
     await camposDe(servicio.resolver(ID, decision("aprobada")));
     expect(repo.quitar).not.toHaveBeenCalled();
   });
+});
+
+it("busca cuentas ya borradas con los mismos RFC", async () => {
+  const cerrada = { cerradaEn: ANTES, historial: [] };
+  const { servicio, repo } = preparar({
+    cambios: { cerradasConRfc: vi.fn(async () => [cerrada]) },
+  });
+  const { avisos, rfcs } = await servicio.expediente(ID);
+  expect(avisos.cerradas).toEqual([cerrada]);
+  expect(repo.cerradasConRfc).toHaveBeenCalledWith(rfcs.map((r) => r.rfc));
 });
 
 describe("documentos de una empresa rechazada", () => {

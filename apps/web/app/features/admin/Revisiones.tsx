@@ -1,11 +1,19 @@
 import { IconoAlerta, IconoPalomita } from "@inarimex/ui";
+import { fechaHora } from "./textos";
 
 /** Lo que necesita del expediente que manda el loader. */
 type DatosPorRevisar = {
   empresa: { nombre: string; sector: string; estado: string; seguridad: string };
   rfcs: { conConstancia: boolean }[];
   sucursales: { domicilio: string | null; municipio: string | null; cp: string | null }[];
-  avisos: { mismoNombre: string[]; mismoRfc: string[] };
+  avisos: {
+    mismoNombre: string[];
+    mismoRfc: string[];
+    cerradas: {
+      cerradaEn: string;
+      historial: { objeto: string; estado: string; motivo: string | null; fecha: string }[];
+    }[];
+  };
   identidad: { dominio: string | null };
 };
 
@@ -27,6 +35,17 @@ export function Revisiones({ expediente }: { expediente: DatosPorRevisar }) {
       ? { bien: false, texto: `Hay otra cuenta con este nombre: ${avisos.mismoNombre.join(", ")}` }
       : { bien: true, texto: "No hay otra cuenta con el mismo nombre" },
   ];
+  for (const c of avisos.cerradas) {
+    const casos = c.historial.map(
+      (h) => `${h.objeto} ${h.estado} el ${fechaHora(h.fecha)}${h.motivo ? ` (${h.motivo})` : ""}`,
+    );
+    app.push({
+      bien: false,
+      texto: `Este RFC tuvo otra cuenta, cerrada el ${fechaHora(c.cerradaEn)}: ${
+        casos.join("; ") || "sin pausas ni suspensiones"
+      }`,
+    });
+  }
   if (empresa.estado === "en_revision" && !rfcs.some((r) => r.conConstancia)) {
     app.push({ bien: false, texto: "No encontré el archivo de la constancia" });
   }

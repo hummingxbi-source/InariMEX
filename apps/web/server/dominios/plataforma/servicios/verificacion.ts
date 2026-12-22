@@ -3,6 +3,7 @@ import { EntradaInvalida, NoEncontrado } from "../../../nucleo";
 import {
   type Anotacion,
   type Archivo,
+  type EmpresaCerrada,
   type EmpresaRevisada,
   type EnCola,
   type RepositorioVerificaciones,
@@ -33,7 +34,7 @@ export type ExpedienteDeEmpresa = {
   historial: Anotacion[];
   /** Con qué se comprobó a quien registra. `dominio` solo si usó un correo propio. */
   identidad: { dominio: string | null; frente: boolean; reverso: boolean };
-  avisos: { mismoNombre: string[]; mismoRfc: string[] };
+  avisos: { mismoNombre: string[]; mismoRfc: string[]; cerradas: EmpresaCerrada[] };
   /** Lo que toca decidir ahora, o null si no hay nada pendiente. */
   porRevisar: PorRevisar | null;
   /** Cuántas cosas esperan decisión en esta empresa. */
@@ -158,13 +159,12 @@ export function crearServicioVerificaciones(repo: RepositorioVerificaciones) {
     async expediente(empresaId: string, revisar?: string | null): Promise<ExpedienteDeEmpresa> {
       const leido = await leer(empresaId);
       const { empresa, rfcs, sucursales, historial, identificacion, constancias } = leido;
-      const [responsables, mismoNombre, mismoRfc] = await Promise.all([
+      const claves = rfcs.map((r) => r.rfc);
+      const [responsables, mismoNombre, mismoRfc, cerradas] = await Promise.all([
         repo.responsables(empresaId),
         repo.mismoNombre(empresaId, empresa.nombre),
-        repo.mismoRfc(
-          empresaId,
-          rfcs.map((r) => r.rfc),
-        ),
+        repo.mismoRfc(empresaId, claves),
+        repo.cerradasConRfc(claves),
       ]);
       const pendientes = pendientesDe(leido);
       const comprobante = historial.find((h) => h.tipo === "correo_empresa" || h.tipo === "ine");
@@ -183,7 +183,7 @@ export function crearServicioVerificaciones(repo: RepositorioVerificaciones) {
           frente: hay("frente"),
           reverso: hay("reverso"),
         },
-        avisos: { mismoNombre, mismoRfc },
+        avisos: { mismoNombre, mismoRfc, cerradas },
         porRevisar: pendientes.find((p) => p.id === revisar) ?? pendientes[0] ?? null,
         pendientes: pendientes.length,
         documentosPorBorrar: hayPorBorrar(porBorrar(leido)),
