@@ -6,11 +6,14 @@ import {
   type Sesion,
   verificarTurnstile,
 } from "../../nucleo";
+import { crearCorreo } from "../../nucleo/correo";
 import { crearRepositorioAuth } from "./repositorios/auth";
+import { crearRepositorioCorreos } from "./repositorios/correo-outbox";
 import { crearRepositorioSegundoFactor } from "./repositorios/segundo-factor";
 import { crearRepositorioVerificaciones } from "./repositorios/verificacion";
 import { crearRepositorioVistaPrevia } from "./repositorios/vista-previa";
 import { crearServicioAcceso } from "./servicios/acceso";
+import { vaciarCorreos } from "./servicios/correos";
 import { crearServicioSegundoFactor } from "./servicios/segundo-factor";
 import { crearServicioVerificaciones } from "./servicios/verificacion";
 
@@ -54,6 +57,17 @@ export function servicioDeSegundoFactor(
 /** Cola de verificación de empresas. */
 export function servicioDeVerificaciones(sesion: Sesion, env: object) {
   return crearServicioVerificaciones(crearRepositorioVerificaciones(sesion, env));
+}
+
+/** Tarea de cada minuto: manda los correos que esperan en la cola. */
+export async function tareaCorreos(env: object) {
+  const correo = crearCorreo(env);
+  if (!correo) {
+    console.error("correo_sin_configurar");
+    return;
+  }
+  const resultado = await vaciarCorreos(crearRepositorioCorreos(env), correo);
+  if (resultado.enviados + resultado.fallidos > 0) console.info("correos", resultado);
 }
 
 /** "Vacantes cerca de ti" sin cuenta (vista previa pública, solo lectura). */

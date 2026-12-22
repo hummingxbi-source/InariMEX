@@ -6,3 +6,5 @@ SUPABASE_LLAVE_PUBLICA=
 SUPABASE_LLAVE_SERVICIO=
 # openssl rand -base64 32
 SESION_SECRETO=
+# Los correos en local llegan a http://127.0.0.1:55324 y no necesitan llave.
+# Staging y producción: `wrangler secret put RESEND_LLAVE --env staging`.

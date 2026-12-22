@@ -1,5 +1,6 @@
 import { createRequestHandler } from "react-router";
 import { conEncabezadosDeSeguridad, generarNonce } from "../server/nucleo/encabezados";
+import { correrTarea } from "./tareas";
 
 declare module "react-router" {
   export interface AppLoadContext {
@@ -22,5 +23,8 @@ export default {
     const nonce = generarNonce();
     const respuesta = await manejador(request, { cloudflare: { env, ctx }, nonce });
     return conEncabezadosDeSeguridad(respuesta, { nonce, ambiente: env.AMBIENTE });
+  },
+  async scheduled(tarea, env) {
+    await correrTarea(tarea.cron, env);
   },
 } satisfies ExportedHandler<Env>;

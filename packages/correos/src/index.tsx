@@ -1,0 +1,149 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { AVISOS, type Contenido } from "./avisos";
+
+// Correos de aviso (Parte C; A y B escriben los textos de los suyos en avisos.ts).
+
+export type Correo = { asunto: string; html: string; texto: string };
+
+const FIRMA = "Cada talento tiene su lugar.";
+
+/** Arma un aviso, o `null` si el tipo no existe o le faltan datos. */
+export function armarCorreo(tipo: string, datos: unknown, urlApp: string): Correo | null {
+  if (!Object.hasOwn(AVISOS, tipo)) return null;
+  const leido = AVISOS[tipo as keyof typeof AVISOS].safeParse(datos);
+  if (!leido.success) return null;
+  const c = leido.data;
+  const enlace = new URL(c.boton.ruta, urlApp).href;
+  return {
+    asunto: enUnaLinea(c.asunto),
+    html: `<!doctype html>${renderToStaticMarkup(<Plantilla contenido={c} enlace={enlace} />)}`,
+    texto: enTexto(c, enlace),
+  };
+}
+
+/** Los nombres los escriben personas: sin saltos de línea y con un largo razonable. */
+function enUnaLinea(asunto: string): string {
+  const limpio = asunto.replace(/[\s\p{Cc}]+/gu, " ").trim();
+  return limpio.length > 120 ? `${limpio.slice(0, 119)}…` : limpio;
+}
+
+function enTexto(c: Contenido, enlace: string): string {
+  return [
+    c.titulo,
+    ...c.parrafos,
+    ...(c.cita ? [`${c.cita.etiqueta}: ${c.cita.texto}`] : []),
+    `${c.boton.texto}: ${enlace}`,
+    `${FIRMA}\nEl zorro de InariMex`,
+    c.pie,
+  ].join("\n\n");
+}
+
+// Tablas y estilos en línea: es lo que entienden los programas de correo. Mismos colores que las
+// plantillas de Supabase Auth (supabase/templates).
+const TEXTO = { fontSize: 16, lineHeight: 1.5, color: "#3A4B6B", paddingBottom: 16 };
+
+function Plantilla({ contenido: c, enlace }: { contenido: Contenido; enlace: string }) {
+  return (
+    <html lang="es-MX">
+      <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width" />
+        <title>{c.titulo}</title>
+      </head>
+      <body
+        style={{
+          margin: 0,
+          padding: 0,
+          background: "#F6F1E8",
+          fontFamily: "'DM Sans',Arial,sans-serif",
+          color: "#1C3561",
+        }}
+      >
+        <table
+          role="presentation"
+          width="100%"
+          cellPadding={0}
+          cellSpacing={0}
+          style={{ background: "#F6F1E8", padding: "32px 16px" }}
+        >
+          <tbody>
+            <tr>
+              <td align="center">
+                <table
+                  role="presentation"
+                  width="100%"
+                  cellPadding={0}
+                  cellSpacing={0}
+                  style={{
+                    maxWidth: 480,
+                    background: "#FBF8F2",
+                    border: "1px solid #C9D2E1",
+                    borderRadius: 14,
+                    padding: 32,
+                    textAlign: "left",
+                  }}
+                >
+                  <tbody>
+                    <tr>
+                      <td style={{ fontSize: 22, fontWeight: 600, paddingBottom: 24 }}>
+                        Inari<span style={{ color: "#A95216" }}>MEX</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style={{ fontSize: 22, fontWeight: 600, paddingBottom: 12 }}>
+                        {c.titulo}
+                      </td>
+                    </tr>
+                    {c.parrafos.map((parrafo) => (
+                      <tr key={parrafo}>
+                        <td style={TEXTO}>{parrafo}</td>
+                      </tr>
+                    ))}
+                    {c.cita && (
+                      <tr>
+                        <td style={TEXTO}>
+                          <strong style={{ color: "#1C3561" }}>{c.cita.etiqueta}</strong>
+                          <br />
+                          <span style={{ whiteSpace: "pre-line" }}>{c.cita.texto}</span>
+                        </td>
+                      </tr>
+                    )}
+                    <tr>
+                      <td style={{ padding: "8px 0 24px" }}>
+                        <a
+                          href={enlace}
+                          style={{
+                            display: "inline-block",
+                            background: "#F3842E",
+                            color: "#1C3561",
+                            fontWeight: 600,
+                            fontSize: 16,
+                            textDecoration: "none",
+                            padding: "14px 24px",
+                            borderRadius: 8,
+                          }}
+                        >
+                          {c.boton.texto}
+                        </a>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style={TEXTO}>
+                        {FIRMA}
+                        <br />
+                        El zorro de InariMex
+                      </td>
+                    </tr>
+                    <tr>
+                      <td style={{ fontSize: 14, lineHeight: 1.5, color: "#55627C" }}>{c.pie}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </body>
+    </html>
+  );
+}
