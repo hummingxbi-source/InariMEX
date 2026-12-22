@@ -42,7 +42,7 @@ export default function Baja({ loaderData, actionData }: Route.ComponentProps) {
             Los correos importantes de tu cuenta te siguen llegando.
           </p>
         </header>
-        <Link to="/avisos" className={enlace}>
+        <Link to="/avisos/preferencias" className={enlace}>
           Cambiar mis avisos
         </Link>
       </MarcoAcceso>
@@ -68,7 +68,7 @@ export default function Baja({ loaderData, actionData }: Route.ComponentProps) {
           Entra a tu cuenta para elegir qué correos quieres.
         </Aviso>
       )}
-      <Link to="/avisos" className={enlace}>
+      <Link to="/avisos/preferencias" className={enlace}>
         Elegir qué correos recibo
       </Link>
     </MarcoAcceso>

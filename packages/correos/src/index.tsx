@@ -18,16 +18,28 @@ export function armarCorreo(
   urlApp: string,
   urlBaja?: string,
 ): Correo | null {
-  if (!Object.hasOwn(AVISOS, tipo)) return null;
-  const leido = AVISOS[tipo as keyof typeof AVISOS].safeParse(datos);
-  if (!leido.success) return null;
-  const c = leido.data;
+  const c = leer(tipo, datos);
+  if (!c) return null;
   const enlace = new URL(c.boton.ruta, urlApp).href;
   return {
     asunto: enUnaLinea(c.asunto),
     html: `<!doctype html>${renderToStaticMarkup(<Plantilla contenido={c} enlace={enlace} urlBaja={urlBaja} />)}`,
     texto: enTexto(c, enlace, urlBaja),
   };
+}
+
+/** El mismo aviso para la lista de la app (RF-61), o `null` si no se puede armar. */
+export function resumirAviso(
+  tipo: string,
+  datos: unknown,
+): { titulo: string; nota: string | null; ruta: string } | null {
+  const c = leer(tipo, datos);
+  return c && { titulo: enUnaLinea(c.asunto), nota: c.cita?.texto ?? null, ruta: c.boton.ruta };
+}
+
+function leer(tipo: string, datos: unknown): Contenido | null {
+  if (!Object.hasOwn(AVISOS, tipo)) return null;
+  return AVISOS[tipo as keyof typeof AVISOS].safeParse(datos).data ?? null;
 }
 
 /** Los nombres los escriben personas: sin saltos de línea y con un largo razonable. */

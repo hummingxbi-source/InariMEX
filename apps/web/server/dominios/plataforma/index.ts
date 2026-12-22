@@ -8,6 +8,7 @@ import {
 } from "../../nucleo";
 import { crearCorreo } from "../../nucleo/correo";
 import { crearRepositorioAuth } from "./repositorios/auth";
+import { crearRepositorioAvisos } from "./repositorios/avisos";
 import { crearRepositorioCorreos } from "./repositorios/correo-outbox";
 import { crearRepositorioCuenta } from "./repositorios/cuenta";
 import { crearRepositorioPreferencias } from "./repositorios/preferencias";
@@ -16,6 +17,7 @@ import { correrTareasDeVacantes } from "./repositorios/tareas-vacantes";
 import { crearRepositorioVerificaciones } from "./repositorios/verificacion";
 import { crearRepositorioVistaPrevia } from "./repositorios/vista-previa";
 import { crearServicioAcceso } from "./servicios/acceso";
+import { crearServicioAvisos } from "./servicios/avisos";
 import { vaciarCorreos } from "./servicios/correos";
 import { crearServicioCuenta } from "./servicios/cuenta";
 import { crearServicioPreferencias } from "./servicios/preferencias";
@@ -83,6 +85,11 @@ export function darDeBaja(env: object, llave: string): Promise<boolean> {
 /** Qué correos quiere recibir quien tiene la sesión. */
 export function servicioDePreferencias(sesion: Sesion, env: object) {
   return crearServicioPreferencias(crearRepositorioPreferencias(sesion, env));
+}
+
+/** Centro de avisos de quien tiene la sesión. */
+export function servicioDeAvisos(sesion: Sesion, env: object) {
+  return crearServicioAvisos(crearRepositorioAvisos(sesion, env));
 }
 
 /** Borrar la cuenta de quien tiene la sesión. */

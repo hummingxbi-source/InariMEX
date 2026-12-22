@@ -13,8 +13,10 @@ export default [
   route("vacantes-cerca", "routes/(publico)/vacantes-cerca.tsx"),
   route("salir", "routes/(publico)/salir.ts"),
 
-  // Parte C · avisos por correo
-  route("avisos", "routes/avisos/preferencias.tsx"),
+  // Parte C · avisos
+  route("avisos", "routes/avisos/lista.tsx"),
+  route("avisos/cuantos", "routes/avisos/cuantos.ts"),
+  route("avisos/preferencias", "routes/avisos/preferencias.tsx"),
   route("avisos/baja/:llave", "routes/avisos/baja.tsx"),
 
   // Parte C · mi cuenta

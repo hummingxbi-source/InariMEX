@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { cookieDeSesion, sesionDesdeTokens } from "../../../server/nucleo";
 import { entornoDePrueba, tokensDe } from "../../../server/nucleo/pruebas/apoyo";
 import { action as accionBaja, loader as cargarBaja } from "./baja";
+import { loader as cargarCuantos } from "./cuantos";
+import { action as accionLista, loader as cargarLista } from "./lista";
 import { action as accionPreferencias, loader as cargarPreferencias } from "./preferencias";
 
 // Quién pasa a /avisos y qué acepta el enlace de baja. Ninguna llega a la base.
@@ -39,6 +41,31 @@ async function argumentos({
 }
 
 describe("/avisos", () => {
+  it.each([
+    ["sin sesión", undefined, "/entrar?siguiente=%2Favisos"],
+    ["un administrador", "admin" as const, "/admin"],
+  ])("%s no entra", async (_, rol, destino) => {
+    const r = await cargarLista(await argumentos(rol ? { rol } : {})).catch((e: unknown) => e);
+    expect((r as Response).headers.get("Location")).toBe(destino);
+  });
+
+  it.each([
+    ["otro sitio", "https://malo.test", 403],
+    ["una fecha inventada", ORIGEN, 400],
+  ])("no marca nada con %s", async (_, origen, estado) => {
+    const r = await accionLista(await argumentos({ rol: "candidato", origen }));
+    expect((r as { init?: { status?: number } }).init?.status).toBe(estado);
+  });
+
+  it("la campana sin sesión cuenta cero, sin mandar a entrar", async () => {
+    const r = await cargarCuantos(await argumentos({}));
+    expect(r.status).toBe(200);
+    expect(r.headers.get("Cache-Control")).toContain("no-store");
+    expect(await r.json()).toEqual({ cuantos: 0 });
+  });
+});
+
+describe("/avisos/preferencias", () => {
   it.each([
     ["sin sesión", undefined, "/entrar?siguiente=%2Favisos"],
     ["un administrador", "admin" as const, "/admin"],

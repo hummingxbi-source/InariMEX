@@ -51,3 +51,8 @@ export const esquemaPreferenciaAvisos = z.object({
 export const esquemaLlaveDeBaja = z.uuid();
 
 export type FrecuenciaAvisos = z.output<typeof esquemaPreferenciaAvisos>["frecuencia"];
+
+/** RF-61: hasta qué aviso ya se vio (la fecha del más reciente en pantalla). */
+export const esquemaAvisosVistos = z.object({
+  hasta: z.iso.datetime({ offset: true, error: "Recarga la página y vuelve a intentar" }),
+});

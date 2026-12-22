@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { armarCorreo } from "./index";
+import { armarCorreo, resumirAviso } from "./index";
 
 const URL_APP = "https://app.prueba.test";
 const verificacion = {
@@ -128,5 +128,16 @@ describe("armarCorreo", () => {
   it("no arma un correo incompleto ni de un tipo desconocido", () => {
     expect(armarCorreo("invitacion_equipo", {}, URL_APP)).toBeNull();
     expect(armarCorreo("toString", {}, URL_APP)).toBeNull();
+  });
+});
+
+describe("resumirAviso", () => {
+  it("dice en la app lo mismo que el asunto del correo", () => {
+    expect(resumirAviso("verificacion_resuelta", verificacion)).toEqual({
+      titulo: armar("verificacion_resuelta", verificacion).asunto,
+      nota: "Falta el número exterior",
+      ruta: "/empresa/verificacion",
+    });
+    expect(resumirAviso("no_existe", {})).toBeNull();
   });
 });
