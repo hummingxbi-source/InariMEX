@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Envio } from "../../../nucleo/correo";
-import type { CorreoTomado, RepositorioCorreos } from "../repositorios/correo-outbox";
+import type { CorreoTomado } from "../repositorios/correo-outbox";
 import { vaciarCorreos } from "./correos";
 
 const bueno: CorreoTomado = {
@@ -8,6 +8,7 @@ const bueno: CorreoTomado = {
   tipo: "acceso_solicitado",
   correo: "duena@prueba.test",
   datos: { empresa: "Clínica", persona: "Ana", recordatorio: false },
+  baja: null,
 };
 
 function preparar(cola: CorreoTomado[], envios: Envio[]) {
@@ -15,7 +16,7 @@ function preparar(cola: CorreoTomado[], envios: Envio[]) {
     tomar: vi.fn(async () => cola),
     enviado: vi.fn(async () => {}),
     fallido: vi.fn(async () => {}),
-  } satisfies RepositorioCorreos;
+  };
   const enviar = vi.fn(async () => envios.shift() ?? { ok: true as const, proveedorId: "p" });
   return { repositorio, correo: { urlApp: "https://app.prueba.test", enviar } };
 }
@@ -33,6 +34,20 @@ describe("vaciarCorreos", () => {
     expect(repositorio.fallido).toHaveBeenCalledWith("c1", "http_500", false);
     expect(repositorio.enviado).toHaveBeenCalledWith("c2", "p");
     expect(JSON.stringify(registro.mock.calls)).not.toContain("duena@prueba.test");
+  });
+
+  it("pone el enlace de baja en el cuerpo y en el encabezado", async () => {
+    const { repositorio, correo } = preparar([{ ...bueno, baja: "llave" }, bueno], []);
+    await vaciarCorreos(repositorio, correo);
+    const url = "https://app.prueba.test/avisos/baja/llave";
+    expect(correo.enviar).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ urlBaja: url, texto: expect.stringContaining(url) }),
+    );
+    expect(correo.enviar).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ urlBaja: undefined }),
+    );
   });
 
   it("descarta el que no se puede armar o no tiene destino, sin enviarlo", async () => {

@@ -66,6 +66,7 @@ describe("armarCorreo", () => {
   });
 
   const vacante = { id: "e2000000-0000-4000-8000-000000000002", titulo: "Auxiliar" };
+  const postulacion = { ...vacante, empresa: "Clínica" };
 
   it("con una vacante lleva directo a ella; con varias, a la lista", () => {
     const una = armar("vacantes_por_vencer", { vacantes: [{ ...vacante, dias: 0 }] });
@@ -89,6 +90,39 @@ describe("armarCorreo", () => {
     });
     expect(mixto.asunto).toBe("Pausamos una vacante sin atender");
     expect(mixto.html).toContain("3 postulaciones sin abrir (pausada)");
+  });
+
+  it("confirma la postulación con el resumen de la vacante", () => {
+    const c = armar("postulacion_enviada", { ...postulacion, municipio: "Metepec" });
+    expect(c.texto).toContain("- Dónde: Metepec");
+    expect(c.texto).toContain(`${URL_APP}/candidato/postulaciones/${vacante.id}`);
+    expect(c.html).not.toContain("Dejar de recibir");
+  });
+
+  it.each([
+    ["vista", "ya vio tu postulación"],
+    ["entrevista", "quiere entrevistarte"],
+    ["descartado", "Novedades de tu postulación"],
+  ])("avisa el cambio a %s y deja darse de baja", (estado, asunto) => {
+    const baja = `${URL_APP}/avisos/baja/x`;
+    const c = armarCorreo("postulacion_movida", { ...postulacion, estado }, URL_APP, baja);
+    expect(c?.asunto).toContain(asunto);
+    expect(c?.html).toContain(`href="${baja}"`);
+    expect(c?.texto).toContain(baja);
+  });
+
+  it("junta a los postulantes nuevos por vacante", () => {
+    const una = armar("postulantes_nuevos", { vacantes: [{ ...vacante, nuevos: 1 }] });
+    expect(una.asunto).toBe("1 persona nueva en Auxiliar");
+    expect(una.texto).toContain(`/empresa/vacantes/${vacante.id}/postulantes`);
+    const varias = armar("postulantes_nuevos", {
+      vacantes: [
+        { ...vacante, nuevos: 1 },
+        { ...vacante, titulo: "Cocina", nuevos: 2 },
+      ],
+    });
+    expect(varias.asunto).toBe("3 personas nuevas en tus vacantes");
+    expect(varias.texto).toContain("- Cocina: 2 personas nuevas");
   });
 
   it("no arma un correo incompleto ni de un tipo desconocido", () => {

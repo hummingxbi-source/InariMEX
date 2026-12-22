@@ -9,12 +9,14 @@ import {
 import { crearCorreo } from "../../nucleo/correo";
 import { crearRepositorioAuth } from "./repositorios/auth";
 import { crearRepositorioCorreos } from "./repositorios/correo-outbox";
+import { crearRepositorioPreferencias } from "./repositorios/preferencias";
 import { crearRepositorioSegundoFactor } from "./repositorios/segundo-factor";
 import { correrTareasDeVacantes } from "./repositorios/tareas-vacantes";
 import { crearRepositorioVerificaciones } from "./repositorios/verificacion";
 import { crearRepositorioVistaPrevia } from "./repositorios/vista-previa";
 import { crearServicioAcceso } from "./servicios/acceso";
 import { vaciarCorreos } from "./servicios/correos";
+import { crearServicioPreferencias } from "./servicios/preferencias";
 import { crearServicioSegundoFactor } from "./servicios/segundo-factor";
 import { crearServicioVerificaciones } from "./servicios/verificacion";
 
@@ -69,6 +71,16 @@ export async function tareaCorreos(env: object) {
   }
   const resultado = await vaciarCorreos(crearRepositorioCorreos(env), correo);
   if (resultado.enviados + resultado.fallidos > 0) console.info("correos", resultado);
+}
+
+/** Baja con el enlace del correo, sin entrar: la llave es el permiso. */
+export function darDeBaja(env: object, llave: string): Promise<boolean> {
+  return crearRepositorioCorreos(env).darDeBaja(llave);
+}
+
+/** Qué correos quiere recibir quien tiene la sesión. */
+export function servicioDePreferencias(sesion: Sesion, env: object) {
+  return crearServicioPreferencias(crearRepositorioPreferencias(sesion, env));
 }
 
 /** Tarea diaria: vacantes vencidas, por vencer y sin atender. Las reglas viven en la base. */

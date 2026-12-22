@@ -13,6 +13,10 @@ export default [
   route("vacantes-cerca", "routes/(publico)/vacantes-cerca.tsx"),
   route("salir", "routes/(publico)/salir.ts"),
 
+  // Parte C · avisos por correo
+  route("avisos", "routes/avisos/preferencias.tsx"),
+  route("avisos/baja/:llave", "routes/avisos/baja.tsx"),
+
   // Parte A · candidato
   ...prefix("candidato", [
     index("routes/candidato/inicio.tsx"),

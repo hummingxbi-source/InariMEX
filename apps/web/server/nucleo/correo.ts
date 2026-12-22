@@ -4,7 +4,15 @@ import { z } from "zod";
  * Envío de correos (ADR-007). Local: Mailpit, la bandeja de prueba que trae Supabase
  * (http://127.0.0.1:55324); nada sale a internet. Staging y producción: Resend.
  */
-export type Mensaje = { id: string; para: string; asunto: string; html: string; texto: string };
+export type Mensaje = {
+  id: string;
+  para: string;
+  asunto: string;
+  html: string;
+  texto: string;
+  /** Página de baja. Con ella, Gmail y otros muestran su propio botón (RFC 8058). */
+  urlBaja?: string | undefined;
+};
 
 export type Envio =
   | { ok: true; proveedorId: string }
@@ -48,6 +56,7 @@ export function crearCorreo(env: object, pedir: typeof fetch = fetch): Correo | 
               Subject: m.asunto,
               HTML: m.html,
               Text: m.texto,
+              Headers: encabezadosDeBaja(m.urlBaja),
             },
           )
         : mandar(
@@ -61,10 +70,17 @@ export function crearCorreo(env: object, pedir: typeof fetch = fetch): Correo | 
               subject: m.asunto,
               html: m.html,
               text: m.texto,
+              headers: encabezadosDeBaja(m.urlBaja),
             },
           ),
   };
 }
+
+const encabezadosDeBaja = (url: string | undefined) =>
+  url && {
+    "List-Unsubscribe": `<${url}>`,
+    "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+  };
 
 async function mandar(
   pedir: typeof fetch,

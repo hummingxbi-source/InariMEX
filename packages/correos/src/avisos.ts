@@ -193,6 +193,83 @@ const sinAtender = z
     };
   });
 
+const PIE_CANDIDATO = "Te escribimos porque te postulaste en InariMex.";
+const postulacion = { id: z.uuid(), titulo: nombre, empresa: nombre };
+const botonDePostulacion = (id: string) => ({
+  texto: "Ver mi postulación",
+  ruta: `/candidato/postulaciones/${id}`,
+});
+
+const enviada = z.object({ ...postulacion, municipio: nombre }).transform(
+  (d): Contenido => ({
+    asunto: `Tu postulación a ${d.titulo} ya se envió`,
+    titulo: "¡Listo! Ya te postulaste",
+    parrafos: [
+      `${d.empresa} ya recibió tu CV.`,
+      "Entra a tu postulación cuando quieras para ver cómo va.",
+    ],
+    lista: [`Puesto: ${d.titulo}`, `Empresa: ${d.empresa}`, `Dónde: ${d.municipio}`],
+    boton: botonDePostulacion(d.id),
+    pie: PIE_CANDIDATO,
+  }),
+);
+
+const movida = z
+  .object({ ...postulacion, estado: z.enum(["vista", "entrevista", "descartado"]) })
+  .transform((d): Contenido => {
+    const { asunto, titulo, parrafos } = {
+      vista: {
+        asunto: `${d.empresa} ya vio tu postulación`,
+        titulo: "Ya vieron tu postulación",
+        parrafos: [
+          `${d.empresa} abrió tu postulación para ${d.titulo}.`,
+          "Por ahora no tienes que hacer nada.",
+        ],
+      },
+      entrevista: {
+        asunto: `${d.empresa} quiere entrevistarte`,
+        titulo: "¡Quieren entrevistarte!",
+        parrafos: [
+          `${d.empresa} te pasó a entrevista para ${d.titulo}.`,
+          "Entra a tu postulación para ver si te dejaron un mensaje.",
+        ],
+      },
+      descartado: {
+        asunto: `Novedades de tu postulación a ${d.titulo}`,
+        titulo: "Esta vez siguieron con otros perfiles",
+        parrafos: [
+          `${d.empresa} siguió con otras personas para ${d.titulo}. Gracias por postularte.`,
+          "Tu CV sigue listo para las demás vacantes.",
+        ],
+      },
+    }[d.estado];
+    return { asunto, titulo, parrafos, boton: botonDePostulacion(d.id), pie: PIE_CANDIDATO };
+  });
+
+const personas = (n: number) => (n === 1 ? "1 persona nueva" : `${n} personas nuevas`);
+
+const postulantes = z
+  .object({
+    vacantes: z
+      .array(z.object({ id: z.uuid(), titulo: nombre, nuevos: z.number().int().positive() }))
+      .min(1),
+  })
+  .transform(({ vacantes }): Contenido => {
+    const total = vacantes.reduce((suma, v) => suma + v.nuevos, 0);
+    const unica = vacantes.length === 1 && vacantes[0];
+    return {
+      asunto: `${personas(total)} ${unica ? `en ${unica.titulo}` : "en tus vacantes"}`,
+      titulo: total === 1 ? "Alguien se postuló" : `Se postularon ${total} personas`,
+      parrafos: ["Si las revisas pronto, es más fácil que sigan disponibles."],
+      lista: enLista(vacantes, (v) => `${v.titulo}: ${personas(v.nuevos)}`),
+      boton: {
+        texto: "Ver postulantes",
+        ruta: unica ? `/empresa/vacantes/${unica.id}/postulantes` : "/empresa",
+      },
+      pie: PIE_VACANTES,
+    };
+  });
+
 /** Cada tipo que acepta `correo_outbox.tipo`. Para agregar uno: aquí y en una migración. */
 export const AVISOS = {
   verificacion_resuelta: verificacion,
@@ -200,4 +277,7 @@ export const AVISOS = {
   acceso_solicitado: acceso,
   vacantes_por_vencer: porVencer,
   vacantes_sin_atender: sinAtender,
+  postulacion_enviada: enviada,
+  postulacion_movida: movida,
+  postulantes_nuevos: postulantes,
 };

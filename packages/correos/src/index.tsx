@@ -6,9 +6,18 @@ import { AVISOS, type Contenido } from "./avisos";
 export type Correo = { asunto: string; html: string; texto: string };
 
 const FIRMA = "Cada talento tiene su lugar.";
+const BAJA = "Dejar de recibir estos correos";
 
-/** Arma un aviso, o `null` si el tipo no existe o le faltan datos. */
-export function armarCorreo(tipo: string, datos: unknown, urlApp: string): Correo | null {
+/**
+ * Arma un aviso, o `null` si el tipo no existe o le faltan datos. `urlBaja` va solo en los que se
+ * pueden apagar.
+ */
+export function armarCorreo(
+  tipo: string,
+  datos: unknown,
+  urlApp: string,
+  urlBaja?: string,
+): Correo | null {
   if (!Object.hasOwn(AVISOS, tipo)) return null;
   const leido = AVISOS[tipo as keyof typeof AVISOS].safeParse(datos);
   if (!leido.success) return null;
@@ -16,8 +25,8 @@ export function armarCorreo(tipo: string, datos: unknown, urlApp: string): Corre
   const enlace = new URL(c.boton.ruta, urlApp).href;
   return {
     asunto: enUnaLinea(c.asunto),
-    html: `<!doctype html>${renderToStaticMarkup(<Plantilla contenido={c} enlace={enlace} />)}`,
-    texto: enTexto(c, enlace),
+    html: `<!doctype html>${renderToStaticMarkup(<Plantilla contenido={c} enlace={enlace} urlBaja={urlBaja} />)}`,
+    texto: enTexto(c, enlace, urlBaja),
   };
 }
 
@@ -27,7 +36,7 @@ function enUnaLinea(asunto: string): string {
   return limpio.length > 120 ? `${limpio.slice(0, 119)}…` : limpio;
 }
 
-function enTexto(c: Contenido, enlace: string): string {
+function enTexto(c: Contenido, enlace: string, urlBaja?: string): string {
   return [
     c.titulo,
     ...(c.lista ? [c.lista.map((renglon) => `- ${renglon}`).join("\n")] : []),
@@ -36,6 +45,7 @@ function enTexto(c: Contenido, enlace: string): string {
     `${c.boton.texto}: ${enlace}`,
     `${FIRMA}\nEl zorro de InariMex`,
     c.pie,
+    ...(urlBaja ? [`${BAJA}: ${urlBaja}`] : []),
   ].join("\n\n");
 }
 
@@ -43,7 +53,15 @@ function enTexto(c: Contenido, enlace: string): string {
 // plantillas de Supabase Auth (supabase/templates).
 const TEXTO = { fontSize: 16, lineHeight: 1.5, color: "#3A4B6B", paddingBottom: 16 };
 
-function Plantilla({ contenido: c, enlace }: { contenido: Contenido; enlace: string }) {
+function Plantilla({
+  contenido: c,
+  enlace,
+  urlBaja,
+}: {
+  contenido: Contenido;
+  enlace: string;
+  urlBaja?: string | undefined;
+}) {
   return (
     <html lang="es-MX">
       <head>
@@ -148,7 +166,17 @@ function Plantilla({ contenido: c, enlace }: { contenido: Contenido; enlace: str
                       </td>
                     </tr>
                     <tr>
-                      <td style={{ fontSize: 14, lineHeight: 1.5, color: "#55627C" }}>{c.pie}</td>
+                      <td style={{ fontSize: 14, lineHeight: 1.5, color: "#55627C" }}>
+                        {c.pie}
+                        {urlBaja && (
+                          <>
+                            <br />
+                            <a href={urlBaja} style={{ color: "#55627C" }}>
+                              {BAJA}
+                            </a>
+                          </>
+                        )}
+                      </td>
                     </tr>
                   </tbody>
                 </table>

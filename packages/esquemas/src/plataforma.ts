@@ -41,3 +41,13 @@ export const esquemaLlamada = z.object({
 
 export type DatosResolucion = z.output<typeof esquemaResolucion>;
 export type DatosLlamada = z.output<typeof esquemaLlamada>;
+
+/** Qué tan seguido quiere los correos que se pueden apagar (RF-62). */
+export const esquemaPreferenciaAvisos = z.object({
+  frecuencia: z.enum(["siempre", "diario", "nunca"], { error: "Elige una opción" }),
+});
+
+/** Llave del enlace "Dejar de recibir estos correos". */
+export const esquemaLlaveDeBaja = z.uuid();
+
+export type FrecuenciaAvisos = z.output<typeof esquemaPreferenciaAvisos>["frecuencia"];

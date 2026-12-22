@@ -34,6 +34,18 @@ describe("crearCorreo", () => {
     expect(new Headers(pedir.mock.calls[0]?.[1]?.headers).get("idempotency-key")).toBe("c1");
   });
 
+  it("lleva los encabezados de baja solo si se puede apagar", async () => {
+    const { pedir, correo } = conRespuesta(200, { id: "r1" });
+    await correo.enviar(mensaje);
+    await correo.enviar({ ...mensaje, urlBaja: "https://app.prueba.test/avisos/baja/x" });
+    const [esencial, opcional] = pedir.mock.calls.map(([, o]) => JSON.parse(String(o?.body)));
+    expect(esencial.headers).toBeUndefined();
+    expect(opcional.headers).toEqual({
+      "List-Unsubscribe": "<https://app.prueba.test/avisos/baja/x>",
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    });
+  });
+
   it.each([
     [422, "validation_error", true],
     [409, "invalid_idempotent_request", true],
