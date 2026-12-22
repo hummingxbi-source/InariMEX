@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { esquemaLlamada, esquemaResolucion } from "./plataforma";
+
+const base = {
+  tipo: "organizacion",
+  id: "e1000000-0000-4000-8000-000000000012",
+  version: "7",
+  resultado: "aprobada",
+};
+
+describe("esquemaResolucion", () => {
+  it("aprobar no pide motivo", () => {
+    expect(esquemaResolucion.parse(base).nota).toBe("");
+  });
+
+  it.each(["correccion_pedida", "rechazada"])(
+    "%s pide motivo, y espacios no cuentan",
+    (resultado) => {
+      expect(esquemaResolucion.safeParse({ ...base, resultado, nota: "   " }).success).toBe(false);
+      expect(esquemaResolucion.safeParse({ ...base, resultado, nota: "Falta el CP" }).success).toBe(
+        true,
+      );
+    },
+  );
+
+  it("en una sucursal o un RFC no se pide corrección", () => {
+    const datos = { ...base, resultado: "correccion_pedida", nota: "x" };
+    expect(esquemaResolucion.safeParse({ ...datos, tipo: "sucursal" }).success).toBe(false);
+    expect(esquemaResolucion.safeParse({ ...datos, tipo: "rfc" }).success).toBe(false);
+  });
+});
+
+it("la llamada siempre lleva nota", () => {
+  expect(esquemaLlamada.safeParse({ resultado: "aprobada", nota: "" }).success).toBe(false);
+});

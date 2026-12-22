@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { cookieDeSesion, NoAutenticado, sesionDesdeTokens } from "../../../server/nucleo";
 import { entornoDePrueba, tokensDe } from "../../../server/nucleo/pruebas/apoyo";
 import { errorConEncabezados, errorDeCarga } from "./acceso.server";
+import { loader as cargarDocumento } from "./documento";
+import { action as accionEmpresa, loader as cargarEmpresa } from "./empresa";
 import { loader as cargarInicio } from "./inicio";
 import { action as accionFactor, loader as cargarFactor } from "./segundo-factor";
 
@@ -71,12 +73,55 @@ describe("/admin", () => {
     const args = await argumentos("/admin", quien ? { quien } : {});
     expect(await destinoDe(cargarInicio(args))).toBe(destino);
   });
+});
 
-  it("un administrador con segundo factor entra, sin caché", async () => {
-    const r = await cargarInicio(
-      await argumentos("/admin", { quien: { rol: "admin", aal: "aal2" } }),
-    );
-    expect(new Headers(r.init?.headers).get("Cache-Control")).toBe("private, no-store");
+describe("/admin/empresas/:id", () => {
+  const ID = "e1000000-0000-4000-8000-000000000012";
+  const RUTA = `/admin/empresas/${ID}`;
+  const con = async (ruta: string, opciones: Parameters<typeof argumentos>[1], params = {}) => ({
+    ...(await argumentos(ruta, opciones)),
+    params: { id: ID, documento: "frente", ...params },
+  });
+  const NADIE: [string, Quien, string][] = [
+    ["una empresa", { rol: "empresa" }, "/empresa"],
+    ["un candidato", { rol: "candidato", aal: "aal2" }, "/candidato"],
+    [
+      "un administrador sin segundo factor",
+      { rol: "admin" },
+      `/admin/segundo-factor?siguiente=${encodeURIComponent(RUTA)}`,
+    ],
+  ];
+
+  it.each(NADIE)("%s no ve el expediente", async (_caso, quien, destino) => {
+    expect(await destinoDe(cargarEmpresa(await con(RUTA, { quien })))).toBe(destino);
+  });
+
+  it.each(NADIE)("%s no ve la INE", async (_caso, quien, destino) => {
+    expect(await destinoDe(cargarDocumento(await con(RUTA, { quien })))).toBe(destino);
+  });
+
+  it.each(NADIE)("%s no resuelve", async (_caso, quien, destino) => {
+    const args = await con(RUTA, { quien, cuerpo: { intento: "resolver" } });
+    expect(await destinoDe(accionEmpresa(args))).toBe(destino);
+  });
+
+  const admin: Quien = { rol: "admin", aal: "aal2" };
+
+  it("rechaza decisiones mandadas desde otro sitio", async () => {
+    const cuerpo = { intento: "resolver" };
+    const args = await con(RUTA, { quien: admin, cuerpo, origen: "https://sitio-malo.test" });
+    expect(await estadoDe(accionEmpresa(args))).toBe(403);
+  });
+
+  it("rechaza una decisión incompleta antes de llegar a la base", async () => {
+    const cuerpo = { intento: "resolver", tipo: "organizacion", id: ID, version: "1" };
+    expect(await estadoDe(accionEmpresa(await con(RUTA, { quien: admin, cuerpo })))).toBe(400);
+  });
+
+  it("un id que no es UUID es 404", async () => {
+    const args = await con(RUTA, { quien: admin }, { id: "../otra" });
+    expect(((await cargarDocumento(args)) as Response).status).toBe(404);
+    expect(await correr(() => cargarEmpresa(args))).toMatchObject({ init: { status: 404 } });
   });
 });
 

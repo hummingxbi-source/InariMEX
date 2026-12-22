@@ -8,11 +8,15 @@ import {
 } from "../../nucleo";
 import { crearRepositorioAuth } from "./repositorios/auth";
 import { crearRepositorioSegundoFactor } from "./repositorios/segundo-factor";
+import { crearRepositorioVerificaciones } from "./repositorios/verificacion";
 import { crearRepositorioVistaPrevia } from "./repositorios/vista-previa";
 import { crearServicioAcceso } from "./servicios/acceso";
 import { crearServicioSegundoFactor } from "./servicios/segundo-factor";
+import { crearServicioVerificaciones } from "./servicios/verificacion";
 
+export type { EnCola } from "./repositorios/verificacion";
 export type { VacantePublica } from "./repositorios/vista-previa";
+export type { ExpedienteDeEmpresa } from "./servicios/verificacion";
 export type { VistaPrevia } from "./servicios/vista-previa";
 
 import { crearServicioVistaPrevia } from "./servicios/vista-previa";
@@ -45,6 +49,11 @@ export function servicioDeSegundoFactor(
     repo: crearRepositorioSegundoFactor(sesion, env),
     limitar: crearLimite(env.LIMITE_ACCESO, "segundo-factor"),
   });
+}
+
+/** Cola de verificación de empresas. */
+export function servicioDeVerificaciones(sesion: Sesion, env: object) {
+  return crearServicioVerificaciones(crearRepositorioVerificaciones(sesion, env));
 }
 
 /** "Vacantes cerca de ti" sin cuenta (vista previa pública, solo lectura). */

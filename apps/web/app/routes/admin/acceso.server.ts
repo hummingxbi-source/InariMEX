@@ -1,10 +1,12 @@
 import { data, redirect } from "react-router";
+import { z } from "zod";
 import { destinoTrasEntrar, reglasPlataforma } from "../../../server/dominios/plataforma";
 import {
   autorizar,
   cookieDeCierre,
   errorDeFormulario,
   NoAutenticado,
+  NoEncontrado,
   obtenerSesion,
   Prohibido,
   type Regla,
@@ -51,12 +53,24 @@ export async function entrarComoAdmin(
   }
 }
 
+const esquemaId = z.uuid();
+
+/** Id de la empresa que viene en la URL. Si no es un UUID, es "no encontrado" (404). */
+export function idDeEmpresa(params: { id?: string }): string {
+  const resultado = esquemaId.safeParse(params.id);
+  if (!resultado.success) throw new NoEncontrado();
+  return resultado.data;
+}
+
 /** Error de un loader: si la sesión ya no sirve, la cierra y manda a entrar otra vez. */
 export function errorDeCarga(error: unknown): never {
   if (error instanceof NoAutenticado) {
     throw redirect("/entrar?siguiente=%2Fadmin", {
       headers: { "Set-Cookie": cookieDeCierre(), "Cache-Control": "private, no-store" },
     });
+  }
+  if (error instanceof NoEncontrado) {
+    throw data(null, { status: 404, headers: { "Cache-Control": "private, no-store" } });
   }
   throw error;
 }

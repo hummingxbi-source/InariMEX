@@ -1,45 +1,85 @@
-import { Boton, Logo, Tarjeta } from "@inarimex/ui";
-import { data, Form } from "react-router";
+import { Aviso, clasesBoton, Tarjeta } from "@inarimex/ui";
+import { data, Link } from "react-router";
+import { servicioDeVerificaciones } from "../../../server/dominios/plataforma";
+import { MarcoAdmin } from "../../features/admin/MarcoAdmin";
+import { espera, NOMBRE_REVISION } from "../../features/admin/textos";
 import type { Route } from "./+types/inicio";
-import { encabezadosPrivados, entrarComoAdmin } from "./acceso.server";
+import { encabezadosPrivados, entrarComoAdmin, errorDeCarga } from "./acceso.server";
 
-// Entrada del panel de administración (Parte C). PENDIENTE (C): aquí van la cola de verificación,
-// el tablero (RF-80) y la moderación.
+// Cola de verificación de empresas: lo más antiguo primero. PENDIENTE (C): tablero (RF-80) y
+// moderación.
 
 export function meta(_: Route.MetaArgs) {
-  return [{ title: "Administración · InariMex" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Empresas por revisar · InariMex" }, { name: "robots", content: "noindex" }];
 }
 
 export const headers = encabezadosPrivados;
 
 export async function loader({ request, context }: Route.LoaderArgs) {
-  const { encabezados } = await entrarComoAdmin(request, context.cloudflare.env);
-  return data(null, { headers: encabezados });
+  const env = context.cloudflare.env;
+  const { sesion, encabezados } = await entrarComoAdmin(request, env);
+  try {
+    const cola = await servicioDeVerificaciones(sesion, env).cola();
+    return data({ ...cola, ahora: Date.now() }, { headers: encabezados });
+  } catch (error) {
+    return errorDeCarga(error);
+  }
 }
 
-export default function InicioAdmin() {
+export default function ColaDeVerificacion({ loaderData }: Route.ComponentProps) {
+  const { porRevisar, porBorrar, ahora } = loaderData;
   return (
-    <div className="min-h-dvh">
-      <header className="border-b border-mist bg-paper-2">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-3">
-          <Logo />
-          <Form method="post" action="/salir">
-            <Boton type="submit" variante="contorno">
-              Salir
-            </Boton>
-          </Form>
-        </div>
-      </header>
-      <main className="mx-auto flex max-w-5xl flex-col gap-6 px-6 py-10">
-        <h1 className="text-3xl font-semibold">Administración</h1>
+    <MarcoAdmin
+      titulo="Empresas por revisar"
+      detalle="Les prometimos respuesta en hasta 1 día hábil. Arriba está quien lleva más tiempo esperando."
+    >
+      {porBorrar.length > 0 && (
+        <Aviso tono="error">
+          <p>Quedaron documentos personales sin borrar. Ábrela y bórralos:</p>
+          <ul className="mt-1">
+            {porBorrar.map((e) => (
+              <li key={e.id}>
+                <Link to={`/admin/empresas/${e.id}`} className="underline underline-offset-4">
+                  {e.nombre}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Aviso>
+      )}
+      {porRevisar.length === 0 ? (
         <Tarjeta>
-          <p className="text-lg text-navy">Entraste con tu segundo factor.</p>
+          <p className="text-lg text-navy">No hay empresas esperando.</p>
           <p className="mt-1 text-ink-soft">
-            Aquí vas a revisar y aprobar a las empresas. Todavía no hay nada que atender desde esta
-            pantalla.
+            Cuando una mande sus datos, aparece aquí para que la revises.
           </p>
         </Tarjeta>
-      </main>
-    </div>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {porRevisar.map((e) => (
+            <li
+              key={`${e.tipo}-${e.id}`}
+              className="flex flex-col gap-4 rounded-tarjeta border border-mist bg-paper-2 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+            >
+              <div className="min-w-0">
+                <h2 className="text-lg font-semibold break-words text-navy">{e.empresa}</h2>
+                <p className="text-ink-soft">
+                  {NOMBRE_REVISION[e.tipo]}
+                  {e.detalle && ` · ${e.detalle}`}
+                </p>
+                <p className="text-sm text-ink-muted">{espera(e.desde, ahora)}</p>
+              </div>
+              <Link
+                to={`/admin/empresas/${e.empresaId}?revisar=${e.id}`}
+                className={clasesBoton("contorno")}
+                aria-label={`Revisar ${e.empresa}`}
+              >
+                Revisar
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </MarcoAdmin>
   );
 }

@@ -1,0 +1,43 @@
+import { z } from "zod";
+
+// Panel de administración (Parte C): revisión de empresas (RF-95 a RF-97).
+
+const nota = z
+  .string()
+  .trim()
+  .max(500, { error: "Puedes escribir hasta 500 caracteres" })
+  .default("");
+
+/**
+ * La decisión sobre una empresa, una sucursal nueva o un RFC nuevo. `version` identifica lo que vio
+ * quien revisa: si la empresa lo cambió después, el servidor pide revisarlo otra vez.
+ */
+export const esquemaResolucion = z
+  .object({
+    tipo: z.enum(["organizacion", "sucursal", "rfc"], { error: "No reconocemos esa revisión" }),
+    id: z.uuid({ error: "No reconocemos esa revisión" }),
+    version: z.string().min(1, { error: "Recarga la página y vuelve a intentar" }).max(200),
+    resultado: z.enum(["aprobada", "correccion_pedida", "rechazada"], {
+      error: "Elige qué decidiste",
+    }),
+    nota,
+  })
+  .refine((d) => d.resultado === "aprobada" || d.nota !== "", {
+    path: ["nota"],
+    error: "Escribe el motivo. La empresa lo va a leer",
+  })
+  .refine((d) => d.resultado !== "correccion_pedida" || d.tipo === "organizacion", {
+    path: ["resultado"],
+    error: "Aquí solo puedes aprobar o rechazar",
+  });
+
+/** Llamada al teléfono público de la empresa. Es una nota interna. */
+export const esquemaLlamada = z.object({
+  resultado: z.enum(["aprobada", "rechazada"], { error: "Elige cómo salió la llamada" }),
+  nota: nota.refine((v) => v !== "", {
+    error: "Escribe a qué número llamaste y con quién hablaste",
+  }),
+});
+
+export type DatosResolucion = z.output<typeof esquemaResolucion>;
+export type DatosLlamada = z.output<typeof esquemaLlamada>;
