@@ -155,7 +155,7 @@
   (Emmanuel, 8 dic)
 - [ ] **Lee `docs/IDENTIDAD.md`, sección 6 (D-014):** ideas para la bienvenida, "revisa tu correo", 404, el aviso de sin conexión, los correos, el `Boton` cargando y mover `Zorro`/`Esperas` a `packages/ui`. Opina qué te late. (Emmanuel, 8 dic)
 - [ ] **Opina sobre X-04** (notificaciones en el celular): es solo una propuesta de Emmanuel, no se hace por ahora. Revisa qué te tocaría y si te parece. (Emmanuel, 8 dic)
-- [ ] **Falta `TURNSTILE_SECRETO` en `apps/web/.dev.vars.example`.** Sin esa variable el Worker no arranca en local (`leerEntorno` la exige). En local va la llave de prueba de Cloudflare `1x0000000000000000000000000000000AA`. (Emmanuel, 8 dic)
+- [x] ✅ (22 dic, `c/higiene`) **Falta `TURNSTILE_SECRETO` en `apps/web/.dev.vars.example`.** Sin esa variable el Worker no arranca en local (`leerEntorno` la exige). En local va la llave de prueba de Cloudflare `1x0000000000000000000000000000000AA`. (Emmanuel, 8 dic)
 - [ ] Revisar #10 y #13: tocan RLS, migraciones y Storage. (Emmanuel, 8 dic)
 - [ ] ¿Para cuándo los catálogos de `sectores`, `municipios` (INEGI) y `etiquetas`? A los usa para el sector, el municipio, las habilidades y las certificaciones. (Emmanuel, 8 dic)
 - [ ] Re-codificar la foto en el **servidor** para quitar metadatos (ARQUITECTURA 9.4). Hoy la re-dibuja el navegador, y el servidor solo revisa que sea WebP o JPEG. (Emmanuel, 8 dic)
@@ -170,7 +170,7 @@
 - [ ] **El aviso de "sin conexión" tapa el botón principal.** Es fijo abajo y cubre "Guardar y seguir" del asistente, así que sin internet no se puede tocar. ¿Le das margen inferior a la página mientras se ve, o lo pasas arriba? (Emmanuel, 8 dic)
 - [ ] `apps/web/vite.config.ts`: #15 y #23 le agregan `optimizeDeps: { include: ["zod"] }` (ya está en `muestra-11-diciembre`). Solo afecta el modo desarrollo: sin eso, el borrador del CV da 504 "Outdated Optimize Dep" la primera vez. Revísalo cuando se fusione. (Emmanuel, 8 dic)
 - [ ] El `Aviso` de tono atención en `packages/ui` usa `orange-100` de fondo. Emmanuel lo siente pálido; si se ajusta, que sea ahí para que cambie en todas las pantallas. (Emmanuel, 8 dic)
-- [ ] `Permissions-Policy` incluye `bluetooth`, que Chrome no reconoce y marca en consola. Es inofensivo. (Emmanuel, 8 dic)
+- [x] ✅ (22 dic, `c/higiene`) `Permissions-Policy` incluye `bluetooth`, que Chrome no reconoce y marca en consola. Es inofensivo. (Emmanuel, 8 dic)
 - [ ] `supabase/config.jsonc` ahora declara el bucket `fotos-candidatos` con sus fotos de prueba (#13). Se suben solas con `supabase start` y `db reset`; no hace falta `seed buckets` (en local falla con "Direct IP access is not allowed"). (Emmanuel, 8 dic)
 
 - [ ] **Límite de peticiones al postularse (ADR-016):** un binding de Rate Limiting para `postular` (por usuario), como `LIMITE_ACCESO`. Cuando exista, A lo conecta en la action de `/candidato/vacantes/:id`. (Emmanuel, 9 dic, D-027)

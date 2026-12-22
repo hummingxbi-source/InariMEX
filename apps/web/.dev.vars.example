@@ -6,3 +6,5 @@ SUPABASE_LLAVE_PUBLICA=
 SUPABASE_LLAVE_SERVICIO=
 # openssl rand -base64 32
 SESION_SECRETO=
+# Llave de prueba pública de Cloudflare: siempre aprueba. La real solo va en staging y producción.
+TURNSTILE_SECRETO=1x0000000000000000000000000000000AA
