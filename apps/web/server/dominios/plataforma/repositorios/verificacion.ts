@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Sesion } from "../../../nucleo";
+import { NoAutenticado, type Sesion } from "../../../nucleo";
 import { clienteDeUsuario } from "../../../nucleo/supabase/usuario";
 
 /** La base no aceptó la decisión. `pista` dice qué regla falló (hint). */
@@ -17,6 +17,8 @@ export type EstadoVerificacion =
   | "correccion_pedida"
   | "rechazada"
   | "verificada";
+
+export type EstadoSeguridad = "normal" | "pausada" | "suspendida" | "cierre_solicitado";
 
 export type EnCola = {
   tipo: TipoRevision;
@@ -36,7 +38,17 @@ export type EmpresaRevisada = {
   sede: string | null;
   descripcion: string | null;
   estado: EstadoVerificacion;
-  seguridad: string;
+  seguridad: EstadoSeguridad;
+};
+
+/** Un cambio de toda la empresa. */
+export type EventoSeguridad = { id: number; estado: string; motivo: string | null; fecha: string };
+export type EmpresaEncontrada = {
+  id: string;
+  nombre: string;
+  municipio: string;
+  estado: EstadoVerificacion;
+  seguridad: EstadoSeguridad;
 };
 
 export type RfcRevisado = {
@@ -110,6 +122,13 @@ export type RepositorioVerificaciones = {
   /** Empresas verificadas que aparecieron en la lista y nadie ha revisado. */
   coincidencias69b(empresaId?: string): Promise<Coincidencia69b[]>;
   anotarRevision69b(empresaId: string, nota: string): Promise<void>;
+  /** Por parte del nombre o por el RFC completo. */
+  buscar(texto: string): Promise<EmpresaEncontrada[]>;
+  /** Pausadas, suspendidas o en cierre. */
+  detenidas(): Promise<EmpresaEncontrada[]>;
+  /** Lo más nuevo primero. */
+  eventosSeguridad(empresaId: string): Promise<EventoSeguridad[]>;
+  cambiarSeguridad(empresaId: string, estado: EstadoSeguridad, motivo: string): Promise<void>;
   resolver(tipo: TipoRevision, id: string, resultado: string, nota: string): Promise<void>;
   anotarLlamada(empresaId: string, resultado: string, nota: string): Promise<void>;
   archivos(bucket: BucketDeRevision, empresaId: string): Promise<Archivo[]>;
@@ -131,7 +150,11 @@ export type RepositorioVerificaciones = {
 const MAXIMO_EN_COLA = 100;
 const POR_TANDA = 100;
 
+/** La sesión sigue vigente, pero la cuenta ya no es de administrador (D-088): hay que entrar otra vez. */
+const SIN_PERMISO = "sin_permiso";
+
 function fallo(operacion: string, error?: { code?: string; hint?: string | null } | null): never {
+  if (error?.hint === SIN_PERMISO) throw new NoAutenticado();
   if (error?.hint && /^[a-z_]+$/.test(error.hint)) throw new ResolucionRechazada(error.hint);
   // Sin nombres, RFC ni rutas (RNF-38).
   console.error("admin_verificacion_fallo", { operacion, codigo: error?.code });
@@ -140,6 +163,22 @@ function fallo(operacion: string, error?: { code?: string; hint?: string | null 
 
 /** `ilike` sin comodines: compara el nombre completo sin importar mayúsculas. */
 const literal = (texto: string) => texto.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+const COLUMNAS_EMPRESA = "id, nombre_comercial, municipio, estado_verificacion, estado_seguridad";
+type FilaEmpresa = {
+  id: string;
+  nombre_comercial: string;
+  municipio: string;
+  estado_verificacion: EstadoVerificacion;
+  estado_seguridad: EstadoSeguridad;
+};
+const comoEncontrada = (e: FilaEmpresa): EmpresaEncontrada => ({
+  id: e.id,
+  nombre: e.nombre_comercial,
+  municipio: e.municipio,
+  estado: e.estado_verificacion,
+  seguridad: e.estado_seguridad,
+});
 
 type ConEmpresa = { organizaciones: { nombre_comercial: string } };
 
@@ -414,6 +453,70 @@ export function crearRepositorioVerificaciones(
         p_nota: nota,
       });
       if (error) fallo("anotar_69b", error);
+    },
+
+    async buscar(texto) {
+      const [porNombre, porRfc] = await Promise.all([
+        cliente
+          .from("organizaciones")
+          .select(COLUMNAS_EMPRESA)
+          .ilike("nombre_comercial", `%${literal(texto)}%`)
+          .order("nombre_comercial")
+          .limit(20),
+        cliente
+          .from("organizacion_rfc")
+          .select(`organizaciones!organizacion_rfc_organizacion_id_fkey!inner(${COLUMNAS_EMPRESA})`)
+          .eq("rfc", texto.toUpperCase())
+          .limit(5),
+      ]);
+      if (porNombre.error) fallo("buscar_por_nombre", porNombre.error);
+      if (porRfc.error) fallo("buscar_por_rfc", porRfc.error);
+      const filas = [
+        ...((porRfc.data ?? []) as unknown as { organizaciones: FilaEmpresa }[]).map(
+          (r) => r.organizaciones,
+        ),
+        ...((porNombre.data ?? []) as unknown as FilaEmpresa[]),
+      ];
+      return [...new Map(filas.map((e) => [e.id, comoEncontrada(e)])).values()];
+    },
+
+    async detenidas() {
+      const { data, error } = await cliente
+        .from("organizaciones")
+        .select(COLUMNAS_EMPRESA)
+        .neq("estado_seguridad", "normal")
+        .order("actualizado_en", { ascending: false })
+        .limit(50);
+      if (error) fallo("leer_detenidas", error);
+      return ((data ?? []) as unknown as FilaEmpresa[]).map(comoEncontrada);
+    },
+
+    async eventosSeguridad(empresaId) {
+      const { data, error } = await cliente
+        .from("seguridad_eventos")
+        .select("id, a_estado, motivo, creado_en")
+        .eq("organizacion_id", empresaId)
+        .is("sucursal_id", null)
+        .is("vacante_id", null)
+        .order("id", { ascending: false })
+        .limit(20);
+      if (error) fallo("leer_seguridad", error);
+      return (data ?? []).map((e) => ({
+        id: e.id,
+        estado: e.a_estado,
+        motivo: e.motivo,
+        fecha: e.creado_en,
+      }));
+    },
+
+    async cambiarSeguridad(empresaId, estado, motivo) {
+      const { error } = await cliente.rpc("cambiar_seguridad", {
+        p_objeto: "organizacion",
+        p_id: empresaId,
+        p_estado: estado,
+        p_motivo: motivo || null,
+      });
+      if (error) fallo("cambiar_seguridad", error);
     },
 
     async resolver(tipo, id, resultado, nota) {

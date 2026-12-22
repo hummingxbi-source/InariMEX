@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { esquemaLlamada, esquemaResolucion, esquemaRevision69b } from "./plataforma";
+import {
+  esquemaLlamada,
+  esquemaResolucion,
+  esquemaRevision69b,
+  esquemaSeguridad,
+} from "./plataforma";
 
 const base = {
   tipo: "organizacion",
@@ -37,4 +42,17 @@ it("la llamada siempre lleva nota", () => {
 it("la revisión de la lista 69-B siempre lleva nota", () => {
   expect(esquemaRevision69b.safeParse({ nota: "  " }).success).toBe(false);
   expect(esquemaRevision69b.parse({ nota: " Ya lo aclaró " }).nota).toBe("Ya lo aclaró");
+});
+
+it("pausar o suspender pide motivo; reactivar no", () => {
+  const desde = "normal";
+  for (const estado of ["pausada", "suspendida"]) {
+    expect(esquemaSeguridad.safeParse({ desde, estado, nota: " " }).success).toBe(false);
+    expect(esquemaSeguridad.safeParse({ desde, estado, nota: "Reportes" }).success).toBe(true);
+  }
+  expect(esquemaSeguridad.safeParse({ desde: "pausada", estado: "normal" }).success).toBe(true);
+  // El cierre lo pide el dueño, no el panel.
+  expect(
+    esquemaSeguridad.safeParse({ desde, estado: "cierre_solicitado", nota: "x" }).success,
+  ).toBe(false);
 });

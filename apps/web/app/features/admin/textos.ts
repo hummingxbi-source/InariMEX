@@ -14,6 +14,15 @@ export const NOMBRE_ESTADO = {
   verificada: "Verificada",
 } as const;
 
+export const NOMBRE_SEGURIDAD = {
+  normal: "Activa",
+  pausada: "Pausada",
+  suspendida: "Suspendida",
+  cierre_solicitado: "En cierre",
+} as const;
+
+export type EstadoSeguridad = keyof typeof NOMBRE_SEGURIDAD;
+
 const NOMBRE_ANOTACION: Record<string, string> = {
   "resolucion:enviada": "La empresa mandó sus datos",
   "resolucion:aprobada": "Aprobada",

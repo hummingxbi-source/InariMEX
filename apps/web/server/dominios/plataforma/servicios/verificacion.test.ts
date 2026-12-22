@@ -81,6 +81,10 @@ function preparar({
     enLista69b: vi.fn(async () => []),
     coincidencias69b: vi.fn(async () => []),
     anotarRevision69b: vi.fn(async () => undefined),
+    buscar: vi.fn(async () => []),
+    detenidas: vi.fn(async () => []),
+    eventosSeguridad: vi.fn(async () => []),
+    cambiarSeguridad: vi.fn(async () => undefined),
     resolver: vi.fn(async (_tipo: string, _id: string, resultado: string) => {
       if (resultado === "correccion_pedida") {
         empresa.estado = "correccion_pedida";
@@ -195,6 +199,49 @@ it("busca cuentas ya borradas con los mismos RFC", async () => {
   const { avisos, rfcs } = await servicio.expediente(ID);
   expect(avisos.cerradas).toEqual([cerrada]);
   expect(repo.cerradasConRfc).toHaveBeenCalledWith(rfcs.map((r) => r.rfc));
+});
+
+describe("pausar empresas", () => {
+  const pausar = { desde: "normal", estado: "pausada", nota: "Dos reportes" } as const;
+
+  it("guarda el cambio con su motivo", async () => {
+    const { servicio, repo } = preparar();
+    await servicio.cambiarSeguridad(ID, pausar);
+    expect(repo.cambiarSeguridad).toHaveBeenCalledWith(ID, "pausada", "Dos reportes");
+  });
+
+  it("si otra persona ya la había suspendido, no la reactiva sin que lo vea", async () => {
+    const { servicio, repo } = preparar();
+    const datos = { desde: "pausada", estado: "normal", nota: "" } as const;
+    expect(await camposDe(servicio.cambiarSeguridad(ID, datos))).toEqual({
+      formulario: MENSAJES_VERIFICACION.seguridad,
+    });
+    expect(repo.cambiarSeguridad).not.toHaveBeenCalled();
+  });
+
+  it("si la base no acepta el cambio, pide revisar", async () => {
+    const { servicio } = preparar({
+      cambios: {
+        cambiarSeguridad: vi.fn(async () => {
+          throw new ResolucionRechazada("transicion_invalida");
+        }),
+      },
+    });
+    expect(await camposDe(servicio.cambiarSeguridad(ID, pausar))).toEqual({
+      formulario: MENSAJES_VERIFICACION.seguridad,
+    });
+  });
+
+  it.each([
+    [null, false],
+    [" a ", false],
+    [" Clínica ", true],
+  ])("busca %j: %s", async (texto, busca) => {
+    const { servicio, repo } = preparar();
+    expect(await servicio.buscar(texto)).toEqual(busca ? [] : null);
+    if (busca) expect(repo.buscar).toHaveBeenCalledWith("Clínica");
+    else expect(repo.buscar).not.toHaveBeenCalled();
+  });
 });
 
 describe("lista 69-B", () => {

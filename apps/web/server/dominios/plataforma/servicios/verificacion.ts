@@ -1,13 +1,21 @@
-import type { DatosLlamada, DatosResolucion, DatosRevision69b } from "@inarimex/esquemas";
+import {
+  type DatosLlamada,
+  type DatosResolucion,
+  type DatosRevision69b,
+  type DatosSeguridad,
+  esquemaBuscarEmpresa,
+} from "@inarimex/esquemas";
 import { EntradaInvalida, NoEncontrado } from "../../../nucleo";
 import {
   type Anotacion,
   type Archivo,
   type Coincidencia69b,
   type EmpresaCerrada,
+  type EmpresaEncontrada,
   type EmpresaRevisada,
   type EnCola,
   type EnLista69b,
+  type EventoSeguridad,
   type RepositorioVerificaciones,
   ResolucionRechazada,
   type Responsable,
@@ -34,6 +42,7 @@ export type ExpedienteDeEmpresa = {
   sucursales: SucursalRevisada[];
   responsables: Responsable[];
   historial: Anotacion[];
+  eventosSeguridad: EventoSeguridad[];
   /** Con qué se comprobó a quien registra. `dominio` solo si usó un correo propio. */
   identidad: { dominio: string | null; frente: boolean; reverso: boolean };
   avisos: { mismoNombre: string[]; mismoRfc: string[]; cerradas: EmpresaCerrada[] };
@@ -59,6 +68,7 @@ export const MENSAJES_VERIFICACION = {
   cambio:
     "La empresa cambió sus datos o alguien ya resolvió esto. Revisa otra vez antes de decidir.",
   motivo: "Escribe el motivo. La empresa lo va a leer",
+  seguridad: "Alguien ya cambió el estado de esta empresa. Revisa cómo está antes de decidir.",
 } as const;
 
 /** La tarea corre cada semana: más que esto son varias fallas seguidas. */
@@ -152,15 +162,18 @@ export function crearServicioVerificaciones(repo: RepositorioVerificaciones) {
       porRevisar: EnCola[];
       porBorrar: { id: string; nombre: string }[];
       en69b: Coincidencia69b[];
+      detenidas: EmpresaEncontrada[];
     }> {
-      const [empresas, sucursales, rfcs, conIne, conConstancia, en69b] = await Promise.all([
-        repo.empresasEnRevision(),
-        repo.sucursalesPendientes(),
-        repo.rfcPendientes(),
-        repo.resueltasConIdentificacion(),
-        repo.resueltasConConstancia(),
-        repo.coincidencias69b(),
-      ]);
+      const [empresas, sucursales, rfcs, conIne, conConstancia, en69b, detenidas] =
+        await Promise.all([
+          repo.empresasEnRevision(),
+          repo.sucursalesPendientes(),
+          repo.rfcPendientes(),
+          repo.resueltasConIdentificacion(),
+          repo.resueltasConConstancia(),
+          repo.coincidencias69b(),
+          repo.detenidas(),
+        ]);
       const candidatas = new Map([...conIne, ...conConstancia].map((e) => [e.id, e]));
       const confirmadas = [];
       for (const e of [...candidatas.values()].slice(0, 20)) {
@@ -172,6 +185,7 @@ export function crearServicioVerificaciones(repo: RepositorioVerificaciones) {
         ),
         porBorrar: confirmadas,
         en69b,
+        detenidas,
       };
     },
 
@@ -179,16 +193,25 @@ export function crearServicioVerificaciones(repo: RepositorioVerificaciones) {
       const leido = await leer(empresaId);
       const { empresa, rfcs, sucursales, historial, identificacion, constancias } = leido;
       const claves = rfcs.map((r) => r.rfc);
-      const [responsables, mismoNombre, mismoRfc, cerradas, lista, encontrados, sinRevisar] =
-        await Promise.all([
-          repo.responsables(empresaId),
-          repo.mismoNombre(empresaId, empresa.nombre),
-          repo.mismoRfc(empresaId, claves),
-          repo.cerradasConRfc(claves),
-          repo.lista69b(),
-          repo.enLista69b(claves),
-          repo.coincidencias69b(empresaId),
-        ]);
+      const [
+        responsables,
+        mismoNombre,
+        mismoRfc,
+        cerradas,
+        lista,
+        encontrados,
+        sinRevisar,
+        eventosSeguridad,
+      ] = await Promise.all([
+        repo.responsables(empresaId),
+        repo.mismoNombre(empresaId, empresa.nombre),
+        repo.mismoRfc(empresaId, claves),
+        repo.cerradasConRfc(claves),
+        repo.lista69b(),
+        repo.enLista69b(claves),
+        repo.coincidencias69b(empresaId),
+        repo.eventosSeguridad(empresaId),
+      ]);
       const pendientes = pendientesDe(leido);
       const comprobante = historial.find((h) => h.tipo === "correo_empresa" || h.tipo === "ine");
       const hay = (nombre: string) => identificacion.some((a) => a.nombre === nombre);
@@ -201,6 +224,7 @@ export function crearServicioVerificaciones(repo: RepositorioVerificaciones) {
         sucursales,
         responsables,
         historial,
+        eventosSeguridad,
         identidad: {
           dominio: comprobante?.tipo === "correo_empresa" ? comprobante.nota : null,
           frente: hay("frente"),
@@ -264,6 +288,26 @@ export function crearServicioVerificaciones(repo: RepositorioVerificaciones) {
         return { borrado: true };
       } catch {
         return { borrado: false };
+      }
+    },
+
+    /** Null si el texto es muy corto para buscar. */
+    async buscar(texto: string | null): Promise<EmpresaEncontrada[] | null> {
+      const { data } = esquemaBuscarEmpresa.safeParse(texto);
+      return data ? repo.buscar(data) : null;
+    },
+
+    /** Pausa, suspende o reactiva la empresa completa. La base le avisa. */
+    async cambiarSeguridad(empresaId: string, datos: DatosSeguridad): Promise<void> {
+      const empresa = await repo.empresa(empresaId);
+      if (!empresa) throw new NoEncontrado();
+      const cambio = new EntradaInvalida({ formulario: MENSAJES_VERIFICACION.seguridad });
+      if (empresa.seguridad !== datos.desde) throw cambio;
+      try {
+        await repo.cambiarSeguridad(empresaId, datos.estado, datos.nota);
+      } catch (error) {
+        if (error instanceof ResolucionRechazada) throw cambio;
+        throw error;
       }
     },
 

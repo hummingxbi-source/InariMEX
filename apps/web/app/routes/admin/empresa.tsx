@@ -1,4 +1,9 @@
-import { esquemaLlamada, esquemaResolucion, esquemaRevision69b } from "@inarimex/esquemas";
+import {
+  esquemaLlamada,
+  esquemaResolucion,
+  esquemaRevision69b,
+  esquemaSeguridad,
+} from "@inarimex/esquemas";
 import { Aviso, Boton, Tarjeta } from "@inarimex/ui";
 import { data, Form, redirect, useNavigation } from "react-router";
 import { servicioDeVerificaciones } from "../../../server/dominios/plataforma";
@@ -10,11 +15,13 @@ import {
 } from "../../../server/nucleo";
 import { MarcoAdmin } from "../../features/admin/MarcoAdmin";
 import { Revisiones } from "../../features/admin/Revisiones";
+import { Seguridad } from "../../features/admin/Seguridad";
 import {
   fechaHora,
   LISTA_69B_SAT,
   NOMBRE_ESTADO,
   NOMBRE_REVISION,
+  NOMBRE_SEGURIDAD,
   nombreAnotacion,
   SITUACION_69B,
 } from "../../features/admin/textos";
@@ -48,6 +55,9 @@ const HECHO: Record<string, string> = {
   resuelta: "Guardé tu decisión. No quedan documentos personales por borrar.",
   correccion: "Guardé tu decisión. La empresa ya puede ver qué corregir.",
   llamada: "Anoté la llamada.",
+  normal: "La empresa ya está activa otra vez. Le avisé.",
+  pausada: "Pausé la empresa y le avisé del motivo.",
+  suspendida: "Suspendí la empresa y le avisé del motivo.",
   lista: "Anoté tu revisión. Te aviso otra vez solo si cambia su situación.",
   borrado: "Listo, ya no quedan documentos personales por borrar.",
 };
@@ -95,6 +105,11 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     if (intento === "llamada") {
       await servicio.anotarLlamada(id, validar(esquemaLlamada, formulario));
       return listo("llamada");
+    }
+    if (intento === "seguridad") {
+      const cambio = validar(esquemaSeguridad, formulario);
+      await servicio.cambiarSeguridad(id, cambio);
+      return listo(cambio.estado);
     }
     if (intento === "lista") {
       await servicio.revisar69b(id, validar(esquemaRevision69b, formulario));
@@ -178,7 +193,7 @@ export default function ExpedienteEmpresa({ loaderData, actionData }: Route.Comp
   return (
     <MarcoAdmin
       titulo={empresa.nombre}
-      detalle={`${NOMBRE_SECTOR[empresa.sector]} · ${NOMBRE_ESTADO[empresa.estado]}`}
+      detalle={`${NOMBRE_SECTOR[empresa.sector]} · ${NOMBRE_ESTADO[empresa.estado]}${empresa.seguridad === "normal" ? "" : ` · ${NOMBRE_SEGURIDAD[empresa.seguridad]}`}`}
       regresar={{ a: "/admin", texto: "Empresas por revisar" }}
     >
       {hecho && !actionData && <Aviso tono="exito">{hecho}</Aviso>}
@@ -415,6 +430,13 @@ export default function ExpedienteEmpresa({ loaderData, actionData }: Route.Comp
           </section>
         </>
       )}
+
+      <Seguridad
+        estado={empresa.seguridad}
+        eventos={expediente.eventosSeguridad}
+        errores={errores("seguridad")}
+        guardando={enCurso === "seguridad"}
+      />
 
       {historial.length > 0 && (
         <section className="flex flex-col gap-4">

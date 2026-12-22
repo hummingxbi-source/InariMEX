@@ -46,6 +46,23 @@ describe("armarCorreo", () => {
     expect(c.texto).toContain(`${URL_APP}/registro`);
   });
 
+  it.each([
+    ["empresa", "pausada", null, "Pausamos la cuenta de Clínica"],
+    ["empresa", "suspendida", null, "Suspendimos la cuenta de Clínica"],
+    ["sucursal", "pausada", "Neza", "Pausamos la sucursal Neza"],
+    ["vacante", "normal", "Enfermera", "Reactivamos la vacante Enfermera"],
+  ])("avisa de %s %s", (que, estado, nombre, asunto) => {
+    const c = armar("seguridad_cambiada", {
+      empresa: "Clínica",
+      que,
+      nombre,
+      estado,
+      motivo: "Dos reportes",
+    });
+    expect(c.asunto).toBe(asunto);
+    expect(c.texto).toContain("Motivo: Dos reportes");
+  });
+
   it("distingue la solicitud de su recordatorio", () => {
     const datos = { empresa: "Clínica", persona: "Ana Prueba", recordatorio: false };
     expect(armar("acceso_solicitado", datos).asunto).toBe("Ana Prueba pide entrar a Clínica");

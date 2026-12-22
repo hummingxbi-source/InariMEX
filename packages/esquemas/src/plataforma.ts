@@ -44,6 +44,27 @@ export const esquemaRevision69b = z.object({
   nota: nota.refine((v) => v !== "", { error: "Escribe qué revisaste y qué decidiste" }),
 });
 
+/**
+ * Pausar, suspender o reactivar una empresa. `desde` es el estado que vio quien decide: si alguien lo
+ * cambió después, el servidor pide revisarlo otra vez.
+ */
+export const esquemaSeguridad = z
+  .object({
+    desde: z.enum(["normal", "pausada", "suspendida", "cierre_solicitado"], {
+      error: "Recarga la página y vuelve a intentar",
+    }),
+    estado: z.enum(["normal", "pausada", "suspendida"], { error: "Elige qué quieres hacer" }),
+    nota,
+  })
+  .refine((d) => d.estado === "normal" || d.nota !== "", {
+    path: ["nota"],
+    error: "Escribe el motivo. La empresa lo va a leer",
+  });
+
+/** Buscar una empresa por su nombre o su RFC. */
+export const esquemaBuscarEmpresa = z.string().trim().min(2).max(80);
+
+export type DatosSeguridad = z.output<typeof esquemaSeguridad>;
 export type DatosRevision69b = z.output<typeof esquemaRevision69b>;
 export type DatosResolucion = z.output<typeof esquemaResolucion>;
 export type DatosLlamada = z.output<typeof esquemaLlamada>;

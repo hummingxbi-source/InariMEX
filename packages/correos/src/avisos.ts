@@ -270,6 +270,51 @@ const postulantes = z
     };
   });
 
+const seguridad = z
+  .object({
+    empresa: nombre,
+    que: z.enum(["empresa", "sucursal", "vacante"]),
+    nombre: nombre.nullable(),
+    estado: z.enum(["normal", "pausada", "suspendida"]),
+    motivo: nombre.nullable(),
+  })
+  .transform((d): Contenido => {
+    const cosa = {
+      empresa: `la cuenta de ${d.empresa}`,
+      sucursal: d.nombre ? `la sucursal ${d.nombre}` : "una de tus sucursales",
+      vacante: d.nombre ? `la vacante ${d.nombre}` : "una de tus vacantes",
+    }[d.que];
+    const cita = d.motivo ? { etiqueta: "Motivo", texto: d.motivo } : undefined;
+    const comun = {
+      cita,
+      boton: { texto: "Entrar a mi cuenta", ruta: "/empresa" },
+      pie: PIE_CUENTA,
+    };
+    if (d.estado === "normal") {
+      return {
+        ...comun,
+        asunto: `Reactivamos ${cosa}`,
+        titulo: "Todo vuelve a funcionar",
+        parrafos: [
+          `Ya reactivamos ${cosa}.`,
+          "Las vacantes publicadas recuperan los días que estuvieron ocultas.",
+        ],
+      };
+    }
+    const suspendida = d.estado === "suspendida";
+    return {
+      ...comun,
+      asunto: `${suspendida ? "Suspendimos" : "Pausamos"} ${cosa}`,
+      titulo: suspendida ? "Suspendimos tu acceso" : "Hicimos una pausa para revisar",
+      parrafos: [
+        `${suspendida ? "Suspendimos" : "Pausamos"} ${cosa}.`,
+        d.que === "vacante"
+          ? "Los candidatos no la ven y no recibe postulaciones. Lo demás sigue igual."
+          : "Mientras tanto, sus vacantes no se ven, no llegan postulaciones y no puedes abrir los datos de tus postulantes.",
+      ],
+    };
+  });
+
 /** Cada tipo que acepta `correo_outbox.tipo`. Para agregar uno: aquí y en una migración. */
 export const AVISOS = {
   verificacion_resuelta: verificacion,
@@ -280,4 +325,5 @@ export const AVISOS = {
   postulacion_enviada: enviada,
   postulacion_movida: movida,
   postulantes_nuevos: postulantes,
+  seguridad_cambiada: seguridad,
 };
