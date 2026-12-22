@@ -5,6 +5,8 @@ export type Contenido = {
   asunto: string;
   titulo: string;
   parrafos: string[];
+  /** Un renglón por cosa (por ejemplo, cada vacante). */
+  lista?: string[];
   /** Texto que escribió una persona (por ejemplo, el motivo). Va aparte para que se note. */
   cita?: { etiqueta: string; texto: string };
   boton: { texto: string; ruta: string };
@@ -104,9 +106,98 @@ const acceso = z.object({ empresa: nombre, persona: nombre, recordatorio: z.bool
   }),
 );
 
+const RENGLONES = 10;
+
+/** Los primeros renglones y cuántos faltan, para que el correo no crezca sin fin. */
+function enLista<T>(cosas: T[], renglon: (cosa: T) => string): string[] {
+  const sobran = cosas.length - RENGLONES;
+  const primeros = cosas.slice(0, RENGLONES).map(renglon);
+  return sobran > 0 ? [...primeros, `Y ${sobran} más`] : primeros;
+}
+
+/** Con una sola vacante, el botón lleva directo a ella. */
+const botonDeVacantes = (vacantes: { id: string }[]) =>
+  vacantes.length === 1 && vacantes[0]
+    ? { texto: "Ver mi vacante", ruta: `/empresa/vacantes/${vacantes[0].id}` }
+    : { texto: "Ver mis vacantes", ruta: "/empresa" };
+
+const enDias = (dias: number) =>
+  dias === 0 ? "vence hoy" : dias === 1 ? "vence mañana" : `vence en ${dias} días`;
+
+const PIE_VACANTES = "Te escribimos porque manejas estas vacantes en InariMex.";
+
+const porVencer = z
+  .object({
+    vacantes: z
+      .array(z.object({ id: z.uuid(), titulo: nombre, dias: z.number().int().min(0) }))
+      .min(1),
+  })
+  .transform(({ vacantes }): Contenido => {
+    const [unica] = vacantes;
+    const una = vacantes.length === 1 && unica;
+    return {
+      asunto: una
+        ? `Tu vacante ${una.titulo} ${enDias(una.dias)}`
+        : `${vacantes.length} vacantes están por vencer`,
+      titulo: una ? `Tu vacante ${enDias(una.dias)}` : "Tienes vacantes por vencer",
+      parrafos: [
+        "Al vencer, los candidatos dejan de verla y ya no recibe postulaciones. Las que ya llegaron siguen en tu cuenta.",
+      ],
+      lista: enLista(vacantes, (v) => `${v.titulo}: ${enDias(v.dias)}`),
+      boton: botonDeVacantes(vacantes),
+      pie: PIE_VACANTES,
+    };
+  });
+
+const postulaciones = (n: number) =>
+  n === 1 ? "1 postulación sin abrir" : `${n} postulaciones sin abrir`;
+
+const sinAtender = z
+  .object({
+    vacantes: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          titulo: nombre,
+          sin_abrir: z.number().int().positive(),
+          pausada: z.boolean(),
+        }),
+      )
+      .min(1),
+  })
+  .transform(({ vacantes }): Contenido => {
+    const pausadas = vacantes.filter((v) => v.pausada).length;
+    const hayPausadas = pausadas > 0;
+    return {
+      asunto: hayPausadas
+        ? pausadas === 1
+          ? "Pausamos una vacante sin atender"
+          : `Pausamos ${pausadas} vacantes sin atender`
+        : "Hay personas esperando tu respuesta",
+      titulo: hayPausadas ? "Pausamos vacantes con personas esperando" : "Hay personas esperando",
+      parrafos: [
+        ...(hayPausadas
+          ? [
+              "Las pausadas ya no reciben postulaciones. Entra a la vacante y reactívala cuando quieras; el resto de tu cuenta sigue igual.",
+            ]
+          : [
+              "Abre al menos una para que la vacante siga activa. Si nadie las revisa, podemos pausarla.",
+            ]),
+      ],
+      lista: enLista(
+        vacantes,
+        (v) => `${v.titulo}: ${postulaciones(v.sin_abrir)}${v.pausada ? " (pausada)" : ""}`,
+      ),
+      boton: botonDeVacantes(vacantes),
+      pie: PIE_VACANTES,
+    };
+  });
+
 /** Cada tipo que acepta `correo_outbox.tipo`. Para agregar uno: aquí y en una migración. */
 export const AVISOS = {
   verificacion_resuelta: verificacion,
   invitacion_equipo: invitacion,
   acceso_solicitado: acceso,
+  vacantes_por_vencer: porVencer,
+  vacantes_sin_atender: sinAtender,
 };

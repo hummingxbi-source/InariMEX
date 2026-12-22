@@ -65,6 +65,32 @@ describe("armarCorreo", () => {
     expect(c.html.match(/<a /g)).toHaveLength(1);
   });
 
+  const vacante = { id: "e2000000-0000-4000-8000-000000000002", titulo: "Auxiliar" };
+
+  it("con una vacante lleva directo a ella; con varias, a la lista", () => {
+    const una = armar("vacantes_por_vencer", { vacantes: [{ ...vacante, dias: 0 }] });
+    expect(una.asunto).toBe("Tu vacante Auxiliar vence hoy");
+    expect(una.texto).toContain(`${URL_APP}/empresa/vacantes/${vacante.id}`);
+    const varias = armar("vacantes_por_vencer", {
+      vacantes: Array.from({ length: 12 }, () => ({ ...vacante, dias: 5 })),
+    });
+    expect(varias.asunto).toBe("12 vacantes están por vencer");
+    expect(varias.texto).toContain("Y 2 más");
+    expect(varias.texto).toMatch(/\/empresa\n/);
+  });
+
+  it("distingue recordar de pausar", () => {
+    const recordar = { ...vacante, sin_abrir: 1, pausada: false };
+    expect(armar("vacantes_sin_atender", { vacantes: [recordar] }).texto).toContain(
+      "Auxiliar: 1 postulación sin abrir\n",
+    );
+    const mixto = armar("vacantes_sin_atender", {
+      vacantes: [recordar, { ...recordar, sin_abrir: 3, pausada: true }],
+    });
+    expect(mixto.asunto).toBe("Pausamos una vacante sin atender");
+    expect(mixto.html).toContain("3 postulaciones sin abrir (pausada)");
+  });
+
   it("no arma un correo incompleto ni de un tipo desconocido", () => {
     expect(armarCorreo("invitacion_equipo", {}, URL_APP)).toBeNull();
     expect(armarCorreo("toString", {}, URL_APP)).toBeNull();

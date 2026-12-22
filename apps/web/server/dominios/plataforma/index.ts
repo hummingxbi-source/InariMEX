@@ -10,6 +10,7 @@ import { crearCorreo } from "../../nucleo/correo";
 import { crearRepositorioAuth } from "./repositorios/auth";
 import { crearRepositorioCorreos } from "./repositorios/correo-outbox";
 import { crearRepositorioSegundoFactor } from "./repositorios/segundo-factor";
+import { correrTareasDeVacantes } from "./repositorios/tareas-vacantes";
 import { crearRepositorioVerificaciones } from "./repositorios/verificacion";
 import { crearRepositorioVistaPrevia } from "./repositorios/vista-previa";
 import { crearServicioAcceso } from "./servicios/acceso";
@@ -68,6 +69,11 @@ export async function tareaCorreos(env: object) {
   }
   const resultado = await vaciarCorreos(crearRepositorioCorreos(env), correo);
   if (resultado.enviados + resultado.fallidos > 0) console.info("correos", resultado);
+}
+
+/** Tarea diaria: vacantes vencidas, por vencer y sin atender. Las reglas viven en la base. */
+export async function tareaVacantes(env: object) {
+  console.info("vacantes", await correrTareasDeVacantes(env));
 }
 
 /** "Vacantes cerca de ti" sin cuenta (vista previa pública, solo lectura). */

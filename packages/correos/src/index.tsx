@@ -30,6 +30,7 @@ function enUnaLinea(asunto: string): string {
 function enTexto(c: Contenido, enlace: string): string {
   return [
     c.titulo,
+    ...(c.lista ? [c.lista.map((renglon) => `- ${renglon}`).join("\n")] : []),
     ...c.parrafos,
     ...(c.cita ? [`${c.cita.etiqueta}: ${c.cita.texto}`] : []),
     `${c.boton.texto}: ${enlace}`,
@@ -94,6 +95,18 @@ function Plantilla({ contenido: c, enlace }: { contenido: Contenido; enlace: str
                         {c.titulo}
                       </td>
                     </tr>
+                    {c.lista && (
+                      <tr>
+                        <td style={TEXTO}>
+                          <ul style={{ margin: 0, paddingLeft: 20 }}>
+                            {c.lista.map((renglon, i) => (
+                              // biome-ignore lint/suspicious/noArrayIndexKey: es HTML fijo y dos renglones pueden ser iguales.
+                              <li key={i}>{renglon}</li>
+                            ))}
+                          </ul>
+                        </td>
+                      </tr>
+                    )}
                     {c.parrafos.map((parrafo) => (
                       <tr key={parrafo}>
                         <td style={TEXTO}>{parrafo}</td>
