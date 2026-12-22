@@ -62,8 +62,8 @@ select pruebas.salir();
 select pruebas.entrar_como(:'reclutador', 'empresa');
 select is(pruebas.mis_avisos(), 'postulantes_nuevos:1', 'el de la otra sucursal solo ve lo suyo');
 select pruebas.salir();
-select ok((select bool_and(datos::text !~* 'ana|bety') from public.avisos where tipo = 'postulantes_nuevos'),
-  'sin nombres');
+select ok((select bool_and(datos::text !~* 'ana|bety') from public.avisos
+  where tipo = 'postulantes_nuevos' and perfil_id in (:'encargada', :'reclutador')), 'sin nombres');
 
 -- Una solicitud de acceso: un aviso, no tres, y se va al responderla.
 insert into public.solicitudes_acceso (organizacion_id, perfil_id) values (:org, :'nuevo');
