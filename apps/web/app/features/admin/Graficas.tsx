@@ -1,7 +1,7 @@
-import { unir } from "@inarimex/ui";
 import { useState } from "react";
 
 // Gráficas del tablero (RF-80), sin librerías: un solo color por gráfica y siempre con su número.
+// Las barras son SVG porque la CSP ignora los style="" que llegan en el HTML.
 
 const numero = new Intl.NumberFormat("es-MX");
 export const conComas = (n: number) => numero.format(n);
@@ -31,12 +31,14 @@ export function Medidor({
         <span className="text-4xl font-semibold">{conComas(valor)}</span>
         <span className="text-lg text-ink-soft">{` de ${conComas(meta)}`}</span>
       </p>
-      <div aria-hidden="true" className="h-3 overflow-hidden rounded-full bg-sky-200">
-        <div
-          className="h-full rounded-full bg-sky-600"
-          style={{ width: `${Math.min(100, (valor / meta) * 100)}%` }}
+      <svg aria-hidden="true" className="block h-3 w-full rounded-full bg-sky-200">
+        <rect
+          width={`${Math.min(100, (valor / meta) * 100)}%`}
+          height="100%"
+          rx="6"
+          className="fill-sky-600"
         />
-      </div>
+      </svg>
       <p className="font-medium text-navy">
         {cumplida
           ? "¡Meta cumplida!"
@@ -87,13 +89,16 @@ export function PorDia({
                   onPointerEnter={() => setElegido(d.dia)}
                   onPointerDown={() => setElegido(d.dia)}
                 >
-                  <div
-                    className={unir(
-                      "w-full max-w-6 rounded-t-[4px]",
-                      d.dia === elegido ? "bg-navy" : "bg-sky-600",
-                    )}
-                    style={{ height: `${(d.cuantos / maximo) * 100}%` }}
-                  />
+                  {/* La barra baja más allá del borde: así solo se redondea arriba. */}
+                  <svg aria-hidden="true" className="block h-full w-full max-w-6">
+                    <rect
+                      y={`${100 - (d.cuantos / maximo) * 100}%`}
+                      width="100%"
+                      height="110%"
+                      rx="4"
+                      className={d.dia === elegido ? "fill-navy" : "fill-sky-600"}
+                    />
+                  </svg>
                 </div>
               ))}
             </div>
@@ -116,13 +121,26 @@ export function PorCategoria({ filas }: { filas: { nombre: string; cuantos: numb
       {filas.map((f) => (
         <div key={f.nombre} className="grid grid-cols-[7rem_1fr] items-center gap-3">
           <dt className="text-navy">{f.nombre}</dt>
-          <dd className="flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className="h-5 rounded-r-[4px] bg-sky-600"
-              style={{ width: `calc((100% - 3.5rem) * ${f.cuantos / maximo})` }}
-            />
-            <span className="font-medium text-navy">{conComas(f.cuantos)}</span>
+          {/* El espacio de la derecha es para el número de la barra más larga. */}
+          <dd className="pr-14">
+            <span className="sr-only">{conComas(f.cuantos)}</span>
+            <svg aria-hidden="true" className="block h-5 w-full overflow-visible">
+              <rect
+                width={`${(f.cuantos / maximo) * 100}%`}
+                height="100%"
+                rx="4"
+                className="fill-sky-600"
+              />
+              <text
+                x={`${(f.cuantos / maximo) * 100}%`}
+                y="50%"
+                dx={f.cuantos > 0 ? 8 : 0}
+                dominantBaseline="central"
+                className="fill-navy font-medium"
+              >
+                {conComas(f.cuantos)}
+              </text>
+            </svg>
           </dd>
         </div>
       ))}
