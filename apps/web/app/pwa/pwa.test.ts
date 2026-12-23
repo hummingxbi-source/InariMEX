@@ -18,13 +18,35 @@ describe("manifiesto (RF-90)", () => {
   });
 
   it("cada ícono existe en public/ con el tamaño que dice", () => {
-    for (const icono of manifiesto.icons) {
+    const deAccesos = manifiesto.shortcuts.flatMap((a) => a.icons);
+    for (const icono of [...manifiesto.icons, ...deAccesos]) {
       const ruta = join(publico, icono.src);
       expect(existsSync(ruta), icono.src).toBe(true);
       if (icono.type !== "image/png") continue;
       // Ancho y alto vienen en el encabezado IHDR del PNG (bytes 16 a 23).
       const png = readFileSync(ruta);
       expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, icono.src).toBe(icono.sizes);
+    }
+  });
+
+  it("los accesos directos llevan a rutas que existen y piden sesión (D-100)", () => {
+    const rutas = readFileSync(join(import.meta.dirname, "../routes.ts"), "utf8");
+    // Android enseña solo tres: primero los que pide RF-90.
+    expect(manifiesto.shortcuts.map((a) => a.name)).toEqual([
+      "Vacantes para ti",
+      "Mis postulaciones",
+      "Publicar vacante",
+      "Mi CV",
+    ]);
+    for (const { url } of manifiesto.shortcuts) {
+      const [, rol, ...resto] = url.split("/");
+      expect(["candidato", "empresa"], url).toContain(rol);
+      const archivo = rutas.match(
+        new RegExp(`route\\("${resto.join("/")}", "(routes/${rol}/[^"]+)"`),
+      )?.[1];
+      expect(archivo, url).toBeDefined();
+      const pantalla = readFileSync(join(import.meta.dirname, "..", archivo ?? ""), "utf8");
+      expect(pantalla, url).toMatch(/entrarComo(Candidato|Empresa)\(request/);
     }
   });
 
