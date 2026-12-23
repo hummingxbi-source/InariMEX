@@ -225,6 +225,76 @@ describe("vacante · paso 2, condiciones", () => {
   });
 });
 
+describe("vacante · jornada y salario mínimo (RF-106)", () => {
+  const valido = {
+    sueldoMin: "12,000",
+    sueldoMax: "15,000",
+    turno: "matutino",
+    contrato: "planta",
+    prestaciones: ["de_ley"],
+    municipio: "Toluca",
+  };
+
+  it("sin jornada queda en tiempo completo y sin horas queda en null", () => {
+    const r = esquemaVacanteCondiciones.parse(valido);
+    expect(r.jornada).toBe("tiempo_completo");
+    expect(r.horasSemana).toBeNull();
+  });
+
+  it("acepta las tres jornadas y guarda las horas como número", () => {
+    const r = esquemaVacanteCondiciones.parse({
+      ...valido,
+      jornada: "medio_tiempo",
+      horasSemana: "24",
+    });
+    expect(r.jornada).toBe("medio_tiempo");
+    expect(r.horasSemana).toBe(24);
+  });
+
+  it("rechaza una jornada inventada", () => {
+    expect(errores(esquemaVacanteCondiciones.safeParse({ ...valido, jornada: "destajo" }))).toEqual(
+      ["jornada"],
+    );
+  });
+
+  it("tiempo completo no puede ofrecer menos del salario mínimo", () => {
+    expect(
+      errores(
+        esquemaVacanteCondiciones.safeParse({ ...valido, sueldoMin: "9,000", sueldoMax: "9,000" }),
+      ),
+    ).toEqual(["sueldoMin"]);
+  });
+
+  it("acepta tiempo completo justo en el salario mínimo (se redondea a entero)", () => {
+    expect(esquemaVacanteCondiciones.safeParse({ ...valido, sueldoMin: "10,589" }).success).toBe(
+      true,
+    );
+  });
+
+  it("medio tiempo y por horas se pagan proporcional: no aplica el mínimo", () => {
+    for (const jornada of ["medio_tiempo", "por_horas"]) {
+      expect(
+        esquemaVacanteCondiciones.safeParse({
+          ...valido,
+          jornada,
+          sueldoMin: "5,000",
+          sueldoMax: "6,000",
+          horasSemana: "20",
+        }).success,
+      ).toBe(true);
+    }
+  });
+
+  it("las horas por semana van de 1 a 72", () => {
+    expect(errores(esquemaVacanteCondiciones.safeParse({ ...valido, horasSemana: "0" }))).toEqual([
+      "horasSemana",
+    ]);
+    expect(errores(esquemaVacanteCondiciones.safeParse({ ...valido, horasSemana: "80" }))).toEqual([
+      "horasSemana",
+    ]);
+  });
+});
+
 describe("vacante · paso 3, requisitos", () => {
   it("sin escolaridad queda en null y sin video no guarda pregunta", () => {
     const r = esquemaVacanteRequisitos.parse({

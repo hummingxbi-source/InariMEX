@@ -1,9 +1,29 @@
-import type { Contrato, EstadoVacante, Prestacion, Sector } from "@inarimex/esquemas";
+import type { Contrato, EstadoVacante, Jornada, Prestacion, Sector } from "@inarimex/esquemas";
 
 // Nombres amables de los valores de empresa y vacante, en español de México (Parte B).
 // Los de sector, turno y grado se toman de los del CV (features/cv/textos.ts) para que candidato y
 // empresa vean lo mismo.
 export { conComasDeMiles, NOMBRE_GRADO, NOMBRE_SECTOR, NOMBRE_TURNO } from "../cv/textos";
+
+export const NOMBRE_JORNADA: Record<Jornada, string> = {
+  tiempo_completo: "Tiempo completo",
+  medio_tiempo: "Medio tiempo",
+  por_horas: "Por horas",
+};
+
+export const DETALLE_JORNADA: Record<Jornada, string> = {
+  tiempo_completo: "Jornada de ley completa",
+  medio_tiempo: "Menos horas que una jornada completa",
+  por_horas: "Se paga según las horas trabajadas",
+};
+
+/** "Tiempo completo · 40 horas a la semana" para la vista previa. */
+export function jornadaConHoras(jornada: Jornada, horasSemana: number | null): string {
+  const horas = horasSemana
+    ? `${horasSemana} ${horasSemana === 1 ? "hora" : "horas"} a la semana`
+    : null;
+  return [NOMBRE_JORNADA[jornada], horas].filter(Boolean).join(" · ");
+}
 
 export const NOMBRE_CONTRATO: Record<Contrato, string> = {
   planta: "De planta",

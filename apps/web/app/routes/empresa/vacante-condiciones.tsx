@@ -1,5 +1,14 @@
-import { CONTRATOS, esquemaVacanteCondiciones, PRESTACIONES, TURNOS } from "@inarimex/esquemas";
+import {
+  CONTRATOS,
+  esquemaVacanteCondiciones,
+  JORNADAS,
+  type Jornada,
+  PRESTACIONES,
+  SALARIO_MINIMO_MENSUAL,
+  TURNOS,
+} from "@inarimex/esquemas";
 import { Aviso, Boton, Campo, Casilla } from "@inarimex/ui";
+import { useState } from "react";
 import { data, Form, redirect, useNavigation } from "react-router";
 import { servicioDeVacantes } from "../../../server/dominios/empresa";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
@@ -10,6 +19,7 @@ import {
   IconoCalendario,
   IconoDinero,
   IconoDocumento,
+  IconoMaletin,
   IconoManana,
   IconoMixto,
   IconoNoche,
@@ -23,7 +33,9 @@ import { TarjetaEnVivo, useTarjetaEnVivo } from "../../features/vacantes/Tarjeta
 import {
   conComasDeMiles,
   DETALLE_CONTRATO,
+  DETALLE_JORNADA,
   NOMBRE_CONTRATO,
+  NOMBRE_JORNADA,
   NOMBRE_PRESTACION,
   NOMBRE_TURNO,
   rutaPaso,
@@ -70,6 +82,8 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
         valores: {
           sueldoMin: conComasDeMiles(v.sueldoMin?.toString() ?? ""),
           sueldoMax: conComasDeMiles(v.sueldoMax?.toString() ?? ""),
+          jornada: v.jornada,
+          horasSemana: v.horasSemana?.toString() ?? "",
           turno: v.turno ?? "",
           horario: v.horario ?? "",
           contrato: v.contrato ?? "",
@@ -121,6 +135,9 @@ export default function VacanteCondiciones({ loaderData, actionData }: Route.Com
     listas: ["prestaciones"],
   });
   const vivo = useTarjetaEnVivo(loaderData.tarjeta);
+  // La jornada decide si pedimos las horas por semana y si avisamos del salario mínimo (RF-106).
+  const [jornada, setJornada] = useState<Jornada>(valores.jornada);
+  const pideHoras = jornada !== "tiempo_completo";
   // Mientras escribes el sueldo, se ponen las comas de miles (12,000). El servidor las quita.
   const ponerComas = (evento: React.FormEvent<HTMLInputElement>) => {
     evento.currentTarget.value = conComasDeMiles(evento.currentTarget.value);
@@ -135,6 +152,38 @@ export default function VacanteCondiciones({ loaderData, actionData }: Route.Com
     >
       <Form method="post" {...formulario} onInput={vivo.alEscribir} className="flex flex-col gap-6">
         {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
+        <Seccion Icono={IconoMaletin} titulo="Jornada" texto="¿Cuánto tiempo trabajará la persona?">
+          {/* Opciones usa radios nativos; aquí solo escuchamos para enseñar las horas y el aviso. */}
+          <div
+            onChange={(e) => {
+              const t = e.target as HTMLInputElement;
+              if (t.name === "jornada") setJornada(t.value as Jornada);
+            }}
+          >
+            <Opciones
+              leyenda="Tipo de jornada"
+              nombre="jornada"
+              opciones={JORNADAS.map((j) => ({
+                valor: j,
+                texto: NOMBRE_JORNADA[j],
+                detalle: DETALLE_JORNADA[j],
+              }))}
+              marcadas={[valores.jornada]}
+              error={errores.jornada}
+            />
+          </div>
+          {pideHoras && (
+            <Campo
+              {...campo("horasSemana")}
+              etiqueta="Horas por semana"
+              inputMode="numeric"
+              ayuda="Entre 1 y 72. Ayuda a la persona a saber cuánto tiempo le pedirás."
+              placeholder="Ej. 20"
+              defaultValue={valores.horasSemana}
+            />
+          )}
+        </Seccion>
+
         <Seccion Icono={IconoDinero} titulo="Sueldo mensual" texto="Antes de impuestos, en pesos.">
           <div className="grid grid-cols-2 gap-4">
             <Campo
@@ -154,6 +203,12 @@ export default function VacanteCondiciones({ loaderData, actionData }: Route.Com
               defaultValue={valores.sueldoMax}
             />
           </div>
+          {jornada === "tiempo_completo" && (
+            <p className="text-sm text-ink-muted">
+              De tiempo completo, por ley el mínimo es de $
+              {SALARIO_MINIMO_MENSUAL.toLocaleString("es-MX")} al mes.
+            </p>
+          )}
         </Seccion>
 
         <Seccion Icono={IconoReloj} titulo="Horario">

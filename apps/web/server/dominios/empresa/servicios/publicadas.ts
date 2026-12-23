@@ -16,6 +16,8 @@ export type VacanteParaCandidato = Pick<
   | "descripcion"
   | "sueldoMin"
   | "sueldoMax"
+  | "jornada"
+  | "horasSemana"
   | "turno"
   | "horario"
   | "contrato"
@@ -48,6 +50,8 @@ export function aVacanteParaCandidato(
     descripcion: v.descripcion,
     sueldoMin: v.sueldoMin,
     sueldoMax: v.sueldoMax,
+    jornada: v.jornada,
+    horasSemana: v.horasSemana,
     turno: v.turno,
     horario: v.horario,
     contrato: v.contrato,

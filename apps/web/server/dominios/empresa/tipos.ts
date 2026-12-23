@@ -3,6 +3,7 @@ import type {
   EstadoVacante,
   EstadoVerificacion,
   Grado,
+  Jornada,
   Prestacion,
   RolEquipo,
   Sector,
@@ -117,6 +118,10 @@ export type Vacante = {
   descripcion: string | null;
   sueldoMin: number | null;
   sueldoMax: number | null;
+  /** Tiempo completo, medio tiempo o por horas (RF-106). La base la pone en `tiempo_completo` por defecto. */
+  jornada: Jornada;
+  /** Horas a la semana, o null si no se dijo. */
+  horasSemana: number | null;
   turno: Turno | null;
   horario: string | null;
   contrato: Contrato | null;

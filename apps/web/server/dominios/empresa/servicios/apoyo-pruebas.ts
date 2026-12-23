@@ -38,6 +38,8 @@ export function vacanteDe(campos: Partial<Vacante> = {}): Vacante {
     descripcion: "Atención a pacientes en piso, toma de signos vitales y curaciones.",
     sueldoMin: 14000,
     sueldoMax: 17000,
+    jornada: "tiempo_completo",
+    horasSemana: null,
     turno: "matutino",
     horario: null,
     contrato: "planta",

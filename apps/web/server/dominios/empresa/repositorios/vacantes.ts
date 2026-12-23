@@ -46,7 +46,8 @@ function fallo(operacion: string, error: { code?: string; hint?: string }): neve
 }
 
 const COLUMNAS = `
-  id, organizacion_id, titulo, sector, area, plazas, descripcion, sueldo_min, sueldo_max, turno, horario,
+  id, organizacion_id, titulo, sector, area, plazas, descripcion, sueldo_min, sueldo_max, jornada,
+  horas_semana, turno, horario,
   contrato, prestaciones, municipio, direccion, mostrar_direccion, escolaridad_min,
   experiencia_min_meses, habilidades, pide_video, pregunta_video, estado, publicada_en, vence_en,
   slug, creado_en
@@ -63,6 +64,8 @@ export function aVacante(f: Fila): Vacante {
     descripcion: (f.descripcion as string | null) ?? null,
     sueldoMin: (f.sueldo_min as number | null) ?? null,
     sueldoMax: (f.sueldo_max as number | null) ?? null,
+    jornada: (f.jornada as Vacante["jornada"]) ?? "tiempo_completo",
+    horasSemana: (f.horas_semana as number | null) ?? null,
     turno: (f.turno as Vacante["turno"]) ?? null,
     horario: (f.horario as string | null) ?? null,
     contrato: (f.contrato as Vacante["contrato"]) ?? null,
@@ -94,6 +97,8 @@ export function aColumnas(c: CamposVacante): Record<string, unknown> {
     descripcion: c.descripcion,
     sueldo_min: c.sueldoMin,
     sueldo_max: c.sueldoMax,
+    jornada: c.jornada,
+    horas_semana: c.horasSemana,
     turno: c.turno,
     horario: c.horario,
     contrato: c.contrato,

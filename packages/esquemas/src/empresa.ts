@@ -20,6 +20,14 @@ export const PRESTACIONES = [
 ] as const;
 /** Experiencia mínima en meses (0 = sin experiencia). */
 export const EXPERIENCIAS = [0, 6, 12, 24, 36, 60] as const;
+/** Jornada de la vacante (RF-106). La base la pide en `vacantes.jornada`. */
+export const JORNADAS = ["tiempo_completo", "medio_tiempo", "por_horas"] as const;
+/**
+ * Salario mínimo general mensual vigente desde el 1 de enero de 2027 (RF-106, SEGURIDAD-EMPRESAS
+ * sección 8). La base lo refuerza en `privado.reglas_vacante` (config `vacantes.salario_minimo_mensual`);
+ * aquí se revisa antes para dar un mensaje claro. Solo aplica a tiempo completo.
+ */
+export const SALARIO_MINIMO_MENSUAL = 10_588.65;
 export const ESTADOS_VACANTE = [
   "borrador",
   "en_revision",
@@ -41,6 +49,7 @@ export const ESTADOS_VERIFICACION = [
 export type EstadoVerificacion = (typeof ESTADOS_VERIFICACION)[number];
 export type Contrato = (typeof CONTRATOS)[number];
 export type Prestacion = (typeof PRESTACIONES)[number];
+export type Jornada = (typeof JORNADAS)[number];
 export type EstadoVacante = (typeof ESTADOS_VACANTE)[number];
 
 /** Texto obligatorio, sin espacios sobrantes. */
@@ -275,6 +284,19 @@ export const esquemaVacanteCondiciones = z
   .object({
     sueldoMin: pesos("Escribe el sueldo mínimo"),
     sueldoMax: pesos("Escribe el sueldo máximo"),
+    jornada: z.enum(JORNADAS, { error: "Elige la jornada" }).default("tiempo_completo"),
+    // Cuántas horas a la semana. Opcional, pero ayuda sobre todo en medio tiempo y por horas.
+    horasSemana: z
+      .union([z.literal(""), z.string(), z.number()])
+      .optional()
+      .transform((v) => {
+        const s = String(v ?? "").trim();
+        return s === "" ? null : Number(s);
+      })
+      .refine(
+        (v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 72),
+        "Escribe las horas por semana, entre 1 y 72",
+      ),
     turno: z.enum(TURNOS, { error: "Elige el turno" }),
     horario: textoOpcional(120, 2),
     contrato: z.enum(CONTRATOS, { error: "Elige el tipo de contrato" }),
@@ -294,6 +316,16 @@ export const esquemaVacanteCondiciones = z
       return Number(d.sueldoMin) >= 1000 && Number(d.sueldoMax) >= 1000;
     },
     message: "El máximo debe ser mayor o igual al mínimo",
+  })
+  // RF-106: tiempo completo nunca por debajo del salario mínimo. Medio tiempo y por horas se
+  // pagan proporcional, así que no entran. La base lo revisa igual (sueldo_debajo_del_minimo).
+  .refine((d) => d.jornada !== "tiempo_completo" || d.sueldoMin >= SALARIO_MINIMO_MENSUAL, {
+    path: ["sueldoMin"],
+    when: ({ value }) => {
+      const d = value as { jornada?: unknown; sueldoMin?: unknown };
+      return d.jornada === "tiempo_completo" && Number(d.sueldoMin) >= 1000;
+    },
+    message: `Por ley, una vacante de tiempo completo no puede ofrecer menos del salario mínimo ($${SALARIO_MINIMO_MENSUAL.toLocaleString("es-MX")} al mes).`,
   })
   .refine((d) => d.contrato === "honorarios" || d.prestaciones.length > 0, {
     path: ["prestaciones"],
