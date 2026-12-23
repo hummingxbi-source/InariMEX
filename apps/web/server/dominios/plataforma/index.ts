@@ -11,6 +11,7 @@ import { crearRepositorioAuth } from "./repositorios/auth";
 import { crearRepositorioAvisos } from "./repositorios/avisos";
 import { avisarAdministradores } from "./repositorios/avisos-admin";
 import { crearRepositorioBitacora } from "./repositorios/bitacora";
+import { crearRepositorioCoincidencia } from "./repositorios/coincidencia";
 import { crearRepositorioCorreos } from "./repositorios/correo-outbox";
 import { crearRepositorioCuenta } from "./repositorios/cuenta";
 import { crearRepositorioCuentas } from "./repositorios/cuentas";
@@ -86,6 +87,11 @@ export function servicioDeVerificaciones(sesion: Sesion, env: object) {
 /** Cómo va el piloto contra sus metas. Solo cantidades. */
 export function repositorioDeTablero(sesion: Sesion, env: object) {
   return crearRepositorioTablero(sesion, env);
+}
+
+/** Cuánto cuenta cada cosa en la coincidencia (RF-34). */
+export function repositorioDeCoincidencia(sesion: Sesion, env: object) {
+  return crearRepositorioCoincidencia(sesion, env);
 }
 
 /** Reportar una vacante o a un candidato, y la cola del panel. */

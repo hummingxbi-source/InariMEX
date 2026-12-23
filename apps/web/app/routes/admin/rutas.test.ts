@@ -3,6 +3,7 @@ import { cookieDeSesion, NoAutenticado, sesionDesdeTokens } from "../../../serve
 import { entornoDePrueba, tokensDe } from "../../../server/nucleo/pruebas/apoyo";
 import { errorConEncabezados, errorDeCarga } from "./acceso.server";
 import { loader as cargarBitacora } from "./bitacora";
+import { action as accionPesos, loader as cargarPesos } from "./coincidencia";
 import { loader as cargarDocumento } from "./documento";
 import { action as accionEmpresa, loader as cargarEmpresa } from "./empresa";
 import { loader as cargarExportar } from "./exportar";
@@ -173,6 +174,36 @@ describe("/admin/tablero", () => {
     expect(await estadoDe(accionTablero(await con({ quien, cuerpo: mala })))).toBe(400);
     const origen = "https://sitio-malo.test";
     expect(await estadoDe(accionTablero(await con({ quien, cuerpo, origen })))).toBe(403);
+  });
+});
+
+describe("/admin/coincidencia", () => {
+  const con = (opciones: Parameters<typeof argumentos>[1]) =>
+    argumentos("/admin/coincidencia", opciones);
+  const cuerpo = {
+    zona: "25",
+    turno: "20",
+    sueldo: "20",
+    habilidades: "20",
+    experiencia: "10",
+    escolaridad: "5",
+  };
+
+  it.each<[Quien, string]>([
+    [{ rol: "candidato" }, "/candidato"],
+    [{ rol: "empresa", aal: "aal2" }, "/empresa"],
+    [{ rol: "admin" }, "/admin/segundo-factor?siguiente=%2Fadmin%2Fcoincidencia"],
+  ])("sin ser administrador con segundo factor no se ve ni se cambia: %j", async (quien, a) => {
+    expect(await destinoDe(cargarPesos(await con({ quien })))).toBe(a);
+    expect(await destinoDe(accionPesos(await con({ quien, cuerpo })))).toBe(a);
+  });
+
+  it("rechaza pesos que no suman 100 y otro origen antes de llegar a la base", async () => {
+    const quien: Quien = { rol: "admin", aal: "aal2" };
+    const mala = { ...cuerpo, zona: "30" };
+    expect(await estadoDe(accionPesos(await con({ quien, cuerpo: mala })))).toBe(400);
+    const origen = "https://sitio-malo.test";
+    expect(await estadoDe(accionPesos(await con({ quien, cuerpo, origen })))).toBe(403);
   });
 });
 
