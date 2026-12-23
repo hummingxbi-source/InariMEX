@@ -64,7 +64,7 @@ Las empresas esperan algo **más formal**, así que el zorro aparece menos y má
 - **Bienvenida (`/`), registro y entrar:** que la pantalla de carga salga ahí también. Para eso hay que mover `PantallaDeCarga` a `root.tsx`.
 - **"Revisa tu correo" después del registro:** el zorro con un sobre ("Te mandé un correo para confirmar tu cuenta").
 - **Página no encontrada (404):** el zorro buscando ("No encontré esta página"). Un error grave (500) va sin zorro y con texto directo.
-- **Aviso de sin conexión:** la colita o el zorro chiquito ("Sin internet. Guardo lo que escribas"). Además, que no tape el botón principal (pendiente en `DECISIONES.md`).
+- **Aviso de sin conexión:** la colita o el zorro chiquito ("Sin internet. Guardo lo que escribas"). Ya no tapa el botón principal (D-099).
 - **Correos del outbox:** firma con la "a" con colita y, si cabe, una línea en voz del zorro.
 - **`Boton` en estado "cargando" (`packages/ui`):** que use una `ColitaA` chiquita en lugar de un círculo genérico.
 - **Mover a `packages/ui`:** `Zorro` y `Esperas` (hoy están en la Parte A), para que B y C los usen sin copiar.

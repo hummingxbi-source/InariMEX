@@ -1,5 +1,6 @@
 import { Logo } from "@inarimex/ui";
 import { type ReactNode, useState } from "react";
+import { Campana } from "../avisos/Campana";
 import { BarraCandidato, MenuCandidato, type Pestana } from "../recorrido/BarraCandidato";
 import "../recorrido/instalar";
 import { Form, Link } from "react-router";
@@ -40,16 +41,19 @@ export function MarcoCandidato({
               <Logo />
             </Link>
             {pestana && <MenuCandidato actual={pestana} />}
-            <Form method="post" action="/salir">
-              <button
-                type="submit"
-                aria-label="Salir"
-                title="Salir"
-                className="flex size-11 items-center justify-center rounded-full text-sky-600 hover:bg-sky-100 hover:text-navy"
-              >
-                <IconoSalir />
-              </button>
-            </Form>
+            <div className="flex items-center">
+              {pestana && <Campana />}
+              <Form method="post" action="/salir">
+                <button
+                  type="submit"
+                  aria-label="Salir"
+                  title="Salir"
+                  className="flex size-11 items-center justify-center rounded-full text-sky-600 hover:bg-sky-100 hover:text-navy"
+                >
+                  <IconoSalir />
+                </button>
+              </Form>
+            </div>
           </div>
         </header>
       )}

@@ -1,0 +1,132 @@
+// Cómo se lee cada acción de la bitácora (RF-83). Si una migración anota una acción nueva, su texto
+// va aquí: bitacora.test.ts lo revisa.
+
+type Detalle = Record<string, string | number | boolean>;
+type Texto = string | ((d: Detalle, objeto: string) => string);
+
+const RESULTADO: Record<string, string> = {
+  aprobada: "Aprobó los datos",
+  rechazada: "Rechazó los datos",
+  correccion_pedida: "Pidió corregir los datos",
+};
+const SEGURIDAD: Record<string, string> = {
+  normal: "Reactivó",
+  pausada: "Pausó",
+  suspendida: "Suspendió",
+  cierre_solicitado: "Pidió cerrar",
+};
+const DOCUMENTO: Record<string, string> = {
+  frente: "Abrió el frente de la INE",
+  reverso: "Abrió el reverso de la INE",
+  constancia: "Abrió la constancia fiscal",
+};
+const POSTULACION: Record<string, string> = {
+  enviada: "enviada",
+  vista: "vista",
+  en_revision: "en revisión",
+  entrevista: "entrevista",
+  contratado: "contratado",
+  descartado: "descartado",
+  retirada: "retirada",
+};
+const ROL: Record<string, string> = {
+  dueno: "dueño",
+  encargado: "encargado",
+  reclutador: "reclutador",
+};
+/** Para decir qué fue aunque ya se haya borrado y no quede su nombre. */
+const OBJETO: Record<string, string> = {
+  organizacion: "la empresa",
+  sucursal: "la sucursal",
+  rfc: "un RFC",
+  vacante: "la vacante",
+};
+const nombre = (lista: Record<string, string>, valor: unknown) =>
+  lista[String(valor)] ?? String(valor).replaceAll("_", " ");
+
+type Tema = "empresas" | "cuentas" | "documentos" | "postulaciones" | "entradas" | "sistema";
+
+export const NOMBRE_TEMA: Record<Tema, string> = {
+  empresas: "Empresas y vacantes",
+  cuentas: "Cuentas y equipos",
+  documentos: "Documentos personales",
+  postulaciones: "Postulaciones",
+  entradas: "Entradas al panel",
+  sistema: "Configuración y tareas",
+};
+
+export const NOMBRE_QUIEN = {
+  admin: "Administradores",
+  empresa: "Empresas",
+  candidato: "Candidatos",
+  app: "La app sola",
+} as const;
+
+export const ACCIONES: Record<Tema, Record<string, Texto>> = {
+  empresas: {
+    "verificacion.resolver": (d, objeto) => `${nombre(RESULTADO, d.resultado)} de ${objeto}`,
+    "seguridad.cambiar": (d, objeto) => `${nombre(SEGURIDAD, d.a)} ${objeto}`,
+    "vacante.resolver": (d) => (d.aprobado ? "Aprobó la vacante" : "Regresó la vacante"),
+    "vacante.pausar_sin_atender": "Pausó la vacante porque nadie abrió sus postulaciones",
+    "cambio.resolver": (d) => (d.aprobado ? "Aprobó el cambio" : "Rechazó el cambio"),
+    "reporte.crear": () => "Hizo un reporte",
+    "reporte.resolver": (d) =>
+      d.estado === "procede" ? "Cerró un reporte: sí pasó" : "Cerró un reporte: no procede",
+    "sucursal.cerrar": "Cerró la sucursal",
+    "empresa.solicitar_cierre": "Pidió cerrar la empresa",
+    "empresa.descartar_registro": "Descartó el registro de la empresa",
+    "empresa.borrar": "Borró una empresa cerrada y todos sus datos",
+  },
+  cuentas: {
+    "cuenta.estado": (d) => (d.estado === "activo" ? "Reactivó la cuenta" : "Suspendió la cuenta"),
+    "cuenta.borrar": "Borró la cuenta",
+    "equipo.asignar": (d) => `Cambió su lugar en el equipo: ${nombre(ROL, d.rol)}`,
+    "equipo.quitar": "Quitó a alguien del equipo",
+  },
+  documentos: {
+    "documento.abrir": (d) => nombre(DOCUMENTO, d.documento),
+    "identificacion.borrar": "Borró la INE",
+    "constancia.borrar": "Borró la constancia fiscal",
+  },
+  postulaciones: {
+    "postulacion.cambiar_estado": (d) =>
+      `Movió una postulación de ${nombre(POSTULACION, d.de)} a ${nombre(POSTULACION, d.a)}`,
+  },
+  entradas: {
+    "segundo_factor.entrar": "Entró al panel",
+    "segundo_factor.activar": "Activó su segundo factor",
+    "segundo_factor.intento": "Escribió un código del segundo factor",
+  },
+  sistema: {
+    "datos.exportar": (d) =>
+      `Bajó la lista de ${d.lista}: ${Number(d.registros).toLocaleString("es-MX")} renglones`,
+    "preregistros.importar": (d) =>
+      `Importó pre-registros: ${Number(d.registros).toLocaleString("es-MX")} nuevos`,
+    "preregistros.vaciar": (d) =>
+      `Vació la lista de pre-registros: ${Number(d.registros).toLocaleString("es-MX")}`,
+    "config.crear": "Agregó un ajuste",
+    "config.editar": "Cambió un ajuste",
+    "config.borrar": "Borró un ajuste",
+    "lista_69b.cargar": (d) =>
+      `Actualizó la lista 69-B: ${Number(d.registros).toLocaleString("es-MX")} RFC`,
+    "limpieza.archivos": (d) => `Borró archivos abandonados: ${d.borrados}`,
+  },
+};
+
+const TEXTOS: Record<string, Texto> = Object.assign({}, ...Object.values(ACCIONES));
+
+/** Una acción que todavía no tiene texto se ve con su clave: es mejor que esconderla. */
+export function textoDeAccion({
+  accion,
+  detalle,
+  recursoTipo,
+}: {
+  accion: string;
+  detalle: Detalle;
+  recursoTipo: string | null;
+}): string {
+  const texto = Object.hasOwn(TEXTOS, accion) ? TEXTOS[accion] : accion;
+  return typeof texto === "function"
+    ? texto(detalle, nombre(OBJETO, recursoTipo))
+    : (texto ?? accion);
+}

@@ -1,0 +1,497 @@
+import { z } from "zod";
+
+/** Lo que dice un correo. El HTML y el texto plano salen de aquí, así nunca dicen cosas distintas. */
+export type Contenido = {
+  asunto: string;
+  titulo: string;
+  parrafos: string[];
+  /** Un renglón por cosa (por ejemplo, cada vacante). */
+  lista?: string[];
+  /** Texto que escribió una persona (por ejemplo, el motivo). Va aparte para que se note. */
+  cita?: { etiqueta: string; texto: string };
+  boton: { texto: string; ruta: string };
+  /** Por qué le llegó. */
+  pie: string;
+};
+
+const nombre = z.string().trim().min(1);
+const PIE_CUENTA = "Te escribimos porque administras la cuenta de esta empresa en InariMex.";
+
+const verificacion = z
+  .object({
+    empresa: nombre,
+    que: z.enum(["empresa", "sucursal", "rfc"]),
+    sucursal: nombre.nullable(),
+    resultado: z.enum(["aprobada", "correccion_pedida", "rechazada"]),
+    motivo: nombre.nullable(),
+  })
+  .transform((d): Contenido => {
+    const cosa = {
+      empresa: d.empresa,
+      sucursal: d.sucursal ? `la sucursal ${d.sucursal}` : "tu sucursal",
+      rfc: "tu nuevo RFC",
+    }[d.que];
+    const cita = d.motivo ? { etiqueta: "Motivo", texto: d.motivo } : undefined;
+    if (d.resultado === "aprobada") {
+      return {
+        asunto: `Aprobamos ${cosa}`,
+        titulo: "¡Listo! Ya quedó aprobado",
+        parrafos: [
+          `Revisamos los datos y aprobamos ${cosa}.`,
+          d.que === "empresa"
+            ? "Entra a tu cuenta para seguir con tus vacantes."
+            : "Ya aparece aprobado en tu cuenta.",
+        ],
+        boton: { texto: "Entrar a mi cuenta", ruta: "/empresa" },
+        pie: PIE_CUENTA,
+      };
+    }
+    if (d.resultado === "correccion_pedida") {
+      return {
+        asunto: `Falta un dato para aprobar ${cosa}`,
+        titulo: "Falta corregir un dato",
+        parrafos: [`Revisamos ${cosa} y necesitamos que corrijas algo para poder aprobarla.`],
+        cita,
+        boton: { texto: "Corregir mis datos", ruta: "/empresa/verificacion" },
+        pie: PIE_CUENTA,
+      };
+    }
+    return {
+      asunto: `No pudimos aprobar ${cosa}`,
+      titulo: "No pudimos aprobar la solicitud",
+      parrafos: [`Revisamos ${cosa} y por ahora no podemos aprobar la solicitud.`],
+      cita,
+      boton: { texto: "Ver los detalles", ruta: "/empresa/verificacion" },
+      pie: PIE_CUENTA,
+    };
+  });
+
+const ROLES = {
+  dueno: "dueño de la cuenta",
+  encargado: "encargado de sucursal",
+  reclutador: "reclutador",
+};
+
+const invitacion = z
+  .object({
+    empresa: nombre,
+    sucursal: nombre.nullable(),
+    rol: z.enum(["dueno", "encargado", "reclutador"]),
+  })
+  .transform(
+    (d): Contenido => ({
+      asunto: `${d.empresa} te invita a su equipo en InariMex`,
+      titulo: `Te invitaron al equipo de ${d.empresa}`,
+      parrafos: [
+        `Te invitaron con el rol de ${ROLES[d.rol]}${d.sucursal ? ` en ${d.sucursal}` : ""}.`,
+        'Crea tu cuenta con este mismo correo y elige "Busco personal": ahí verás la invitación. Si ya tienes cuenta, solo entra. Vence en 7 días.',
+      ],
+      boton: { texto: "Ver la invitación", ruta: "/registro" },
+      pie: "Si no conoces a esta empresa, ignora este correo: no pasa nada si no aceptas.",
+    }),
+  );
+
+const acceso = z.object({ empresa: nombre, persona: nombre, recordatorio: z.boolean() }).transform(
+  (d): Contenido => ({
+    asunto: d.recordatorio
+      ? `${d.persona} sigue esperando tu respuesta`
+      : `${d.persona} pide entrar a ${d.empresa}`,
+    titulo: d.recordatorio ? "Tienes una solicitud sin responder" : "Alguien pide acceso",
+    parrafos: [
+      `${d.persona} pidió entrar al equipo de ${d.empresa} en InariMex.`,
+      "Acéptalo solo si sabes quién es. Mientras no respondas, no puede ver nada de tu empresa.",
+    ],
+    boton: { texto: "Revisar la solicitud", ruta: "/empresa/equipo" },
+    pie: PIE_CUENTA,
+  }),
+);
+
+const RENGLONES = 10;
+
+/** Los primeros renglones y cuántos faltan, para que el correo no crezca sin fin. */
+function enLista<T>(cosas: T[], renglon: (cosa: T) => string): string[] {
+  const sobran = cosas.length - RENGLONES;
+  const primeros = cosas.slice(0, RENGLONES).map(renglon);
+  return sobran > 0 ? [...primeros, `Y ${sobran} más`] : primeros;
+}
+
+/** Con una sola vacante, el botón lleva directo a ella. */
+const botonDeVacantes = (vacantes: { id: string }[]) =>
+  vacantes.length === 1 && vacantes[0]
+    ? { texto: "Ver mi vacante", ruta: `/empresa/vacantes/${vacantes[0].id}` }
+    : { texto: "Ver mis vacantes", ruta: "/empresa" };
+
+const enDias = (dias: number) =>
+  dias === 0 ? "vence hoy" : dias === 1 ? "vence mañana" : `vence en ${dias} días`;
+
+const PIE_VACANTES = "Te escribimos porque manejas estas vacantes en InariMex.";
+
+const porVencer = z
+  .object({
+    vacantes: z
+      .array(z.object({ id: z.uuid(), titulo: nombre, dias: z.number().int().min(0) }))
+      .min(1),
+  })
+  .transform(({ vacantes }): Contenido => {
+    const [unica] = vacantes;
+    const una = vacantes.length === 1 && unica;
+    return {
+      asunto: una
+        ? `Tu vacante ${una.titulo} ${enDias(una.dias)}`
+        : `${vacantes.length} vacantes están por vencer`,
+      titulo: una ? `Tu vacante ${enDias(una.dias)}` : "Tienes vacantes por vencer",
+      parrafos: [
+        "Al vencer, los candidatos dejan de verla y ya no recibe postulaciones. Las que ya llegaron siguen en tu cuenta.",
+      ],
+      lista: enLista(vacantes, (v) => `${v.titulo}: ${enDias(v.dias)}`),
+      boton: botonDeVacantes(vacantes),
+      pie: PIE_VACANTES,
+    };
+  });
+
+const postulaciones = (n: number) =>
+  n === 1 ? "1 postulación sin abrir" : `${n} postulaciones sin abrir`;
+
+const sinAtender = z
+  .object({
+    vacantes: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          titulo: nombre,
+          sin_abrir: z.number().int().positive(),
+          pausada: z.boolean(),
+        }),
+      )
+      .min(1),
+  })
+  .transform(({ vacantes }): Contenido => {
+    const pausadas = vacantes.filter((v) => v.pausada).length;
+    const hayPausadas = pausadas > 0;
+    return {
+      asunto: hayPausadas
+        ? pausadas === 1
+          ? "Pausamos una vacante sin atender"
+          : `Pausamos ${pausadas} vacantes sin atender`
+        : "Hay personas esperando tu respuesta",
+      titulo: hayPausadas ? "Pausamos vacantes con personas esperando" : "Hay personas esperando",
+      parrafos: [
+        ...(hayPausadas
+          ? [
+              "Las pausadas ya no reciben postulaciones. Entra a la vacante y reactívala cuando quieras; el resto de tu cuenta sigue igual.",
+            ]
+          : [
+              "Abre al menos una para que la vacante siga activa. Si nadie las revisa, podemos pausarla.",
+            ]),
+      ],
+      lista: enLista(
+        vacantes,
+        (v) => `${v.titulo}: ${postulaciones(v.sin_abrir)}${v.pausada ? " (pausada)" : ""}`,
+      ),
+      boton: botonDeVacantes(vacantes),
+      pie: PIE_VACANTES,
+    };
+  });
+
+const PIE_CANDIDATO = "Te escribimos porque te postulaste en InariMex.";
+const postulacion = { id: z.uuid(), titulo: nombre, empresa: nombre };
+const botonDePostulacion = (id: string) => ({
+  texto: "Ver mi postulación",
+  ruta: `/candidato/postulaciones/${id}`,
+});
+
+const enviada = z.object({ ...postulacion, municipio: nombre }).transform(
+  (d): Contenido => ({
+    asunto: `Tu postulación a ${d.titulo} ya se envió`,
+    titulo: "¡Listo! Ya te postulaste",
+    parrafos: [
+      `${d.empresa} ya recibió tu CV.`,
+      "Entra a tu postulación cuando quieras para ver cómo va.",
+    ],
+    lista: [`Puesto: ${d.titulo}`, `Empresa: ${d.empresa}`, `Dónde: ${d.municipio}`],
+    boton: botonDePostulacion(d.id),
+    pie: PIE_CANDIDATO,
+  }),
+);
+
+const movida = z
+  .object({ ...postulacion, estado: z.enum(["vista", "entrevista", "descartado"]) })
+  .transform((d): Contenido => {
+    const { asunto, titulo, parrafos } = {
+      vista: {
+        asunto: `${d.empresa} ya vio tu postulación`,
+        titulo: "Ya vieron tu postulación",
+        parrafos: [
+          `${d.empresa} abrió tu postulación para ${d.titulo}.`,
+          "Por ahora no tienes que hacer nada.",
+        ],
+      },
+      entrevista: {
+        asunto: `${d.empresa} quiere entrevistarte`,
+        titulo: "¡Quieren entrevistarte!",
+        parrafos: [
+          `${d.empresa} te pasó a entrevista para ${d.titulo}.`,
+          "Entra a tu postulación para ver si te dejaron un mensaje.",
+        ],
+      },
+      descartado: {
+        asunto: `Novedades de tu postulación a ${d.titulo}`,
+        titulo: "Esta vez siguieron con otros perfiles",
+        parrafos: [
+          `${d.empresa} siguió con otras personas para ${d.titulo}. Gracias por postularte.`,
+          "Tu CV sigue listo para las demás vacantes.",
+        ],
+      },
+    }[d.estado];
+    return { asunto, titulo, parrafos, boton: botonDePostulacion(d.id), pie: PIE_CANDIDATO };
+  });
+
+const personas = (n: number) => (n === 1 ? "1 persona nueva" : `${n} personas nuevas`);
+
+const postulantes = z
+  .object({
+    vacantes: z
+      .array(z.object({ id: z.uuid(), titulo: nombre, nuevos: z.number().int().positive() }))
+      .min(1),
+  })
+  .transform(({ vacantes }): Contenido => {
+    const total = vacantes.reduce((suma, v) => suma + v.nuevos, 0);
+    const unica = vacantes.length === 1 && vacantes[0];
+    return {
+      asunto: `${personas(total)} ${unica ? `en ${unica.titulo}` : "en tus vacantes"}`,
+      titulo: total === 1 ? "Alguien se postuló" : `Se postularon ${total} personas`,
+      parrafos: ["Si las revisas pronto, es más fácil que sigan disponibles."],
+      lista: enLista(vacantes, (v) => `${v.titulo}: ${personas(v.nuevos)}`),
+      boton: {
+        texto: "Ver postulantes",
+        ruta: unica ? `/empresa/vacantes/${unica.id}/postulantes` : "/empresa",
+      },
+      pie: PIE_VACANTES,
+    };
+  });
+
+const seguridad = z
+  .object({
+    empresa: nombre,
+    que: z.enum(["empresa", "sucursal", "vacante"]),
+    nombre: nombre.nullable(),
+    estado: z.enum(["normal", "pausada", "suspendida"]),
+    motivo: nombre.nullable(),
+  })
+  .transform((d): Contenido => {
+    const cosa = {
+      empresa: `la cuenta de ${d.empresa}`,
+      sucursal: d.nombre ? `la sucursal ${d.nombre}` : "una de tus sucursales",
+      vacante: d.nombre ? `la vacante ${d.nombre}` : "una de tus vacantes",
+    }[d.que];
+    const cita = d.motivo ? { etiqueta: "Motivo", texto: d.motivo } : undefined;
+    const comun = {
+      cita,
+      boton: { texto: "Entrar a mi cuenta", ruta: "/empresa" },
+      pie: PIE_CUENTA,
+    };
+    if (d.estado === "normal") {
+      return {
+        ...comun,
+        asunto: `Reactivamos ${cosa}`,
+        titulo: "Todo vuelve a funcionar",
+        parrafos: [
+          `Ya reactivamos ${cosa}.`,
+          "Las vacantes publicadas recuperan los días que estuvieron ocultas.",
+        ],
+      };
+    }
+    const suspendida = d.estado === "suspendida";
+    return {
+      ...comun,
+      asunto: `${suspendida ? "Suspendimos" : "Pausamos"} ${cosa}`,
+      titulo: suspendida ? "Suspendimos tu acceso" : "Hicimos una pausa para revisar",
+      parrafos: [
+        `${suspendida ? "Suspendimos" : "Pausamos"} ${cosa}.`,
+        d.que === "vacante"
+          ? "Los candidatos no la ven y no recibe postulaciones. Lo demás sigue igual."
+          : "Mientras tanto, sus vacantes no se ven, no llegan postulaciones y no puedes abrir los datos de tus postulantes.",
+      ],
+    };
+  });
+
+const revision = z
+  .object({
+    que: z.enum(["vacante", "cambio_vacante", "cambio_sucursal"]),
+    id: z.uuid(),
+    nombre: nombre.nullable(),
+    aprobada: z.boolean(),
+    motivo: nombre.nullable(),
+  })
+  .transform((d): Contenido => {
+    const deSucursal = d.que === "cambio_sucursal";
+    const cosa = deSucursal
+      ? d.nombre
+        ? `la sucursal ${d.nombre}`
+        : "una de tus sucursales"
+      : (d.nombre ?? "tu vacante");
+    const comun = {
+      ...(d.motivo ? { cita: { etiqueta: "Motivo", texto: d.motivo } } : {}),
+      boton: deSucursal
+        ? { texto: "Entrar a mi cuenta", ruta: "/empresa" }
+        : { texto: "Ver la vacante", ruta: `/empresa/vacantes/${d.id}` },
+      pie: PIE_CUENTA,
+    };
+    if (d.que === "vacante") {
+      return d.aprobada
+        ? {
+            ...comun,
+            asunto: `Tu vacante ${cosa} ya está publicada`,
+            titulo: "Tu vacante ya está publicada",
+            parrafos: [`Revisamos ${cosa} y ya la pueden ver los candidatos.`],
+          }
+        : {
+            ...comun,
+            asunto: `Corrige tu vacante ${cosa} para publicarla`,
+            titulo: "Falta un ajuste en tu vacante",
+            parrafos: [
+              `Revisamos ${cosa} y todavía no la publicamos. La dejamos como borrador, con todo lo que escribiste.`,
+              "Corrígela y vuelve a publicarla.",
+            ],
+          };
+    }
+    return d.aprobada
+      ? {
+          ...comun,
+          asunto: `Aprobamos tus cambios en ${cosa}`,
+          titulo: "Tus cambios ya se ven",
+          parrafos: [`Ya aplicamos los cambios que hiciste en ${cosa}.`],
+        }
+      : {
+          ...comun,
+          asunto: `No aprobamos tus cambios en ${cosa}`,
+          titulo: "Tus cambios no se aplicaron",
+          parrafos: [`Revisamos los cambios en ${cosa}. Sigue la versión anterior.`],
+        };
+  });
+
+const cuenta = z
+  .object({ que: z.enum(["suspendido", "activo", "borrada"]), motivo: nombre })
+  .transform((d): Contenido => {
+    const textos = {
+      suspendido: {
+        asunto: "Suspendimos tu cuenta de InariMex",
+        titulo: "Suspendimos tu cuenta",
+        parrafos: ["Mientras tanto no puedes entrar ni usar InariMex. Tus datos siguen guardados."],
+        pie: "Te escribimos porque tienes una cuenta en InariMex.",
+      },
+      activo: {
+        asunto: "Tu cuenta de InariMex está activa otra vez",
+        titulo: "Ya puedes entrar",
+        parrafos: ["Reactivamos tu cuenta. Todo sigue como lo dejaste."],
+        pie: "Te escribimos porque tienes una cuenta en InariMex.",
+      },
+      borrada: {
+        asunto: "Borramos tu cuenta de InariMex",
+        titulo: "Borramos tu cuenta",
+        parrafos: ["Borramos tu cuenta y tus datos. No se pueden recuperar."],
+        pie: "Te escribimos porque tenías una cuenta en InariMex.",
+      },
+    }[d.que];
+    return {
+      ...textos,
+      cita: { etiqueta: "Motivo", texto: d.motivo },
+      boton:
+        d.que === "activo"
+          ? { texto: "Entrar", ruta: "/entrar" }
+          : { texto: "Ir a InariMex", ruta: "/" },
+    };
+  });
+
+const reporte = z.object({ vacante: nombre.nullable(), mensaje: nombre }).transform(
+  (d): Contenido => ({
+    asunto: `Revisamos un reporte sobre ${d.vacante ?? "una de tus vacantes"}`,
+    titulo: "Ya revisamos un reporte",
+    parrafos: [
+      `Recibimos un reporte sobre ${d.vacante ?? "una de tus vacantes"} y ya lo revisamos.`,
+    ],
+    cita: { etiqueta: "Mensaje de InariMex", texto: d.mensaje },
+    boton: { texto: "Entrar a mi cuenta", ruta: "/empresa" },
+    pie: PIE_CUENTA,
+  }),
+);
+
+const PENDIENTE = {
+  reporte_peligro: "reporte de peligro",
+  reporte: "reporte por revisar",
+  empresa: "empresa por verificar",
+  sucursal: "sucursal nueva por revisar",
+  rfc: "RFC nuevo por revisar",
+  vacante: "vacante por revisar antes de publicarse",
+  cambio: "cambios por aprobar",
+  lista_69b: "su RFC apareció en la lista 69-B del SAT",
+};
+
+const pendientes = z
+  .object({
+    nuevas: z
+      .array(
+        z.object({
+          tipo: z.enum([
+            "empresa",
+            "sucursal",
+            "rfc",
+            "vacante",
+            "cambio",
+            "lista_69b",
+            "reporte_peligro",
+            "reporte",
+          ]),
+          empresa: nombre,
+        }),
+      )
+      .min(1),
+    total: z.number().int().positive(),
+  })
+  .transform(({ nuevas, total }): Contenido => {
+    const enLaLista = nuevas.filter((n) => n.tipo === "lista_69b");
+    const peligro = nuevas.filter((n) => n.tipo === "reporte_peligro");
+    const sinPlazo = ["lista_69b", "reporte_peligro", "reporte"];
+    const primera = nuevas[0]?.empresa;
+    return {
+      asunto:
+        peligro.length > 0
+          ? peligro.length === 1
+            ? `Reporte de peligro sobre ${peligro[0]?.empresa}`
+            : `${peligro.length} reportes de peligro por revisar`
+          : enLaLista.length > 0
+            ? enLaLista.length === 1
+              ? `${enLaLista[0]?.empresa} apareció en la lista 69-B`
+              : `${enLaLista.length} empresas aparecieron en la lista 69-B`
+            : nuevas.length === 1
+              ? `${primera} espera tu revisión`
+              : `${nuevas.length} revisiones nuevas te esperan`,
+      titulo: "Hay algo por revisar",
+      parrafos: [
+        ...(total > nuevas.length ? [`Con lo que ya estaba, son ${total} pendientes.`] : []),
+        ...(nuevas.some((n) => !sinPlazo.includes(n.tipo))
+          ? ["A las empresas les prometimos respuesta en hasta 1 día hábil."]
+          : []),
+      ],
+      lista: enLista(nuevas, (n) => `${n.empresa}: ${PENDIENTE[n.tipo]}`),
+      boton: { texto: "Abrir el panel", ruta: "/admin" },
+      pie: "Te escribimos porque eres administrador de InariMex.",
+    };
+  });
+
+/** Cada tipo que acepta `correo_outbox.tipo`. Para agregar uno: aquí y en una migración. */
+export const AVISOS = {
+  verificacion_resuelta: verificacion,
+  invitacion_equipo: invitacion,
+  acceso_solicitado: acceso,
+  vacantes_por_vencer: porVencer,
+  vacantes_sin_atender: sinAtender,
+  postulacion_enviada: enviada,
+  postulacion_movida: movida,
+  postulantes_nuevos: postulantes,
+  seguridad_cambiada: seguridad,
+  pendientes_admin: pendientes,
+  revision_resuelta: revision,
+  cuenta_cambiada: cuenta,
+  reporte_resuelto: reporte,
+};

@@ -1,6 +1,7 @@
 import { IconoRegresar, Logo, type PropsIcono, unir } from "@inarimex/ui";
 import { type ReactNode, useRef, useState } from "react";
 import { Form, Link, useLocation, useRouteLoaderData } from "react-router";
+import { Campana } from "../avisos/Campana";
 import {
   type ClaveDestino,
   type Destino,
@@ -161,13 +162,12 @@ function MenuLateral({
       className="menu-lateral fixed inset-y-0 left-0 z-30 hidden w-62 flex-col overflow-y-auto bg-navy-deep text-paper-2 lg:flex"
     >
       <div className="flex flex-col gap-4 px-4 pt-5 pb-3">
-        <Link
-          to="/empresa"
-          aria-label="Ir al inicio"
-          className="flex min-h-11 items-center self-start px-2"
-        >
-          <Logo fondo="oscuro" />
-        </Link>
+        <div className="-mr-2 flex items-center justify-between">
+          <Link to="/empresa" aria-label="Ir al inicio" className="flex min-h-11 items-center">
+            <Logo fondo="oscuro" />
+          </Link>
+          <Campana fondo="oscuro" />
+        </div>
         <div className="flex items-center gap-3 rounded-campo bg-navy-700/50 px-3 py-2">
           <span
             aria-hidden="true"
@@ -218,7 +218,7 @@ function Riel({ panel, actual }: { panel: NonNullable<DatosPanel>; actual: Clave
       <Link
         to="/empresa"
         aria-label="Ir al inicio"
-        className="mb-3 flex min-h-11 items-center justify-center"
+        className="flex min-h-11 items-center justify-center"
       >
         <span
           aria-hidden="true"
@@ -227,6 +227,9 @@ function Riel({ panel, actual }: { panel: NonNullable<DatosPanel>; actual: Clave
           {inicialesEmpresa(panel.empresa)}
         </span>
       </Link>
+      <div className="mb-2 flex justify-center">
+        <Campana fondo="oscuro" />
+      </div>
       {destinos.map((d) => (
         <Enlace key={d.clave} destino={d} activo={actual === d.clave} forma="riel" />
       ))}
@@ -363,9 +366,12 @@ export function MarcoEmpresa({
         <Link to="/empresa" aria-label="Ir al inicio" className="flex min-h-14 items-center">
           <Logo />
         </Link>
-        {panel && (
-          <span className="truncate text-sm font-medium text-ink-soft">{panel.empresa}</span>
-        )}
+        <div className="flex min-w-0 items-center gap-1">
+          {panel && (
+            <span className="truncate text-sm font-medium text-ink-soft">{panel.empresa}</span>
+          )}
+          {!avance && <Campana />}
+        </div>
       </header>
 
       <main className={unir(panel && "pb-24 md:pb-0")}>

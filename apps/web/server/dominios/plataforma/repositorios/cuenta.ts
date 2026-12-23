@@ -1,0 +1,49 @@
+import { NoAutenticado, type Sesion } from "../../../nucleo";
+import { clienteDeAuth, clienteDeUsuario } from "../../../nucleo/supabase/usuario";
+
+/** `unico_dueno`: su empresa se quedaría sin nadie que la administre. */
+export type SituacionDeCuenta = "si" | "unico_dueno";
+
+/** Borrar la cuenta propia. Todo con el token de la persona; no usa la llave de servicio. */
+export type RepositorioCuenta = {
+  situacion(): Promise<SituacionDeCuenta>;
+  /** El correo actual, para comprobar la contraseña. */
+  correo(): Promise<string>;
+  /** La foto va aparte: la base no puede borrar archivos. */
+  borrarFoto(): Promise<void>;
+  borrar(): Promise<"borrada" | "unico_dueno">;
+};
+
+export function crearRepositorioCuenta(sesion: Sesion, env: object): RepositorioCuenta {
+  const cliente = clienteDeUsuario(sesion, env);
+  return {
+    async situacion() {
+      const { data, error } = await cliente.rpc("puedo_borrar_mi_cuenta");
+      if (error) throw fallo("revisar la cuenta", error.code);
+      return data as SituacionDeCuenta;
+    },
+    async correo() {
+      const { data, error } = await clienteDeAuth(env).auth.getUser(sesion.tokenAcceso);
+      if (error?.status === 401 || error?.status === 403) throw new NoAutenticado();
+      if (error || !data.user.email) throw fallo("leer el correo", error?.code);
+      return data.user.email;
+    },
+    async borrarFoto() {
+      const { error } = await cliente.storage
+        .from("fotos-candidatos")
+        .remove([`${sesion.usuarioId}/foto.webp`, `${sesion.usuarioId}/foto.jpg`]);
+      if (error) throw fallo("borrar la foto", error.name);
+    },
+    async borrar() {
+      const { error } = await cliente.rpc("borrar_mi_cuenta");
+      if (!error) return "borrada";
+      if (error.hint === "ultimo_dueno") return "unico_dueno";
+      throw fallo("borrar la cuenta", error.hint || error.code);
+    },
+  };
+}
+
+/** Solo el código de error: nunca datos de la persona. */
+function fallo(accion: string, codigo: string | undefined): Error {
+  return new Error(`No se pudo ${accion} (${codigo ?? "sin código"})`);
+}

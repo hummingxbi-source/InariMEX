@@ -5,29 +5,59 @@
   "compatibility_flags": ["nodejs_compat"],
   "main": "./workers/app.ts",
   "observability": { "enabled": true },
+  // Tareas programadas (workers/tareas.ts), en hora UTC: cada minuto, la cola de correos; a las 13:00
+  // (7:00 del centro de México), las vacantes; a las 9:00 (3:00), la limpieza de datos;
+  // los lunes a las 10:00 (4:00), la lista 69-B del SAT; cada hora de 14:00 a 2:00 (8:00 a 20:00),
+  // el aviso a los administradores.
+  "triggers": {
+    "crons": ["* * * * *", "0 13 * * *", "0 9 * * *", "0 10 * * MON", "0 0-2,14-23 * * *"]
+  },
   "vars": {
     "AMBIENTE": "local",
+    // A dónde llevan los botones de los correos.
+    "URL_APP": "http://localhost:5173",
     // Llave de sitio de prueba publicada por Cloudflare (siempre aprueba). Staging y producción usan la suya.
     "TURNSTILE_LLAVE_SITIO": "1x00000000000000000000AA"
   },
   // Límites de peticiones dentro del Worker (ADR-016). Se suman a la regla de Cloudflare.
+  // LIMITE_POSTULAR es por persona: lo conecta A al postularse (D-090).
   "ratelimits": [
-    { "name": "LIMITE_ACCESO", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }
+    { "name": "LIMITE_ACCESO", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+    { "name": "LIMITE_POSTULAR", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }
   ],
   "env": {
     "staging": {
       "name": "inarimex-app-staging",
       // PENDIENTE (C): poner la llave de sitio real de Turnstile al crear el widget en Cloudflare.
-      "vars": { "AMBIENTE": "staging", "TURNSTILE_LLAVE_SITIO": "PENDIENTE" },
+      // PENDIENTE (C): URL_APP al crear staging; sin ella los correos se quedan en la cola.
+      "vars": {
+        "AMBIENTE": "staging",
+        "URL_APP": "PENDIENTE",
+        "TURNSTILE_LLAVE_SITIO": "PENDIENTE"
+      },
       "ratelimits": [
-        { "name": "LIMITE_ACCESO", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }
+        { "name": "LIMITE_ACCESO", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+        {
+          "name": "LIMITE_POSTULAR",
+          "namespace_id": "1002",
+          "simple": { "limit": 10, "period": 60 }
+        }
       ]
     },
     "produccion": {
       "name": "inarimex-app",
-      "vars": { "AMBIENTE": "produccion", "TURNSTILE_LLAVE_SITIO": "PENDIENTE" },
+      "vars": {
+        "AMBIENTE": "produccion",
+        "URL_APP": "https://app.inarimex.com",
+        "TURNSTILE_LLAVE_SITIO": "PENDIENTE"
+      },
       "ratelimits": [
-        { "name": "LIMITE_ACCESO", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }
+        { "name": "LIMITE_ACCESO", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+        {
+          "name": "LIMITE_POSTULAR",
+          "namespace_id": "1002",
+          "simple": { "limit": 10, "period": 60 }
+        }
       ]
     }
   }

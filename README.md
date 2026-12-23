@@ -3,16 +3,19 @@
 Plataforma de reclutamiento (PWA) para Ciudad de México y Estado de México: salud, restaurantes y escuelas.
 **Lanzamiento: jueves 11 de febrero de 2027.** Cliente: Luis Pichardo. Desarrollo: HummingX BI.
 
-> Estado: **arranque**. Ya está el esqueleto del monorepo con CI; todavía no hay pantallas reales.
+> Estado (22 dic 2026): cimientos, CV y postulaciones del candidato, y registro, verificación y vacantes de la empresa ya están en `main`. Faltan el panel de administración, correos, pagos, video y staging. El detalle está en [`docs/DECISIONES.md`](docs/DECISIONES.md), sección 1.
 
 ## Correr en local
 
-Necesitas Node 24 y pnpm 12 (`npm i -g pnpm@12.26.0`).
+Necesitas Node 24, pnpm 12 (`npm i -g pnpm@12.26.0`) y Docker Desktop abierto.
 
 ```
 pnpm install
-pnpm dev          # http://localhost:5173
+pnpm exec supabase start     # base local; `pnpm exec supabase status` muestra las llaves
+pnpm dev                     # http://localhost:5173
 ```
+
+Antes del primer `pnpm dev`, copia `apps/web/.dev.vars.example` como `apps/web/.dev.vars` y llena los valores.
 
 | Comando | Qué hace |
 |---|---|

@@ -1,14 +1,54 @@
 // Dominio de plataforma (Parte C). Lo que otras partes y las rutas pueden usar.
-import { crearLimite, type Limitador, leerEntorno, verificarTurnstile } from "../../nucleo";
+import {
+  crearLimite,
+  type Limitador,
+  leerEntorno,
+  type Sesion,
+  verificarTurnstile,
+} from "../../nucleo";
+import { crearCorreo } from "../../nucleo/correo";
 import { crearRepositorioAuth } from "./repositorios/auth";
+import { crearRepositorioAvisos } from "./repositorios/avisos";
+import { avisarAdministradores } from "./repositorios/avisos-admin";
+import { crearRepositorioBitacora } from "./repositorios/bitacora";
+import { crearRepositorioCorreos } from "./repositorios/correo-outbox";
+import { crearRepositorioCuenta } from "./repositorios/cuenta";
+import { crearRepositorioCuentas } from "./repositorios/cuentas";
+import { crearRepositorioExportar } from "./repositorios/exportar";
+import { crearRepositorioLimpieza } from "./repositorios/limpieza";
+import { crearRepositorioLista69b } from "./repositorios/lista-69b";
+import { crearRepositorioModeracion } from "./repositorios/moderacion";
+import { crearRepositorioPreferencias } from "./repositorios/preferencias";
+import { crearRepositorioPreregistros } from "./repositorios/preregistros";
+import { crearRepositorioReportes } from "./repositorios/reportes";
+import { crearRepositorioSegundoFactor } from "./repositorios/segundo-factor";
+import { crearRepositorioTablero } from "./repositorios/tablero";
+import { correrTareasDeVacantes } from "./repositorios/tareas-vacantes";
+import { crearRepositorioVerificaciones } from "./repositorios/verificacion";
 import { crearRepositorioVistaPrevia } from "./repositorios/vista-previa";
 import { crearServicioAcceso } from "./servicios/acceso";
+import { crearServicioAvisos } from "./servicios/avisos";
+import { vaciarCorreos } from "./servicios/correos";
+import { crearServicioCuenta } from "./servicios/cuenta";
+import { crearServicioCuentas } from "./servicios/cuentas";
+import { crearServicioExportar } from "./servicios/exportar";
+import { limpiarDatos } from "./servicios/limpieza";
+import { actualizarLista69b } from "./servicios/lista-69b";
+import { crearServicioModeracion } from "./servicios/moderacion";
+import { crearServicioPreferencias } from "./servicios/preferencias";
+import { crearServicioPreregistros } from "./servicios/preregistros";
+import { crearServicioReportes } from "./servicios/reportes";
+import { crearServicioSegundoFactor } from "./servicios/segundo-factor";
+import { crearServicioVerificaciones } from "./servicios/verificacion";
 
+export type { EnCola } from "./repositorios/verificacion";
 export type { VacantePublica } from "./repositorios/vista-previa";
+export type { ExpedienteDeEmpresa } from "./servicios/verificacion";
 export type { VistaPrevia } from "./servicios/vista-previa";
 
 import { crearServicioVistaPrevia } from "./servicios/vista-previa";
 
+export { reglasPlataforma } from "./permisos";
 export {
   destinoTrasEntrar,
   MENSAJES_ACCESO,
@@ -25,6 +65,116 @@ export function servicioDeAcceso(env: object & { LIMITE_ACCESO?: Limitador }, ur
     limitar: crearLimite(env.LIMITE_ACCESO, "acceso"),
     urlBase,
   });
+}
+
+/** Segundo factor de quien tiene la sesión. */
+export function servicioDeSegundoFactor(
+  sesion: Sesion,
+  env: object & { LIMITE_ACCESO?: Limitador },
+) {
+  return crearServicioSegundoFactor({
+    repo: crearRepositorioSegundoFactor(sesion, env),
+    limitar: crearLimite(env.LIMITE_ACCESO, "segundo-factor"),
+  });
+}
+
+/** Cola de verificación de empresas. */
+export function servicioDeVerificaciones(sesion: Sesion, env: object) {
+  return crearServicioVerificaciones(crearRepositorioVerificaciones(sesion, env));
+}
+
+/** Cómo va el piloto contra sus metas. Solo cantidades. */
+export function repositorioDeTablero(sesion: Sesion, env: object) {
+  return crearRepositorioTablero(sesion, env);
+}
+
+/** Reportar una vacante o a un candidato, y la cola del panel. */
+export function servicioDeReportes(sesion: Sesion, env: object) {
+  return crearServicioReportes(crearRepositorioReportes(sesion, env));
+}
+
+/** Los pre-registros de la landing: importarlos y reconocerlos. */
+export function servicioDePreregistros(sesion: Sesion, env: object) {
+  return crearServicioPreregistros(crearRepositorioPreregistros(sesion, env));
+}
+
+/** Listas en CSV para el administrador. Cada una queda en la bitácora. */
+export function servicioDeExportar(sesion: Sesion, env: object) {
+  return crearServicioExportar(crearRepositorioExportar(sesion, env));
+}
+
+/** Quién hizo qué y cuándo. Solo se consulta: la base no deja cambiarla. */
+export function repositorioDeBitacora(sesion: Sesion, env: object) {
+  return crearRepositorioBitacora(sesion, env);
+}
+
+/** Buscar, suspender, reactivar y borrar cuentas de otras personas. */
+export function servicioDeCuentas(sesion: Sesion, env: object) {
+  return crearServicioCuentas(crearRepositorioCuentas(sesion, env));
+}
+
+/** Vacantes en revisión y cambios a algo ya aprobado. */
+export function servicioDeModeracion(sesion: Sesion, env: object) {
+  return crearServicioModeracion(crearRepositorioModeracion(sesion, env));
+}
+
+/** Tarea de cada minuto: manda los correos que esperan en la cola. */
+export async function tareaCorreos(env: object) {
+  const correo = crearCorreo(env);
+  if (!correo) {
+    console.error("correo_sin_configurar");
+    return;
+  }
+  const resultado = await vaciarCorreos(crearRepositorioCorreos(env), correo);
+  if (resultado.enviados + resultado.fallidos > 0) console.info("correos", resultado);
+}
+
+/** Baja con el enlace del correo, sin entrar: la llave es el permiso. */
+export function darDeBaja(env: object, llave: string): Promise<boolean> {
+  return crearRepositorioCorreos(env).darDeBaja(llave);
+}
+
+/** Qué correos quiere recibir quien tiene la sesión. */
+export function servicioDePreferencias(sesion: Sesion, env: object) {
+  return crearServicioPreferencias(crearRepositorioPreferencias(sesion, env));
+}
+
+/** Centro de avisos de quien tiene la sesión. */
+export function servicioDeAvisos(sesion: Sesion, env: object) {
+  return crearServicioAvisos(crearRepositorioAvisos(sesion, env));
+}
+
+/** Borrar la cuenta de quien tiene la sesión. */
+export function servicioDeCuenta(sesion: Sesion, env: object & { LIMITE_ACCESO?: Limitador }) {
+  return crearServicioCuenta({
+    sesion,
+    repo: crearRepositorioCuenta(sesion, env),
+    auth: crearRepositorioAuth(env),
+    limitar: crearLimite(env.LIMITE_ACCESO, "borrar-cuenta"),
+  });
+}
+
+/** Cada hora, de 8:00 a 20:00: un correo a los administradores si llegó algo por revisar (NT-46). */
+export async function tareaAdministradores(env: object) {
+  console.info("avisos_admin", { nuevas: await avisarAdministradores(env) });
+}
+
+/** Tarea diaria: vacantes vencidas, por vencer y sin atender. Las reglas viven en la base. */
+export async function tareaVacantes(env: object) {
+  console.info("vacantes", await correrTareasDeVacantes(env));
+}
+
+/** Tarea diaria: archivos y empresas que ya no se deben guardar. Las reglas viven en la base. */
+export async function tareaLimpieza(env: object) {
+  const resultado = await limpiarDatos(crearRepositorioLimpieza(env));
+  if (resultado.fallidas > 0 || !resultado.completa) console.error("limpieza", resultado);
+  else console.info("limpieza", resultado);
+}
+
+/** Tarea semanal: la lista 69-B del SAT. Si falla, queda la anterior y el panel avisa si ya es vieja. */
+export async function tareaLista69b(env: object) {
+  const registros = await actualizarLista69b(crearRepositorioLista69b(env));
+  console.info("lista_69b", registros === null ? "sin cambios" : { registros });
 }
 
 /** "Vacantes cerca de ti" sin cuenta (vista previa pública, solo lectura). */
