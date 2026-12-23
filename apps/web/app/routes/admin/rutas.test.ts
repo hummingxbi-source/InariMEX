@@ -8,6 +8,7 @@ import { action as accionEmpresa, loader as cargarEmpresa } from "./empresa";
 import { action as accionInicio, loader as cargarInicio } from "./inicio";
 import { action as accionRevision, loader as cargarRevision } from "./revision";
 import { action as accionFactor, loader as cargarFactor } from "./segundo-factor";
+import { action as accionTablero, loader as cargarTablero } from "./tablero";
 import { action as accionUsuario, loader as cargarUsuario } from "./usuario";
 import { action as accionUsuarios, loader as cargarUsuarios } from "./usuarios";
 
@@ -144,6 +145,30 @@ describe("/admin/empresas/:id", () => {
     const args = await con(RUTA, { quien: admin }, { id: "../otra" });
     expect(((await cargarDocumento(args)) as Response).status).toBe(404);
     expect(await correr(() => cargarEmpresa(args))).toMatchObject({ init: { status: 404 } });
+  });
+});
+
+describe("/admin/tablero", () => {
+  const con = async (opciones: Parameters<typeof argumentos>[1]) => ({
+    ...(await argumentos("/admin/tablero", opciones)),
+    params: {},
+  });
+  const cuerpo = { empresas: "5", candidatos: "80" };
+
+  it.each<[Quien, string]>([
+    [{ rol: "empresa", aal: "aal2" }, "/empresa"],
+    [{ rol: "admin" }, "/admin/segundo-factor?siguiente=%2Fadmin%2Ftablero"],
+  ])("sin ser administrador con segundo factor no se ve ni se cambia: %j", async (quien, a) => {
+    expect(await destinoDe(cargarTablero(await con({ quien })))).toBe(a);
+    expect(await destinoDe(accionTablero(await con({ quien, cuerpo })))).toBe(a);
+  });
+
+  it("rechaza una meta inválida y otro origen antes de llegar a la base", async () => {
+    const quien: Quien = { rol: "admin", aal: "aal2" };
+    const mala = { ...cuerpo, empresas: "0" };
+    expect(await estadoDe(accionTablero(await con({ quien, cuerpo: mala })))).toBe(400);
+    const origen = "https://sitio-malo.test";
+    expect(await estadoDe(accionTablero(await con({ quien, cuerpo, origen })))).toBe(403);
   });
 });
 

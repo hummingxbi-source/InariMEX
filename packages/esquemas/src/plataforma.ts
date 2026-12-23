@@ -96,6 +96,15 @@ export const esquemaBuscarCuenta = z.object({
     .max(120, { error: "Usa 120 caracteres o menos" }),
 });
 
+const meta = z.coerce
+  .number({ error: "Escribe un número" })
+  .int({ error: "Escribe un número entero" })
+  .min(1, { error: "La meta es de al menos 1" })
+  .max(1_000_000, { error: "Escribe un número menor" });
+
+/** Las metas del tablero (RF-80). */
+export const esquemaMetas = z.object({ empresas: meta, candidatos: meta });
+
 /** Filtros de la bitácora. Vienen en la dirección: lo que no sirve se ignora. */
 export const esquemaFiltrosBitacora = z.object({
   tema: z
@@ -121,6 +130,7 @@ export const esquemaFiltrosBitacora = z.object({
 export const esquemaBuscarEmpresa = z.string().trim().min(2).max(80);
 
 export type DatosEstadoCuenta = z.output<typeof esquemaEstadoCuenta>;
+export type DatosMetas = z.output<typeof esquemaMetas>;
 export type FiltrosBitacora = z.output<typeof esquemaFiltrosBitacora>;
 export type DatosSeguridad = z.output<typeof esquemaSeguridad>;
 export type DatosRevision69b = z.output<typeof esquemaRevision69b>;

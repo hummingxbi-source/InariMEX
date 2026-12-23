@@ -19,6 +19,7 @@ import { crearRepositorioLista69b } from "./repositorios/lista-69b";
 import { crearRepositorioModeracion } from "./repositorios/moderacion";
 import { crearRepositorioPreferencias } from "./repositorios/preferencias";
 import { crearRepositorioSegundoFactor } from "./repositorios/segundo-factor";
+import { crearRepositorioTablero } from "./repositorios/tablero";
 import { correrTareasDeVacantes } from "./repositorios/tareas-vacantes";
 import { crearRepositorioVerificaciones } from "./repositorios/verificacion";
 import { crearRepositorioVistaPrevia } from "./repositorios/vista-previa";
@@ -74,6 +75,11 @@ export function servicioDeSegundoFactor(
 /** Cola de verificación de empresas. */
 export function servicioDeVerificaciones(sesion: Sesion, env: object) {
   return crearServicioVerificaciones(crearRepositorioVerificaciones(sesion, env));
+}
+
+/** Cómo va el piloto contra sus metas. Solo cantidades. */
+export function repositorioDeTablero(sesion: Sesion, env: object) {
+  return crearRepositorioTablero(sesion, env);
 }
 
 /** Quién hizo qué y cuándo. Solo se consulta: la base no deja cambiarla. */

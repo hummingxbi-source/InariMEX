@@ -5,6 +5,7 @@ import {
   esquemaEstadoCuenta,
   esquemaFiltrosBitacora,
   esquemaLlamada,
+  esquemaMetas,
   esquemaModeracion,
   esquemaResolucion,
   esquemaRevision69b,
@@ -86,4 +87,14 @@ it("los filtros de la bitácora ignoran lo que no sirve", () => {
   ).toEqual({});
   const bien = { tema: "cuentas", quien: "app", desde: "2026-12-01", antes: "7" };
   expect(esquemaFiltrosBitacora.parse(bien)).toEqual({ ...bien, antes: 7 });
+});
+
+it("las metas del tablero son enteros de al menos 1", () => {
+  expect(esquemaMetas.parse({ empresas: "3", candidatos: "50" })).toEqual({
+    empresas: 3,
+    candidatos: 50,
+  });
+  for (const malo of ["", "0", "1.5", "muchos", "9999999"]) {
+    expect(esquemaMetas.safeParse({ empresas: malo, candidatos: "50" }).success).toBe(false);
+  }
 });
