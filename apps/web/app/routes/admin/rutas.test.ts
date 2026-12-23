@@ -8,6 +8,7 @@ import { action as accionEmpresa, loader as cargarEmpresa } from "./empresa";
 import { loader as cargarExportar } from "./exportar";
 import { action as accionExportar } from "./exportar-lista";
 import { action as accionInicio, loader as cargarInicio } from "./inicio";
+import { action as accionPre, loader as cargarPre } from "./pre-registros";
 import { action as accionReporte, loader as cargarReporte } from "./reporte";
 import { action as accionRevision, loader as cargarRevision } from "./revision";
 import { action as accionFactor, loader as cargarFactor } from "./segundo-factor";
@@ -199,6 +200,37 @@ describe("/admin/reportes/:id", () => {
   ])("rechaza %j antes de llegar a la base", async (malo) => {
     const quien: Quien = { rol: "admin", aal: "aal2" };
     expect(await estadoDe(accionReporte(await con({ quien, cuerpo: malo })))).toBe(400);
+  });
+});
+
+describe("/admin/pre-registros", () => {
+  const RUTA = "/admin/pre-registros";
+  const admin: Quien = { rol: "admin", aal: "aal2" };
+  const vaciar = { intento: "vaciar", confirmo: "on" };
+
+  it.each<[Quien, string]>([
+    [{ rol: "empresa", aal: "aal2" }, "/empresa"],
+    [{ rol: "admin" }, "/admin/segundo-factor?siguiente=%2Fadmin%2Fpre-registros"],
+  ])(
+    "sin ser administrador con segundo factor no se ve, importa ni vacía: %j",
+    async (quien, a) => {
+      expect(await destinoDe(cargarPre(await argumentos(RUTA, { quien })))).toBe(a);
+      expect(await destinoDe(accionPre(await argumentos(RUTA, { quien, cuerpo: vaciar })))).toBe(a);
+    },
+  );
+
+  it("rechaza otro sitio, vaciar sin confirmar, sin archivo y uno enorme", async () => {
+    const origen = "https://sitio-malo.test";
+    const conCuerpo = (cuerpo: object) => argumentos(RUTA, { quien: admin, cuerpo });
+    const ajeno = await argumentos(RUTA, { quien: admin, cuerpo: vaciar, origen });
+    expect(await estadoDe(accionPre(ajeno))).toBe(403);
+    expect(await estadoDe(accionPre(await conCuerpo({ intento: "vaciar" })))).toBe(400);
+    expect(await estadoDe(accionPre(await conCuerpo({ intento: "importar" })))).toBe(400);
+    const enorme = await conCuerpo({ intento: "importar" });
+    enorme.request.headers.set("Content-Length", String(50 * 1024 * 1024));
+    expect(await accionPre(enorme)).toMatchObject({
+      data: { campos: { archivo: expect.stringContaining("4 MB") } },
+    });
   });
 });
 

@@ -14,8 +14,8 @@ import {
   errorDeCarga,
 } from "./acceso.server";
 
-// Cómo va el piloto contra sus metas (RF-80). Los ingresos, el paso de prueba a pago y el
-// pre-registro se agregan cuando existan.
+// Cómo va el piloto contra sus metas (RF-80). Los ingresos y el paso de prueba a pago se
+// agregan cuando existan. El pre-registro está en /admin/pre-registros.
 
 export function meta(_: Route.MetaArgs) {
   return [{ title: "Tablero · InariMex" }, { name: "robots", content: "noindex" }];

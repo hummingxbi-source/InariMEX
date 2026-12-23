@@ -81,6 +81,7 @@ export default [
     index("routes/admin/inicio.tsx"),
     route("segundo-factor", "routes/admin/segundo-factor.tsx"),
     route("tablero", "routes/admin/tablero.tsx"),
+    route("pre-registros", "routes/admin/pre-registros.tsx"),
     route("exportar", "routes/admin/exportar.tsx"),
     route("exportar/:lista", "routes/admin/exportar-lista.ts"),
     route("bitacora", "routes/admin/bitacora.tsx"),

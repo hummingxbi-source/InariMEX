@@ -19,6 +19,7 @@ import { crearRepositorioLimpieza } from "./repositorios/limpieza";
 import { crearRepositorioLista69b } from "./repositorios/lista-69b";
 import { crearRepositorioModeracion } from "./repositorios/moderacion";
 import { crearRepositorioPreferencias } from "./repositorios/preferencias";
+import { crearRepositorioPreregistros } from "./repositorios/preregistros";
 import { crearRepositorioReportes } from "./repositorios/reportes";
 import { crearRepositorioSegundoFactor } from "./repositorios/segundo-factor";
 import { crearRepositorioTablero } from "./repositorios/tablero";
@@ -35,6 +36,7 @@ import { limpiarDatos } from "./servicios/limpieza";
 import { actualizarLista69b } from "./servicios/lista-69b";
 import { crearServicioModeracion } from "./servicios/moderacion";
 import { crearServicioPreferencias } from "./servicios/preferencias";
+import { crearServicioPreregistros } from "./servicios/preregistros";
 import { crearServicioReportes } from "./servicios/reportes";
 import { crearServicioSegundoFactor } from "./servicios/segundo-factor";
 import { crearServicioVerificaciones } from "./servicios/verificacion";
@@ -89,6 +91,11 @@ export function repositorioDeTablero(sesion: Sesion, env: object) {
 /** Reportar una vacante o a un candidato, y la cola del panel. */
 export function servicioDeReportes(sesion: Sesion, env: object) {
   return crearServicioReportes(crearRepositorioReportes(sesion, env));
+}
+
+/** Los pre-registros de la landing: importarlos y reconocerlos. */
+export function servicioDePreregistros(sesion: Sesion, env: object) {
+  return crearServicioPreregistros(crearRepositorioPreregistros(sesion, env));
 }
 
 /** Listas en CSV para el administrador. Cada una queda en la bitácora. */

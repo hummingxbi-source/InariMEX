@@ -100,6 +100,10 @@ export const ACCIONES: Record<Tema, Record<string, Texto>> = {
   sistema: {
     "datos.exportar": (d) =>
       `Bajó la lista de ${d.lista}: ${Number(d.registros).toLocaleString("es-MX")} renglones`,
+    "preregistros.importar": (d) =>
+      `Importó pre-registros: ${Number(d.registros).toLocaleString("es-MX")} nuevos`,
+    "preregistros.vaciar": (d) =>
+      `Vació la lista de pre-registros: ${Number(d.registros).toLocaleString("es-MX")}`,
     "config.crear": "Agregó un ajuste",
     "config.editar": "Cambió un ajuste",
     "config.borrar": "Borró un ajuste",

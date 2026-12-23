@@ -1,7 +1,11 @@
 import { esquemaBorrarOtraCuenta, esquemaEstadoCuenta } from "@inarimex/esquemas";
 import { Aviso, Boton, Casilla, Tarjeta } from "@inarimex/ui";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
-import { servicioDeCuentas, servicioDeReportes } from "../../../server/dominios/plataforma";
+import {
+  servicioDeCuentas,
+  servicioDePreregistros,
+  servicioDeReportes,
+} from "../../../server/dominios/plataforma";
 import {
   datosDeFormulario,
   EntradaInvalida,
@@ -41,12 +45,13 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const { sesion, encabezados } = await entrarComoAdmin(request, env);
   try {
     const id = idDeRuta(params);
-    const [{ cuenta, historial }, reportes] = await Promise.all([
+    const [{ cuenta, historial }, reportes, numero] = await Promise.all([
       servicioDeCuentas(sesion, env).ver(id),
       servicioDeReportes(sesion, env).deCandidato(id),
+      servicioDePreregistros(sesion, env).numeroDe(id),
     ]);
     const hecho = HECHO[new URL(request.url).searchParams.get("hecho") ?? ""] ?? null;
-    return data({ cuenta, historial, reportes, hecho }, { headers: encabezados });
+    return data({ cuenta, historial, reportes, numero, hecho }, { headers: encabezados });
   } catch (error) {
     return errorDeCarga(error);
   }
@@ -91,7 +96,7 @@ const AYUDA_MOTIVO =
   "La persona lo va a leer y se queda en la bitácora. No digas quién la reportó ni pongas datos personales.";
 
 export default function CuentaDeUsuario({ loaderData, actionData }: Route.ComponentProps) {
-  const { cuenta, historial, reportes, hecho } = loaderData;
+  const { cuenta, historial, reportes, numero, hecho } = loaderData;
   const navegacion = useNavigation();
   const enCurso = navegacion.formData?.get("intento");
   const errores = (intento: string) => (actionData?.intento === intento ? actionData : undefined);
@@ -105,6 +110,7 @@ export default function CuentaDeUsuario({ loaderData, actionData }: Route.Compon
     ...(cuenta.rol === "candidato"
       ? [["Postulaciones", String(cuenta.postulaciones)] as [string, string]]
       : []),
+    ...(numero ? [["Pre-registro", `Número ${numero}`] as [string, string]] : []),
   ];
 
   return (

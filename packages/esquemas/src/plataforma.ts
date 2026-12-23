@@ -145,6 +145,26 @@ export const esquemaPausa = z
     error: "Escribe el motivo. La empresa lo va a leer",
   });
 
+const minusculas = z.string().trim().toLowerCase();
+
+/** Un renglón del archivo de pre-registros de la landing. */
+export const esquemaPreregistro = z.object({
+  numero: z
+    .string()
+    .regex(/^[0-9]{1,7}$/)
+    .transform(Number)
+    .pipe(z.number().int().positive()),
+  tipo: minusculas.pipe(z.enum(["candidato", "empresa"])),
+  correo: minusculas.pipe(z.email().max(254)),
+  sector: minusculas
+    .pipe(z.enum(["salud", "restaurantes", "escuelas", "otro", ""]))
+    .transform((s) => (s === "" ? null : s)),
+});
+
+export const esquemaVaciar = z.object({
+  confirmo: obligatoria("Marca la casilla para confirmar"),
+});
+
 /** Filtros de la bitácora. Vienen en la dirección: lo que no sirve se ignora. */
 export const esquemaFiltrosBitacora = z.object({
   tema: z
