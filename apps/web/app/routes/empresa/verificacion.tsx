@@ -1,19 +1,25 @@
 import { esquemaDatosFiscales } from "@inarimex/esquemas";
-import { Aviso, Boton, Campo, clasesBoton } from "@inarimex/ui";
+import { Aviso, Boton, Campo, clasesBoton, IconoAlerta } from "@inarimex/ui";
 import { useState } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { servicioDeVerificacion } from "../../../server/dominios/empresa";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
 import { Desplegable } from "../../features/formularios/Desplegable";
-import { Seccion } from "../../features/formularios/Seccion";
 import { useValidacion } from "../../features/formularios/useValidacion";
-import { AvisoRevision } from "../../features/registro-empresa/AvisoRevision";
+import { TarjetaPendiente } from "../../features/panel-empresa/TarjetaPendiente";
+import { AvisoRevision, MotivoRevision } from "../../features/registro-empresa/AvisoRevision";
 import { AvanceRevision, Expediente } from "../../features/registro-empresa/Expediente";
 import { ListaSucursales } from "../../features/registro-empresa/ListaSucursales";
+import { AccionRegistro, GrupoRegistro } from "../../features/registro-empresa/MarcoRegistro";
 import { PasoRegistro } from "../../features/registro-empresa/PasoRegistro";
-import { SubirDocumento } from "../../features/registro-empresa/SubirDocumento";
-import { IconoDocumento, IconoSucursales } from "../../features/vacantes/iconos";
+import {
+  RESUMEN,
+  useDesdeElResumen,
+  vieneDelResumen,
+} from "../../features/registro-empresa/resumen";
+import { type DatosLeidos, SubirDocumento } from "../../features/registro-empresa/SubirDocumento";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
+import { NotaZorro } from "../../features/vacantes/NotaZorro";
 import type { Route } from "./+types/verificacion";
 import {
   encabezadosPrivados,
@@ -22,8 +28,9 @@ import {
   errorDeCarga,
 } from "./acceso.server";
 
-// RF-95 · Verificación, primera pantalla: constancia y RFC. Cuando ya no se puede editar, la misma
-// ruta enseña en qué va la revisión (EMPRESA-CIERRE 3.1). Solo el dueño de la cuenta la abre.
+// RF-95 · Etapa 3, "Verificación" (D-073): constancia y RFC. La constancia va primero y, si el PDF
+// se puede leer, llena RFC, razón social y código postal (D-075). Cuando ya no se puede editar, la
+// misma ruta enseña en qué va la revisión (EMPRESA-CIERRE 3.1). Solo el dueño de la cuenta la abre.
 
 export function meta({ data }: Route.MetaArgs) {
   return [{ title: `${data?.editable ? "Datos fiscales" : "Verificación"} · InariMex` }];
@@ -89,7 +96,8 @@ export async function action({ request, context }: Route.ActionArgs) {
       fiscales,
       parcial: salir,
     });
-    return redirect(salir ? "/empresa?avance=guardado" : "/empresa/verificacion/domicilio", {
+    const siguiente = vieneDelResumen(request) ? RESUMEN : "/empresa/verificacion/contacto";
+    return redirect(salir ? "/empresa?avance=guardado" : siguiente, {
       headers: encabezados,
     });
   } catch (error) {
@@ -108,6 +116,7 @@ const fechaLarga = (iso: string) =>
   });
 
 function Formulario({ d, respuesta }: { d: Datos; respuesta: Route.ComponentProps["actionData"] }) {
+  const alResumen = useDesdeElResumen();
   const navegacion = useNavigation();
   const intento =
     navegacion.state === "submitting" ? navegacion.formData?.get("intento") : undefined;
@@ -115,28 +124,40 @@ function Formulario({ d, respuesta }: { d: Datos; respuesta: Route.ComponentProp
     libre: (boton, valores) => boton === "salir" && sinEmpezar(valores),
   });
   const [subiendo, setSubiendo] = useState(false);
+  const [leida, setLeida] = useState(false);
+
+  /** Llena los campos con lo que trae la constancia, como si la persona lo hubiera escrito. */
+  function llenar(datos: DatosLeidos) {
+    const f = formulario.ref.current;
+    if (!f) return;
+    const poner = (nombre: string, valor: string | null) => {
+      const campoHtml = f.elements.namedItem(nombre);
+      if (!valor || !(campoHtml instanceof HTMLInputElement)) return;
+      campoHtml.value = valor;
+      campoHtml.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    poner("rfc", datos.rfc);
+    poner("razonSocial", datos.razonSocial);
+    poner("cpFiscal", datos.cpFiscal);
+    setLeida(true);
+  }
 
   return (
-    <Form method="post" {...formulario} className="flex flex-col gap-6">
+    <Form method="post" {...formulario} className="flex flex-col gap-8">
       {respuesta?.error && <Aviso tono="error">{respuesta.error}</Aviso>}
-      <Seccion
-        Icono={IconoDocumento}
-        titulo="Tu constancia"
-        texto="Descárgala en sat.gob.mx si no la tienes a la mano."
-      >
-        <SubirDocumento
-          documento="constancia"
-          etiqueta="Constancia de Situación Fiscal"
-          guardado={d.constancia}
-          descarga={d.conConstancia ? "/empresa/verificacion/constancia" : undefined}
-          error={errores.constancia}
-          alOcupar={setSubiendo}
-        />
-      </Seccion>
-      <Seccion
-        Icono={IconoSucursales}
-        titulo="Los datos que vienen ahí"
-        texto="Cópialos igual que en tu constancia."
+      <SubirDocumento
+        documento="constancia"
+        etiqueta="Constancia de Situación Fiscal"
+        ayuda="La descargas en sat.gob.mx con tu RFC y contraseña. Mejor en PDF: así leemos tus datos y no los escribes."
+        guardado={d.constancia}
+        descarga={d.conConstancia ? "/empresa/verificacion/constancia" : undefined}
+        error={errores.constancia}
+        alOcupar={setSubiendo}
+        alLeer={llenar}
+      />
+      <GrupoRegistro
+        titulo={leida ? "Revisa lo que leímos de tu constancia" : "Los datos de tu constancia"}
+        texto={leida ? "Si algo no coincide, corrígelo." : "Cópialos igual que en tu constancia."}
       >
         <div className="flex flex-col">
           <Campo
@@ -172,7 +193,7 @@ function Formulario({ d, respuesta }: { d: Datos; respuesta: Route.ComponentProp
           placeholder="Ej. 50000"
           defaultValue={d.fiscales.cpFiscal}
         />
-      </Seccion>
+      </GrupoRegistro>
       <Desplegable titulo="Todavía no tengo RFC">
         <p className="text-ink-soft">
           Tramítalo gratis en sat.gob.mx con tu CURP. Toca "Guardar y salir" y regresa cuando lo
@@ -180,10 +201,9 @@ function Formulario({ d, respuesta }: { d: Datos; respuesta: Route.ComponentProp
         </p>
       </Desplegable>
       <p className="text-sm text-ink-muted">
-        Estos datos solo los ven quienes administran la cuenta y el equipo de InariMex. Si eres
-        persona física, borramos tu constancia al terminar la revisión.
+        Si eres persona física, borramos tu constancia al terminar la revisión.
       </p>
-      <div className="flex flex-col gap-3">
+      <AccionRegistro>
         <Boton
           type="submit"
           name="intento"
@@ -192,32 +212,39 @@ function Formulario({ d, respuesta }: { d: Datos; respuesta: Route.ComponentProp
           disabled={subiendo}
           cargando={intento === "seguir"}
         >
-          {subiendo ? "Espera a que termine de subir" : "Guardar y seguir"}
+          {subiendo
+            ? "Espera a que termine de subir"
+            : alResumen
+              ? "Guardar y volver al resumen"
+              : "Guardar y seguir"}
         </Boton>
         <Boton
           type="submit"
           name="intento"
           value="salir"
-          variante="contorno"
+          variante="texto"
           anchoCompleto
           disabled={subiendo}
           cargando={intento === "salir"}
         >
           Guardar y salir
         </Boton>
-      </div>
+      </AccionRegistro>
     </Form>
   );
 }
 
 export default function Verificacion({ loaderData: d, actionData }: Route.ComponentProps) {
+  const alResumen = useDesdeElResumen();
   if (d.editable) {
     return (
       <PasoRegistro
-        empresa={d.empresa}
         paso="fiscales"
-        conIdentificacion={d.conIdentificacion}
-        descripcion="Revisamos a cada empresa antes de que publique. Así los candidatos confían en ti."
+        pregunta="Sube tu constancia de situación fiscal"
+        ayuda="Revisamos a cada empresa antes de que publique. Así los candidatos confían en ti."
+        regresar={
+          alResumen ? { a: RESUMEN, texto: "Volver al resumen" } : "/empresa/verificacion/domicilio"
+        }
       >
         <AvisoRevision estado={d.estado} motivo={d.motivo} />
         <Formulario d={d} respuesta={actionData} />
@@ -227,16 +254,23 @@ export default function Verificacion({ loaderData: d, actionData }: Route.Compon
 
   if (d.estado === "rechazada") {
     return (
-      <MarcoEmpresa empresa={d.empresa} titulo="No pudimos verificar tu empresa">
-        <Aviso tono="atencion" titulo="Motivo">
-          {d.motivo}
-          {d.puedeReintentarEl && (
-            <p className="mt-2">
-              Puedes volver a solicitar a partir del {fechaLarga(d.puedeReintentarEl)}, con datos
-              corregidos.
-            </p>
+      <MarcoEmpresa titulo="Verificación">
+        <TarjetaPendiente
+          Icono={IconoAlerta}
+          tono="alto"
+          titulo="No pudimos verificar tu empresa"
+          pie={d.motivo && <MotivoRevision motivo={d.motivo} />}
+        >
+          {d.puedeReintentarEl ? (
+            <>
+              Puedes volver a solicitar a partir del{" "}
+              <strong className="font-semibold text-navy">{fechaLarga(d.puedeReintentarEl)}</strong>
+              , con los datos corregidos.
+            </>
+          ) : (
+            "Ya puedes volver a solicitar con los datos corregidos."
           )}
-        </Aviso>
+        </TarjetaPendiente>
       </MarcoEmpresa>
     );
   }
@@ -244,21 +278,20 @@ export default function Verificacion({ loaderData: d, actionData }: Route.Compon
   const enRevision = d.estado === "en_revision";
   return (
     <MarcoEmpresa
-      empresa={d.empresa}
-      titulo={enRevision ? "Estamos revisando tu empresa" : "Tu empresa está verificada"}
-      detalle={
-        enRevision
-          ? "Tarda hasta 1 día hábil. Te avisamos por correo."
-          : "Ya puedes publicar vacantes."
-      }
-      regresar={{ a: "/empresa", texto: "Mis vacantes" }}
+      titulo={enRevision ? "Estamos revisando tu empresa" : "Verificación y datos fiscales"}
+      detalle={enRevision ? undefined : "Tu empresa está verificada: ya puedes publicar vacantes."}
     >
       {enRevision && (
-        <AvanceRevision enviada={d.enviadaEl ? fechaLarga(d.enviadaEl) : null}>
-          <Link to="/empresa/vacantes/nueva" className={clasesBoton("principal", true)}>
-            Preparar una vacante
-          </Link>
-        </AvanceRevision>
+        <>
+          <NotaZorro>
+            Ya tengo tus datos. Reviso tu empresa en 1 día hábil y te aviso por correo.
+          </NotaZorro>
+          <AvanceRevision enviada={d.enviadaEl ? fechaLarga(d.enviadaEl) : null}>
+            <Link to="/empresa/vacantes/nueva" className={clasesBoton("principal", true)}>
+              Preparar una vacante
+            </Link>
+          </AvanceRevision>
+        </>
       )}
       <Expediente
         titulo={enRevision ? "Lo que enviaste" : "Datos fiscales"}
@@ -268,14 +301,10 @@ export default function Verificacion({ loaderData: d, actionData }: Route.Compon
         domicilio={d.varias ? undefined : d.sucursales[0]}
         verificada={!enRevision}
       />
-      {(d.varias || !enRevision) && (
+      {d.varias && (
         <section className="flex flex-col gap-4">
           <h2 className="text-xl font-semibold text-navy">Tus sucursales</h2>
-          <ListaSucursales
-            sucursales={d.sucursales}
-            agregar={!enRevision}
-            mostrarEstado={!enRevision}
-          />
+          <ListaSucursales sucursales={d.sucursales} agregar={false} mostrarEstado={!enRevision} />
         </section>
       )}
     </MarcoEmpresa>

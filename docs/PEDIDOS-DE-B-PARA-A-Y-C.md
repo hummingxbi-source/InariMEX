@@ -121,7 +121,17 @@ La INE y la constancia de personas físicas **se borran al terminar la revisión
 - **Topes:** invitaciones al día por empresa y por candidato, y CV abiertos al día por usuario.
 - **Señales de riesgo:** la lista no va en el repositorio. Vive en `config` y se carga aparte. Se la paso por fuera.
 
-### 2.7 Pregunta para los dos: ¿quién hace los mensajes?
+### 2.7 Página pública de vacante (RF-23) — es tuya, Curiel
+
+Al armar la Fase 2 (vacantes) me topé con esto: `anon` no lee nada de `vacantes` y la base ya dice que **la página pública la arma el Worker** con la **llave de servicio** (como `plataforma/repositorios/vista-previa.ts`). Eso vive en tu parte (C), así que no la construí para no meterme en `plataforma` ni en la CSP. Lo que necesito de ti para RF-23:
+
+- Una ruta pública `/empleos/:slug` (sin sesión) que lea con la llave de servicio **solo** vacantes `publicada` con `vence_en > now()`, por su `slug` (la base ya lo genera al publicar).
+- Datos estructurados `JobPosting` (`<script type="application/ld+json">`) para que salga en buscadores; necesito que la **CSP** deje pasar ese bloque.
+- El botón "Postularme" manda a registro/entrar y regresa a la vacante.
+
+**Ya te dejé lista la forma de los datos:** `VacanteParaCandidato` (en `server/dominios/empresa/servicios/publicadas.ts`) ahora trae `jornada`, `horasSemana` y `camposSector`, además de lo de antes. Puedes reusar `aVacanteParaCandidato` o pedirme una lectura por `slug` en mi dominio.
+
+### 2.8 Pregunta para los dos: ¿quién hace los mensajes?
 
 > **Resuelto el 19 de diciembre (D-064):** la tabla y su RLS las hace B en la Fase 3.
 
@@ -150,6 +160,8 @@ Reglas: un hilo por postulación; si un mensaje trae teléfono, correo, enlace o
 | 13 | **Perfil de la empresa** | Yo entrego los datos (nombre, logo, descripción, sucursales, vacantes abiertas, frases de respuesta y de encuesta). La pantalla del lado del candidato es tuya |
 | 14 | **Pausa por reporte** | El candidato ve "No disponible por ahora". Quien tenía entrevista recibe aviso de no acudir |
 | 15 | **Varias entrevistas** por postulación | "Mis postulaciones" debe mostrarlas todas |
+
+**Nuevo (23 dic, Fase 2):** ya publiqué los campos por sector de la vacante (`campos_sector`) y la jornada; `VacanteParaCandidato` ahora trae `jornada`, `horasSemana` y `camposSector` por si los quieres mostrar. Para que la **coincidencia** compare bien, el CV necesita los mismos campos (tema 3 de arriba). Un pendiente que dejé sin construir: el **pago por hora clase** de escuelas (pago por hora + horas, con el aproximado al mes). Lo dejé así porque toca cómo el profesor lo captura en su CV; cuando lo veamos, lo cierro contigo. Por ahora, en escuelas el sueldo va como rango mensual.
 
 Cambia también RF-01: una cuenta por correo, pero el celular se puede repetir (familias que comparten teléfono).
 

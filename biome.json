@@ -12,7 +12,8 @@
       "!pnpm-workspace.yaml",
       "!**/.react-router",
       "!**/worker-configuration.d.ts",
-      "!**/pnpm-lock.yaml"
+      "!**/pnpm-lock.yaml",
+      "!.claude"
     ]
   },
   "formatter": {

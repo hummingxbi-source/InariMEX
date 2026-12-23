@@ -31,6 +31,7 @@ export function vacanteDe(campos: Partial<Vacante> = {}): Vacante {
   return {
     id: "33333333-0000-4000-8000-000000000001",
     empresaId: CLINICA,
+    sucursalId: "33330000-0000-4000-8000-000000000001",
     titulo: "Enfermera general",
     sector: "salud",
     area: null,
@@ -38,6 +39,9 @@ export function vacanteDe(campos: Partial<Vacante> = {}): Vacante {
     descripcion: "Atención a pacientes en piso, toma de signos vitales y curaciones.",
     sueldoMin: 14000,
     sueldoMax: 17000,
+    jornada: "tiempo_completo",
+    horasSemana: null,
+    camposSector: null,
     turno: "matutino",
     horario: null,
     contrato: "planta",
@@ -87,6 +91,7 @@ export function repoVacantesFalso(
   pista?: string,
 ) {
   const vacantes = new Map(iniciales.map((v) => [v.id, v]));
+  const preguntas = new Map<string, { texto: string; respuestaEsperada: boolean }[]>();
   const llamadas: string[] = [];
   const repo: RepositorioVacantes = {
     async obtener(id) {
@@ -114,8 +119,29 @@ export function repoVacantesFalso(
       vacantes.set(id, { ...actual, estado: final });
       return final;
     },
+
+    async renovar(id) {
+      llamadas.push(`renovar:${id}`);
+      if (pista) throw new CambioRechazado(pista);
+      return new Date(Date.now() + 30 * 86_400_000).toISOString();
+    },
     async tieneCambiosPorRevisar() {
       return false;
+    },
+    async preguntasDe(vacanteId) {
+      return preguntas.get(vacanteId) ?? [];
+    },
+    async reemplazarPreguntas(vacanteId, nuevas) {
+      llamadas.push(`preguntas:${vacanteId}:${nuevas.length}`);
+      if (pista === "ya_hay_postulantes") throw new CambioRechazado("ya_hay_postulantes");
+      preguntas.set(vacanteId, nuevas);
+    },
+    async borrarBorrador(id) {
+      llamadas.push(`borrar:${id}`);
+      const actual = vacantes.get(id);
+      if (actual?.estado !== "borrador") return false;
+      vacantes.delete(id);
+      return true;
     },
     async listarPublicadas(limite) {
       llamadas.push(`publicadas:${limite}`);

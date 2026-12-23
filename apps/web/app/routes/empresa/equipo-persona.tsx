@@ -3,7 +3,7 @@ import { Aviso, Boton } from "@inarimex/ui";
 import { data, Form, redirect, useNavigation } from "react-router";
 import { servicioDeEquipo } from "../../../server/dominios/empresa";
 import { validar, verificarOrigen } from "../../../server/nucleo";
-import { Desplegable } from "../../features/formularios/Desplegable";
+import { ConfirmarAccion } from "../../features/panel-empresa/ConfirmarAccion";
 import { NOMBRE_ROL, RolYSucursales } from "../../features/registro-empresa/RolYSucursales";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
 import type { Route } from "./+types/equipo-persona";
@@ -119,23 +119,22 @@ export default function PersonaDelEquipo({ loaderData: d, actionData }: Route.Co
           </Boton>
         </Form>
       )}
-      <Desplegable titulo="Quitar del equipo">
-        <Form method="post" className="flex flex-col gap-3">
-          <p className="text-ink-soft">
-            Deja de ver la empresa y a sus postulantes al instante. Sus vacantes se quedan.
-          </p>
-          <Boton
-            type="submit"
-            name="accion"
-            value="quitar"
-            variante="contorno"
-            anchoCompleto
-            cargando={accion === "quitar"}
-          >
-            Sí, quitar
-          </Boton>
-        </Form>
-      </Desplegable>
+      <section className="flex flex-col gap-3 border-t border-mist pt-6">
+        <h2 className="font-semibold text-navy">Quitar del equipo</h2>
+        <p className="text-pretty text-ink-soft">
+          Deja de ver la empresa y a sus postulantes al instante. Sus vacantes se quedan.
+        </p>
+        <ConfirmarAccion
+          boton={`Quitar a ${persona.nombre}`}
+          titulo={`¿Quitar a ${persona.nombre} del equipo?`}
+          confirmar="Sí, quitar"
+          campos={{ accion: "quitar" }}
+          enviando={accion === "quitar"}
+        >
+          Pierde el acceso al instante: ya no verá la empresa, sus vacantes ni a los postulantes.
+          Para que regrese tendrías que invitarla otra vez.
+        </ConfirmarAccion>
+      </section>
     </MarcoEmpresa>
   );
 }

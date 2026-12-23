@@ -75,7 +75,7 @@ export function Iniciales({ nombre }: { nombre: string | null }) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sky-100 font-semibold text-navy"
+      className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sky-100 text-lg font-semibold text-navy"
     >
       {iniciales(nombre)}
     </span>
@@ -101,11 +101,44 @@ export type RenglonPostulante = {
   tieneFoto: boolean;
 };
 
+/** Qué tanto coincide, como un anillo que se llena en naranja: se compara de un vistazo. */
+export function AnilloCoincidencia({ valor }: { valor: number }) {
+  const r = 20;
+  const vuelta = 2 * Math.PI * r;
+  const lleno = Math.max(0, Math.min(100, valor)) / 100;
+  return (
+    <span className="relative flex size-14 shrink-0 items-center justify-center">
+      <svg viewBox="0 0 48 48" className="absolute inset-0 -rotate-90" aria-hidden="true">
+        <circle cx="24" cy="24" r={r} fill="none" strokeWidth="4" className="stroke-sky-100" />
+        <circle
+          cx="24"
+          cy="24"
+          r={r}
+          fill="none"
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeDasharray={`${vuelta * lleno} ${vuelta}`}
+          className="stroke-orange"
+        />
+      </svg>
+      <span className="text-sm font-semibold text-navy tabular-nums">
+        {valor}
+        <span className="text-xs">%</span>
+      </span>
+      <span className="sr-only">de coincidencia</span>
+    </span>
+  );
+}
+
+/**
+ * Un postulante en la bandeja (D-102): su cara o iniciales, lo que más dice de él y qué tanto
+ * coincide con la vacante, en un anillo a la derecha.
+ */
 export function TarjetaPostulante({ vacanteId, p }: { vacanteId: string; p: RenglonPostulante }) {
   return (
     <Link
       to={`/empresa/vacantes/${vacanteId}/postulantes/${p.postulacionId}`}
-      className="flex items-start gap-3 rounded-tarjeta border border-mist bg-paper-2 p-4 transition-colors hover:border-sky-300"
+      className="presionable flex items-center gap-4 rounded-tarjeta border border-mist bg-paper-2 p-4 transition-colors hover:border-sky-300 focus-visible:outline-3 focus-visible:outline-sky-500"
     >
       {p.tieneFoto ? (
         <img
@@ -118,18 +151,16 @@ export function TarjetaPostulante({ vacanteId, p }: { vacanteId: string; p: Reng
         <Iniciales nombre={p.nombre} />
       )}
       <div className="flex min-w-0 grow flex-col gap-1">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <h3 className="font-semibold text-navy">{p.nombre ?? "Sin nombre"}</h3>
-          <span className="rounded-full bg-navy px-2.5 py-0.5 text-sm font-semibold text-paper-2 tabular-nums">
-            {p.coincidencia}%
-          </span>
-        </div>
-        <p className="text-ink-soft">{[p.experiencia, p.municipio].filter(Boolean).join(" · ")}</p>
-        {p.ultimaExperiencia && <p className="text-sm text-ink-muted">{p.ultimaExperiencia}</p>}
-        <div>
           <InsigniaPostulante estado={p.estado} />
         </div>
+        <p className="text-ink-soft">{[p.experiencia, p.municipio].filter(Boolean).join(" · ")}</p>
+        {p.ultimaExperiencia && (
+          <p className="truncate text-sm text-ink-muted">{p.ultimaExperiencia}</p>
+        )}
       </div>
+      <AnilloCoincidencia valor={p.coincidencia} />
     </Link>
   );
 }

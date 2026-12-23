@@ -71,17 +71,6 @@ export function crearServicioEquipo(deps: {
     return elegidas;
   }
 
-  /** Invitar y aceptar asignan una sucursal; las demás se agregan al editar a la persona. */
-  async function unaSucursal(empresa: MiEmpresa, datos: DatosAsignar): Promise<string | null> {
-    const elegidas = await sucursalesPara(empresa, datos);
-    if (elegidas.length > 1) {
-      throw new EntradaInvalida({
-        sucursales: "Elige una para empezar. Después puedes agregarle más.",
-      });
-    }
-    return elegidas[0] ?? null;
-  }
-
   async function ver(usuarioId: string) {
     const empresa = await exigirMando(usuarioId);
     const [personas, invitaciones, solicitudes, sucursales] = await Promise.all([
@@ -119,12 +108,13 @@ export function crearServicioEquipo(deps: {
       if (empresa.rol === "encargado" && datos.rol !== "reclutador") {
         throw new EntradaInvalida({ rol: "Como encargado solo puedes invitar reclutadores" });
       }
-      const sucursal = await unaSucursal(empresa, datos);
+      // Una o varias a la vez (D-103): un reclutador puede atender Neza y Metepec desde el inicio.
+      const sucursales = await sucursalesPara(empresa, datos);
       const personas = await repo.personas();
       if (personas.some((p) => p.correo.toLowerCase() === datos.correo)) {
         throw new EntradaInvalida({ correo: "Esa persona ya está en tu equipo" });
       }
-      await explicando(repo.invitar(datos.correo, datos.rol, sucursal));
+      await explicando(repo.invitar(datos.correo, datos.rol, sucursales));
     },
 
     async cancelarInvitacion(usuarioId: string, id: string): Promise<void> {
@@ -149,7 +139,7 @@ export function crearServicioEquipo(deps: {
     ): Promise<void> {
       const empresa = await exigirDueno(usuarioId);
       const decision = datos
-        ? { rol: datos.rol, sucursalId: await unaSucursal(empresa, datos) }
+        ? { rol: datos.rol, sucursales: await sucursalesPara(empresa, datos) }
         : null;
       await explicando(repo.resolverSolicitud(id, decision));
     },

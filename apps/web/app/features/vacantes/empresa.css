@@ -119,3 +119,78 @@
     opacity: 0;
   }
 }
+
+/* Hoja "Más" del menú en celular (MarcoEmpresa.tsx, D-076): sube desde abajo. */
+.hoja-mas {
+  transition:
+    transform 260ms cubic-bezier(0.32, 0.72, 0, 1),
+    overlay 260ms allow-discrete,
+    display 260ms allow-discrete;
+  transform: translateY(100%);
+}
+.hoja-mas[open] {
+  transform: translateY(0);
+
+  @starting-style {
+    transform: translateY(100%);
+  }
+}
+.hoja-mas::backdrop {
+  background-color: rgb(15 31 61 / 0.45);
+}
+
+/* Avance de "Para empezar a contratar" (ParaEmpezar.tsx). El ancho sale de aquí: la CSP no deja
+   estilos en línea. Hasta 6 pasos. */
+.avance-inicio {
+  width: 0;
+  transition: width 280ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.avance-inicio[data-total="5"][data-hechos="1"] {
+  width: 20%;
+}
+.avance-inicio[data-total="5"][data-hechos="2"] {
+  width: 40%;
+}
+.avance-inicio[data-total="5"][data-hechos="3"] {
+  width: 60%;
+}
+.avance-inicio[data-total="5"][data-hechos="4"] {
+  width: 80%;
+}
+.avance-inicio[data-total="6"][data-hechos="1"] {
+  width: 16.6667%;
+}
+.avance-inicio[data-total="6"][data-hechos="2"] {
+  width: 33.3333%;
+}
+.avance-inicio[data-total="6"][data-hechos="3"] {
+  width: 50%;
+}
+.avance-inicio[data-total="6"][data-hechos="4"] {
+  width: 66.6667%;
+}
+.avance-inicio[data-total="6"][data-hechos="5"] {
+  width: 83.3333%;
+}
+
+/* D-076 · Menú lateral: si la pantalla es baja, se desplaza todo junto con una barra discreta. */
+.menu-lateral {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-navy-700) transparent;
+}
+
+/* D-101 · Diálogo de confirmación: el fondo se oscurece con la noche de la marca. */
+.dialogo-confirmar::backdrop {
+  background: color-mix(in srgb, var(--color-navy-900) 55%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dialogo-confirmar[open] {
+    animation: dialogo-entra 180ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+@keyframes dialogo-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}

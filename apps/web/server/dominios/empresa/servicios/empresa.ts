@@ -22,20 +22,25 @@ export function crearServicioEmpresa(deps: { repo: RepositorioEmpresa; nuevoId?:
       return empresa;
     },
 
-    /** Crea la empresa la primera vez y la actualiza después. Devuelve si se creó. */
+    /**
+     * Crea la empresa la primera vez y la actualiza después. Devuelve si se creó. Puesto y celular
+     * se guardan aparte (guardarContacto): son de la persona, no de la empresa (D-073).
+     */
     async guardarPerfil(
       usuarioId: string,
       datos: DatosPerfilEmpresa,
     ): Promise<{ creada: boolean }> {
-      const { puesto, celular, ...perfil } = datos;
       const actual = await repo.obtenerMia(usuarioId);
       if (actual) {
         if (actual.rol !== "dueno") throw new Prohibido();
-        await repo.actualizar(actual.id, perfil);
+        // La descripción no se pide en el registro: si no viene, se queda la que había.
+        await repo.actualizar(actual.id, {
+          ...datos,
+          descripcion: datos.descripcion ?? actual.descripcion,
+        });
       } else {
-        await repo.crear(nuevoId(), perfil);
+        await repo.crear(nuevoId(), datos);
       }
-      await repo.actualizarContacto(usuarioId, { puesto, celular });
       return { creada: !actual };
     },
 

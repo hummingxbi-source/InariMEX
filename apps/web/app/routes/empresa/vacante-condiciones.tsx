@@ -1,15 +1,27 @@
-import { CONTRATOS, esquemaVacanteCondiciones, PRESTACIONES, TURNOS } from "@inarimex/esquemas";
+import {
+  CONTRATOS,
+  camposSectorDe,
+  esquemaVacanteCondiciones,
+  JORNADAS,
+  type Jornada,
+  PRESTACIONES,
+  SALARIO_MINIMO_MENSUAL,
+  TURNOS,
+} from "@inarimex/esquemas";
 import { Aviso, Boton, Campo, Casilla } from "@inarimex/ui";
+import { useState } from "react";
 import { data, Form, redirect, useNavigation } from "react-router";
 import { servicioDeVacantes } from "../../../server/dominios/empresa";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
 import { Opciones } from "../../features/formularios/Opciones";
 import { Seccion } from "../../features/formularios/Seccion";
 import { useValidacion } from "../../features/formularios/useValidacion";
+import { CamposSector } from "../../features/vacantes/CamposSector";
 import {
   IconoCalendario,
   IconoDinero,
   IconoDocumento,
+  IconoMaletin,
   IconoManana,
   IconoMixto,
   IconoNoche,
@@ -23,7 +35,9 @@ import { TarjetaEnVivo, useTarjetaEnVivo } from "../../features/vacantes/Tarjeta
 import {
   conComasDeMiles,
   DETALLE_CONTRATO,
+  DETALLE_JORNADA,
   NOMBRE_CONTRATO,
+  NOMBRE_JORNADA,
   NOMBRE_PRESTACION,
   NOMBRE_TURNO,
   rutaPaso,
@@ -60,21 +74,26 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       {
         id: v.id,
         empresa: empresa.nombreComercial,
+        // El formulario cambia según el sector de la vacante, no el de la empresa (RF-111).
+        sector: v.sector,
+        campos: v.camposSector,
         tarjeta: {
           titulo: v.titulo,
           sueldoMin: v.sueldoMin,
           sueldoMax: v.sueldoMax,
           turno: v.turno,
-          municipio: v.municipio ?? empresa.municipio,
+          municipio: v.municipio ?? empresa.municipio ?? "",
         },
         valores: {
           sueldoMin: conComasDeMiles(v.sueldoMin?.toString() ?? ""),
           sueldoMax: conComasDeMiles(v.sueldoMax?.toString() ?? ""),
+          jornada: v.jornada,
+          horasSemana: v.horasSemana?.toString() ?? "",
           turno: v.turno ?? "",
           horario: v.horario ?? "",
           contrato: v.contrato ?? "",
           prestaciones: v.prestaciones as string[],
-          municipio: v.municipio ?? empresa.municipio,
+          municipio: v.municipio ?? empresa.municipio ?? "",
           direccion: v.direccion ?? "",
           mostrarDireccion: v.mostrarDireccion,
         },
@@ -95,11 +114,17 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     encabezados = acceso.encabezados;
     const id = idDeVacante(params);
     const formulario = await request.formData();
+    const plano = datosDeFormulario(formulario);
+    // Lo base primero, para rechazar una entrada inválida sin pegarle a la base.
     const datos = validar(esquemaVacanteCondiciones, {
-      ...datosDeFormulario(formulario),
+      ...plano,
       prestaciones: formulario.getAll("prestaciones"),
     });
-    await servicioDeVacantes(acceso.sesion, env).guardarCondiciones(acceso.usuario.id, id, datos);
+    const servicio = servicioDeVacantes(acceso.sesion, env);
+    // El sector sale de la vacante (no del navegador): decide qué campos de sector se validan.
+    const vacante = await servicio.obtener(acceso.usuario.id, id);
+    const camposSector = validar(camposSectorDe(vacante.sector), plano);
+    await servicio.guardarCondiciones(acceso.usuario.id, id, datos, camposSector);
     return redirect(rutaPaso(id, "requisitos"), { headers: encabezados });
   } catch (error) {
     return errorConEncabezados(error, encabezados);
@@ -121,6 +146,9 @@ export default function VacanteCondiciones({ loaderData, actionData }: Route.Com
     listas: ["prestaciones"],
   });
   const vivo = useTarjetaEnVivo(loaderData.tarjeta);
+  // La jornada decide si pedimos las horas por semana y si avisamos del salario mínimo (RF-106).
+  const [jornada, setJornada] = useState<Jornada>(valores.jornada);
+  const pideHoras = jornada !== "tiempo_completo";
   // Mientras escribes el sueldo, se ponen las comas de miles (12,000). El servidor las quita.
   const ponerComas = (evento: React.FormEvent<HTMLInputElement>) => {
     evento.currentTarget.value = conComasDeMiles(evento.currentTarget.value);
@@ -135,6 +163,38 @@ export default function VacanteCondiciones({ loaderData, actionData }: Route.Com
     >
       <Form method="post" {...formulario} onInput={vivo.alEscribir} className="flex flex-col gap-6">
         {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
+        <Seccion Icono={IconoMaletin} titulo="Jornada" texto="¿Cuánto tiempo trabajará la persona?">
+          {/* Opciones usa radios nativos; aquí solo escuchamos para enseñar las horas y el aviso. */}
+          <div
+            onChange={(e) => {
+              const t = e.target as HTMLInputElement;
+              if (t.name === "jornada") setJornada(t.value as Jornada);
+            }}
+          >
+            <Opciones
+              leyenda="Tipo de jornada"
+              nombre="jornada"
+              opciones={JORNADAS.map((j) => ({
+                valor: j,
+                texto: NOMBRE_JORNADA[j],
+                detalle: DETALLE_JORNADA[j],
+              }))}
+              marcadas={[valores.jornada]}
+              error={errores.jornada}
+            />
+          </div>
+          {pideHoras && (
+            <Campo
+              {...campo("horasSemana")}
+              etiqueta="Horas por semana"
+              inputMode="numeric"
+              ayuda="Entre 1 y 72. Ayuda a la persona a saber cuánto tiempo le pedirás."
+              placeholder="Ej. 20"
+              defaultValue={valores.horasSemana}
+            />
+          )}
+        </Seccion>
+
         <Seccion Icono={IconoDinero} titulo="Sueldo mensual" texto="Antes de impuestos, en pesos.">
           <div className="grid grid-cols-2 gap-4">
             <Campo
@@ -154,6 +214,12 @@ export default function VacanteCondiciones({ loaderData, actionData }: Route.Com
               defaultValue={valores.sueldoMax}
             />
           </div>
+          {jornada === "tiempo_completo" && (
+            <p className="text-sm text-ink-muted">
+              De tiempo completo, por ley el mínimo es de $
+              {SALARIO_MINIMO_MENSUAL.toLocaleString("es-MX")} al mes.
+            </p>
+          )}
         </Seccion>
 
         <Seccion Icono={IconoReloj} titulo="Horario">
@@ -228,6 +294,8 @@ export default function VacanteCondiciones({ loaderData, actionData }: Route.Com
             defaultChecked={valores.mostrarDireccion}
           />
         </Seccion>
+
+        <CamposSector sector={loaderData.sector} campos={loaderData.campos} errores={errores} />
 
         <TarjetaEnVivo empresa={loaderData.empresa} datos={vivo.datos} />
         <Boton type="submit" anchoCompleto cargando={enviando}>

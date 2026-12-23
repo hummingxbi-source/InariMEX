@@ -1,4 +1,4 @@
-import { esquemaAccionVacante } from "@inarimex/esquemas";
+import { esquemaAccionDetalleVacante } from "@inarimex/esquemas";
 import { Aviso, Boton, clasesBoton, Tarjeta } from "@inarimex/ui";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import {
@@ -10,6 +10,7 @@ import {
 } from "../../../server/dominios/empresa";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
 import { Desplegable } from "../../features/formularios/Desplegable";
+import { Opciones } from "../../features/formularios/Opciones";
 import { InsigniaEstado, InsigniaVigencia } from "../../features/vacantes/Insignias";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
 import { NotaZorro } from "../../features/vacantes/NotaZorro";
@@ -25,9 +26,9 @@ import {
   idDeVacante,
 } from "./acceso.server";
 
-// Una vacante de la empresa: estado, vigencia (RF-21) y acciones de su ciclo de vida (RF-22):
-// pausar, reactivar y cerrar. Los borradores se siguen llenando en sus pasos.
-// Los postulantes se ven en su bandeja (RF-40, /empresa/vacantes/:id/postulantes).
+// Una vacante de la empresa: estado, vigencia y renovar (RF-21) y las acciones de su ciclo de vida
+// (RF-22): pausar, reactivar, duplicar y cerrar (indicando si se cubrió con InariMex). Los
+// borradores se siguen llenando en sus pasos. Los postulantes van en su bandeja (RF-40).
 
 export function meta({ data }: Route.MetaArgs) {
   return [{ title: `${data?.vacante.titulo ?? "Vacante"} · InariMex` }];
@@ -36,6 +37,7 @@ export function meta({ data }: Route.MetaArgs) {
 export const headers = encabezadosPrivados;
 
 const MENSAJE_HECHO: Record<string, string> = {
+  renovada: "Renové la vacante por 30 días más.",
   pausada: "Pausé la vacante. Los candidatos ya no la ven hasta que la reactives.",
   publicada: "La vacante está publicada otra vez.",
   cerrada: "Cerré la vacante. Ya no recibe postulaciones.",
@@ -78,6 +80,9 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
           descripcion: v.descripcion,
           sueldoMin: v.sueldoMin,
           sueldoMax: v.sueldoMax,
+          jornada: v.jornada,
+          horasSemana: v.horasSemana,
+          camposSector: v.camposSector,
           turno: v.turno,
           horario: v.horario,
           contrato: v.contrato,
@@ -107,12 +112,20 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     const acceso = await entrarComoEmpresa(request, env);
     encabezados = acceso.encabezados;
     const id = idDeVacante(params);
-    const { accion } = validar(esquemaAccionVacante, datosDeFormulario(await request.formData()));
-    const estado = await servicioDeVacantes(acceso.sesion, env).cambiarEstado(
-      acceso.usuario.id,
-      id,
-      accion,
+    const { accion, cubierta } = validar(
+      esquemaAccionDetalleVacante,
+      datosDeFormulario(await request.formData()),
     );
+    const vacantes = servicioDeVacantes(acceso.sesion, env);
+    if (accion === "renovar") {
+      await vacantes.renovar(acceso.usuario.id, id);
+      return redirect(`/empresa/vacantes/${id}?hecho=renovada`, { headers: encabezados });
+    }
+    if (accion === "duplicar") {
+      const nuevo = await vacantes.duplicar(acceso.usuario.id, id);
+      return redirect(rutaPaso(nuevo, "puesto"), { headers: encabezados });
+    }
+    const estado = await vacantes.cambiarEstado(acceso.usuario.id, id, accion, cubierta);
     return redirect(`/empresa/vacantes/${id}?hecho=${estado}`, { headers: encabezados });
   } catch (error) {
     return errorConEncabezados(error, encabezados);
@@ -146,7 +159,7 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
           ? `Vence el ${fechaLarga(v.venceEn)}.`
           : undefined
       }
-      regresar={{ a: "/empresa", texto: "Mis vacantes" }}
+      regresar={{ a: "/empresa/vacantes", texto: "Vacantes" }}
     >
       <div className="flex flex-wrap gap-2">
         <InsigniaEstado estado={v.estado} />
@@ -167,7 +180,13 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
       )}
       {v.estado === "vencida" && (
         <Aviso tono="atencion" titulo="Esta vacante venció">
-          Ya no recibe postulaciones. Pronto podrás renovarla por 30 días más.
+          <p>Ya no recibe postulaciones. Renuévala por 30 días más.</p>
+          <Form method="post" className="mt-3">
+            <input type="hidden" name="accion" value="renovar" />
+            <Boton type="submit" cargando={enviando("renovar")}>
+              Renovar 30 días
+            </Boton>
+          </Form>
         </Aviso>
       )}
 
@@ -195,6 +214,20 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
             </Boton>
           </Form>
         )}
+        {(v.estado === "publicada" || v.estado === "pausada") && v.semaforo === "por_vencer" && (
+          <Form method="post">
+            <input type="hidden" name="accion" value="renovar" />
+            <Boton type="submit" variante="contorno" anchoCompleto cargando={enviando("renovar")}>
+              Renovar 30 días
+            </Boton>
+          </Form>
+        )}
+        <Form method="post">
+          <input type="hidden" name="accion" value="duplicar" />
+          <Boton type="submit" variante="contorno" anchoCompleto cargando={enviando("duplicar")}>
+            Duplicar vacante
+          </Boton>
+        </Form>
       </div>
 
       <section className="flex flex-col gap-3">
@@ -230,6 +263,15 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
               Al cerrarla deja de recibir postulaciones y ya no se puede volver a abrir. Las
               personas que ya se postularon siguen en tu lista.
             </p>
+            <Opciones
+              leyenda="¿La cubriste con alguien de InariMex?"
+              nombre="cubierta"
+              opciones={[
+                { valor: "si", texto: "Sí" },
+                { valor: "no", texto: "No" },
+              ]}
+              marcadas={[]}
+            />
             <input type="hidden" name="accion" value="cerrar" />
             <Boton type="submit" variante="secundario" cargando={enviando("cerrar")}>
               Sí, cerrar vacante

@@ -90,7 +90,7 @@ export default function Invitar({ loaderData: d, actionData }: Route.ComponentPr
           roles={d.esDueno ? ["encargado", "reclutador", "dueno"] : ["reclutador"]}
           rolInicial={d.esDueno ? "encargado" : "reclutador"}
           sucursales={d.sucursales}
-          variasALaVez={false}
+          variasALaVez
           campos={errores}
         />
         <Boton type="submit" anchoCompleto cargando={enviando}>

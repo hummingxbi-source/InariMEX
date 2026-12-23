@@ -1,51 +1,80 @@
 import type { ReactNode } from "react";
-import { MarcoEmpresa } from "../vacantes/MarcoEmpresa";
+import { MarcoRegistro, type NumeroEtapa } from "./MarcoRegistro";
 
-// Pasos del registro de empresa (RF-110). El último solo existe para quien se registró con un correo
-// genérico (RF-96).
-const PASOS = [
-  { clave: "sucursales", titulo: "¿Para cuántas sucursales vas a contratar?", corto: "Sucursales" },
-  { clave: "empresa", titulo: "Tu empresa", corto: "Tu empresa" },
-  { clave: "fiscales", titulo: "Datos fiscales", corto: "Datos fiscales" },
-  { clave: "domicilio", titulo: "Domicilio", corto: "Domicilio" },
-  { clave: "identificacion", titulo: "Confirma quién eres", corto: "Confirma quién eres" },
-] as const;
+/**
+ * Los pasos del alta de empresa (RF-110) y la etapa a la que pertenece cada uno (D-073). El porqué
+ * es lo que el panel de noche explica mientras se contesta: por qué se pide y quién lo ve.
+ */
+const PASOS = {
+  sucursales: {
+    etapa: 1,
+    porQue:
+      "Si contratas para varias, cada vacante sale de su sucursal y los candidatos saben a dónde van.",
+  },
+  empresa: { etapa: 1, porQue: "Es lo primero que ven los candidatos en tus vacantes." },
+  domicilio: {
+    etapa: 2,
+    porQue:
+      "Los candidatos ven qué tan lejos les queda. Ahí también serán las entrevistas, así que no puede ser una casa particular.",
+  },
+  fiscales: {
+    etapa: 3,
+    porQue:
+      "Con tu RFC confirmamos que tu empresa existe. Solo lo ven InariMex y quien administra tu cuenta.",
+  },
+  contacto: {
+    etapa: 3,
+    porQue:
+      "Solo te escribimos si hay que aclarar algo de tu revisión. Los candidatos no ven tu celular.",
+  },
+  identificacion: {
+    etapa: 3,
+    porQue:
+      "Te registraste con un correo personal: con tu INE confirmamos que trabajas ahí. La borramos al terminar la revisión.",
+  },
+  revisar: {
+    etapa: 4,
+    porQue: "Revisamos tu empresa en 1 día hábil. Mientras, puedes preparar tu primera vacante.",
+  },
+} as const satisfies Record<string, { etapa: NumeroEtapa; porQue: string }>;
 
-export type ClavePasoRegistro = (typeof PASOS)[number]["clave"];
+export type ClavePasoRegistro = keyof typeof PASOS;
 
-/** Pantalla de un paso del registro. */
+/** Una pantalla del registro: la pregunta es el título y el porqué va en la noche. */
 export function PasoRegistro({
-  empresa,
   paso,
-  conIdentificacion,
-  titulo,
+  pregunta,
+  ayuda,
+  porQue,
   regresar,
-  descripcion,
+  seguirDespues,
+  ancho,
   children,
 }: {
-  empresa?: string | undefined;
   paso: ClavePasoRegistro;
-  conIdentificacion: boolean;
-  titulo?: string;
-  regresar?: string;
-  descripcion: ReactNode;
+  pregunta: ReactNode;
+  ayuda?: ReactNode;
+  /** Cambia el porqué del paso cuando la pantalla tiene un caso propio. */
+  porQue?: ReactNode;
+  regresar?: string | { a: string; texto: string } | undefined;
+  /** Ya existe la empresa: puede ir al panel y seguir después. */
+  seguirDespues?: boolean;
+  /** Por omisión, el domicilio (mapa) y el resumen final usan el ancho de la pantalla grande. */
+  ancho?: "normal" | "amplio";
   children: ReactNode;
 }) {
-  const pasos = conIdentificacion ? PASOS : PASOS.slice(0, -1);
-  const indice = pasos.findIndex((p) => p.clave === paso);
+  const { etapa, porQue: delPaso } = PASOS[paso];
   return (
-    <MarcoEmpresa
-      empresa={empresa}
-      titulo={titulo ?? pasos[indice]?.titulo}
-      detalle={descripcion}
-      regresar={regresar ? { a: regresar, texto: "Regresar" } : undefined}
-      avance={{
-        nombre: "Pasos del registro",
-        pasos: pasos.map((p) => p.corto),
-        actual: indice,
-      }}
+    <MarcoRegistro
+      etapa={etapa}
+      pregunta={pregunta}
+      ayuda={ayuda}
+      porQue={porQue ?? delPaso}
+      regresar={regresar}
+      seguirDespues={seguirDespues ?? paso !== "sucursales"}
+      ancho={ancho ?? (paso === "domicilio" || paso === "revisar" ? "amplio" : "normal")}
     >
       {children}
-    </MarcoEmpresa>
+    </MarcoRegistro>
   );
 }

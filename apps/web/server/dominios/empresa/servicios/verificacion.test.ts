@@ -8,7 +8,13 @@ import { crearServicioVerificacion, tipoDeDocumento } from "./verificacion";
 
 const PDF = new TextEncoder().encode("%PDF-1.7 prueba");
 const FISCALES = { rfc: "HFJ010101AA1", razonSocial: "Hospital Ficticio SC", cpFiscal: "57000" };
-const DOMICILIO = { domicilio: "Calle Ficticia 1, Centro", municipio: "Toluca", cp: "50000" };
+const DOMICILIO = {
+  domicilio: "Calle Ficticia 1, Centro",
+  municipio: "Toluca",
+  cp: "50000",
+  latitud: null,
+  longitud: null,
+};
 const RFC: RfcDeEmpresa = { id: "rfc-1", ...FISCALES, constanciaRuta: null, verificado: false };
 const CON_CONSTANCIA = { ...RFC, constanciaRuta: "x/y" };
 const SUCURSAL: Sucursal = {
@@ -17,6 +23,8 @@ const SUCURSAL: Sucursal = {
   domicilio: null,
   municipio: "Toluca",
   cp: null,
+  latitud: null,
+  longitud: null,
   estadoVerificacion: "pendiente",
 };
 
@@ -31,6 +39,8 @@ function montar(
     constancias?: string[];
     usados?: string[];
     falla?: Partial<Record<"rfc" | "sucursal" | "enviar", string>>;
+    /** Texto que "trae" la constancia en PDF (D-075). */
+    textoPdf?: string;
   } = {},
 ) {
   const llamadas: string[] = [];
@@ -89,12 +99,14 @@ function montar(
     async quitar(bucket, rutas) {
       llamadas.push(`quitar:${bucket}:${rutas.join("+")}`);
     },
-    leer: async () => ({ bytes: new ArrayBuffer(1), tipoMime: "application/pdf" }),
+    leer: async () => ({ bytes: PDF.slice().buffer, tipoMime: "application/pdf" }),
   };
   const servicio = crearServicioVerificacion({
     empresas: repoEmpresaFalso({ [LAURA]: empresa }).repo,
     repo,
     documentos,
+    leerPdf: async () => o.textoPdf ?? null,
+    geocodificar: async () => ({ latitud: 19.28, longitud: -99.65 }),
     nuevoId: () => "nuevo",
     ahora: () => new Date("2026-12-19T12:00:00Z"),
   });
@@ -250,9 +262,12 @@ describe("enviar a revisión", () => {
       const r = await servicio.enviar(LAURA);
       return [r.falta, llamadas.includes("enviar")];
     };
-    expect(await falta({})).toEqual(["fiscales", false]);
-    expect(await falta({ rfc: CON_CONSTANCIA })).toEqual(["domicilio", false]);
+    // El orden es el de las etapas (D-073): dónde contratas, constancia, contacto, INE.
+    expect(await falta({})).toEqual(["domicilio", false]);
+    expect(await falta({ sucursales: [LISTA] })).toEqual(["fiscales", false]);
     expect(await falta({ rfc: CON_CONSTANCIA, sucursales: [LISTA] })).toEqual([null, true]);
+    const sinContacto = { rfc: CON_CONSTANCIA, sucursales: [LISTA], empresa: { celular: null } };
+    expect(await falta(sinContacto)).toEqual(["contacto", false]);
     const generico = { rfc: CON_CONSTANCIA, sucursales: [LISTA], generico: true };
     expect(await falta(generico)).toEqual(["identificacion", false]);
     expect(await falta({ ...generico, archivos: ["frente"] })).toEqual(["identificacion", false]);
@@ -311,5 +326,57 @@ describe("sucursales", () => {
   it("dos sucursales no se llaman igual", async () => {
     const { servicio } = montar({ falla: { sucursal: "repetido" } });
     expect(await camposDe(servicio.guardarSucursal(LAURA, null, datos))).toEqual(["nombreCorto"]);
+  });
+});
+
+describe("constancia que se lee sola (D-075)", () => {
+  const TEXTO =
+    "RFC: HFJ010101AA1 Denominación/Razón Social: HOSPITAL FICTICIO SC Estatus en el padrón: ACTIVO Código Postal:57000";
+
+  it("al subirla en PDF regresa los datos para llenar el formulario, sin estatus ni folio", async () => {
+    const { servicio } = montar({ textoPdf: TEXTO });
+    expect(await servicio.subirDocumento(LAURA, "constancia", PDF)).toEqual({
+      datos: { rfc: "HFJ010101AA1", razonSocial: "HOSPITAL FICTICIO SC", cpFiscal: "57000" },
+    });
+  });
+
+  it("una foto o un PDF sin texto no regresa datos", async () => {
+    const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+    expect(
+      await montar({ textoPdf: TEXTO }).servicio.subirDocumento(LAURA, "constancia", jpg),
+    ).toEqual({ datos: null });
+    expect(await montar().servicio.subirDocumento(LAURA, "constancia", PDF)).toEqual({
+      datos: null,
+    });
+  });
+
+  it("no deja escribir un RFC distinto al de la constancia", async () => {
+    const { servicio, llamadas } = montar({ textoPdf: TEXTO, constancias: ["c1"] });
+    const otro = { ...FISCALES, rfc: "ABC010101AA1" };
+    expect(
+      await camposDe(servicio.guardarFiscales(LAURA, { fiscales: otro, parcial: false })),
+    ).toEqual(["rfc"]);
+    expect(llamadas.some((l) => l.startsWith("crearRfc"))).toBe(false);
+    await servicio.guardarFiscales(LAURA, { fiscales: FISCALES, parcial: false });
+    expect(llamadas.some((l) => l.startsWith("crearRfc"))).toBe(true);
+  });
+
+  it("una constancia con el RFC suspendido se pide otra vez", async () => {
+    const suspendido = TEXTO.replace("ACTIVO", "SUSPENDIDO");
+    const { servicio } = montar({ textoPdf: suspendido, constancias: ["c1"] });
+    expect(
+      await camposDe(servicio.guardarFiscales(LAURA, { fiscales: FISCALES, parcial: false })),
+    ).toEqual(["constancia"]);
+  });
+});
+
+describe("ubicar en el mapa (D-074)", () => {
+  it("solo el dueño busca su domicilio", async () => {
+    expect(await montar().servicio.ubicar(LAURA, DOMICILIO)).toEqual({
+      latitud: 19.28,
+      longitud: -99.65,
+    });
+    const encargado = montar({ empresa: { rol: "encargado" } });
+    await expect(encargado.servicio.ubicar(LAURA, DOMICILIO)).rejects.toBeInstanceOf(Prohibido);
   });
 });

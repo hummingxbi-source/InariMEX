@@ -1,5 +1,6 @@
 import { esquemaDomicilio } from "@inarimex/esquemas";
 import { Aviso, Boton } from "@inarimex/ui";
+import { useState } from "react";
 import { data, Form, redirect, useNavigation } from "react-router";
 import { z } from "zod";
 import { servicioDeVerificacion } from "../../../server/dominios/empresa";
@@ -9,30 +10,35 @@ import {
   validar,
   verificarOrigen,
 } from "../../../server/nucleo";
-import { Seccion } from "../../features/formularios/Seccion";
 import { useValidacion } from "../../features/formularios/useValidacion";
 import { AvisoRevision } from "../../features/registro-empresa/AvisoRevision";
 import { CamposDomicilio } from "../../features/registro-empresa/CamposDomicilio";
+import { DomicilioConMapa } from "../../features/registro-empresa/DomicilioConMapa";
 import { ListaSucursales } from "../../features/registro-empresa/ListaSucursales";
+import { type Busqueda, MapaUbicacion } from "../../features/registro-empresa/MapaUbicacion";
+import { AccionRegistro } from "../../features/registro-empresa/MarcoRegistro";
 import { PasoRegistro } from "../../features/registro-empresa/PasoRegistro";
-import { IconoUbicacion } from "../../features/vacantes/iconos";
+import {
+  RESUMEN,
+  useDesdeElResumen,
+  vieneDelResumen,
+} from "../../features/registro-empresa/resumen";
 import type { Route } from "./+types/verificacion-domicilio";
 import {
-  encabezadosPrivados,
+  encabezadosConUbicacion,
   entrarComoEmpresa,
   errorConEncabezados,
   errorDeCarga,
 } from "./acceso.server";
-import { RUTA_PENDIENTE } from "./documentos.server";
 
-// RF-95 · Verificación, segunda pantalla. Con una sucursal, su domicilio; con varias, la lista, y
-// cada una se completa en /empresa/sucursales/:id. Aquí se envía, salvo que falte identificarse.
+// D-073 · Etapa 2, "Dónde contratas". Con una sucursal, su domicilio y el pin del mapa (D-074); con
+// varias, la lista, y cada una se completa en /empresa/sucursales/:id. Sigue la verificación.
 
 export function meta({ data }: Route.MetaArgs) {
-  return [{ title: `${data?.varias ? "Tus sucursales" : "Domicilio"} · InariMex` }];
+  return [{ title: `${data?.varias ? "Tus sucursales" : "Dónde contratas"} · InariMex` }];
 }
 
-export const headers = encabezadosPrivados;
+export const headers = encabezadosConUbicacion;
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
@@ -42,17 +48,17 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     if (!e.editable) throw redirect("/empresa/verificacion", { headers: encabezados });
     return data(
       {
-        empresa: e.empresa.nombreComercial,
         estado: e.empresa.estadoVerificacion,
         motivo: e.motivo,
         varias: e.varias,
-        conIdentificacion: e.pideIdentificacion,
         sucursales: e.sucursales.map((s) => ({
           id: s.id,
           nombreCorto: s.nombreCorto,
           domicilio: s.domicilio ?? "",
           municipio: s.municipio ?? "",
           cp: s.cp ?? "",
+          latitud: s.latitud,
+          longitud: s.longitud,
           estado: s.estadoVerificacion,
         })),
       },
@@ -82,12 +88,13 @@ export async function action({ request, context }: Route.ActionArgs) {
       if (datos.intento === "varias") {
         return redirect(`/empresa/sucursales/${id}`, { headers: encabezados });
       }
+    } else {
+      const { faltan } = await servicio.expediente(acceso.usuario.id);
+      if (faltan.includes("domicilio")) {
+        throw new EntradaInvalida({ sucursales: "Completa el nombre y el domicilio de cada una" });
+      }
     }
-    const { falta } = await servicio.enviar(acceso.usuario.id);
-    if (falta === "domicilio") {
-      throw new EntradaInvalida({ sucursales: "Completa el nombre y el domicilio de cada una" });
-    }
-    return redirect(falta ? RUTA_PENDIENTE[falta] : "/empresa/verificacion", {
+    return redirect(vieneDelResumen(request) ? RESUMEN : "/empresa/verificacion", {
       headers: encabezados,
     });
   } catch (error) {
@@ -105,52 +112,74 @@ export default function VerificacionDomicilio({ loaderData: d, actionData }: Rou
     unica ? esquemaDomicilio : z.object({}),
     actionData,
   );
+  const [busqueda, setBusqueda] = useState<Busqueda | null>(null);
+  const alResumen = useDesdeElResumen();
+  const guardar = (
+    <AccionRegistro>
+      <Boton
+        type="submit"
+        name="intento"
+        value="seguir"
+        anchoCompleto
+        cargando={intento === "seguir"}
+      >
+        {alResumen ? "Guardar y volver al resumen" : "Guardar y seguir"}
+      </Boton>
+    </AccionRegistro>
+  );
 
   return (
     <PasoRegistro
-      empresa={d.empresa}
       paso="domicilio"
-      conIdentificacion={d.conIdentificacion}
-      regresar="/empresa/verificacion"
-      titulo={d.varias ? "Tus sucursales" : "Domicilio"}
-      descripcion="Donde va a trabajar la gente y donde la entrevistas."
+      pregunta={d.varias ? "¿Dónde están tus sucursales?" : "¿Dónde está tu sucursal?"}
+      ayuda={
+        d.varias
+          ? "Cada vacante sale de una sucursal, con su propio domicilio."
+          : "Donde va a trabajar la gente y donde la entrevistas."
+      }
+      regresar={
+        alResumen ? { a: RESUMEN, texto: "Volver al resumen" } : "/empresa/perfil?registro=si"
+      }
     >
       <AvisoRevision estado={d.estado} motivo={d.motivo} />
       <Form method="post" {...formulario} className="flex flex-col gap-6">
         {actionData?.error && <Aviso tono="error">{errores.sucursales ?? actionData.error}</Aviso>}
         {unica ? (
-          <>
-            <Seccion
-              Icono={IconoUbicacion}
-              titulo="Tu sucursal"
-              texto="Los candidatos lo verán en tus vacantes. No puede ser una casa particular."
-            >
-              <CamposDomicilio valores={unica} campo={campo} />
-            </Seccion>
-            {/* Guarda lo escrito antes de pasar a la pantalla de la sucursal. */}
-            <Boton
-              type="submit"
-              name="intento"
-              value="varias"
-              variante="texto"
-              className="-ml-5 self-start"
-              cargando={intento === "varias"}
-            >
-              Contrato para más de una sucursal
-            </Boton>
-          </>
+          <DomicilioConMapa
+            campos={
+              <>
+                <CamposDomicilio valores={unica} campo={campo} alTerminar={setBusqueda} />
+                {/* Guarda lo escrito antes de pasar a la pantalla de la sucursal. */}
+                <Boton
+                  type="submit"
+                  name="intento"
+                  value="varias"
+                  variante="texto"
+                  className="-ml-5 self-start"
+                  cargando={intento === "varias"}
+                >
+                  Contrato para más de una sucursal
+                </Boton>
+                {guardar}
+              </>
+            }
+            mapa={
+              <MapaUbicacion
+                inicial={
+                  unica.latitud !== null && unica.longitud !== null
+                    ? { latitud: unica.latitud, longitud: unica.longitud }
+                    : null
+                }
+                busqueda={busqueda}
+              />
+            }
+          />
         ) : (
-          <ListaSucursales sucursales={d.sucursales} agregar />
+          <div className="flex max-w-[44rem] flex-col gap-6">
+            <ListaSucursales sucursales={d.sucursales} agregar />
+            {guardar}
+          </div>
         )}
-        <Boton
-          type="submit"
-          name="intento"
-          value="enviar"
-          anchoCompleto
-          cargando={intento === "enviar"}
-        >
-          {d.conIdentificacion ? "Guardar y seguir" : "Enviar a revisión"}
-        </Boton>
       </Form>
     </PasoRegistro>
   );

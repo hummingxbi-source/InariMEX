@@ -9,21 +9,28 @@ import { action as accionEquipo, loader as cargarEquipo } from "./equipo";
 import { action as accionInvitar, loader as cargarInvitar } from "./equipo-invitar";
 import { action as accionPersona, loader as cargarPersona } from "./equipo-persona";
 import { loader as cargarInicio } from "./inicio";
+import { loader as cargarMapa } from "./mapa";
+import { action as accionMisDatos, loader as cargarMisDatos } from "./mis-datos";
 import { action as accionPerfil, loader as cargarPerfil } from "./perfil";
 import { action as accionPostulante, loader as cargarPostulante } from "./postulante";
 import { loader as cargarPostulantes } from "./postulantes";
 import { action as accionSucursal, loader as cargarSucursal } from "./sucursal";
+import { loader as cargarSucursales } from "./sucursales";
+import { action as accionUbicacion } from "./ubicacion";
 import { action as accionVacante } from "./vacante";
 import { action as accionCondiciones } from "./vacante-condiciones";
 import { action as accionPuesto, loader as cargarPuesto } from "./vacante-puesto";
 import { action as accionRequisitos } from "./vacante-requisitos";
 import { action as accionRevisar } from "./vacante-revisar";
+import { action as accionVacantes, loader as cargarVacantes } from "./vacantes";
 import { action as accionVerificacion, loader as cargarVerificacion } from "./verificacion";
+import { action as accionContacto, loader as cargarContacto } from "./verificacion-contacto";
 import { action as accionDomicilio, loader as cargarDomicilio } from "./verificacion-domicilio";
 import {
   action as accionIdentificacion,
   loader as cargarIdentificacion,
 } from "./verificacion-identificacion";
+import { action as accionEnviar, loader as cargarRevisar } from "./verificacion-revisar";
 
 // Las rutas de la empresa rechazan sin sesión, con rol equivocado, desde otro origen y con
 // entrada inválida, antes de llegar a la base (CONTRIBUTING 6). Ninguna de estas pruebas
@@ -155,9 +162,29 @@ describe("rutas de la empresa con entrada inválida", () => {
     );
     const { estado, cuerpo } = resultado(r);
     expect(estado).toBe(400);
-    expect(Object.keys(cuerpo.campos as object)).toEqual(
-      expect.arrayContaining(["nombreComercial", "sector", "municipio", "puesto", "celular"]),
-    );
+    // El perfil ya no pide municipio ni contacto (D-073): son de la sucursal y de la persona.
+    expect(Object.keys(cuerpo.campos as object).sort()).toEqual(["nombreComercial", "sector"]);
+  });
+
+  it("tus datos y el contacto del registro piden puesto y un celular de 10 dígitos", async () => {
+    for (const [ruta, accion] of [
+      ["/empresa/mis-datos", accionMisDatos],
+      ["/empresa/verificacion/contacto", accionContacto],
+    ] as const) {
+      const r = await correr(async () =>
+        accion(
+          argumentos(ruta, {
+            cookie: await cookieDe("empresa"),
+            cuerpo: formulario({ puesto: "", celular: "123" }),
+          }),
+        ),
+      );
+      expect(resultado(r).estado).toBe(400);
+      expect(Object.keys(resultado(r).cuerpo.campos as object).sort()).toEqual([
+        "celular",
+        "puesto",
+      ]);
+    }
   });
 
   it("no acepta una vacante con campos discriminatorios: simplemente no existen", async () => {
@@ -386,6 +413,11 @@ describe("registro y verificación (RF-95, RF-110)", () => {
     ["/empresa/verificacion/identificacion", cargarIdentificacion],
     ["/empresa/verificacion/constancia", cargarConstancia],
     ["/empresa/sucursales/nueva", cargarSucursal],
+    ["/empresa/sucursales", cargarSucursales],
+    ["/empresa/vacantes", cargarVacantes],
+    ["/empresa/mis-datos", cargarMisDatos],
+    ["/empresa/verificacion/contacto", cargarContacto],
+    ["/empresa/verificacion/revisar", cargarRevisar],
   ] as const)(
     "%s: sin sesión manda a /entrar y un candidato regresa a su inicio",
     async (r, cargar) => {
@@ -417,6 +449,11 @@ describe("registro y verificación (RF-95, RF-110)", () => {
       accionDomicilio,
       accionIdentificacion,
       accionSucursal,
+      accionContacto,
+      accionMisDatos,
+      accionEnviar,
+      accionUbicacion,
+      accionVacantes,
     ]) {
       const r = await correr(async () =>
         accion(
@@ -427,7 +464,8 @@ describe("registro y verificación (RF-95, RF-110)", () => {
           }),
         ),
       );
-      expect(resultado(r).estado).toBe(403);
+      // La búsqueda del mapa responde JSON (Response); las demás, data().
+      expect(r instanceof Response ? r.status : resultado(r).estado).toBe(403);
     }
   });
 
@@ -583,5 +621,77 @@ describe("equipo y acceso (RF-104, RF-110)", () => {
   it("pedir acceso revisa el RFC antes de preguntarle a la base", async () => {
     const r = resultado(await mandar(accionAcceso, formulario({ rfc: "123" })));
     expect(r.cuerpo.campos).toHaveProperty("rfc");
+  });
+});
+
+describe("mapa del domicilio (D-074)", () => {
+  const pedir = (ruta: string, sitio?: string) => {
+    const a = argumentos(`/empresa/mapa/${ruta}`, { params: { "*": ruta } });
+    if (sitio) a.request.headers.set("Sec-Fetch-Site", sitio);
+    return correr(() => cargarMapa(a)) as Promise<Response>;
+  };
+
+  it("no sirve mapas a otros sitios", async () => {
+    expect((await pedir("styles/positron", "cross-site")).status).toBe(403);
+  });
+
+  it("solo pasa estilos, mosaicos, fuentes e íconos de OpenFreeMap", async () => {
+    expect((await pedir("../../etc/passwd", "same-origin")).status).toBe(404);
+    expect((await pedir("admin/algo", "same-origin")).status).toBe(404);
+  });
+
+  it("pasa el TileJSON (planet, sin más) y reescribe sus ligas para que vuelvan por aquí", async () => {
+    const original = globalThis.fetch;
+    const pedidas: string[] = [];
+    globalThis.fetch = (async (url: RequestInfo | URL) => {
+      pedidas.push(String(url));
+      return new Response(
+        JSON.stringify({ tiles: ["https://tiles.openfreemap.org/planet/v1/{z}/{x}/{y}.pbf"] }),
+        { headers: { "Content-Type": "application/json" } },
+      );
+    }) as typeof fetch;
+    try {
+      const r = await pedir("planet", "same-origin");
+      expect(r.status).toBe(200);
+      expect(pedidas).toEqual(["https://tiles.openfreemap.org/planet"]);
+      expect(await r.text()).toContain("/empresa/mapa/planet/v1/{z}/{x}/{y}.pbf");
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it("pasa los íconos @2x y las fuentes con espacios, y responde 502 sin internet", async () => {
+    const original = globalThis.fetch;
+    const pedidas: string[] = [];
+    globalThis.fetch = (async (url: RequestInfo | URL) => {
+      pedidas.push(String(url));
+      if (String(url).includes("fonts")) throw new TypeError("sin red");
+      return new Response(new Uint8Array([1, 2, 3]), { headers: { "Content-Type": "image/png" } });
+    }) as typeof fetch;
+    try {
+      const icono = await pedir("sprites/ofm_f384/ofm@2x.png", "same-origin");
+      expect(icono.status).toBe(200);
+      expect(new Uint8Array(await icono.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+      const fuente = await pedir("fonts/Noto Sans Regular/0-255.pbf", "same-origin");
+      expect(fuente.status).toBe(502);
+      expect(pedidas[1]).toBe(
+        "https://tiles.openfreemap.org/fonts/Noto%20Sans%20Regular/0-255.pbf",
+      );
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
+  it("buscar el domicilio pide sus tres datos antes de salir a internet", async () => {
+    const r = await correr(async () =>
+      accionUbicacion(
+        argumentos("/empresa/ubicacion", {
+          cookie: await cookieDe("empresa"),
+          cuerpo: formulario({ domicilio: "", municipio: "", cp: "64000" }),
+        }),
+      ),
+    );
+    expect((r as Response).status).toBe(400);
+    expect(await (r as Response).json()).toMatchObject({ punto: null });
   });
 });

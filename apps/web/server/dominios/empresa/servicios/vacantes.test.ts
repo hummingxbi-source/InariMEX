@@ -139,12 +139,78 @@ describe("publicar y cambiar de estado (RF-22)", () => {
   });
 });
 
+describe("borrar un borrador (D-101)", () => {
+  it("borra su propio borrador", async () => {
+    const { s, vacantes, llamadas } = servicio([vacanteDe({ estado: "borrador" })]);
+    await s.borrarBorrador(LAURA, vacanteDe().id);
+    expect(vacantes.has(vacanteDe().id)).toBe(false);
+    expect(llamadas).toEqual([`borrar:${vacanteDe().id}`]);
+  });
+
+  it("no borra una vacante publicada: esa se cierra", async () => {
+    const { s, llamadas } = servicio([vacanteDe({ estado: "publicada" })]);
+    await expect(s.borrarBorrador(LAURA, vacanteDe().id)).rejects.toBeInstanceOf(EntradaInvalida);
+    expect(llamadas).toEqual([]);
+  });
+
+  it("no borra el borrador de otra empresa", async () => {
+    const { s } = servicio([vacanteDe({ empresaId: AJENA, estado: "borrador" })]);
+    await expect(s.borrarBorrador(LAURA, vacanteDe().id)).rejects.toBeInstanceOf(NoEncontrado);
+  });
+});
+
 describe("listar las vacantes de la empresa", () => {
   it("solo trae las de su empresa y limita a 100", async () => {
     const { s, llamadas } = servicio([vacanteDe(), vacanteDe({ id: NUEVA, empresaId: AJENA })]);
     const lista = await s.listarMias(LAURA, 5000);
     expect(lista.map((v) => v.id)).toEqual([vacanteDe().id]);
     expect(llamadas).toEqual(["listar:100"]);
+  });
+});
+
+describe("preguntas de descarte (RF-102)", () => {
+  const PREGS = [{ texto: "¿Tienes licencia tipo B vigente?", respuestaEsperada: true }];
+
+  it("guarda y vuelve a leer las preguntas", async () => {
+    const { s, llamadas } = servicio();
+    await s.guardarPreguntas(LAURA, vacanteDe().id, PREGS);
+    expect(await s.preguntasDe(LAURA, vacanteDe().id)).toEqual(PREGS);
+    expect(llamadas).toContain(`preguntas:${vacanteDe().id}:1`);
+  });
+
+  it("no reescribe si las preguntas no cambiaron", async () => {
+    const { s, llamadas } = servicio();
+    await s.guardarPreguntas(LAURA, vacanteDe().id, PREGS);
+    await s.guardarPreguntas(LAURA, vacanteDe().id, [...PREGS]);
+    expect(llamadas.filter((l) => l.startsWith("preguntas:")).length).toBe(1);
+  });
+
+  it("con postulantes ya no deja cambiarlas", async () => {
+    const { s } = servicio([vacanteDe()], "publicada", "ya_hay_postulantes");
+    const error = await s.guardarPreguntas(LAURA, vacanteDe().id, PREGS).catch((e) => e);
+    expect(error).toBeInstanceOf(EntradaInvalida);
+  });
+});
+
+describe("renovar y duplicar (RF-21, RF-22)", () => {
+  it("renueva una vacante publicada", async () => {
+    const { s, llamadas } = servicio([vacanteDe({ estado: "publicada" })]);
+    const fecha = await s.renovar(LAURA, vacanteDe().id);
+    expect(new Date(fecha).getTime()).toBeGreaterThan(Date.now());
+    expect(llamadas).toContain(`renovar:${vacanteDe().id}`);
+  });
+
+  it("no renueva un borrador", async () => {
+    const { s } = servicio([vacanteDe({ estado: "borrador" })]);
+    await expect(s.renovar(LAURA, vacanteDe().id)).rejects.toBeInstanceOf(EntradaInvalida);
+  });
+
+  it("duplica como borrador nuevo copiando los campos", async () => {
+    const { s, vacantes } = servicio([vacanteDe({ estado: "publicada", titulo: "Enfermera X" })]);
+    const nuevo = await s.duplicar(LAURA, vacanteDe().id);
+    expect(nuevo).toBe(NUEVA);
+    expect(vacantes.get(NUEVA)?.titulo).toBe("Enfermera X");
+    expect(vacantes.get(NUEVA)?.estado).toBe("borrador");
   });
 });
 

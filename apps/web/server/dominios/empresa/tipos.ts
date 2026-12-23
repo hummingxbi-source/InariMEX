@@ -1,8 +1,10 @@
 import type {
+  CamposSector,
   Contrato,
   EstadoVacante,
   EstadoVerificacion,
   Grado,
+  Jornada,
   Prestacion,
   RolEquipo,
   Sector,
@@ -24,7 +26,8 @@ export type Empresa = {
   id: string;
   nombreComercial: string;
   sector: Sector;
-  municipio: string;
+  /** Opcional desde D-073: el que cuenta es el de cada sucursal. */
+  municipio: string | null;
   descripcion: string | null;
   /** Una sucursal suelta de una marca con más sedes (RF-110). */
   marca: string | null;
@@ -59,6 +62,9 @@ export type Sucursal = {
   domicilio: string | null;
   municipio: string | null;
   cp: string | null;
+  /** Donde quedó el pin del mapa (D-074), o null si no se puso. */
+  latitud: number | null;
+  longitud: number | null;
   estadoVerificacion: "pendiente" | "verificada" | "rechazada";
 };
 
@@ -78,6 +84,8 @@ export type InvitacionEnviada = {
   correo: string;
   rol: RolEquipo;
   sucursalId: string | null;
+  /** Todas las sucursales de la invitación, la primera incluida (D-103). */
+  sucursalIds: string[];
   venceEn: string;
 };
 
@@ -104,6 +112,8 @@ export type Resolucion = {
 export type Vacante = {
   id: string;
   empresaId: string;
+  /** Sucursal a la que pertenece la vacante (RF-110). Siempre tiene una. */
+  sucursalId: string;
   titulo: string;
   sector: Sector;
   area: string | null;
@@ -111,6 +121,12 @@ export type Vacante = {
   descripcion: string | null;
   sueldoMin: number | null;
   sueldoMax: number | null;
+  /** Tiempo completo, medio tiempo o por horas (RF-106). La base la pone en `tiempo_completo` por defecto. */
+  jornada: Jornada;
+  /** Horas a la semana, o null si no se dijo. */
+  horasSemana: number | null;
+  /** Campos propios del sector de la vacante (RF-111), o null si aún no se llenan. Se lee según `sector`. */
+  camposSector: CamposSector | null;
   turno: Turno | null;
   horario: string | null;
   contrato: Contrato | null;

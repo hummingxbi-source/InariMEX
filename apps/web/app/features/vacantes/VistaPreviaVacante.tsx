@@ -1,7 +1,24 @@
-import type { Contrato, Grado, Prestacion, Sector, Turno } from "@inarimex/esquemas";
-import { IconoCalendario, IconoDocumento, IconoReloj, IconoUbicacion, IconoVideo } from "./iconos";
+import type {
+  CamposSector,
+  Contrato,
+  Grado,
+  Jornada,
+  Prestacion,
+  Sector,
+  Turno,
+} from "@inarimex/esquemas";
+import {
+  IconoCalendario,
+  IconoDocumento,
+  IconoMaletin,
+  IconoReloj,
+  IconoUbicacion,
+  IconoVideo,
+} from "./iconos";
 import { inicialesEmpresa } from "./Marca";
 import {
+  detallesSector,
+  jornadaConHoras,
   NOMBRE_CONTRATO,
   NOMBRE_EXPERIENCIA,
   NOMBRE_GRADO,
@@ -20,6 +37,9 @@ export type DatosVistaPrevia = {
   descripcion: string | null;
   sueldoMin: number | null;
   sueldoMax: number | null;
+  jornada: Jornada;
+  horasSemana: number | null;
+  camposSector: CamposSector | null;
   turno: Turno | null;
   horario: string | null;
   contrato: Contrato | null;
@@ -41,6 +61,7 @@ export type DatosVistaPrevia = {
 export function VistaPreviaVacante({ v }: { v: DatosVistaPrevia }) {
   const lugar = [v.mostrarDireccion ? v.direccion : null, v.municipio].filter(Boolean).join(", ");
   const datos = [
+    { Icono: IconoMaletin, nombre: "Jornada", valor: jornadaConHoras(v.jornada, v.horasSemana) },
     { Icono: IconoReloj, nombre: "Turno", valor: v.turno && NOMBRE_TURNO[v.turno] },
     { Icono: IconoDocumento, nombre: "Contrato", valor: v.contrato && NOMBRE_CONTRATO[v.contrato] },
     ...(v.horario ? [{ Icono: IconoCalendario, nombre: "Horario", valor: v.horario }] : []),
@@ -87,6 +108,17 @@ export function VistaPreviaVacante({ v }: { v: DatosVistaPrevia }) {
             </div>
           ))}
         </dl>
+
+        {detallesSector(v.sector, v.camposSector).length > 0 && (
+          <dl className="grid gap-4 sm:grid-cols-2">
+            {detallesSector(v.sector, v.camposSector).map(({ etiqueta, valor }) => (
+              <div key={etiqueta} className="flex min-w-0 flex-col">
+                <dt className="text-sm text-ink-muted">{etiqueta}</dt>
+                <dd className="font-medium break-words text-navy">{valor}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
 
         {v.descripcion && (
           <section className="flex flex-col gap-1.5">

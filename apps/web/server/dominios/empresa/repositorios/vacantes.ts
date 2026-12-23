@@ -1,3 +1,4 @@
+import type { CamposSector, PreguntaDescarte } from "@inarimex/esquemas";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Sesion } from "../../../nucleo";
 import { clienteDeUsuario } from "../../../nucleo/supabase/usuario";
@@ -14,10 +15,22 @@ export type RepositorioVacantes = {
   listarDeEmpresa(empresaId: string, limite: number): Promise<Vacante[]>;
   crear(id: string, empresaId: string, campos: CamposVacante): Promise<void>;
   actualizar(id: string, campos: CamposVacante): Promise<void>;
-  /** Pide un cambio de estado y devuelve el estado con el que quedó (la base puede ajustarlo). */
-  cambiarEstado(id: string, estado: Vacante["estado"]): Promise<Vacante["estado"]>;
+  /** Pide un cambio de estado (y columnas extra, p. ej. la cobertura al cerrar) y devuelve el estado final. */
+  cambiarEstado(
+    id: string,
+    estado: Vacante["estado"],
+    extra?: Record<string, unknown>,
+  ): Promise<Vacante["estado"]>;
+  /** Renueva la vigencia por 30 días (RF-21). Devuelve la nueva fecha de vencimiento. */
+  renovar(id: string): Promise<string>;
   /** Cambios de una vacante publicada que esperan aprobación (RF-98). */
   tieneCambiosPorRevisar(id: string): Promise<boolean>;
+  /** Borra un borrador; false si ya no era borrador o RLS no deja (solo borradores se borran). */
+  borrarBorrador(id: string): Promise<boolean>;
+  /** Preguntas de descarte de una vacante, en orden, con su respuesta esperada (solo el equipo). */
+  preguntasDe(vacanteId: string): Promise<PreguntaDescarte[]>;
+  /** Reemplaza todas las preguntas de descarte. La base no deja si la vacante ya tiene postulantes. */
+  reemplazarPreguntas(vacanteId: string, preguntas: PreguntaDescarte[]): Promise<void>;
   /** Vacantes publicadas y vigentes con el nombre de su empresa (solo las ve un candidato). */
   listarPublicadas(
     limite: number,
@@ -35,6 +48,12 @@ export class CambioRechazado extends Error {
 
 type Fila = Record<string, unknown>;
 
+/** `campos_sector` llega como jsonb (objeto). Vacío `{}` o nulo = "sin campos de sector todavía". */
+function camposSectorDeFila(valor: unknown): CamposSector | null {
+  if (!valor || typeof valor !== "object" || Object.keys(valor as object).length === 0) return null;
+  return valor as CamposSector;
+}
+
 function fallo(operacion: string, error: { code?: string; hint?: string }): never {
   if (error.code === "23514" || error.hint === "sin_permiso") {
     throw new CambioRechazado(error.hint || undefined);
@@ -44,7 +63,8 @@ function fallo(operacion: string, error: { code?: string; hint?: string }): neve
 }
 
 const COLUMNAS = `
-  id, organizacion_id, titulo, sector, area, plazas, descripcion, sueldo_min, sueldo_max, turno, horario,
+  id, organizacion_id, sucursal_id, titulo, sector, area, plazas, descripcion, sueldo_min, sueldo_max,
+  jornada, horas_semana, campos_sector, turno, horario,
   contrato, prestaciones, municipio, direccion, mostrar_direccion, escolaridad_min,
   experiencia_min_meses, habilidades, pide_video, pregunta_video, estado, publicada_en, vence_en,
   slug, creado_en
@@ -54,6 +74,7 @@ export function aVacante(f: Fila): Vacante {
   return {
     id: f.id as string,
     empresaId: f.organizacion_id as string,
+    sucursalId: f.sucursal_id as string,
     titulo: f.titulo as string,
     sector: f.sector as Vacante["sector"],
     area: (f.area as string | null) ?? null,
@@ -61,6 +82,10 @@ export function aVacante(f: Fila): Vacante {
     descripcion: (f.descripcion as string | null) ?? null,
     sueldoMin: (f.sueldo_min as number | null) ?? null,
     sueldoMax: (f.sueldo_max as number | null) ?? null,
+    jornada: (f.jornada as Vacante["jornada"]) ?? "tiempo_completo",
+    horasSemana: (f.horas_semana as number | null) ?? null,
+    // campos_sector es jsonb; llega como objeto. Vacío ({}) o nulo se tratan como "sin campos".
+    camposSector: camposSectorDeFila(f.campos_sector),
     turno: (f.turno as Vacante["turno"]) ?? null,
     horario: (f.horario as string | null) ?? null,
     contrato: (f.contrato as Vacante["contrato"]) ?? null,
@@ -92,6 +117,9 @@ export function aColumnas(c: CamposVacante): Record<string, unknown> {
     descripcion: c.descripcion,
     sueldo_min: c.sueldoMin,
     sueldo_max: c.sueldoMax,
+    jornada: c.jornada,
+    horas_semana: c.horasSemana,
+    campos_sector: c.camposSector,
     turno: c.turno,
     horario: c.horario,
     contrato: c.contrato,
@@ -147,16 +175,59 @@ export function crearRepositorioVacantes(
       if (error) fallo("actualizar_vacante", error);
     },
 
-    async cambiarEstado(id, estado) {
+    async cambiarEstado(id, estado, extra = {}) {
       const { data, error } = await cliente
         .from("vacantes")
-        .update({ estado })
+        .update({ estado, ...extra })
         .eq("id", id)
         .select("estado")
         .maybeSingle();
       if (error) fallo("cambiar_estado_vacante", error);
       if (!data) throw new CambioRechazado();
       return (data as Fila).estado as Vacante["estado"];
+    },
+
+    async renovar(id) {
+      const { data, error } = await cliente.rpc("renovar_vacante", { p_id: id });
+      if (error) fallo("renovar_vacante", error);
+      return data as string;
+    },
+
+    async borrarBorrador(id) {
+      const { data, error } = await cliente
+        .from("vacantes")
+        .delete()
+        .eq("id", id)
+        .eq("estado", "borrador")
+        .select("id");
+      if (error) fallo("borrar_borrador", error);
+      return (data ?? []).length > 0;
+    },
+
+    async preguntasDe(vacanteId) {
+      const { data, error } = await cliente.rpc("preguntas_con_respuesta", {
+        p_vacante_id: vacanteId,
+      });
+      if (error) fallo("preguntas_descarte_leer", error);
+      return ((data as Fila[] | null) ?? []).map((f) => ({
+        texto: f.texto as string,
+        respuestaEsperada: f.respuesta_esperada === true,
+      }));
+    },
+
+    async reemplazarPreguntas(vacanteId, preguntas) {
+      // Reemplazo completo: la base cuida que no se cambien con postulantes (cuidar_preguntas).
+      const borrado = await cliente.from("preguntas_descarte").delete().eq("vacante_id", vacanteId);
+      if (borrado.error) fallo("preguntas_descarte_borrar", borrado.error);
+      if (preguntas.length === 0) return;
+      const filas = preguntas.map((p, i) => ({
+        vacante_id: vacanteId,
+        orden: i + 1,
+        texto: p.texto,
+        respuesta_esperada: p.respuestaEsperada,
+      }));
+      const { error } = await cliente.from("preguntas_descarte").insert(filas);
+      if (error) fallo("preguntas_descarte_guardar", error);
     },
 
     async tieneCambiosPorRevisar(id) {

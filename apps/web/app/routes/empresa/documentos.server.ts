@@ -3,9 +3,11 @@ import { EntradaInvalida } from "../../../server/nucleo";
 
 // Lo que comparten las pantallas que reciben documentos de verificación.
 
+/** La pantalla de cada cosa que falta, en el orden de las etapas (D-073). */
 export const RUTA_PENDIENTE: Record<Pendiente, string> = {
-  fiscales: "/empresa/verificacion",
   domicilio: "/empresa/verificacion/domicilio",
+  fiscales: "/empresa/verificacion",
+  contacto: "/empresa/verificacion/contacto",
   identificacion: "/empresa/verificacion/identificacion",
 };
 

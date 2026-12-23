@@ -10,6 +10,17 @@ export function avisosVistos() {
   window.dispatchEvent(new Event(EVENTO));
 }
 
+/** El marco de empresa dibuja tres campanas y solo muestra una: comparten la misma consulta. */
+let enCurso: Promise<number> | null = null;
+function consultarCuantos() {
+  enCurso ??= fetch("/avisos/cuantos")
+    .then(async (r) => ((await r.json()) as { cuantos: number }).cuantos)
+    .finally(() => {
+      enCurso = null;
+    });
+  return enCurso;
+}
+
 /** RF-61 · Campana con cuántos avisos sin leer hay. Lleva a la lista. */
 export function Campana({ fondo = "claro" }: { fondo?: "claro" | "oscuro" }) {
   const [cuantos, setCuantos] = useState(0);
@@ -17,8 +28,7 @@ export function Campana({ fondo = "claro" }: { fondo?: "claro" | "oscuro" }) {
     let vigente = true;
     async function contar() {
       try {
-        const respuesta = await fetch("/avisos/cuantos");
-        const { cuantos: n } = (await respuesta.json()) as { cuantos: number };
+        const n = await consultarCuantos();
         if (vigente && Number.isInteger(n)) setCuantos(n);
       } catch {
         // Sin conexión: se queda como estaba.

@@ -54,6 +54,10 @@ const columnasSucursal = (c: CamposSucursal) => ({
   domicilio: c.domicilio,
   municipio: c.municipio,
   cp: c.cp,
+  // El pin del mapa (D-074). Sin pin no se borra uno que ya estaba.
+  ...(c.latitud === null || c.longitud === null
+    ? {}
+    : { latitud: c.latitud, longitud: c.longitud }),
   ...(c.nombreCorto === undefined ? {} : { nombre_corto: c.nombreCorto }),
 });
 
@@ -120,7 +124,9 @@ export function crearRepositorioVerificacion(
     async sucursales(empresaId) {
       const { data, error } = await cliente
         .from("sucursales")
-        .select("id, nombre_corto, domicilio, municipio, cp, estado_verificacion")
+        .select(
+          "id, nombre_corto, domicilio, municipio, cp, latitud, longitud, estado_verificacion",
+        )
         .eq("organizacion_id", empresaId)
         .eq("estado", "activa")
         .order("creado_en", { ascending: true })
@@ -133,6 +139,8 @@ export function crearRepositorioVerificacion(
         domicilio: l.domicilio,
         municipio: l.municipio,
         cp: l.cp,
+        latitud: l.latitud === null ? null : Number(l.latitud),
+        longitud: l.longitud === null ? null : Number(l.longitud),
         estadoVerificacion: l.estado_verificacion as Sucursal["estadoVerificacion"],
       }));
     },

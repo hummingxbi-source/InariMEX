@@ -3,11 +3,11 @@ import { useState } from "react";
 import { data, Form, redirect, useNavigation } from "react-router";
 import { servicioDeVerificacion } from "../../../server/dominios/empresa";
 import { EntradaInvalida, verificarOrigen } from "../../../server/nucleo";
-import { Seccion } from "../../features/formularios/Seccion";
 import { AvisoRevision } from "../../features/registro-empresa/AvisoRevision";
+import { AccionRegistro, GrupoRegistro } from "../../features/registro-empresa/MarcoRegistro";
 import { PasoRegistro } from "../../features/registro-empresa/PasoRegistro";
+import { RESUMEN, useDesdeElResumen } from "../../features/registro-empresa/resumen";
 import { SubirDocumento } from "../../features/registro-empresa/SubirDocumento";
-import { IconoCredencial } from "../../features/vacantes/iconos";
 import type { Route } from "./+types/verificacion-identificacion";
 import {
   encabezadosPrivados,
@@ -15,7 +15,6 @@ import {
   errorConEncabezados,
   errorDeCarga,
 } from "./acceso.server";
-import { RUTA_PENDIENTE } from "./documentos.server";
 
 // RF-96 · INE por los dos lados, solo para quien se registró con un correo genérico. Sin selfie. La
 // app no la vuelve a enseñar: solo dice si ya está guardada.
@@ -56,14 +55,15 @@ export async function action({ request, context }: Route.ActionArgs) {
     verificarOrigen(request);
     const acceso = await entrarComoEmpresa(request, env);
     encabezados = acceso.encabezados;
-    // Los dos lados ya se subieron (documento.ts): aquí solo se envía.
-    const { falta } = await servicioDeVerificacion(acceso.sesion, env).enviar(acceso.usuario.id);
-    if (falta === "identificacion") {
+    // Los dos lados ya se subieron (documento.ts): aquí solo se revisa que estén y se sigue a
+    // "Revisa y envía" (D-073).
+    const { faltan } = await servicioDeVerificacion(acceso.sesion, env).expediente(
+      acceso.usuario.id,
+    );
+    if (faltan.includes("identificacion")) {
       throw new EntradaInvalida({ frente: "Sube tu INE por los dos lados" });
     }
-    return redirect(falta ? RUTA_PENDIENTE[falta] : "/empresa/verificacion", {
-      headers: encabezados,
-    });
+    return redirect("/empresa/verificacion/revisar", { headers: encabezados });
   } catch (error) {
     return errorConEncabezados(error, encabezados);
   }
@@ -74,23 +74,24 @@ export default function VerificacionIdentificacion({
   actionData,
 }: Route.ComponentProps) {
   const enviando = useNavigation().state === "submitting";
+  const alResumen = useDesdeElResumen();
   const campos: Record<string, string> = actionData?.campos ?? {};
   const [ocupados, setOcupados] = useState({ frente: false, reverso: false });
   const subiendo = ocupados.frente || ocupados.reverso;
   return (
     <PasoRegistro
-      empresa={d.empresa}
       paso="identificacion"
-      conIdentificacion
-      regresar="/empresa/verificacion/domicilio"
-      descripcion="Te registraste con un correo personal, así que necesitamos saber quién representa a la empresa."
+      pregunta="Confirma quién eres"
+      ayuda="Te registraste con un correo personal, así que necesitamos saber quién representa a la empresa."
+      regresar={
+        alResumen ? { a: RESUMEN, texto: "Volver al resumen" } : "/empresa/verificacion/contacto"
+      }
     >
       <AvisoRevision estado={d.estado} motivo={d.motivo} />
-      <Form method="post" className="flex flex-col gap-6">
+      <Form method="post" className="flex flex-col gap-8">
         {actionData?.error && <Aviso tono="error">{campos.frente ?? actionData.error}</Aviso>}
-        <Seccion
-          Icono={IconoCredencial}
-          titulo="Tu INE"
+        <GrupoRegistro
+          titulo="Tu INE, por los dos lados"
           texto="Solo la usamos para confirmar que trabajas en la empresa. La borramos al terminar la revisión."
         >
           <SubirDocumento
@@ -105,10 +106,12 @@ export default function VerificacionIdentificacion({
             guardado={d.reverso}
             alOcupar={(reverso) => setOcupados((o) => ({ ...o, reverso }))}
           />
-        </Seccion>
-        <Boton type="submit" anchoCompleto disabled={subiendo} cargando={enviando}>
-          {subiendo ? "Espera a que termine de subir" : "Enviar a revisión"}
-        </Boton>
+        </GrupoRegistro>
+        <AccionRegistro>
+          <Boton type="submit" anchoCompleto disabled={subiendo} cargando={enviando}>
+            {subiendo ? "Espera a que termine de subir" : "Guardar y seguir"}
+          </Boton>
+        </AccionRegistro>
       </Form>
     </PasoRegistro>
   );

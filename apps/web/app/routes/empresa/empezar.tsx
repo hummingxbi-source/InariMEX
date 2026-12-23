@@ -33,14 +33,24 @@ export const headers = encabezadosPrivados;
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const { usuario, sesion, encabezados } = await entrarComoEmpresa(request, env);
-  if (await servicioDeEmpresa(sesion, env).obtenerMia(usuario.id)) {
-    throw redirect("/empresa", { headers: encabezados });
-  }
+  const empresa = await servicioDeEmpresa(sesion, env).obtenerMia(usuario.id);
+  // Con empresa solo se abre si el dueño regresó desde "Tu empresa".
+  const regreso = empresa?.rol === "dueno" && new URL(request.url).searchParams.has("registro");
+  if (empresa && !regreso) throw redirect("/empresa", { headers: encabezados });
   const [conIdentificacion, entradas] = await Promise.all([
     servicioDeVerificacion(sesion, env).pideIdentificacion(),
     servicioDeEquipo(sesion, env).misEntradas(),
   ]);
-  return data({ conIdentificacion, ...entradas }, { headers: encabezados });
+  return data(
+    {
+      conIdentificacion,
+      ...entradas,
+      // Quien ya tiene empresa no puede aceptar una invitación a otra.
+      invitaciones: empresa ? [] : entradas.invitaciones,
+      regreso,
+    },
+    { headers: encabezados },
+  );
 }
 
 /** Aceptar una invitación. La base revisa que sea para el correo de esta cuenta. */
@@ -70,7 +80,8 @@ const OPCIONES = [
     valor: "varias",
     Icono: IconoSucursales,
     titulo: "Varias",
-    texto: "Llevas la contratación de dos o más sucursales de la misma empresa.",
+    texto:
+      "Llevas la contratación de dos o más sucursales de la misma empresa, como Recursos Humanos de una cadena.",
   },
 ] as const;
 
@@ -123,8 +134,9 @@ export default function Empezar({ loaderData, actionData }: Route.ComponentProps
   return (
     <PasoRegistro
       paso="sucursales"
-      conIdentificacion={loaderData.conIdentificacion}
-      descripcion="Cuenta solo las que tú vas a manejar. Puedes agregar más después."
+      pregunta="¿Para cuántas sucursales vas a contratar?"
+      ayuda="Cuenta solo las que tú vas a manejar. Si te equivocas, agregas otra después sin volver a registrarte."
+      seguirDespues={loaderData.regreso}
     >
       {solicitud?.estado === "pendiente" ? (
         <Aviso tono="info" titulo={`Pediste acceso a ${solicitud.empresa}`}>
@@ -136,15 +148,17 @@ export default function Empezar({ loaderData, actionData }: Route.ComponentProps
           Habla con quien administra la cuenta, o registra tu empresa.
         </Aviso>
       ) : (
-        <NotaZorro>
-          Te doy la bienvenida a InariMex. En unos minutos dejamos lista tu empresa.
-        </NotaZorro>
+        !loaderData.regreso && (
+          <NotaZorro>
+            Te doy la bienvenida a InariMex. Son tres etapas cortas y puedes salir y seguir después.
+          </NotaZorro>
+        )
       )}
       <ul className="flex flex-col gap-3">
         {OPCIONES.map((o) => (
           <li key={o.valor}>
             <Link
-              to={`/empresa/perfil?sucursales=${o.valor}`}
+              to={`/empresa/perfil?sucursales=${o.valor}${loaderData.regreso ? "&registro=si" : ""}`}
               className="presionable flex items-center gap-4 rounded-tarjeta border border-mist bg-paper-2 p-4 hover:border-navy focus-visible:outline-3 focus-visible:outline-sky-500 sm:p-5"
             >
               <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-sky-100 text-navy">

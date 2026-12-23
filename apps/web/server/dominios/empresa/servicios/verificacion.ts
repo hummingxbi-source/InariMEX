@@ -6,8 +6,11 @@ import type {
   TipoDocumento,
 } from "../repositorios/documentos";
 import type { RepositorioEmpresa } from "../repositorios/empresa";
+import type { Geocodificador, Punto } from "../repositorios/geocodificador";
+import type { LectorPdf } from "../repositorios/lector-pdf";
 import { type RepositorioVerificacion, VerificacionRechazada } from "../repositorios/verificacion";
 import { type MiEmpresa, type RfcDeEmpresa, SinEmpresa, type Sucursal } from "../tipos";
+import { constanciaLegible, type DatosDeConstancia, datosDeConstancia } from "./constancia";
 
 /**
  * Registro y verificación de la empresa (RF-95, RF-96, RF-110). Solo el dueño de la cuenta captura,
@@ -20,8 +23,11 @@ export const TAMANO_MAXIMO_DOCUMENTO = 10 * 1024 * 1024;
 const DIAS_PARA_REINTENTAR = 30;
 const UN_DIA = 24 * 60 * 60 * 1000;
 
-/** Lo que falta para poder enviar, en el orden de las pantallas. */
-export type Pendiente = "fiscales" | "domicilio" | "identificacion";
+/**
+ * Lo que falta para poder enviar, en el orden de las etapas del registro (D-073): primero dónde
+ * contrata, luego la verificación (constancia, contacto de quien registra e INE si hace falta).
+ */
+export type Pendiente = "domicilio" | "fiscales" | "contacto" | "identificacion";
 
 export type Expediente = {
   empresa: MiEmpresa;
@@ -74,10 +80,15 @@ export function crearServicioVerificacion(deps: {
   empresas: Pick<RepositorioEmpresa, "obtenerMia">;
   repo: RepositorioVerificacion;
   documentos: RepositorioDocumentos;
+  /** Saca el texto de la constancia en PDF (D-075). Sin él, no se lee. */
+  leerPdf?: LectorPdf;
+  /** Busca el domicilio en el mapa (D-074). Sin él, el mapa no se centra solo. */
+  geocodificar?: Geocodificador;
   nuevoId?: () => string;
   ahora?: () => Date;
 }) {
   const { empresas, repo, documentos } = deps;
+  const leerPdf = deps.leerPdf ?? (async () => null);
   const nuevoId = deps.nuevoId ?? (() => crypto.randomUUID());
   const ahora = deps.ahora ?? (() => new Date());
 
@@ -121,10 +132,11 @@ export function crearServicioVerificacion(deps: {
     const varias = sucursales.length > 1 || sucursales.some((s) => s.nombreCorto !== null);
 
     const faltan: Pendiente[] = [];
-    if (!rfc?.constanciaRuta) faltan.push("fiscales");
     if (!sucursales.every((s) => conDomicilio(s) && (!varias || s.nombreCorto !== null))) {
       faltan.push("domicilio");
     }
+    if (!rfc?.constanciaRuta) faltan.push("fiscales");
+    if (!empresa.puesto || !empresa.celular) faltan.push("contacto");
     if (pideIdentificacion && !(identificacion.frente && identificacion.reverso)) {
       faltan.push("identificacion");
     }
@@ -148,6 +160,15 @@ export function crearServicioVerificacion(deps: {
     };
   }
 
+  /** Lo que dice la constancia en PDF, o null si no hay, es foto o no se puede leer (D-075). */
+  async function leerDatos(bytes: Uint8Array): Promise<DatosDeConstancia | null> {
+    if (tipoDeDocumento(bytes) !== "application/pdf") return null;
+    const texto = await leerPdf(bytes);
+    if (!texto) return null;
+    const datos = datosDeConstancia(texto);
+    return constanciaLegible(datos) ? datos : null;
+  }
+
   /** Nadie cambia los datos que InariMex está revisando o ya aprobó. */
   async function exigirEditable(usuarioId: string): Promise<Expediente> {
     const e = await expediente(usuarioId);
@@ -163,22 +184,34 @@ export function crearServicioVerificacion(deps: {
     /** Si el registro tendrá el paso de identificación (para contar los pasos). */
     pideIdentificacion: () => repo.necesitaIdentificacion(),
 
-    /** Guarda un documento en cuanto se elige. La ruta la pone el servidor. */
+    /**
+     * Guarda un documento en cuanto se elige. La ruta la pone el servidor. Si es la constancia en
+     * PDF y se puede leer, regresa sus datos para llenar el formulario (D-075).
+     */
     async subirDocumento(
       usuarioId: string,
       documento: DocumentoDeVerificacion,
       bytes: Uint8Array,
-    ): Promise<void> {
+    ): Promise<{ datos: Pick<DatosDeConstancia, "rfc" | "razonSocial" | "cpFiscal"> | null }> {
       const e = await exigirEditable(usuarioId);
       const tipo = revisarDocumento(documento, bytes);
       if (documento !== "constancia") {
         await documentos.guardar("identificaciones", `${e.empresa.id}/${documento}`, bytes, tipo);
-        return;
+        return { datos: null };
       }
       const id = e.rfc?.id ?? e.constancia?.nombre ?? nuevoId();
       const ruta = `${e.empresa.id}/${id}`;
       await documentos.guardar("constancias-fiscales", ruta, bytes, tipo);
       if (e.rfc) await repo.ponerConstancia(id, ruta);
+      const leidos = await leerDatos(bytes);
+      // Al navegador solo va lo que llena el formulario: ni estatus ni folio.
+      return {
+        datos: leidos && {
+          rfc: leidos.rfc,
+          razonSocial: leidos.razonSocial,
+          cpFiscal: leidos.cpFiscal,
+        },
+      };
     },
 
     async quitarDocumento(usuarioId: string, documento: DocumentoDeVerificacion): Promise<void> {
@@ -206,6 +239,24 @@ export function crearServicioVerificacion(deps: {
         throw new EntradaInvalida({ constancia: "Sube tu Constancia de Situación Fiscal" });
       }
       if (!captura.fiscales) return;
+      // Lo que escribe tiene que coincidir con su propia constancia, si se puede leer (D-075).
+      if (!captura.parcial && e.constancia) {
+        const archivo = await documentos.leer(
+          "constancias-fiscales",
+          `${e.empresa.id}/${e.constancia.nombre}`,
+        );
+        const leidos = archivo ? await leerDatos(new Uint8Array(archivo.bytes)) : null;
+        if (leidos?.rfc && leidos.rfc !== captura.fiscales.rfc) {
+          throw new EntradaInvalida({
+            rfc: `Tu constancia dice ${leidos.rfc}. Escribe el mismo RFC o sube la constancia correcta.`,
+          });
+        }
+        if (leidos?.estatus && leidos.estatus !== "ACTIVO") {
+          throw new EntradaInvalida({
+            constancia: "Tu constancia dice que el RFC no está activo. Sube una actualizada.",
+          });
+        }
+      }
       const id = e.rfc?.id ?? e.constancia?.nombre ?? nuevoId();
       try {
         if (e.rfc) await repo.actualizarRfc(id, captura.fiscales);
@@ -227,6 +278,20 @@ export function crearServicioVerificacion(deps: {
         throw new EntradaInvalida({ formulario: "Completa cada sucursal en su pantalla." });
       await repo.actualizarSucursal(unica.id, domicilio);
       return unica.id;
+    },
+
+    /**
+     * Un punto en el mapa para el domicilio que escribió, para centrar el mapa (D-074). Solo el
+     * dueño, que es quien captura sucursales; null si no se encuentra.
+     */
+    async ubicar(
+      usuarioId: string,
+      domicilio: Pick<DatosDomicilio, "domicilio" | "municipio" | "cp">,
+    ): Promise<Punto | null> {
+      const empresa = await empresas.obtenerMia(usuarioId);
+      if (!empresa) throw new SinEmpresa();
+      if (empresa.rol !== "dueno") throw new Prohibido();
+      return deps.geocodificar ? deps.geocodificar(domicilio) : null;
     },
 
     /** Manda a revisión. Si algo falta, lo devuelve para que la ruta lleve a esa pantalla. */

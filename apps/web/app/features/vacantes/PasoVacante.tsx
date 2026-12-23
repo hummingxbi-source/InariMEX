@@ -18,12 +18,15 @@ export function PasoVacante({
   paso,
   id,
   descripcion,
+  ancho,
   children,
 }: {
   empresa: string;
   paso: ClavePasoVacante;
   id: string | null;
-  descripcion: ReactNode;
+  descripcion?: ReactNode;
+  /** "amplio" para la revisión: la vista previa y las acciones van lado a lado en pantalla grande. */
+  ancho?: "angosto" | "amplio";
   children: ReactNode;
 }) {
   const indice = PASOS_PUBLICAR.findIndex((p) => p.clave === paso);
@@ -33,10 +36,11 @@ export function PasoVacante({
       empresa={empresa}
       titulo={TITULOS[paso]}
       detalle={descripcion}
+      {...(ancho ? { ancho } : {})}
       regresar={
         anterior && id
           ? { a: rutaPaso(id, anterior.clave), texto: anterior.titulo }
-          : { a: "/empresa", texto: "Mis vacantes" }
+          : { a: "/empresa/vacantes", texto: "Vacantes" }
       }
       avance={{
         nombre: "Pasos para publicar la vacante",

@@ -23,13 +23,14 @@ export type RepositorioEquipo = {
   personas(): Promise<PersonaDeEquipo[]>;
   invitaciones(empresaId: string): Promise<InvitacionEnviada[]>;
   solicitudes(): Promise<SolicitudRecibida[]>;
-  invitar(correo: string, rol: RolEquipo, sucursalId: string | null): Promise<void>;
+  /** La primera sucursal va aparte; las demás, en la lista extra (D-103). Dueño: ninguna. */
+  invitar(correo: string, rol: RolEquipo, sucursales: string[]): Promise<void>;
   cancelarInvitacion(id: string): Promise<void>;
   asignar(perfilId: string, rol: RolEquipo, sucursales: string[]): Promise<void>;
   quitar(perfilId: string): Promise<void>;
   resolverSolicitud(
     id: string,
-    decision: { rol: RolEquipo; sucursalId: string | null } | null,
+    decision: { rol: RolEquipo; sucursales: string[] } | null,
   ): Promise<void>;
   misInvitaciones(): Promise<InvitacionRecibida[]>;
   aceptarInvitacion(id: string): Promise<void>;
@@ -73,7 +74,7 @@ export function crearRepositorioEquipo(
     async invitaciones(empresaId) {
       const { data, error } = await cliente
         .from("invitaciones_equipo")
-        .select("id, correo, rol, sucursal_id, vence_en")
+        .select("id, correo, rol, sucursal_id, sucursales_extra, vence_en")
         .eq("organizacion_id", empresaId)
         .eq("estado", "enviada")
         .order("creado_en", { ascending: false })
@@ -90,6 +91,9 @@ export function crearRepositorioEquipo(
         correo: f.correo,
         rol: f.rol as RolEquipo,
         sucursalId: f.sucursal_id,
+        sucursalIds: [f.sucursal_id, ...((f.sucursales_extra as string[] | null) ?? [])].filter(
+          (id): id is string => Boolean(id),
+        ),
         venceEn: f.vence_en,
       }));
     },
@@ -102,8 +106,14 @@ export function crearRepositorioEquipo(
       }));
     },
 
-    async invitar(correo, rol, sucursalId) {
-      await llamar("invitar_equipo", { p_correo: correo, p_rol: rol, p_sucursal_id: sucursalId });
+    async invitar(correo, rol, sucursales) {
+      const [primera = null, ...demas] = sucursales;
+      await llamar("invitar_equipo", {
+        p_correo: correo,
+        p_rol: rol,
+        p_sucursal_id: primera,
+        p_sucursales_extra: demas,
+      });
     },
 
     async cancelarInvitacion(id) {
@@ -127,7 +137,8 @@ export function crearRepositorioEquipo(
         p_id: id,
         p_aceptar: decision !== null,
         p_rol: decision?.rol ?? null,
-        p_sucursal_id: decision?.sucursalId ?? null,
+        p_sucursal_id: decision?.sucursales[0] ?? null,
+        p_sucursales_extra: decision?.sucursales.slice(1) ?? [],
       });
     },
 

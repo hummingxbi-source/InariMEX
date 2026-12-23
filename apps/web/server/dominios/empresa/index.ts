@@ -3,6 +3,8 @@ import type { Sesion } from "../../nucleo";
 import { crearRepositorioDocumentos } from "./repositorios/documentos";
 import { crearRepositorioEmpresa } from "./repositorios/empresa";
 import { crearRepositorioEquipo } from "./repositorios/equipo";
+import { geocodificarConNominatim } from "./repositorios/geocodificador";
+import { leerTextoDePdf } from "./repositorios/lector-pdf";
 import { crearRepositorioLogos } from "./repositorios/logos";
 import { crearRepositorioPostulantes } from "./repositorios/postulantes";
 import { crearRepositorioVacantes } from "./repositorios/vacantes";
@@ -72,6 +74,8 @@ export function servicioDeVerificacion(sesion: Sesion, env: object) {
     empresas: crearRepositorioEmpresa(sesion, env),
     repo: crearRepositorioVerificacion(sesion, env),
     documentos: crearRepositorioDocumentos(sesion, env),
+    leerPdf: leerTextoDePdf,
+    geocodificar: geocodificarConNominatim,
   });
 }
 
