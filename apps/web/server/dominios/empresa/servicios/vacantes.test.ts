@@ -200,6 +200,12 @@ describe("renovar y duplicar (RF-21, RF-22)", () => {
     expect(llamadas).toContain(`renovar:${vacanteDe().id}`);
   });
 
+  it("renueva una vacante ya vencida (D-107)", async () => {
+    const { s, llamadas } = servicio([vacanteDe({ estado: "vencida" })]);
+    await s.renovar(LAURA, vacanteDe().id);
+    expect(llamadas).toContain(`renovar:${vacanteDe().id}`);
+  });
+
   it("no renueva un borrador", async () => {
     const { s } = servicio([vacanteDe({ estado: "borrador" })]);
     await expect(s.renovar(LAURA, vacanteDe().id)).rejects.toBeInstanceOf(EntradaInvalida);

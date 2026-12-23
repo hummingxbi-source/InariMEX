@@ -82,7 +82,7 @@ const MENSAJE_RECHAZO: Record<string, string> = {
   sin_permiso: "Pide al encargado o al dueño de la cuenta que haga este cambio.",
   ya_hay_postulantes:
     "Esta vacante ya tiene postulantes, así que sus preguntas de descarte ya no se pueden cambiar.",
-  no_renovable: "Solo se renueva una vacante publicada o pausada.",
+  no_renovable: "Solo se renueva una vacante publicada, pausada o vencida.",
 };
 
 /** Dos listas de preguntas son iguales si tienen el mismo texto y respuesta, en el mismo orden. */
@@ -239,12 +239,13 @@ export function crearServicioVacantes(deps: {
       }
     },
 
-    /** Renueva la vigencia 30 días (RF-21). Solo una publicada o pausada. */
+    /** Renueva la vigencia 30 días (RF-21). Una publicada, pausada o vencida (D-107). */
     async renovar(usuarioId: string, id: string) {
       const vacante = await propia(usuarioId, id);
-      if (vacante.estado !== "publicada" && vacante.estado !== "pausada") {
+      // 'vencida' es un estado real: la tarea diaria de las 7:00 la deja así (D-082).
+      if (!["publicada", "pausada", "vencida"].includes(vacante.estado)) {
         throw new EntradaInvalida({
-          formulario: "Solo se renueva una vacante publicada o pausada.",
+          formulario: "Solo se renueva una vacante publicada, pausada o vencida.",
         });
       }
       try {
