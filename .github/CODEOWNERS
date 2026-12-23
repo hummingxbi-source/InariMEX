@@ -1,9 +1,5 @@
 # Dueños por carpeta. Ver CONTRIBUTING.md, sección 1.
 #
-# PENDIENTE (C): reemplazar USUARIO_EMMANUEL y USUARIO_CURIEL por sus usuarios
-# de GitHub y quitar el "#" de esas líneas. Con un usuario inexistente GitHub
-# marca el archivo como inválido, por eso van comentadas.
-#
 # Nota: en un repo privado de cuenta personal, GitHub solo OBLIGA la revisión
 # de dueños con plan de pago. Mientras tanto este archivo documenta la regla.
 
@@ -17,25 +13,25 @@
 /apps/web/server/dominios/empresa/         @juanprm24
 
 # Parte A · Candidato (Emmanuel)
-# /apps/web/app/routes/candidato/          @USUARIO_EMMANUEL
-# /apps/web/app/features/cv/               @USUARIO_EMMANUEL
-# /apps/web/app/features/postulacion/      @USUARIO_EMMANUEL
-# /apps/web/app/features/busqueda/         @USUARIO_EMMANUEL
-# /apps/web/server/dominios/candidato/     @USUARIO_EMMANUEL
-# /packages/cv-plantillas/                 @USUARIO_EMMANUEL
+/apps/web/app/routes/candidato/            @EmmanuelCup
+/apps/web/app/features/cv/                 @EmmanuelCup
+/apps/web/app/features/postulacion/        @EmmanuelCup
+/apps/web/app/features/busqueda/           @EmmanuelCup
+/apps/web/server/dominios/candidato/       @EmmanuelCup
+/packages/cv-plantillas/                   @EmmanuelCup
 
 # Parte C · Plataforma y seguridad (Curiel)
-# /apps/web/server/nucleo/                 @USUARIO_CURIEL
-# /apps/web/server/dominios/plataforma/    @USUARIO_CURIEL
-# /apps/web/app/routes/admin/              @USUARIO_CURIEL
-# /apps/web/app/routes/api/                @USUARIO_CURIEL
-# /apps/web/app/features/auth/             @USUARIO_CURIEL
-# /apps/web/app/features/avisos/           @USUARIO_CURIEL
-# /apps/web/app/pwa/                       @USUARIO_CURIEL
-# /apps/web/workers/                       @USUARIO_CURIEL
-# /packages/ui/                            @USUARIO_CURIEL
-# /packages/esquemas/                      @USUARIO_CURIEL
-# /packages/correos/                       @USUARIO_CURIEL
-# /supabase/                               @USUARIO_CURIEL
-# /.github/                                @USUARIO_CURIEL
-# /docs/                                   @USUARIO_CURIEL
+/apps/web/server/nucleo/                   @JuanitoBatiz
+/apps/web/server/dominios/plataforma/      @JuanitoBatiz
+/apps/web/app/routes/admin/                @JuanitoBatiz
+/apps/web/app/routes/api/                  @JuanitoBatiz
+/apps/web/app/features/auth/               @JuanitoBatiz
+/apps/web/app/features/avisos/             @JuanitoBatiz
+/apps/web/app/pwa/                         @JuanitoBatiz
+/apps/web/workers/                         @JuanitoBatiz
+/packages/ui/                              @JuanitoBatiz
+/packages/esquemas/                        @JuanitoBatiz
+/packages/correos/                         @JuanitoBatiz
+/supabase/                                 @JuanitoBatiz
+/.github/                                  @JuanitoBatiz
+/docs/                                     @JuanitoBatiz

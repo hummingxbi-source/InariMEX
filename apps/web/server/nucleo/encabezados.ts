@@ -46,7 +46,7 @@ export function politicaDeContenido(nonce: string, ambiente: Ambiente): string {
 
 /** Cámara, micrófono y demás funciones del dispositivo apagadas salvo que la ruta diga otra cosa. */
 export const PERMISOS_POR_DEFECTO =
-  "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), " +
+  "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), " +
   "hid=(), midi=(), display-capture=(), interest-cohort=()";
 
 /** Devuelve la respuesta con los encabezados de seguridad. CSP solo en HTML, que es donde aplica. */

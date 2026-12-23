@@ -6,5 +6,7 @@ SUPABASE_LLAVE_PUBLICA=
 SUPABASE_LLAVE_SERVICIO=
 # openssl rand -base64 32
 SESION_SECRETO=
+# Llave de prueba pública de Cloudflare: siempre aprueba. La real solo va en staging y producción.
+TURNSTILE_SECRETO=1x0000000000000000000000000000000AA
 # Los correos en local llegan a http://127.0.0.1:55324 y no necesitan llave.
 # Staging y producción: `wrangler secret put RESEND_LLAVE --env staging`.
