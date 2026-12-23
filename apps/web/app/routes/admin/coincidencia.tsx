@@ -13,7 +13,7 @@ import {
   errorDeCarga,
 } from "./acceso.server";
 
-// Cuánto cuenta cada cosa en el porcentaje de coincidencia (RF-34, D-107).
+// Cuánto cuenta cada cosa en el porcentaje de coincidencia (RF-34, D-108).
 
 export function meta(_: Route.MetaArgs) {
   return [{ title: "Coincidencia · InariMex" }, { name: "robots", content: "noindex" }];

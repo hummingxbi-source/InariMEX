@@ -1,4 +1,4 @@
--- Parte C: los pesos de la coincidencia se cambian desde el panel (RF-34). Ver D-107.
+-- Parte C: los pesos de la coincidencia se cambian desde el panel (RF-34). Ver D-108.
 -- Viven juntos en config, clave 'coincidencia.pesos', porque solo sirven si suman 100.
 
 -- Seis enteros de 0 a 100 que suman 100.

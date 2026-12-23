@@ -1,4 +1,4 @@
--- Parte C · pesos de la coincidencia (RF-34, D-107).
+-- Parte C · pesos de la coincidencia (RF-34, D-108).
 begin;
 \ir _apoyo.psql
 \ir _organizacion.psql
@@ -13,17 +13,17 @@ select pruebas.crear_usuario('pesos-admin@pgtap.test', 'admin') as admin \gset
 insert into public.candidatos (perfil_id, municipio, sector, sueldo_min, turnos)
 values (:'cand', 'Metepec', 'salud', 18000, '{nocturno}');
 insert into public.organizaciones (id, nombre_comercial, tipo, sector, municipio, estado_verificacion)
-values ('cccccccc-0000-4000-8000-000000000050', 'Clínica Pesos Ficticia', 'pyme', 'salud', 'Toluca', 'verificada');
+values ('cccccccc-0000-4000-8000-000000000051', 'Clínica Pesos Ficticia', 'pyme', 'salud', 'Toluca', 'verificada');
 insert into public.vacantes (
   id, organizacion_id, titulo, sector, descripcion, sueldo_min, sueldo_max, turno, contrato, municipio,
   estado, publicada_en, vence_en
 ) values
-  ('dddddddd-0000-4000-8000-000000000050', 'cccccccc-0000-4000-8000-000000000050', 'Vacante pesos',
+  ('dddddddd-0000-4000-8000-000000000051', 'cccccccc-0000-4000-8000-000000000051', 'Vacante pesos',
    'salud', repeat('Descripción de prueba. ', 3), 10000, 12000, 'matutino', 'planta', 'Toluca',
    'publicada', now() - interval '1 day', null);
 create function pruebas.coincide() returns int language sql as $$
   select privado.calcular_coincidencia(
-    (select id from auth.users where email = 'pesos-cand@pgtap.test'), 'dddddddd-0000-4000-8000-000000000050')::int
+    (select id from auth.users where email = 'pesos-cand@pgtap.test'), 'dddddddd-0000-4000-8000-000000000051')::int
 $$;
 
 -- Quién ------------------------------------------------------------------------------------------------
