@@ -138,7 +138,7 @@
 
 ### Para Curiel (C)
 
-- **Lista de pendientes de Curiel (22 dic).** Lo que espera a Luis está en la sección 3 (X-05, X-06).
+- **Lista de pendientes de Curiel (22 dic).** Lo que espera a Luis está en la sección 3 (X-05, X-06, X-07).
   - Sin depender de nadie:
     - [x] Cola de correos y avisos NT-32, NT-33 y NT-34 (D-081)
     - [x] Avisos de postulaciones, NT-03, NT-04 y NT-10, con preferencias y baja de un clic (D-083)
@@ -157,7 +157,8 @@
     - [ ] Tablero (RF-80, D-094): listo lo que ya existe; faltan ingresos y paso de prueba a pago. El pre-registro está en `/admin/pre-registros`
     - [ ] Pre-registros (RF-84, D-097): lista la importación con datos inventados; falta pasar los reales de la landing, los correos NT-30 y NT-31, y los beneficios
     - [ ] Exportar a CSV (RF-85, D-095): listas de candidatos, empresas y vacantes; falta la de pagos
-  - [ ] **Escribirle a Luis** para pedirle: el costo de staging (P-16), la pasarela de pago a su nombre (P-13), precios y límites de los planes (P-08), el correo de contacto y soporte (P-10), y la cuenta de Resend con acceso al dominio.
+  - [ ] **Escribirle a Luis** para pedirle: el costo de staging (P-16), la pasarela de pago a su nombre (P-13), precios y límites de los planes (P-08), el correo de contacto y soporte (P-10), y la cuenta de Resend con acceso al dominio. Preguntarle también: si aprueba que un reporte grave pause solo (D-039), qué hacer con los términos del pre-registro (X-07), qué cuenta como "empresa activa" (D-094) y si le bastan las columnas para exportar (D-095).
+  - [ ] **Escribirles a Emmanuel y Juan Pablo** para que revisen los PR del 49 al 68: en qué orden (empezar del 49 al 52), qué mirar en cada uno, y los enlaces "Reportar vacante" y "Reportar perfil" que les toca poner (D-096).
   - Necesitan una cuenta o un servicio contratado:
     - [ ] Staging, con TOTP encendido en Supabase Auth
     - [ ] Resend y los registros del dominio para enviar correos
