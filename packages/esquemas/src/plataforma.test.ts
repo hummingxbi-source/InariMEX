@@ -7,6 +7,8 @@ import {
   esquemaLlamada,
   esquemaMetas,
   esquemaModeracion,
+  esquemaPausa,
+  esquemaReporte,
   esquemaResolucion,
   esquemaRevision69b,
   esquemaSeguridad,
@@ -97,4 +99,22 @@ it("las metas del tablero son enteros de al menos 1", () => {
   for (const malo of ["", "0", "1.5", "muchos", "9999999"]) {
     expect(esquemaMetas.safeParse({ empresas: malo, candidatos: "50" }).success).toBe(false);
   }
+});
+
+it("un reporte lleva motivo y qué pasó; la fecha es opcional", () => {
+  const reporte = { motivo: "dinero", relato: "  Me pidieron una cuota  ", ocurrio: "" };
+  expect(esquemaReporte.parse(reporte)).toEqual({
+    motivo: "dinero",
+    relato: "Me pidieron una cuota",
+    ocurrio: undefined,
+  });
+  for (const malo of [{ motivo: undefined }, { relato: "mal" }, { ocurrio: "ayer" }]) {
+    expect(esquemaReporte.safeParse({ ...reporte, ...malo }).success).toBe(false);
+  }
+});
+
+it("pausar por un reporte pide motivo; reactivar no", () => {
+  const pausa = { que: "vacante", nota: " " };
+  expect(esquemaPausa.safeParse({ ...pausa, estado: "pausada" }).success).toBe(false);
+  expect(esquemaPausa.safeParse({ ...pausa, estado: "normal" }).success).toBe(true);
 });

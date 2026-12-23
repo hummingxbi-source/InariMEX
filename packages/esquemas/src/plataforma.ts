@@ -110,6 +110,41 @@ export const LISTAS = ["candidatos", "empresas", "vacantes"] as const;
 export const esquemaLista = z.enum(LISTAS);
 export type Lista = z.output<typeof esquemaLista>;
 
+/** Reportar una vacante o a un candidato. La base decide si ese motivo le toca (RF-100). */
+export const esquemaReporte = z.object({
+  motivo: z
+    .string({ error: "Elige qué pasó" })
+    .regex(/^[a-z_]{3,41}$/, { error: "Elige qué pasó" }),
+  relato: z
+    .string({ error: "Cuéntanos qué pasó" })
+    .trim()
+    .min(10, { error: "Cuéntanos un poco más: qué pasó" })
+    .max(1500, { error: "Puedes escribir hasta 1,500 caracteres" }),
+  ocurrio: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.iso.date({ error: "Revisa la fecha" }).optional(),
+  ),
+});
+
+/** Cerrar un reporte. `nota` es interna; `mensaje` le llega a la empresa. */
+export const esquemaResolverReporte = z.object({
+  resultado: z.enum(["procede", "no_procede"], { error: "Elige qué decidiste" }),
+  nota: nota.refine((v) => v !== "", { error: "Escribe qué revisaste y qué decidiste" }),
+  mensaje: nota,
+});
+
+/** Pausar o reactivar la vacante o la sucursal de un reporte. */
+export const esquemaPausa = z
+  .object({
+    que: z.enum(["vacante", "sucursal"]),
+    estado: z.enum(["pausada", "normal"], { error: "Recarga la página y vuelve a intentar" }),
+    nota,
+  })
+  .refine((d) => d.estado === "normal" || d.nota !== "", {
+    path: ["nota"],
+    error: "Escribe el motivo. La empresa lo va a leer",
+  });
+
 /** Filtros de la bitácora. Vienen en la dirección: lo que no sirve se ignora. */
 export const esquemaFiltrosBitacora = z.object({
   tema: z
@@ -136,6 +171,9 @@ export const esquemaBuscarEmpresa = z.string().trim().min(2).max(80);
 
 export type DatosEstadoCuenta = z.output<typeof esquemaEstadoCuenta>;
 export type DatosMetas = z.output<typeof esquemaMetas>;
+export type DatosReporte = z.output<typeof esquemaReporte>;
+export type DatosResolverReporte = z.output<typeof esquemaResolverReporte>;
+export type DatosPausa = z.output<typeof esquemaPausa>;
 export type FiltrosBitacora = z.output<typeof esquemaFiltrosBitacora>;
 export type DatosSeguridad = z.output<typeof esquemaSeguridad>;
 export type DatosRevision69b = z.output<typeof esquemaRevision69b>;

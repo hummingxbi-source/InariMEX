@@ -69,6 +69,9 @@ export const ACCIONES: Record<Tema, Record<string, Texto>> = {
     "vacante.resolver": (d) => (d.aprobado ? "Aprobó la vacante" : "Regresó la vacante"),
     "vacante.pausar_sin_atender": "Pausó la vacante porque nadie abrió sus postulaciones",
     "cambio.resolver": (d) => (d.aprobado ? "Aprobó el cambio" : "Rechazó el cambio"),
+    "reporte.crear": () => "Hizo un reporte",
+    "reporte.resolver": (d) =>
+      d.estado === "procede" ? "Cerró un reporte: sí pasó" : "Cerró un reporte: no procede",
     "sucursal.cerrar": "Cerró la sucursal",
     "empresa.solicitar_cierre": "Pidió cerrar la empresa",
     "empresa.descartar_registro": "Descartó el registro de la empresa",

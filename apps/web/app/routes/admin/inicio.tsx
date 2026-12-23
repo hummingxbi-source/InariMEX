@@ -4,6 +4,7 @@ import { data, Form, Link, useNavigation } from "react-router";
 import {
   servicioDeModeracion,
   servicioDePreferencias,
+  servicioDeReportes,
   servicioDeVerificaciones,
 } from "../../../server/dominios/plataforma";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
@@ -23,8 +24,8 @@ import {
   errorDeCarga,
 } from "./acceso.server";
 
-// Lo que espera una decisión: empresas, vacantes y cambios, lo más antiguo primero. PENDIENTE (C):
-// reportes (RF-82).
+// Lo que espera una decisión: reportes, empresas, vacantes y cambios. Los reportes de peligro van
+// arriba; lo demás, del más antiguo al más nuevo.
 
 export function meta(_: Route.MetaArgs) {
   return [{ title: "Por revisar · InariMex" }, { name: "robots", content: "noindex" }];
@@ -44,9 +45,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     const servicio = servicioDeVerificaciones(sesion, env);
     const busqueda = new URL(request.url).searchParams;
     const buscado = busqueda.get("buscar");
-    const [cola, moderacion, encontradas, preferencia] = await Promise.all([
+    const [cola, moderacion, reportes, encontradas, preferencia] = await Promise.all([
       servicio.cola(),
       servicioDeModeracion(sesion, env).cola(),
+      servicioDeReportes(sesion, env).cola(),
       servicio.buscar(buscado),
       servicioDePreferencias(sesion, env).mia(),
     ]);
@@ -59,7 +61,16 @@ export async function loader({ request, context }: Route.LoaderArgs) {
             ruta: `/admin/empresas/${e.empresaId}?revisar=${e.id}`,
           })),
           ...moderacion.map((m) => ({ ...m, ruta: `/admin/revisiones/${m.tipo}/${m.id}` })),
-        ].sort((a, b) => Date.parse(a.desde) - Date.parse(b.desde)),
+          ...reportes.map((r) => ({
+            ...r,
+            tipo: `reporte_${r.nivel}` as const,
+            ruta: `/admin/reportes/${r.id}`,
+          })),
+        ].sort(
+          (a, b) =>
+            Number(b.tipo === "reporte_peligro") - Number(a.tipo === "reporte_peligro") ||
+            Date.parse(a.desde) - Date.parse(b.desde),
+        ),
         hecho: HECHO[busqueda.get("hecho") ?? ""] ?? null,
         buscado: buscado ?? "",
         encontradas,
@@ -134,7 +145,7 @@ export default function ColaDeVerificacion({ loaderData, actionData }: Route.Com
   return (
     <MarcoAdmin
       titulo="Por revisar"
-      detalle="Les prometimos respuesta en hasta 1 día hábil. Arriba está quien lleva más tiempo esperando."
+      detalle="A las empresas les prometimos respuesta en hasta 1 día hábil. Arriba están los reportes de peligro y lo que lleva más tiempo esperando."
     >
       {hecho && !actionData && <Aviso tono="exito">{hecho}</Aviso>}
       {porBorrar.length > 0 && (
@@ -173,7 +184,7 @@ export default function ColaDeVerificacion({ loaderData, actionData }: Route.Com
         <Tarjeta>
           <p className="text-lg text-navy">No hay nada esperando.</p>
           <p className="mt-1 text-ink-soft">
-            Cuando una empresa mande sus datos, una vacante o un cambio, aparece aquí.
+            Cuando una empresa mande algo por aprobar o alguien haga un reporte, aparece aquí.
           </p>
         </Tarjeta>
       ) : (

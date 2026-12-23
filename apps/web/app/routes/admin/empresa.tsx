@@ -6,7 +6,7 @@ import {
 } from "@inarimex/esquemas";
 import { Aviso, Boton, Tarjeta } from "@inarimex/ui";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
-import { servicioDeVerificaciones } from "../../../server/dominios/plataforma";
+import { servicioDeReportes, servicioDeVerificaciones } from "../../../server/dominios/plataforma";
 import {
   datosDeFormulario,
   EntradaInvalida,
@@ -14,6 +14,7 @@ import {
   verificarOrigen,
 } from "../../../server/nucleo";
 import { MarcoAdmin } from "../../features/admin/MarcoAdmin";
+import { Reportes } from "../../features/admin/Reportes";
 import { Revisiones } from "../../features/admin/Revisiones";
 import { Seguridad } from "../../features/admin/Seguridad";
 import {
@@ -67,12 +68,13 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const { sesion, encabezados } = await entrarComoAdmin(request, env);
   const busqueda = new URL(request.url).searchParams;
   try {
-    const expediente = await servicioDeVerificaciones(sesion, env).expediente(
-      idDeRuta(params),
-      busqueda.get("revisar"),
-    );
+    const id = idDeRuta(params);
+    const [expediente, reportes] = await Promise.all([
+      servicioDeVerificaciones(sesion, env).expediente(id, busqueda.get("revisar")),
+      servicioDeReportes(sesion, env).deEmpresa(id),
+    ]);
     return data(
-      { expediente, hecho: HECHO[busqueda.get("hecho") ?? ""] ?? null },
+      { expediente, reportes, hecho: HECHO[busqueda.get("hecho") ?? ""] ?? null },
       { headers: encabezados },
     );
   } catch (error) {
@@ -163,7 +165,7 @@ const ESTADO_PARTE: Record<string, string> = {
 };
 
 export default function ExpedienteEmpresa({ loaderData, actionData }: Route.ComponentProps) {
-  const { expediente, hecho } = loaderData;
+  const { expediente, reportes, hecho } = loaderData;
   const { empresa, rfcs, sucursales, responsables, historial, identidad, porRevisar } = expediente;
   const navegacion = useNavigation();
   const enCurso = navegacion.state !== "idle" ? navegacion.formData?.get("intento") : null;
@@ -430,6 +432,8 @@ export default function ExpedienteEmpresa({ loaderData, actionData }: Route.Comp
           </section>
         </>
       )}
+
+      <Reportes lista={reportes} />
 
       <Seguridad
         estado={empresa.seguridad}

@@ -8,6 +8,7 @@ import { action as accionEmpresa, loader as cargarEmpresa } from "./empresa";
 import { loader as cargarExportar } from "./exportar";
 import { action as accionExportar } from "./exportar-lista";
 import { action as accionInicio, loader as cargarInicio } from "./inicio";
+import { action as accionReporte, loader as cargarReporte } from "./reporte";
 import { action as accionRevision, loader as cargarRevision } from "./revision";
 import { action as accionFactor, loader as cargarFactor } from "./segundo-factor";
 import { action as accionTablero, loader as cargarTablero } from "./tablero";
@@ -171,6 +172,33 @@ describe("/admin/tablero", () => {
     expect(await estadoDe(accionTablero(await con({ quien, cuerpo: mala })))).toBe(400);
     const origen = "https://sitio-malo.test";
     expect(await estadoDe(accionTablero(await con({ quien, cuerpo, origen })))).toBe(403);
+  });
+});
+
+describe("/admin/reportes/:id", () => {
+  const id = "e2000000-0000-4000-8000-000000000002";
+  const con = async (opciones: Parameters<typeof argumentos>[1]) => ({
+    ...(await argumentos(`/admin/reportes/${id}`, opciones)),
+    params: { id },
+  });
+  const cuerpo = { intento: "resolver", resultado: "procede", nota: "Lo revisé" };
+
+  it.each<[Quien, string]>([
+    [{ rol: "empresa", aal: "aal2" }, "/empresa"],
+    [{ rol: "admin" }, `/admin/segundo-factor?siguiente=%2Fadmin%2Freportes%2F${id}`],
+  ])("sin ser administrador con segundo factor no se ve ni se cierra: %j", async (quien, a) => {
+    expect(await destinoDe(cargarReporte(await con({ quien })))).toBe(a);
+    expect(await destinoDe(accionReporte(await con({ quien, cuerpo })))).toBe(a);
+  });
+
+  it.each([
+    { ...cuerpo, nota: "" },
+    { ...cuerpo, resultado: "quizá" },
+    { intento: "vacante", estado: "pausada", nota: "" },
+    { intento: "borrar" },
+  ])("rechaza %j antes de llegar a la base", async (malo) => {
+    const quien: Quien = { rol: "admin", aal: "aal2" };
+    expect(await estadoDe(accionReporte(await con({ quien, cuerpo: malo })))).toBe(400);
   });
 });
 

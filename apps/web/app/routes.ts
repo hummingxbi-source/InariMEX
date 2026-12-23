@@ -23,6 +23,9 @@ export default [
   route("cuenta/borrar", "routes/cuenta/borrar.tsx"),
   route("cuenta/borrada", "routes/cuenta/borrada.tsx"),
 
+  // Parte C · reportar una vacante o a quien se postuló
+  route("reportar/:tipo/:id", "routes/reportar/reportar.tsx"),
+
   // Parte A · candidato
   ...prefix("candidato", [
     index("routes/candidato/inicio.tsx"),
@@ -84,6 +87,7 @@ export default [
     route("usuarios", "routes/admin/usuarios.tsx"),
     route("usuarios/:id", "routes/admin/usuario.tsx"),
     route("revisiones/:tipo/:id", "routes/admin/revision.tsx"),
+    route("reportes/:id", "routes/admin/reporte.tsx"),
     route("empresas/:id", "routes/admin/empresa.tsx"),
     route("empresas/:id/documento/:documento", "routes/admin/documento.ts"),
   ]),

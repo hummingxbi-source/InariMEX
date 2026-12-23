@@ -99,7 +99,7 @@ export default function BorrarCuenta({ loaderData, actionData }: Route.Component
         </ul>
         <p className="text-ink-soft">
           Por seguridad conservamos un registro de los movimientos de la cuenta, sin tu nombre ni tu
-          correo.
+          correo. Si hiciste un reporte que sigue abierto, lo terminamos de revisar sin tu nombre.
         </p>
       </div>
       <Form method="post" className="flex flex-col gap-5">

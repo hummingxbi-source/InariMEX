@@ -403,7 +403,22 @@ const cuenta = z
     };
   });
 
+const reporte = z.object({ vacante: nombre.nullable(), mensaje: nombre }).transform(
+  (d): Contenido => ({
+    asunto: `Revisamos un reporte sobre ${d.vacante ?? "una de tus vacantes"}`,
+    titulo: "Ya revisamos un reporte",
+    parrafos: [
+      `Recibimos un reporte sobre ${d.vacante ?? "una de tus vacantes"} y ya lo revisamos.`,
+    ],
+    cita: { etiqueta: "Mensaje de InariMex", texto: d.mensaje },
+    boton: { texto: "Entrar a mi cuenta", ruta: "/empresa" },
+    pie: PIE_CUENTA,
+  }),
+);
+
 const PENDIENTE = {
+  reporte_peligro: "reporte de peligro",
+  reporte: "reporte por revisar",
   empresa: "empresa por verificar",
   sucursal: "sucursal nueva por revisar",
   rfc: "RFC nuevo por revisar",
@@ -417,7 +432,16 @@ const pendientes = z
     nuevas: z
       .array(
         z.object({
-          tipo: z.enum(["empresa", "sucursal", "rfc", "vacante", "cambio", "lista_69b"]),
+          tipo: z.enum([
+            "empresa",
+            "sucursal",
+            "rfc",
+            "vacante",
+            "cambio",
+            "lista_69b",
+            "reporte_peligro",
+            "reporte",
+          ]),
           empresa: nombre,
         }),
       )
@@ -426,20 +450,26 @@ const pendientes = z
   })
   .transform(({ nuevas, total }): Contenido => {
     const enLaLista = nuevas.filter((n) => n.tipo === "lista_69b");
+    const peligro = nuevas.filter((n) => n.tipo === "reporte_peligro");
+    const sinPlazo = ["lista_69b", "reporte_peligro", "reporte"];
     const primera = nuevas[0]?.empresa;
     return {
       asunto:
-        enLaLista.length > 0
-          ? enLaLista.length === 1
-            ? `${enLaLista[0]?.empresa} apareció en la lista 69-B`
-            : `${enLaLista.length} empresas aparecieron en la lista 69-B`
-          : nuevas.length === 1
-            ? `${primera} espera tu revisión`
-            : `${nuevas.length} revisiones nuevas te esperan`,
+        peligro.length > 0
+          ? peligro.length === 1
+            ? `Reporte de peligro sobre ${peligro[0]?.empresa}`
+            : `${peligro.length} reportes de peligro por revisar`
+          : enLaLista.length > 0
+            ? enLaLista.length === 1
+              ? `${enLaLista[0]?.empresa} apareció en la lista 69-B`
+              : `${enLaLista.length} empresas aparecieron en la lista 69-B`
+            : nuevas.length === 1
+              ? `${primera} espera tu revisión`
+              : `${nuevas.length} revisiones nuevas te esperan`,
       titulo: "Hay algo por revisar",
       parrafos: [
         ...(total > nuevas.length ? [`Con lo que ya estaba, son ${total} pendientes.`] : []),
-        ...(nuevas.length > enLaLista.length
+        ...(nuevas.some((n) => !sinPlazo.includes(n.tipo))
           ? ["A las empresas les prometimos respuesta en hasta 1 día hábil."]
           : []),
       ],
@@ -463,4 +493,5 @@ export const AVISOS = {
   pendientes_admin: pendientes,
   revision_resuelta: revision,
   cuenta_cambiada: cuenta,
+  reporte_resuelto: reporte,
 };

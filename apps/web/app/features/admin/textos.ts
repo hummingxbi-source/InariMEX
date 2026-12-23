@@ -6,6 +6,15 @@ export const NOMBRE_REVISION = {
   rfc: "RFC nuevo",
   vacante: "Vacante por publicar",
   cambio: "Cambios por aprobar",
+  reporte_peligro: "Reporte de peligro",
+  reporte_engano: "Reporte de engaño",
+  reporte_otro: "Reporte",
+} as const;
+
+export const NOMBRE_ESTADO_REPORTE = {
+  abierto: "Por revisar",
+  procede: "Sí pasó",
+  no_procede: "No procede",
 } as const;
 
 export const NOMBRE_ESTADO = {

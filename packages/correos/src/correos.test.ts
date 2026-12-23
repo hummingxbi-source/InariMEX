@@ -94,6 +94,22 @@ describe("armarCorreo", () => {
     expect(c.texto.includes("Motivo: Aclara el horario")).toBe(!aprobada);
   });
 
+  it("un reporte de peligro manda en el asunto del correo de pendientes", () => {
+    const nuevas = [
+      { tipo: "reporte_peligro", empresa: "Hospital Jardín" },
+      { tipo: "lista_69b", empresa: "Fonda Sol" },
+    ];
+    const c = armar("pendientes_admin", { nuevas, total: 2 });
+    expect(c.asunto).toBe("Reporte de peligro sobre Hospital Jardín");
+    expect(c.texto).not.toContain("1 día hábil");
+  });
+
+  it("le cuenta a la empresa cómo quedó un reporte", () => {
+    const c = armar("reporte_resuelto", { vacante: "Enfermera", mensaje: "Cuiden el trato" });
+    expect(c.asunto).toBe("Revisamos un reporte sobre Enfermera");
+    expect(c.texto).toContain("Mensaje de InariMex: Cuiden el trato");
+  });
+
   it.each([
     ["suspendido", "Suspendimos tu cuenta de InariMex"],
     ["activo", "Tu cuenta de InariMex está activa otra vez"],

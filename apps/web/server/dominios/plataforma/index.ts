@@ -19,6 +19,7 @@ import { crearRepositorioLimpieza } from "./repositorios/limpieza";
 import { crearRepositorioLista69b } from "./repositorios/lista-69b";
 import { crearRepositorioModeracion } from "./repositorios/moderacion";
 import { crearRepositorioPreferencias } from "./repositorios/preferencias";
+import { crearRepositorioReportes } from "./repositorios/reportes";
 import { crearRepositorioSegundoFactor } from "./repositorios/segundo-factor";
 import { crearRepositorioTablero } from "./repositorios/tablero";
 import { correrTareasDeVacantes } from "./repositorios/tareas-vacantes";
@@ -34,6 +35,7 @@ import { limpiarDatos } from "./servicios/limpieza";
 import { actualizarLista69b } from "./servicios/lista-69b";
 import { crearServicioModeracion } from "./servicios/moderacion";
 import { crearServicioPreferencias } from "./servicios/preferencias";
+import { crearServicioReportes } from "./servicios/reportes";
 import { crearServicioSegundoFactor } from "./servicios/segundo-factor";
 import { crearServicioVerificaciones } from "./servicios/verificacion";
 
@@ -82,6 +84,11 @@ export function servicioDeVerificaciones(sesion: Sesion, env: object) {
 /** Cómo va el piloto contra sus metas. Solo cantidades. */
 export function repositorioDeTablero(sesion: Sesion, env: object) {
   return crearRepositorioTablero(sesion, env);
+}
+
+/** Reportar una vacante o a un candidato, y la cola del panel. */
+export function servicioDeReportes(sesion: Sesion, env: object) {
+  return crearServicioReportes(crearRepositorioReportes(sesion, env));
 }
 
 /** Listas en CSV para el administrador. Cada una queda en la bitácora. */

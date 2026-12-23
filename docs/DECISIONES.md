@@ -27,6 +27,7 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-096 | 23 dic | Curiel (C), con el visto bueno de Juan Pablo para hacer la tabla (en D-064 era de B); **Juan Pablo revisa la migración; Emmanuel y Juan Pablo ponen los enlaces; Luis aprueba la pausa automática** | **Reportar y resolver reportes (RF-82, RF-100).**<br>• **Reportar:** un candidato reporta una vacante en `/reportar/vacante/:id` y una empresa a quien se postuló en `/reportar/postulacion/:id`. Son los motivos de EMPRESA-CIERRE 6.1 y 6.2. Los que hablan de una entrevista o un trato solo le salen a quien se postuló. Uno abierto por persona y por vacante o candidato, y 10 al día.<br>• **Quién lo ve:** solo un administrador. A quien fue reportado nunca se le dice quién lo hizo, y lo reportado de un candidato no se le muestra a ninguna empresa.<br>• **Resolver:** llegan a `/admin` y al correo de pendientes (NT-46), los de peligro primero. Desde el reporte se pausa o reactiva la vacante o la sucursal, y se cierra con una nota interna. **NT-36 solo sale si el administrador escribe un mensaje para la empresa.**<br>• **Nada se pausa solo.** La pausa automática de D-039 espera a Luis; mientras, un reporte de peligro no oculta nada hasta que alguien lo revise.<br>• **Al borrar una cuenta,** un reporte abierto se queda sin nombre hasta resolverse; de los cerrados se borra lo que se escribió. Una empresa con un reporte abierto no se borra a los 90 días.<br>• **Falta:** adjuntar evidencia, que la empresa responda, y avisar a quien tiene entrevista agendada cuando algo se pausa | `20261223110000_reportes.sql`, `routes/reportar/`, `routes/admin/reporte.tsx` |
 | D-095 | 23 dic | Curiel (C); **Luis confirma si le bastan estas columnas** | **Exportar a CSV en `/admin/exportar` (RF-85).** Tres listas: candidatos, empresas y vacantes.<br>• **Sale solo lo necesario** para contactar y dar seguimiento. De los candidatos no sale celular, CV, foto ni el sueldo que piden; de las empresas, solo el correo de quien es dueño.<br>• **Cada descarga queda en la bitácora:** quién, qué lista y cuántos renglones. Lo anota la base en la misma operación, así que no se puede exportar sin dejar rastro.<br>• **Fórmulas:** un texto que empieza con `=`, `+`, `-` o `@` lleva un apóstrofo adelante, para que Excel no lo ejecute.<br>• **Para agregar una columna** hay que ponerla en `exportar_lista()` y en `servicios/exportar.ts`.<br>• **Falta:** la lista de pagos, porque aún no existen | `c/exportar-csv` |
 | D-094 | 22 dic | Curiel (C); **Luis confirma qué es "empresa activa"** | **Tablero en `/admin/tablero` (RF-80).** Solo cantidades, ningún dato de personas.<br>• **Empresa activa:** verificada y con al menos una vacante que los candidatos ven hoy. El requerimiento no lo define; si Luis lo quiere distinto, se cambia solo en `tablero_admin()`.<br>• **Candidato:** cuenta con su correo confirmado que no está suspendida.<br>• **Metas:** empiezan en 3 y 50, se cambian ahí mismo y queda en la bitácora que se cambiaron. Se guardan en `config` (`metas.empresas_activas`, `metas.candidatos`).<br>• **Últimos 30 días** de candidatos, empresas y postulaciones, y vacantes a la vista por sector. Una cuenta borrada también sale de los días anteriores.<br>• **Falta, porque aún no existe:** ingresos del mes, paso de prueba a pago y activación del pre-registro.<br>• Las gráficas no usan librerías (RNF-11) | `c/tablero` |
 | D-093 | 22 dic | Curiel (C); **Emmanuel y Juan Pablo: avisen si anotan algo nuevo** | **La bitácora se consulta en `/admin/bitacora` (RF-83).** Solo se lee.<br>• **Filtros:** qué, quién y fechas (días del centro de México). Desde una cuenta o una empresa se abre solo su actividad; la de una empresa incluye sus sucursales, RFC, vacantes, cambios y postulaciones.<br>• **Los nombres se buscan al consultar;** la bitácora solo guarda identificadores. De una cuenta o empresa borrada queda qué pasó y cuándo, sin nombre (D-080).<br>• **Regla:** cada acción que una migración anote con `registrar_auditoria` lleva su texto en `features/admin/bitacora.ts`; una prueba lo revisa. Cuando existan los cambios de plan y los pagos, hay que anotarlos.<br>• No usa la llave de servicio | `c/consultar-bitacora` |
@@ -150,6 +151,7 @@
     - [x] Aprobar vacantes en revisión y cambios desde el panel (RF-82, D-091)
     - [x] Buscar, suspender, reactivar y borrar cuentas desde el panel (RF-81, D-092)
     - [x] Consultar la bitácora desde el panel (RF-83, D-093)
+    - [ ] Reportes (RF-82, RF-100, D-096): listos el formulario y la cola; falta la pausa automática, que Luis debe aprobar (D-039), la respuesta de la empresa y la evidencia
     - [ ] Tablero (RF-80, D-094): listo lo que ya existe; faltan ingresos, paso de prueba a pago y pre-registro
     - [ ] Exportar a CSV (RF-85, D-095): listas de candidatos, empresas y vacantes; falta la de pagos
   - [ ] **Escribirle a Luis** para pedirle: el costo de staging (P-16), la pasarela de pago a su nombre (P-13), precios y límites de los planes (P-08), el correo de contacto y soporte (P-10), y la cuenta de Resend con acceso al dominio.
@@ -169,7 +171,7 @@
   - **Panel:** `resolver_verificacion`, `anotar_verificacion`, `cambiar_seguridad` y `resolver_cambio`. Piden segundo factor y dejan bitácora.
   - **Pagos:** al confirmar la pasarela, mueve `organizacion_plan.estado` con la llave de servicio. La base valida el cambio, la gracia de 5 días y el máximo de 2 al año. Al pagar, inserta en `solicitudes_factura`. Falta de tu lado el límite mensual de CV por plan, dentro de `abrir_cv_de_la_base`.
   - **Reportes:** la pausa automática llama a `privado.mover_seguridad`.
-  - ✅ (D-086) Borrar cuentas a los 90 días de `cierre_solicitado_en`. El bucket de constancias ya lo hizo B (D-065) y las tablas `mensajes` y `reportes` también las hace B (D-064).
+  - ✅ (D-086) Borrar cuentas a los 90 días de `cierre_solicitado_en`. El bucket de constancias ya lo hizo B (D-065) y la tabla `mensajes` también la hace B (D-064). La de `reportes` la hizo C (D-096).
   - **Toqué una línea tuya** en `plataforma/repositorios/vista-previa.ts`: como usa la llave de servicio, seguía contando vacantes pausadas por seguridad. Todavía cuenta las de empresas con el plan vencido.
 
 - [ ] **Cierre de la Parte B (D-057 a D-060):** lee [`PEDIDOS-DE-B-PARA-A-Y-C.md`](PEDIDOS-DE-B-PARA-A-Y-C.md), sección 2. Lo urgente: visto bueno al esquema de organizaciones y sucursales (2.1), permisos de contacto y video (2.2), pasarela (2.4) y cola de verificación (2.5). Contesta también quién hace los mensajes (2.7). La lista de señales de riesgo no está en el repo: Juan Pablo la pasa por fuera para cargarla en `config`. (Juan Pablo, 17 dic)
@@ -221,9 +223,11 @@
 
 ### Para Juan Pablo (B)
 
+- [ ] **Reportes (D-096).** (1) Pon el enlace "Reportar perfil" en el detalle de cada postulante, a `/reportar/postulacion/<id de la postulación>`; la pantalla ya existe. (2) Revisa `20261223110000_reportes.sql`: la tabla iba a ser tuya. (3) Los motivos están en `reporte_motivos`; si cambias alguno, es una migración. (Curiel, 23 dic)
+
 - [ ] **Empresa pausada o suspendida (D-088).** La base ya le corta el acceso y le avisa, pero su pantalla no explica por qué se quedó sin postulantes. Falta un aviso en `/empresa` con el estado y el motivo (`seguridad_eventos`, que ya puede leer). (Curiel, 22 dic)
 - [ ] **Revisión de vacantes y cambios (D-091).** (1) Cuando regresamos una vacante a borrador, el motivo solo va en el correo y en la campana; conviene mostrarlo en la vacante. (2) `proponer_domicilio` todavía no tiene pantalla. (3) Los cambios de una vacante se van sumando: si juntos no cuadran (por ejemplo, el sueldo mínimo queda arriba del máximo), el panel solo deja rechazarlos. (4) Revisa los textos de `revision_resuelta` en `packages/correos/src/avisos.ts`. (Curiel, 22 dic)
-- [ ] **Limpieza de empresas cerradas (D-086).** (1) Al crear `reportes`, agrega en `privado.empresas_por_borrar()` que una empresa con un reporte o una disputa abierta no se borra. (2) Una tabla nueva ligada a `organizaciones` o `sucursales` necesita `on delete cascade`; si no, la empresa no se puede borrar. (3) En la pantalla de cierre, avisa que a los 90 días también se borra la cuenta de los dueños. (Curiel, 22 dic)
+- [ ] **Limpieza de empresas cerradas (D-086).** (1) ✅ Una empresa con un reporte abierto ya no se borra (D-096); al crear las disputas, agrégalas en `privado.empresas_por_borrar()`. (2) Una tabla nueva ligada a `organizaciones` o `sucursales` necesita `on delete cascade`; si no, la empresa no se puede borrar. (3) En la pantalla de cierre, avisa que a los 90 días también se borra la cuenta de los dueños. (Curiel, 22 dic)
 - [ ] **Borrar mi cuenta (D-084).** (1) Pon un enlace a `/cuenta/borrar` ("Borrar mi cuenta"), por ejemplo en `/empresa/perfil`; hoy no se llega desde ningún menú. (2) Falta la pantalla para cerrar la empresa con `solicitar_cierre()`: sin ella, quien es la única persona dueña no puede irse. (Curiel, 22 dic)
 - [ ] **Avisos de postulantes nuevos (D-083).** ✅ (D-085) Ya se llega desde la campana, que puse en `MarcoEmpresa`; revisa que te acomode ahí. Falta que revises el texto de `postulantes_nuevos` en `packages/correos/src/avisos.ts`. (Curiel, 22 dic)
 
@@ -246,6 +250,8 @@
 - [ ] Para la bandeja: hoy RLS no deja que una empresa lea `candidatos`, `experiencias` ni `formaciones`. El acceso llega con `puede_ver_perfil` de C, más una política nueva en las tablas de A que A agrega. Pídanlo aquí cuando lo necesiten. (Emmanuel, 8 dic)
 
 ### Para Emmanuel (A)
+
+- [ ] **Reportar vacante (D-096).** Pon el enlace "Reportar vacante" en el detalle de cada vacante y en cada postulación, a `/reportar/vacante/<id de la vacante>`; la pantalla ya existe y pide cuenta. (Curiel, 23 dic)
 
 - [ ] **Tus pruebas `.test.tsx` no se estaban corriendo.** La configuración de Vitest solo buscaba `.test.ts`, así que `BarraAvance`, `Esperas` y `PantallaDeCarga` pasaban de largo, también en el CI. Ya corren y pasan. No tienes que hacer nada. (Curiel, 22 dic)
 - [ ] **Límite al postularse (D-090).** Ya existe `LIMITE_POSTULAR`. En la action de `/candidato/vacantes/:id`, después de `entrarComoCandidato` y antes de postular: `await crearLimite(env.LIMITE_POSTULAR, "postular")(usuario.id)`. Al pasarse lanza `DemasiadasPeticiones` (429). (Curiel, 22 dic)
@@ -286,6 +292,7 @@
 | `/candidato/cv/datos`, `/experiencia`, `/formacion`, `/puesto`, `/diseno` | A | #11, #12 |
 | `/candidato/cv/foto` (GET sirve la foto, POST la guarda o la quita) | A | #13 |
 | `/` (bienvenida) | C, hecha por A (D-009) | #16 |
+| `/reportar/vacante/:id`, `/reportar/postulacion/:id` | C | `c/reportes` (D-096) |
 | `/candidato/cv` (Mi CV), `/candidato/cv/listo` | A | #16 |
 | `/candidato/vacantes` (con filtros en la URL), `/candidato/vacantes/:id` | A | #30 (D-024), `a/buscar-filtrar` (D-025) |
 | `/candidato/postulaciones`, `/candidato/postulaciones/:id` | A | `a/postulaciones` (D-027) |
