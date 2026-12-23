@@ -5,7 +5,7 @@ import {
   esquemaSeguridad,
 } from "@inarimex/esquemas";
 import { Aviso, Boton, Tarjeta } from "@inarimex/ui";
-import { data, Form, redirect, useNavigation } from "react-router";
+import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { servicioDeVerificaciones } from "../../../server/dominios/plataforma";
 import {
   datosDeFormulario,
@@ -455,6 +455,13 @@ export default function ExpedienteEmpresa({ loaderData, actionData }: Route.Comp
           </ul>
         </section>
       )}
+
+      <Link
+        to={`/admin/bitacora?sobre=${empresa.id}`}
+        className="inline-flex min-h-11 items-center self-start text-sky-600 underline underline-offset-4"
+      >
+        Ver su actividad en la bitácora
+      </Link>
     </MarcoAdmin>
   );
 }

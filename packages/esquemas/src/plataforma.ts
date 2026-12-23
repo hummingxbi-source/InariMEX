@@ -96,10 +96,32 @@ export const esquemaBuscarCuenta = z.object({
     .max(120, { error: "Usa 120 caracteres o menos" }),
 });
 
+/** Filtros de la bitácora. Vienen en la dirección: lo que no sirve se ignora. */
+export const esquemaFiltrosBitacora = z.object({
+  tema: z
+    .enum(["empresas", "cuentas", "documentos", "postulaciones", "entradas", "sistema"])
+    .optional()
+    .catch(undefined),
+  quien: z.enum(["admin", "empresa", "candidato", "app"]).optional().catch(undefined),
+  desde: z.iso.date().optional().catch(undefined),
+  hasta: z.iso.date().optional().catch(undefined),
+  /** Una cuenta o una empresa. */
+  sobre: z.uuid().optional().catch(undefined),
+  /** El último renglón de la página anterior. */
+  antes: z.coerce
+    .number()
+    .int()
+    .positive()
+    .max(Number.MAX_SAFE_INTEGER)
+    .optional()
+    .catch(undefined),
+});
+
 /** Buscar una empresa por su nombre o su RFC. */
 export const esquemaBuscarEmpresa = z.string().trim().min(2).max(80);
 
 export type DatosEstadoCuenta = z.output<typeof esquemaEstadoCuenta>;
+export type FiltrosBitacora = z.output<typeof esquemaFiltrosBitacora>;
 export type DatosSeguridad = z.output<typeof esquemaSeguridad>;
 export type DatosRevision69b = z.output<typeof esquemaRevision69b>;
 export type DatosModeracion = z.output<typeof esquemaModeracion>;

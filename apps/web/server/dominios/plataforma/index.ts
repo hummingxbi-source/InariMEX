@@ -10,6 +10,7 @@ import { crearCorreo } from "../../nucleo/correo";
 import { crearRepositorioAuth } from "./repositorios/auth";
 import { crearRepositorioAvisos } from "./repositorios/avisos";
 import { avisarAdministradores } from "./repositorios/avisos-admin";
+import { crearRepositorioBitacora } from "./repositorios/bitacora";
 import { crearRepositorioCorreos } from "./repositorios/correo-outbox";
 import { crearRepositorioCuenta } from "./repositorios/cuenta";
 import { crearRepositorioCuentas } from "./repositorios/cuentas";
@@ -73,6 +74,11 @@ export function servicioDeSegundoFactor(
 /** Cola de verificación de empresas. */
 export function servicioDeVerificaciones(sesion: Sesion, env: object) {
   return crearServicioVerificaciones(crearRepositorioVerificaciones(sesion, env));
+}
+
+/** Quién hizo qué y cuándo. Solo se consulta: la base no deja cambiarla. */
+export function repositorioDeBitacora(sesion: Sesion, env: object) {
+  return crearRepositorioBitacora(sesion, env);
 }
 
 /** Buscar, suspender, reactivar y borrar cuentas de otras personas. */

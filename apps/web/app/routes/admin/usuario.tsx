@@ -241,6 +241,13 @@ export default function CuentaDeUsuario({ loaderData, actionData }: Route.Compon
           </ul>
         </section>
       )}
+
+      <Link
+        to={`/admin/bitacora?sobre=${cuenta.id}`}
+        className="inline-flex min-h-11 items-center self-start text-sky-600 underline underline-offset-4"
+      >
+        Ver su actividad en la bitácora
+      </Link>
     </MarcoAdmin>
   );
 }

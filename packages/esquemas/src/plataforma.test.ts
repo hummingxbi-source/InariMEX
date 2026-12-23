@@ -3,6 +3,7 @@ import {
   esquemaBorrarOtraCuenta,
   esquemaBuscarCuenta,
   esquemaEstadoCuenta,
+  esquemaFiltrosBitacora,
   esquemaLlamada,
   esquemaModeracion,
   esquemaResolucion,
@@ -77,4 +78,12 @@ it("administrar una cuenta siempre pide motivo, y borrarla además confirmar", (
   expect(esquemaBorrarOtraCuenta.safeParse({ nota: "x" }).success).toBe(false);
   expect(esquemaBorrarOtraCuenta.safeParse({ nota: "x", confirmo: "on" }).success).toBe(true);
   expect(esquemaBuscarCuenta.safeParse({ buscar: " an " }).success).toBe(false);
+});
+
+it("los filtros de la bitácora ignoran lo que no sirve", () => {
+  expect(
+    esquemaFiltrosBitacora.parse({ tema: "otro", quien: "", desde: "2026-02-31", antes: "-1" }),
+  ).toEqual({});
+  const bien = { tema: "cuentas", quien: "app", desde: "2026-12-01", antes: "7" };
+  expect(esquemaFiltrosBitacora.parse(bien)).toEqual({ ...bien, antes: 7 });
 });

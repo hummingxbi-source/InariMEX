@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cookieDeSesion, NoAutenticado, sesionDesdeTokens } from "../../../server/nucleo";
 import { entornoDePrueba, tokensDe } from "../../../server/nucleo/pruebas/apoyo";
 import { errorConEncabezados, errorDeCarga } from "./acceso.server";
+import { loader as cargarBitacora } from "./bitacora";
 import { loader as cargarDocumento } from "./documento";
 import { action as accionEmpresa, loader as cargarEmpresa } from "./empresa";
 import { action as accionInicio, loader as cargarInicio } from "./inicio";
@@ -143,6 +144,16 @@ describe("/admin/empresas/:id", () => {
     const args = await con(RUTA, { quien: admin }, { id: "../otra" });
     expect(((await cargarDocumento(args)) as Response).status).toBe(404);
     expect(await correr(() => cargarEmpresa(args))).toMatchObject({ init: { status: 404 } });
+  });
+});
+
+describe("/admin/bitacora", () => {
+  it.each<[Quien, string]>([
+    [{ rol: "empresa", aal: "aal2" }, "/empresa"],
+    [{ rol: "admin" }, "/admin/segundo-factor?siguiente=%2Fadmin%2Fbitacora"],
+  ])("sin ser administrador con segundo factor no se ve: %j", async (quien, destino) => {
+    const args = { ...(await argumentos("/admin/bitacora", { quien })), params: {} };
+    expect(await destinoDe(cargarBitacora(args))).toBe(destino);
   });
 });
 
