@@ -359,6 +359,72 @@ export const esquemaVacanteRequisitos = z
   .transform((d) => (d.pideVideo ? d : { ...d, preguntaVideo: null }));
 
 // ------------------------------------------------------------------------------------------------
+// Preguntas de descarte (RF-102). Hasta 5 por vacante, de Sí o No, con respuesta esperada. Llegan
+// como JSON en un campo oculto. La base no deja cambiarlas si la vacante ya tiene postulantes.
+// ------------------------------------------------------------------------------------------------
+const unaPreguntaDescarte = z.object({
+  texto: z
+    .string({ error: "Escribe la pregunta" })
+    .trim()
+    .min(5, "Escribe al menos 5 caracteres")
+    .max(200, "Usa 200 caracteres o menos"),
+  respuestaEsperada: z.boolean({ error: "Elige la respuesta esperada" }),
+});
+
+export const esquemaPreguntasDescarte = z.preprocess(
+  (v) => {
+    if (typeof v !== "string" || v.trim() === "") return [];
+    try {
+      return JSON.parse(v);
+    } catch {
+      return v; // JSON inválido: deja que falle la validación del arreglo.
+    }
+  },
+  z.array(unaPreguntaDescarte).max(5, "Hasta 5 preguntas de descarte"),
+);
+
+export type PreguntaDescarte = z.output<typeof unaPreguntaDescarte>;
+
+/**
+ * Filtro de palabras de RF-102 (SEGURIDAD-EMPRESAS §6): avisa, no bloquea. Por ley no se puede
+ * pedir edad, sexo, estado civil ni embarazo (art. 133 LFT). Se compara sin mayúsculas ni acentos.
+ * La lista se equivoca a propósito a favor de avisar; lo dudoso lo revisa Luis (panel de C).
+ */
+export const PALABRAS_DESCARTE = [
+  "edad",
+  "años cumplidos",
+  "cuantos años",
+  "embarazada",
+  "embarazo",
+  "soltera",
+  "soltero",
+  "casada",
+  "casado",
+  "estado civil",
+  "sexo",
+  "hombre o mujer",
+  "religion",
+  "buena presentacion",
+  "antecedentes no penales",
+] as const;
+
+const sinAcentos = (t: string) =>
+  t
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+/** La primera palabra de la lista que aparezca en el texto, o null. Compara por palabra completa. */
+export function palabraDescarteEn(texto: string): string | null {
+  const limpio = sinAcentos(texto);
+  for (const palabra of PALABRAS_DESCARTE) {
+    const patron = new RegExp(`(^|[^a-z0-9])${sinAcentos(palabra)}([^a-z0-9]|$)`);
+    if (patron.test(limpio)) return palabra;
+  }
+  return null;
+}
+
+// ------------------------------------------------------------------------------------------------
 // Campos por sector (RF-111). Se guardan en `vacantes.campos_sector` (jsonb). Por ahora viven en
 // código (no el catálogo RF-55): cada sector ve solo lo suyo, según el sector de la vacante.
 // ------------------------------------------------------------------------------------------------

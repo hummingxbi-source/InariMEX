@@ -168,6 +168,30 @@ describe("listar las vacantes de la empresa", () => {
   });
 });
 
+describe("preguntas de descarte (RF-102)", () => {
+  const PREGS = [{ texto: "¿Tienes licencia tipo B vigente?", respuestaEsperada: true }];
+
+  it("guarda y vuelve a leer las preguntas", async () => {
+    const { s, llamadas } = servicio();
+    await s.guardarPreguntas(LAURA, vacanteDe().id, PREGS);
+    expect(await s.preguntasDe(LAURA, vacanteDe().id)).toEqual(PREGS);
+    expect(llamadas).toContain(`preguntas:${vacanteDe().id}:1`);
+  });
+
+  it("no reescribe si las preguntas no cambiaron", async () => {
+    const { s, llamadas } = servicio();
+    await s.guardarPreguntas(LAURA, vacanteDe().id, PREGS);
+    await s.guardarPreguntas(LAURA, vacanteDe().id, [...PREGS]);
+    expect(llamadas.filter((l) => l.startsWith("preguntas:")).length).toBe(1);
+  });
+
+  it("con postulantes ya no deja cambiarlas", async () => {
+    const { s } = servicio([vacanteDe()], "publicada", "ya_hay_postulantes");
+    const error = await s.guardarPreguntas(LAURA, vacanteDe().id, PREGS).catch((e) => e);
+    expect(error).toBeInstanceOf(EntradaInvalida);
+  });
+});
+
 describe("ayudantes", () => {
   it("pasosCompletos pide descripción de 30 caracteres y las condiciones obligatorias", () => {
     expect(pasosCompletos(vacanteDe())).toEqual({

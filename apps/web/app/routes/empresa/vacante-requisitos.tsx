@@ -1,4 +1,9 @@
-import { EXPERIENCIAS, esquemaVacanteRequisitos, GRADOS } from "@inarimex/esquemas";
+import {
+  EXPERIENCIAS,
+  esquemaPreguntasDescarte,
+  esquemaVacanteRequisitos,
+  GRADOS,
+} from "@inarimex/esquemas";
 import { Aviso, Boton, Campo, Casilla } from "@inarimex/ui";
 import { useState } from "react";
 import { data, Form, redirect, useNavigation } from "react-router";
@@ -10,6 +15,7 @@ import { Seccion } from "../../features/formularios/Seccion";
 import { useValidacion } from "../../features/formularios/useValidacion";
 import { IconoRequisitos, IconoVideo } from "../../features/vacantes/iconos";
 import { PasoVacante } from "../../features/vacantes/PasoVacante";
+import { PreguntasDescarte } from "../../features/vacantes/PreguntasDescarte";
 import { TarjetaEnVivo, useTarjetaEnVivo } from "../../features/vacantes/TarjetaEnVivo";
 import {
   EJEMPLOS_VACANTE,
@@ -27,9 +33,9 @@ import {
   idDeVacante,
 } from "./acceso.server";
 
-// RF-20, paso 3 · Requisitos: escolaridad, experiencia, habilidades y video opcional con su
-// pregunta. Sin edad, sexo, estado civil ni apariencia (RN-19).
-// PENDIENTE (Juan Pablo): preguntas de descarte Sí/No (RN-15) cuando exista su tabla.
+// RF-20, paso 3 · Requisitos: escolaridad, experiencia, habilidades, preguntas de descarte Sí/No
+// (RF-102, con el filtro de palabras) y video opcional. Sin edad, sexo, estado civil ni
+// apariencia (RN-19).
 
 export function meta(_: Route.MetaArgs) {
   return [{ title: "Requisitos · Publicar vacante · InariMex" }];
@@ -42,15 +48,16 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const acceso = await entrarComoEmpresa(request, env);
   const empresa = await empresaDeLaSesion(acceso, env);
   try {
-    const v = await servicioDeVacantes(acceso.sesion, env).obtener(
-      acceso.usuario.id,
-      idDeVacante(params),
-    );
+    const servicio = servicioDeVacantes(acceso.sesion, env);
+    const id = idDeVacante(params);
+    const v = await servicio.obtener(acceso.usuario.id, id);
+    const preguntas = await servicio.preguntasDe(acceso.usuario.id, id);
     return data(
       {
         id: v.id,
         empresa: empresa.nombreComercial,
         sector: v.sector,
+        preguntas,
         tarjeta: {
           titulo: v.titulo,
           sueldoMin: v.sueldoMin,
@@ -81,8 +88,12 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     const acceso = await entrarComoEmpresa(request, env);
     encabezados = acceso.encabezados;
     const id = idDeVacante(params);
-    const datos = validar(esquemaVacanteRequisitos, datosDeFormulario(await request.formData()));
-    await servicioDeVacantes(acceso.sesion, env).guardarRequisitos(acceso.usuario.id, id, datos);
+    const plano = datosDeFormulario(await request.formData());
+    const datos = validar(esquemaVacanteRequisitos, plano);
+    const preguntas = validar(esquemaPreguntasDescarte, plano.preguntas);
+    const servicio = servicioDeVacantes(acceso.sesion, env);
+    await servicio.guardarRequisitos(acceso.usuario.id, id, datos);
+    await servicio.guardarPreguntas(acceso.usuario.id, id, preguntas);
     return redirect(rutaPaso(id, "revisar"), { headers: encabezados });
   } catch (error) {
     return errorConEncabezados(error, encabezados);
@@ -131,6 +142,14 @@ export default function VacanteRequisitos({ loaderData, actionData }: Route.Comp
             ayuda="Sepáralas con comas. Hasta 15."
             defaultValue={valores.habilidades}
           />
+        </Seccion>
+
+        <Seccion
+          Icono={IconoRequisitos}
+          titulo="Preguntas de descarte (opcional)"
+          texto="Hasta 5 preguntas de Sí o No para filtrar quién puede hacer el trabajo."
+        >
+          <PreguntasDescarte iniciales={loaderData.preguntas} />
         </Seccion>
 
         <Seccion

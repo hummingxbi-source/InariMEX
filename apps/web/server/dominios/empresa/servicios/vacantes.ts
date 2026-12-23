@@ -4,6 +4,7 @@ import type {
   DatosVacanteCondiciones,
   DatosVacantePuesto,
   DatosVacanteRequisitos,
+  PreguntaDescarte,
 } from "@inarimex/esquemas";
 import { EntradaInvalida, NoEncontrado } from "../../../nucleo";
 import type { RepositorioEmpresa } from "../repositorios/empresa";
@@ -79,7 +80,20 @@ const MENSAJE_RECHAZO: Record<string, string> = {
     "Por ley, una vacante de tiempo completo no puede ofrecer menos del salario mínimo. Corrige el sueldo.",
   falta_sucursal: "Elige de qué sucursal es la vacante.",
   sin_permiso: "Pide al encargado o al dueño de la cuenta que haga este cambio.",
+  ya_hay_postulantes:
+    "Esta vacante ya tiene postulantes, así que sus preguntas de descarte ya no se pueden cambiar.",
 };
+
+/** Dos listas de preguntas son iguales si tienen el mismo texto y respuesta, en el mismo orden. */
+function mismasPreguntas(a: PreguntaDescarte[], b: PreguntaDescarte[]): boolean {
+  if (a.length !== b.length) return false;
+  return a.every((p, i) => {
+    const otra = b[i];
+    return (
+      otra !== undefined && p.texto === otra.texto && p.respuestaEsperada === otra.respuestaEsperada
+    );
+  });
+}
 
 function explicar(error: unknown, porDefecto: string): never {
   if (!(error instanceof CambioRechazado)) throw error;
@@ -167,6 +181,24 @@ export function crearServicioVacantes(deps: {
     async guardarRequisitos(usuarioId: string, id: string, datos: DatosVacanteRequisitos) {
       await editable(usuarioId, id);
       await guardar(id, datos);
+    },
+
+    /** Preguntas de descarte de la vacante (RF-102), en orden, con su respuesta esperada. */
+    async preguntasDe(usuarioId: string, id: string): Promise<PreguntaDescarte[]> {
+      await propia(usuarioId, id);
+      return repo.preguntasDe(id);
+    },
+
+    /** Reemplaza las preguntas de descarte solo si cambiaron (con postulantes la base no deja). */
+    async guardarPreguntas(usuarioId: string, id: string, preguntas: PreguntaDescarte[]) {
+      await editable(usuarioId, id);
+      const actuales = await repo.preguntasDe(id);
+      if (mismasPreguntas(actuales, preguntas)) return;
+      try {
+        await repo.reemplazarPreguntas(id, preguntas);
+      } catch (error) {
+        explicar(error, "No pudimos guardar las preguntas de descarte.");
+      }
     },
 
     /**

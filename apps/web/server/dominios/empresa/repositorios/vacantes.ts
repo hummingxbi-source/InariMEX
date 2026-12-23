@@ -1,4 +1,4 @@
-import type { CamposSector } from "@inarimex/esquemas";
+import type { CamposSector, PreguntaDescarte } from "@inarimex/esquemas";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Sesion } from "../../../nucleo";
 import { clienteDeUsuario } from "../../../nucleo/supabase/usuario";
@@ -21,6 +21,10 @@ export type RepositorioVacantes = {
   tieneCambiosPorRevisar(id: string): Promise<boolean>;
   /** Borra un borrador; false si ya no era borrador o RLS no deja (solo borradores se borran). */
   borrarBorrador(id: string): Promise<boolean>;
+  /** Preguntas de descarte de una vacante, en orden, con su respuesta esperada (solo el equipo). */
+  preguntasDe(vacanteId: string): Promise<PreguntaDescarte[]>;
+  /** Reemplaza todas las preguntas de descarte. La base no deja si la vacante ya tiene postulantes. */
+  reemplazarPreguntas(vacanteId: string, preguntas: PreguntaDescarte[]): Promise<void>;
   /** Vacantes publicadas y vigentes con el nombre de su empresa (solo las ve un candidato). */
   listarPublicadas(
     limite: number,
@@ -185,6 +189,32 @@ export function crearRepositorioVacantes(
         .select("id");
       if (error) fallo("borrar_borrador", error);
       return (data ?? []).length > 0;
+    },
+
+    async preguntasDe(vacanteId) {
+      const { data, error } = await cliente.rpc("preguntas_con_respuesta", {
+        p_vacante_id: vacanteId,
+      });
+      if (error) fallo("preguntas_descarte_leer", error);
+      return ((data as Fila[] | null) ?? []).map((f) => ({
+        texto: f.texto as string,
+        respuestaEsperada: f.respuesta_esperada === true,
+      }));
+    },
+
+    async reemplazarPreguntas(vacanteId, preguntas) {
+      // Reemplazo completo: la base cuida que no se cambien con postulantes (cuidar_preguntas).
+      const borrado = await cliente.from("preguntas_descarte").delete().eq("vacante_id", vacanteId);
+      if (borrado.error) fallo("preguntas_descarte_borrar", borrado.error);
+      if (preguntas.length === 0) return;
+      const filas = preguntas.map((p, i) => ({
+        vacante_id: vacanteId,
+        orden: i + 1,
+        texto: p.texto,
+        respuesta_esperada: p.respuestaEsperada,
+      }));
+      const { error } = await cliente.from("preguntas_descarte").insert(filas);
+      if (error) fallo("preguntas_descarte_guardar", error);
     },
 
     async tieneCambiosPorRevisar(id) {

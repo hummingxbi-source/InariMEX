@@ -90,6 +90,7 @@ export function repoVacantesFalso(
   pista?: string,
 ) {
   const vacantes = new Map(iniciales.map((v) => [v.id, v]));
+  const preguntas = new Map<string, { texto: string; respuestaEsperada: boolean }[]>();
   const llamadas: string[] = [];
   const repo: RepositorioVacantes = {
     async obtener(id) {
@@ -119,6 +120,14 @@ export function repoVacantesFalso(
     },
     async tieneCambiosPorRevisar() {
       return false;
+    },
+    async preguntasDe(vacanteId) {
+      return preguntas.get(vacanteId) ?? [];
+    },
+    async reemplazarPreguntas(vacanteId, nuevas) {
+      llamadas.push(`preguntas:${vacanteId}:${nuevas.length}`);
+      if (pista === "ya_hay_postulantes") throw new CambioRechazado("ya_hay_postulantes");
+      preguntas.set(vacanteId, nuevas);
     },
     async borrarBorrador(id) {
       llamadas.push(`borrar:${id}`);
