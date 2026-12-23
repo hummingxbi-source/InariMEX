@@ -7,6 +7,8 @@ import { action as accionEmpresa, loader as cargarEmpresa } from "./empresa";
 import { action as accionInicio, loader as cargarInicio } from "./inicio";
 import { action as accionRevision, loader as cargarRevision } from "./revision";
 import { action as accionFactor, loader as cargarFactor } from "./segundo-factor";
+import { action as accionUsuario, loader as cargarUsuario } from "./usuario";
+import { action as accionUsuarios, loader as cargarUsuarios } from "./usuarios";
 
 // Quién pasa y quién no a /admin. Ninguna de estas pruebas necesita Supabase: si alguna llegara a
 // la base, fallaría por red.
@@ -141,6 +143,52 @@ describe("/admin/empresas/:id", () => {
     const args = await con(RUTA, { quien: admin }, { id: "../otra" });
     expect(((await cargarDocumento(args)) as Response).status).toBe(404);
     expect(await correr(() => cargarEmpresa(args))).toMatchObject({ init: { status: 404 } });
+  });
+});
+
+describe("/admin/usuarios", () => {
+  const ID = "e1000000-0000-4000-8000-000000000012";
+  const RUTA = `/admin/usuarios/${ID}`;
+  const con = async (opciones: Parameters<typeof argumentos>[1], ruta = RUTA, id = ID) => ({
+    ...(await argumentos(ruta, opciones)),
+    params: { id },
+  });
+  const admin: Quien = { rol: "admin", aal: "aal2" };
+
+  it.each<[string, Quien, (ruta: string) => string]>([
+    ["un candidato", { rol: "candidato", aal: "aal2" }, () => "/candidato"],
+    [
+      "un administrador sin segundo factor",
+      { rol: "admin" },
+      (ruta) => `/admin/segundo-factor?siguiente=${encodeURIComponent(ruta)}`,
+    ],
+  ])("%s no busca, no ve y no cambia nada", async (_caso, quien, destino) => {
+    const LISTA = "/admin/usuarios";
+    const buscar = { buscar: "ana" };
+    const borrar = { intento: "borrar", nota: "x", confirmo: "on" };
+    expect(await destinoDe(cargarUsuarios(await con({ quien }, LISTA)))).toBe(destino(LISTA));
+    expect(await destinoDe(accionUsuarios(await con({ quien, cuerpo: buscar }, LISTA)))).toBe(
+      destino(LISTA),
+    );
+    expect(await destinoDe(cargarUsuario(await con({ quien })))).toBe(destino(RUTA));
+    expect(await destinoDe(accionUsuario(await con({ quien, cuerpo: borrar })))).toBe(
+      destino(RUTA),
+    );
+  });
+
+  it.each([
+    [{ intento: "estado", estado: "suspendido", nota: " " }],
+    [{ intento: "borrar", nota: "x" }],
+    [{ intento: "otra" }],
+  ])("rechaza %j antes de llegar a la base", async (cuerpo) => {
+    expect(await estadoDe(accionUsuario(await con({ quien: admin, cuerpo })))).toBe(400);
+    const origen = "https://sitio-malo.test";
+    expect(await estadoDe(accionUsuario(await con({ quien: admin, cuerpo, origen })))).toBe(403);
+  });
+
+  it("un id que no es UUID es 404", async () => {
+    const args = await con({ quien: admin }, RUTA, "1");
+    expect(await correr(() => cargarUsuario(args))).toMatchObject({ init: { status: 404 } });
   });
 });
 

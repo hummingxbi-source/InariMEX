@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  esquemaBorrarOtraCuenta,
+  esquemaBuscarCuenta,
+  esquemaEstadoCuenta,
   esquemaLlamada,
   esquemaModeracion,
   esquemaResolucion,
@@ -65,4 +68,13 @@ it("una vacante o un cambio se aprueba sin motivo, pero no se regresa sin él", 
   expect(con("rechazada", " ")).toBe(false);
   expect(con("rechazada", "Aclara el horario")).toBe(true);
   expect(con("correccion_pedida", "x")).toBe(false);
+});
+
+it("administrar una cuenta siempre pide motivo, y borrarla además confirmar", () => {
+  expect(esquemaEstadoCuenta.safeParse({ estado: "activo", nota: " " }).success).toBe(false);
+  expect(esquemaEstadoCuenta.safeParse({ estado: "borrado", nota: "x" }).success).toBe(false);
+  expect(esquemaEstadoCuenta.safeParse({ estado: "suspendido", nota: "x" }).success).toBe(true);
+  expect(esquemaBorrarOtraCuenta.safeParse({ nota: "x" }).success).toBe(false);
+  expect(esquemaBorrarOtraCuenta.safeParse({ nota: "x", confirmo: "on" }).success).toBe(true);
+  expect(esquemaBuscarCuenta.safeParse({ buscar: " an " }).success).toBe(false);
 });

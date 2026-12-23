@@ -14,7 +14,7 @@ import {
   entrarComoAdmin,
   errorConEncabezados,
   errorDeCarga,
-  idDeEmpresa,
+  idDeRuta,
 } from "./acceso.server";
 
 // Una vacante que espera publicarse, o un cambio a algo ya aprobado (RF-82, RF-98).
@@ -30,7 +30,7 @@ export const shouldRevalidate = () => true;
 
 function queRevisar(params: { tipo?: string; id?: string }) {
   if (params.tipo !== "vacante" && params.tipo !== "cambio") throw new NoEncontrado();
-  return { tipo: params.tipo, id: idDeEmpresa(params) } as const;
+  return { tipo: params.tipo, id: idDeRuta(params) } as const;
 }
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {

@@ -55,8 +55,8 @@ export async function entrarComoAdmin(
 
 const esquemaId = z.uuid();
 
-/** Id de la empresa que viene en la URL. Si no es un UUID, es "no encontrado" (404). */
-export function idDeEmpresa(params: { id?: string }): string {
+/** Id que viene en la URL. Si no es un UUID, es "no encontrado" (404). */
+export function idDeRuta(params: { id?: string }): string {
   const resultado = esquemaId.safeParse(params.id);
   if (!resultado.success) throw new NoEncontrado();
   return resultado.data;

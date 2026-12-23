@@ -94,6 +94,16 @@ describe("armarCorreo", () => {
     expect(c.texto.includes("Motivo: Aclara el horario")).toBe(!aprobada);
   });
 
+  it.each([
+    ["suspendido", "Suspendimos tu cuenta de InariMex"],
+    ["activo", "Tu cuenta de InariMex está activa otra vez"],
+    ["borrada", "Borramos tu cuenta de InariMex"],
+  ])("avisa que su cuenta cambió: %s", (que, asunto) => {
+    const c = armar("cuenta_cambiada", { que, motivo: "Datos falsos" });
+    expect(c.asunto).toBe(asunto);
+    expect(c.texto).toContain("Motivo: Datos falsos");
+  });
+
   it("distingue la solicitud de su recordatorio", () => {
     const datos = { empresa: "Clínica", persona: "Ana Prueba", recordatorio: false };
     expect(armar("acceso_solicitado", datos).asunto).toBe("Ana Prueba pide entrar a Clínica");

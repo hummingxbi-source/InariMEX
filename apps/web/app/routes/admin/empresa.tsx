@@ -34,7 +34,7 @@ import {
   entrarComoAdmin,
   errorConEncabezados,
   errorDeCarga,
-  idDeEmpresa,
+  idDeRuta,
 } from "./acceso.server";
 
 // Expediente de una empresa: sus datos, qué revisar y la decisión (EMPRESA-CIERRE 2.1).
@@ -68,7 +68,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const busqueda = new URL(request.url).searchParams;
   try {
     const expediente = await servicioDeVerificaciones(sesion, env).expediente(
-      idDeEmpresa(params),
+      idDeRuta(params),
       busqueda.get("revisar"),
     );
     return data(
@@ -88,7 +88,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     verificarOrigen(request);
     const acceso = await entrarComoAdmin(request, env);
     encabezados = acceso.encabezados;
-    const id = idDeEmpresa(params);
+    const id = idDeRuta(params);
     const servicio = servicioDeVerificaciones(acceso.sesion, env);
     const formulario = datosDeFormulario(await request.formData());
     intento = String(formulario.intento ?? "");

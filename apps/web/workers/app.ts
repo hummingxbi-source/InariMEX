@@ -1,5 +1,6 @@
 import { createRequestHandler } from "react-router";
 import { conEncabezadosDeSeguridad, generarNonce } from "../server/nucleo/encabezados";
+import { cerrarSiEstaSuspendida } from "../server/nucleo/sesion/suspendida";
 import { correrTarea } from "./tareas";
 
 declare module "react-router" {
@@ -21,7 +22,11 @@ const manejador = createRequestHandler(
 export default {
   async fetch(request, env, ctx) {
     const nonce = generarNonce();
-    const respuesta = await manejador(request, { cloudflare: { env, ctx }, nonce });
+    const respuesta = await cerrarSiEstaSuspendida(
+      request,
+      await manejador(request, { cloudflare: { env, ctx }, nonce }),
+      env,
+    );
     return conEncabezadosDeSeguridad(respuesta, { nonce, ambiente: env.AMBIENTE });
   },
   async scheduled(tarea, env) {

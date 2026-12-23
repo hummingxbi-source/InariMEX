@@ -23,6 +23,10 @@ export const NOMBRE_SEGURIDAD = {
   cierre_solicitado: "En cierre",
 } as const;
 
+export const NOMBRE_ROL = { candidato: "Candidato", empresa: "Empresa" } as const;
+
+export const NOMBRE_CUENTA = { activo: "Activa", suspendido: "Suspendida" } as const;
+
 export type EstadoSeguridad = keyof typeof NOMBRE_SEGURIDAD;
 
 const NOMBRE_ANOTACION: Record<string, string> = {

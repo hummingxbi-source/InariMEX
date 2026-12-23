@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { obligatoria } from "./acceso";
 
 // Panel de administración (Parte C): revisión de empresas (RF-95 a RF-97).
 
@@ -73,9 +74,32 @@ export const esquemaSeguridad = z
     error: "Escribe el motivo. La empresa lo va a leer",
   });
 
+const motivo = nota.refine((v) => v !== "", { error: "Escribe el motivo" });
+
+/** Suspender o reactivar una cuenta. El motivo siempre es obligatorio (RF-81). */
+export const esquemaEstadoCuenta = z.object({
+  estado: z.enum(["suspendido", "activo"], { error: "Recarga la página y vuelve a intentar" }),
+  nota: motivo,
+});
+
+export const esquemaBorrarOtraCuenta = z.object({
+  nota: motivo,
+  confirmo: obligatoria("Marca la casilla para confirmar"),
+});
+
+/** Parte del nombre o del correo de una persona. */
+export const esquemaBuscarCuenta = z.object({
+  buscar: z
+    .string({ error: "Escribe un nombre o un correo" })
+    .trim()
+    .min(3, { error: "Escribe al menos 3 letras" })
+    .max(120, { error: "Usa 120 caracteres o menos" }),
+});
+
 /** Buscar una empresa por su nombre o su RFC. */
 export const esquemaBuscarEmpresa = z.string().trim().min(2).max(80);
 
+export type DatosEstadoCuenta = z.output<typeof esquemaEstadoCuenta>;
 export type DatosSeguridad = z.output<typeof esquemaSeguridad>;
 export type DatosRevision69b = z.output<typeof esquemaRevision69b>;
 export type DatosModeracion = z.output<typeof esquemaModeracion>;

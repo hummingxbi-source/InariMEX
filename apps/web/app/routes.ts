@@ -77,6 +77,8 @@ export default [
   ...prefix("admin", [
     index("routes/admin/inicio.tsx"),
     route("segundo-factor", "routes/admin/segundo-factor.tsx"),
+    route("usuarios", "routes/admin/usuarios.tsx"),
+    route("usuarios/:id", "routes/admin/usuario.tsx"),
     route("revisiones/:tipo/:id", "routes/admin/revision.tsx"),
     route("empresas/:id", "routes/admin/empresa.tsx"),
     route("empresas/:id/documento/:documento", "routes/admin/documento.ts"),

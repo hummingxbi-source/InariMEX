@@ -12,6 +12,7 @@ import { crearRepositorioAvisos } from "./repositorios/avisos";
 import { avisarAdministradores } from "./repositorios/avisos-admin";
 import { crearRepositorioCorreos } from "./repositorios/correo-outbox";
 import { crearRepositorioCuenta } from "./repositorios/cuenta";
+import { crearRepositorioCuentas } from "./repositorios/cuentas";
 import { crearRepositorioLimpieza } from "./repositorios/limpieza";
 import { crearRepositorioLista69b } from "./repositorios/lista-69b";
 import { crearRepositorioModeracion } from "./repositorios/moderacion";
@@ -24,6 +25,7 @@ import { crearServicioAcceso } from "./servicios/acceso";
 import { crearServicioAvisos } from "./servicios/avisos";
 import { vaciarCorreos } from "./servicios/correos";
 import { crearServicioCuenta } from "./servicios/cuenta";
+import { crearServicioCuentas } from "./servicios/cuentas";
 import { limpiarDatos } from "./servicios/limpieza";
 import { actualizarLista69b } from "./servicios/lista-69b";
 import { crearServicioModeracion } from "./servicios/moderacion";
@@ -71,6 +73,11 @@ export function servicioDeSegundoFactor(
 /** Cola de verificación de empresas. */
 export function servicioDeVerificaciones(sesion: Sesion, env: object) {
   return crearServicioVerificaciones(crearRepositorioVerificaciones(sesion, env));
+}
+
+/** Buscar, suspender, reactivar y borrar cuentas de otras personas. */
+export function servicioDeCuentas(sesion: Sesion, env: object) {
+  return crearServicioCuentas(crearRepositorioCuentas(sesion, env));
 }
 
 /** Vacantes en revisión y cambios a algo ya aprobado. */

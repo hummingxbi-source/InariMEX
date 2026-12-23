@@ -1,7 +1,7 @@
 import { servicioDeVerificaciones } from "../../../server/dominios/plataforma";
 import { aRespuesta, NoAutenticado } from "../../../server/nucleo";
 import type { Route } from "./+types/documento";
-import { entrarComoAdmin, errorDeCarga, idDeEmpresa } from "./acceso.server";
+import { entrarComoAdmin, errorDeCarga, idDeRuta } from "./acceso.server";
 
 // INE y constancia de una empresa en revisión. Se ven en el navegador, no se descargan, para que no
 // queden copias en la computadora de quien revisa.
@@ -13,7 +13,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   try {
     const { sesion, encabezados } = await entrarComoAdmin(request, env);
     const archivo = await servicioDeVerificaciones(sesion, env).documento(
-      idDeEmpresa(params),
+      idDeRuta(params),
       params.documento,
     );
     const seguro = SE_PUEDE_VER.includes(archivo.tipoMime);

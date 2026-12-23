@@ -34,7 +34,7 @@ export const esquemaRestablecer = z
   });
 
 /** Casilla que hay que marcar para seguir. */
-const obligatoria = (mensaje: string) => casilla.refine((marcada) => marcada, mensaje);
+export const obligatoria = (mensaje: string) => casilla.refine((marcada) => marcada, mensaje);
 
 /** RF-01 y RF-02: lo común a candidatos y empresas. Los datos propios de cada rol van aparte (A y B). */
 export const esquemaRegistro = z.object({

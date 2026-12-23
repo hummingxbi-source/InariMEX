@@ -225,6 +225,15 @@ export default function ColaDeVerificacion({ loaderData, actionData }: Route.Com
           ) : (
             <p className="text-ink-soft">No encontré ninguna con ese nombre o RFC.</p>
           ))}
+        <p className="text-ink-soft">
+          {"¿Buscas a una persona? "}
+          <Link
+            to="/admin/usuarios"
+            className="inline-flex min-h-11 items-center text-sky-600 underline underline-offset-4"
+          >
+            Ver cuentas
+          </Link>
+        </p>
       </section>
 
       {detenidas.length > 0 && (

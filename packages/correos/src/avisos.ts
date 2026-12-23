@@ -370,6 +370,39 @@ const revision = z
         };
   });
 
+const cuenta = z
+  .object({ que: z.enum(["suspendido", "activo", "borrada"]), motivo: nombre })
+  .transform((d): Contenido => {
+    const textos = {
+      suspendido: {
+        asunto: "Suspendimos tu cuenta de InariMex",
+        titulo: "Suspendimos tu cuenta",
+        parrafos: ["Mientras tanto no puedes entrar ni usar InariMex. Tus datos siguen guardados."],
+        pie: "Te escribimos porque tienes una cuenta en InariMex.",
+      },
+      activo: {
+        asunto: "Tu cuenta de InariMex está activa otra vez",
+        titulo: "Ya puedes entrar",
+        parrafos: ["Reactivamos tu cuenta. Todo sigue como lo dejaste."],
+        pie: "Te escribimos porque tienes una cuenta en InariMex.",
+      },
+      borrada: {
+        asunto: "Borramos tu cuenta de InariMex",
+        titulo: "Borramos tu cuenta",
+        parrafos: ["Borramos tu cuenta y tus datos. No se pueden recuperar."],
+        pie: "Te escribimos porque tenías una cuenta en InariMex.",
+      },
+    }[d.que];
+    return {
+      ...textos,
+      cita: { etiqueta: "Motivo", texto: d.motivo },
+      boton:
+        d.que === "activo"
+          ? { texto: "Entrar", ruta: "/entrar" }
+          : { texto: "Ir a InariMex", ruta: "/" },
+    };
+  });
+
 const PENDIENTE = {
   empresa: "empresa por verificar",
   sucursal: "sucursal nueva por revisar",
@@ -429,4 +462,5 @@ export const AVISOS = {
   seguridad_cambiada: seguridad,
   pendientes_admin: pendientes,
   revision_resuelta: revision,
+  cuenta_cambiada: cuenta,
 };
