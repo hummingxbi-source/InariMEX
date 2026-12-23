@@ -34,7 +34,7 @@ export const esquemaRestablecer = z
   });
 
 /** Casilla que hay que marcar para seguir. */
-const obligatoria = (mensaje: string) => casilla.refine((marcada) => marcada, mensaje);
+export const obligatoria = (mensaje: string) => casilla.refine((marcada) => marcada, mensaje);
 
 /** RF-01 y RF-02: lo común a candidatos y empresas. Los datos propios de cada rol van aparte (A y B). */
 export const esquemaRegistro = z.object({
@@ -65,14 +65,16 @@ export const esquemaBusquedaPrevia = z.object({
   municipio: z.string().trim().max(120).default(""),
 });
 
+const codigoDe6 = z
+  .string({ error: "Escribe el código de 6 números" })
+  .transform((texto) => texto.replace(/\D/g, ""))
+  .pipe(z.string().length(6, "El código tiene 6 números"));
+
 /** Código de 6 dígitos del correo de confirmación (se escribe sin salir de la app). */
-export const esquemaConfirmarCodigo = z.object({
-  correo,
-  codigo: z
-    .string({ error: "Escribe el código de 6 números" })
-    .transform((texto) => texto.replace(/\D/g, ""))
-    .pipe(z.string().length(6, "El código tiene 6 números")),
-});
+export const esquemaConfirmarCodigo = z.object({ correo, codigo: codigoDe6 });
+
+/** RF-05: código de la app autenticadora de un administrador. */
+export const esquemaSegundoFactor = z.object({ codigo: codigoDe6 });
 
 /** Volver a mandar el correo de confirmación. */
 export const esquemaReenviarConfirmacion = z.object({ correo });
@@ -81,6 +83,16 @@ export const esquemaConfirmar = z.object({
   tokenHash: z.string({ error: "El enlace no es válido" }).min(10).max(500),
 });
 
+/** RF-06: borrar mi cuenta. */
+export const esquemaBorrarCuenta = z.object({
+  contrasena: z
+    .string({ error: "Escribe tu contraseña" })
+    .min(1, "Escribe tu contraseña")
+    .max(200, "Usa 200 caracteres o menos"),
+  confirmo: obligatoria("Marca la casilla para confirmar"),
+});
+
+export type DatosBorrarCuenta = z.infer<typeof esquemaBorrarCuenta>;
 export type DatosEntrar = z.infer<typeof esquemaEntrar>;
 export type DatosRecuperar = z.infer<typeof esquemaRecuperar>;
 export type DatosRestablecer = z.infer<typeof esquemaRestablecer>;
@@ -89,3 +101,4 @@ export type DatosConfirmar = z.infer<typeof esquemaConfirmar>;
 export type BusquedaPrevia = z.infer<typeof esquemaBusquedaPrevia>;
 export type DatosConfirmarCodigo = z.infer<typeof esquemaConfirmarCodigo>;
 export type DatosReenviarConfirmacion = z.infer<typeof esquemaReenviarConfirmacion>;
+export type DatosSegundoFactor = z.infer<typeof esquemaSegundoFactor>;

@@ -1,6 +1,7 @@
 import { IconoRegresar, Logo, unir } from "@inarimex/ui";
 import { type ReactNode, useState } from "react";
 import { Form, Link } from "react-router";
+import { Campana } from "../avisos/Campana";
 import { EsperaNavegacion } from "../recorrido/Esperas";
 import { IconoSalir } from "../recorrido/iconos";
 import { Estrellas, PaisajeVolcanes } from "../recorrido/Paisaje";
@@ -105,6 +106,7 @@ export function MarcoEmpresa({
                   </span>
                 </Link>
               )}
+              {!avance && <Campana fondo="oscuro" />}
               <Form method="post" action="/salir">
                 <button
                   type="submit"

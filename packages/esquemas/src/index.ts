@@ -4,3 +4,4 @@ export * from "./busqueda";
 export * from "./candidato";
 export * from "./comunes";
 export * from "./empresa";
+export * from "./plataforma";

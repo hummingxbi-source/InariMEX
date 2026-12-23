@@ -64,6 +64,14 @@ export const IconoMas = (p: SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
+/** Avisos: una campana. */
+export const IconoCampana = (p: SVGProps<SVGSVGElement>) => (
+  <svg aria-hidden="true" {...base(p)}>
+    <path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 4.5 1.75 6 1.75 6H4.75s1.75-1.5 1.75-6Z" />
+    <path d="M10 19a2.1 2.1 0 0 0 4 0" />
+  </svg>
+);
+
 /** Salir: una puerta con la flecha hacia afuera. */
 export const IconoSalir = (p: SVGProps<SVGSVGElement>) => (
   <svg aria-hidden="true" {...base(p)}>

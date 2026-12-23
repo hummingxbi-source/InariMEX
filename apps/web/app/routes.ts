@@ -13,6 +13,19 @@ export default [
   route("vacantes-cerca", "routes/(publico)/vacantes-cerca.tsx"),
   route("salir", "routes/(publico)/salir.ts"),
 
+  // Parte C · avisos
+  route("avisos", "routes/avisos/lista.tsx"),
+  route("avisos/cuantos", "routes/avisos/cuantos.ts"),
+  route("avisos/preferencias", "routes/avisos/preferencias.tsx"),
+  route("avisos/baja/:llave", "routes/avisos/baja.tsx"),
+
+  // Parte C · mi cuenta
+  route("cuenta/borrar", "routes/cuenta/borrar.tsx"),
+  route("cuenta/borrada", "routes/cuenta/borrada.tsx"),
+
+  // Parte C · reportar una vacante o a quien se postuló
+  route("reportar/:tipo/:id", "routes/reportar/reportar.tsx"),
+
   // Parte A · candidato
   ...prefix("candidato", [
     index("routes/candidato/inicio.tsx"),
@@ -61,6 +74,23 @@ export default [
     route("vacantes/:id/postulantes", "routes/empresa/postulantes.tsx"),
     route("vacantes/:id/postulantes/:postulacionId", "routes/empresa/postulante.tsx"),
     route("vacantes/:id/postulantes/:postulacionId/foto", "routes/empresa/postulante-foto.ts"),
+  ]),
+
+  // Parte C · administración
+  ...prefix("admin", [
+    index("routes/admin/inicio.tsx"),
+    route("segundo-factor", "routes/admin/segundo-factor.tsx"),
+    route("tablero", "routes/admin/tablero.tsx"),
+    route("pre-registros", "routes/admin/pre-registros.tsx"),
+    route("exportar", "routes/admin/exportar.tsx"),
+    route("exportar/:lista", "routes/admin/exportar-lista.ts"),
+    route("bitacora", "routes/admin/bitacora.tsx"),
+    route("usuarios", "routes/admin/usuarios.tsx"),
+    route("usuarios/:id", "routes/admin/usuario.tsx"),
+    route("revisiones/:tipo/:id", "routes/admin/revision.tsx"),
+    route("reportes/:id", "routes/admin/reporte.tsx"),
+    route("empresas/:id", "routes/admin/empresa.tsx"),
+    route("empresas/:id/documento/:documento", "routes/admin/documento.ts"),
   ]),
 
   route("api/salud", "routes/api/salud.ts"),

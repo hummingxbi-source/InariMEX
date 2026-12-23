@@ -5,7 +5,7 @@
 -- Cuentas de prueba (contraseña de todas: prueba-inarimex-local):
 --   candidata@prueba.test  rol candidato
 --   empresa@prueba.test    rol empresa
---   admin@prueba.test      rol admin (le falta el segundo factor, así que no actúa como admin)
+--   admin@prueba.test      rol admin (activa su segundo factor en /admin/segundo-factor)
 
 do $$
 declare

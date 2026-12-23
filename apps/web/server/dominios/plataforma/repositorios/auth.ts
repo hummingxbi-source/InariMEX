@@ -65,7 +65,11 @@ export function crearRepositorioAuth(env: object): RepositorioAuth {
       if (!error && data.session) return { ok: true, tokens: data.session };
       if (error?.code === "email_not_confirmed")
         return { ok: false, motivo: "correo_sin_confirmar" };
-      if (error?.code === "invalid_credentials") return { ok: false, motivo: "credenciales" };
+      // Supabase dice que una cuenta está suspendida aunque la contraseña esté mal. Contestamos lo mismo
+      // que con una contraseña equivocada, para no contarle a cualquiera: el motivo ya le llegó por correo.
+      if (error?.code === "invalid_credentials" || error?.code === "user_banned") {
+        return { ok: false, motivo: "credenciales" };
+      }
       if (error?.status === 429) return { ok: false, motivo: "limite" };
       console.error("auth_entrar_fallo", { codigo: error?.code, estado: error?.status });
       return { ok: false, motivo: "otro" };

@@ -18,7 +18,7 @@ select lives_ok(
 select pruebas.salir();
 
 select results_eq(
-  $$ select accion from public.auditoria where recurso_tipo = 'config' order by id $$,
+  $$ select accion from public.auditoria where recurso_tipo = 'config' and recurso_id = 'cv.precio_centavos' order by id $$,
   $$ values ('config.crear'), ('config.editar') $$,
   'los cambios quedan en la bitácora'
 );
