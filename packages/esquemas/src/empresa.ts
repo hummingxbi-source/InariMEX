@@ -521,6 +521,20 @@ export const esquemaAccionVacante = z.object({
 });
 
 /**
+ * Acciones de la pantalla de una vacante (RF-21, RF-22): además de los cambios de estado, renovar
+ * 30 días y duplicar. Al cerrar, `cubierta` dice si se cubrió dentro de InariMex (métrica).
+ */
+export const esquemaAccionDetalleVacante = z.object({
+  accion: z.enum(["publicar", "pausar", "reactivar", "cerrar", "renovar", "duplicar"], {
+    error: "No reconocemos esa acción",
+  }),
+  cubierta: z
+    .enum(["si", "no"])
+    .optional()
+    .transform((v) => (v === undefined ? null : v === "si")),
+});
+
+/**
  * RF-42 · Mover a un postulante en el embudo. La base valida la transición (D-026); aquí solo se
  * aceptan los estados que la empresa puede pedir. La nota la ve el candidato en su línea de tiempo.
  */

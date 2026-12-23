@@ -192,6 +192,28 @@ describe("preguntas de descarte (RF-102)", () => {
   });
 });
 
+describe("renovar y duplicar (RF-21, RF-22)", () => {
+  it("renueva una vacante publicada", async () => {
+    const { s, llamadas } = servicio([vacanteDe({ estado: "publicada" })]);
+    const fecha = await s.renovar(LAURA, vacanteDe().id);
+    expect(new Date(fecha).getTime()).toBeGreaterThan(Date.now());
+    expect(llamadas).toContain(`renovar:${vacanteDe().id}`);
+  });
+
+  it("no renueva un borrador", async () => {
+    const { s } = servicio([vacanteDe({ estado: "borrador" })]);
+    await expect(s.renovar(LAURA, vacanteDe().id)).rejects.toBeInstanceOf(EntradaInvalida);
+  });
+
+  it("duplica como borrador nuevo copiando los campos", async () => {
+    const { s, vacantes } = servicio([vacanteDe({ estado: "publicada", titulo: "Enfermera X" })]);
+    const nuevo = await s.duplicar(LAURA, vacanteDe().id);
+    expect(nuevo).toBe(NUEVA);
+    expect(vacantes.get(NUEVA)?.titulo).toBe("Enfermera X");
+    expect(vacantes.get(NUEVA)?.estado).toBe("borrador");
+  });
+});
+
 describe("ayudantes", () => {
   it("pasosCompletos pide descripción de 30 caracteres y las condiciones obligatorias", () => {
     expect(pasosCompletos(vacanteDe())).toEqual({

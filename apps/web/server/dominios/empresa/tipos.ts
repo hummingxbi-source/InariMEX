@@ -112,6 +112,8 @@ export type Resolucion = {
 export type Vacante = {
   id: string;
   empresaId: string;
+  /** Sucursal a la que pertenece la vacante (RF-110). Siempre tiene una. */
+  sucursalId: string;
   titulo: string;
   sector: Sector;
   area: string | null;

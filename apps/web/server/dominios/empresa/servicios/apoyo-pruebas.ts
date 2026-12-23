@@ -31,6 +31,7 @@ export function vacanteDe(campos: Partial<Vacante> = {}): Vacante {
   return {
     id: "33333333-0000-4000-8000-000000000001",
     empresaId: CLINICA,
+    sucursalId: "33330000-0000-4000-8000-000000000001",
     titulo: "Enfermera general",
     sector: "salud",
     area: null,
@@ -117,6 +118,12 @@ export function repoVacantesFalso(
       const final = (estado === "publicada" ? estadoTrasPublicar : estado) as Vacante["estado"];
       vacantes.set(id, { ...actual, estado: final });
       return final;
+    },
+
+    async renovar(id) {
+      llamadas.push(`renovar:${id}`);
+      if (pista) throw new CambioRechazado(pista);
+      return new Date(Date.now() + 30 * 86_400_000).toISOString();
     },
     async tieneCambiosPorRevisar() {
       return false;

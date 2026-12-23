@@ -15,8 +15,14 @@ export type RepositorioVacantes = {
   listarDeEmpresa(empresaId: string, limite: number): Promise<Vacante[]>;
   crear(id: string, empresaId: string, campos: CamposVacante): Promise<void>;
   actualizar(id: string, campos: CamposVacante): Promise<void>;
-  /** Pide un cambio de estado y devuelve el estado con el que quedó (la base puede ajustarlo). */
-  cambiarEstado(id: string, estado: Vacante["estado"]): Promise<Vacante["estado"]>;
+  /** Pide un cambio de estado (y columnas extra, p. ej. la cobertura al cerrar) y devuelve el estado final. */
+  cambiarEstado(
+    id: string,
+    estado: Vacante["estado"],
+    extra?: Record<string, unknown>,
+  ): Promise<Vacante["estado"]>;
+  /** Renueva la vigencia por 30 días (RF-21). Devuelve la nueva fecha de vencimiento. */
+  renovar(id: string): Promise<string>;
   /** Cambios de una vacante publicada que esperan aprobación (RF-98). */
   tieneCambiosPorRevisar(id: string): Promise<boolean>;
   /** Borra un borrador; false si ya no era borrador o RLS no deja (solo borradores se borran). */
@@ -57,8 +63,8 @@ function fallo(operacion: string, error: { code?: string; hint?: string }): neve
 }
 
 const COLUMNAS = `
-  id, organizacion_id, titulo, sector, area, plazas, descripcion, sueldo_min, sueldo_max, jornada,
-  horas_semana, campos_sector, turno, horario,
+  id, organizacion_id, sucursal_id, titulo, sector, area, plazas, descripcion, sueldo_min, sueldo_max,
+  jornada, horas_semana, campos_sector, turno, horario,
   contrato, prestaciones, municipio, direccion, mostrar_direccion, escolaridad_min,
   experiencia_min_meses, habilidades, pide_video, pregunta_video, estado, publicada_en, vence_en,
   slug, creado_en
@@ -68,6 +74,7 @@ export function aVacante(f: Fila): Vacante {
   return {
     id: f.id as string,
     empresaId: f.organizacion_id as string,
+    sucursalId: f.sucursal_id as string,
     titulo: f.titulo as string,
     sector: f.sector as Vacante["sector"],
     area: (f.area as string | null) ?? null,
@@ -168,16 +175,22 @@ export function crearRepositorioVacantes(
       if (error) fallo("actualizar_vacante", error);
     },
 
-    async cambiarEstado(id, estado) {
+    async cambiarEstado(id, estado, extra = {}) {
       const { data, error } = await cliente
         .from("vacantes")
-        .update({ estado })
+        .update({ estado, ...extra })
         .eq("id", id)
         .select("estado")
         .maybeSingle();
       if (error) fallo("cambiar_estado_vacante", error);
       if (!data) throw new CambioRechazado();
       return (data as Fila).estado as Vacante["estado"];
+    },
+
+    async renovar(id) {
+      const { data, error } = await cliente.rpc("renovar_vacante", { p_id: id });
+      if (error) fallo("renovar_vacante", error);
+      return data as string;
     },
 
     async borrarBorrador(id) {

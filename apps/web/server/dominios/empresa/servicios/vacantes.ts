@@ -82,6 +82,7 @@ const MENSAJE_RECHAZO: Record<string, string> = {
   sin_permiso: "Pide al encargado o al dueño de la cuenta que haga este cambio.",
   ya_hay_postulantes:
     "Esta vacante ya tiene postulantes, así que sus preguntas de descarte ya no se pueden cambiar.",
+  no_renovable: "Solo se renueva una vacante publicada o pausada.",
 };
 
 /** Dos listas de preguntas son iguales si tienen el mismo texto y respuesta, en el mismo orden. */
@@ -205,7 +206,12 @@ export function crearServicioVacantes(deps: {
      * Publicar, pausar, reactivar o cerrar. Devuelve el estado final: al publicar puede quedar
      * "en_revision" si pide más de 50 plazas. Sin verificación o sin plan no se publica (RN-27).
      */
-    async cambiarEstado(usuarioId: string, id: string, accion: AccionVacante) {
+    async cambiarEstado(
+      usuarioId: string,
+      id: string,
+      accion: AccionVacante,
+      cubierta: boolean | null = null,
+    ) {
       const vacante = await propia(usuarioId, id);
       const regla = DE_ACCION[accion];
       if (!regla.desde.includes(vacante.estado)) {
@@ -223,11 +229,70 @@ export function crearServicioVacantes(deps: {
       if (accion === "reactivar" && diasRestantes(vacante, ahora()) === 0) {
         throw new EntradaInvalida({ formulario: "Esta vacante ya venció." });
       }
+      // Al cerrar se guarda si se cubrió dentro de InariMex (RF-22, dato para métricas).
+      const extra =
+        accion === "cerrar" && cubierta !== null ? { cubierta_en_inarimex: cubierta } : undefined;
       try {
-        return await repo.cambiarEstado(id, regla.a);
+        return await repo.cambiarEstado(id, regla.a, extra);
       } catch (error) {
         explicar(error, "No pudimos cambiar la vacante. Revisa sus datos.");
       }
+    },
+
+    /** Renueva la vigencia 30 días (RF-21). Solo una publicada o pausada. */
+    async renovar(usuarioId: string, id: string) {
+      const vacante = await propia(usuarioId, id);
+      if (vacante.estado !== "publicada" && vacante.estado !== "pausada") {
+        throw new EntradaInvalida({
+          formulario: "Solo se renueva una vacante publicada o pausada.",
+        });
+      }
+      try {
+        return await repo.renovar(id);
+      } catch (error) {
+        explicar(error, "No pudimos renovar la vacante.");
+      }
+    },
+
+    /** Duplica una vacante como borrador nuevo (RF-22), con sus campos y sus preguntas de descarte. */
+    async duplicar(usuarioId: string, id: string): Promise<string> {
+      const v = await propia(usuarioId, id);
+      const empresaId = await miEmpresaId(usuarioId);
+      const nuevo = nuevoId();
+      const campos = {
+        sucursalId: v.sucursalId,
+        titulo: v.titulo,
+        sector: v.sector,
+        area: v.area,
+        plazas: v.plazas,
+        descripcion: v.descripcion,
+        sueldoMin: v.sueldoMin,
+        sueldoMax: v.sueldoMax,
+        jornada: v.jornada,
+        horasSemana: v.horasSemana,
+        camposSector: v.camposSector,
+        turno: v.turno,
+        horario: v.horario,
+        contrato: v.contrato,
+        prestaciones: v.prestaciones,
+        municipio: v.municipio,
+        direccion: v.direccion,
+        mostrarDireccion: v.mostrarDireccion,
+        escolaridadMin: v.escolaridadMin,
+        experienciaMinMeses: v.experienciaMinMeses,
+        habilidades: v.habilidades,
+        pideVideo: v.pideVideo,
+        preguntaVideo: v.preguntaVideo,
+      };
+      try {
+        await repo.crear(nuevo, empresaId, campos);
+      } catch (error) {
+        explicar(error, "No pudimos duplicar la vacante.");
+      }
+      // Las preguntas se copian aparte; si fallan, el borrador ya quedó creado.
+      const preguntas = await repo.preguntasDe(id);
+      if (preguntas.length > 0) await repo.reemplazarPreguntas(nuevo, preguntas);
+      return nuevo;
     },
 
     /**
