@@ -1,5 +1,6 @@
 import { esquemaAsignar } from "@inarimex/esquemas";
-import { Aviso, Boton, clasesBoton, IconoFlecha, Tarjeta, unir } from "@inarimex/ui";
+import { Aviso, Boton, clasesBoton, IconoAlerta, IconoFlecha, unir } from "@inarimex/ui";
+import { useState } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { servicioDeEquipo } from "../../../server/dominios/empresa";
 import {
@@ -8,7 +9,6 @@ import {
   validar,
   verificarOrigen,
 } from "../../../server/nucleo";
-import { Desplegable } from "../../features/formularios/Desplegable";
 import { NOMBRE_ROL, RolYSucursales } from "../../features/registro-empresa/RolYSucursales";
 import { inicialesEmpresa } from "../../features/vacantes/Marca";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
@@ -125,54 +125,18 @@ export default function Equipo({ loaderData: d, actionData }: Route.ComponentPro
 
       {d.solicitudes.length > 0 && (
         <section className="flex flex-col gap-4">
-          <h2 className="text-xl font-semibold text-navy">Piden entrar a tu empresa</h2>
+          <h2 className="text-xl font-semibold text-navy">
+            Piden entrar a tu empresa{" "}
+            <span className="font-normal text-ink-muted tabular-nums">{d.solicitudes.length}</span>
+          </h2>
           {d.solicitudes.map((s) => (
-            <Tarjeta key={s.id}>
-              <div className="flex flex-col">
-                <p className="font-semibold text-navy">{s.nombre ?? s.correo}</p>
-                <p className="text-sm break-words text-ink-muted">{s.correo}</p>
-              </div>
-              <p className="mt-2 text-sm text-ink-soft">
-                Acepta solo si conoces a esta persona: verá datos de tus postulantes.
-              </p>
-              <div className="mt-3">
-                <Desplegable titulo="Aceptar a esta persona">
-                  <Form method="post" className="flex flex-col gap-4">
-                    <input type="hidden" name="id" value={s.id} />
-                    <RolYSucursales
-                      roles={["encargado", "reclutador", "dueno"]}
-                      rolInicial="encargado"
-                      sucursales={d.sucursales}
-                      variasALaVez={false}
-                      campos={campos}
-                    />
-                    <Boton
-                      type="submit"
-                      name="accion"
-                      value="aceptar"
-                      variante="secundario"
-                      anchoCompleto
-                      disabled={ocupado}
-                    >
-                      Dar acceso
-                    </Boton>
-                  </Form>
-                </Desplegable>
-              </div>
-              <Form method="post">
-                <input type="hidden" name="id" value={s.id} />
-                <Boton
-                  type="submit"
-                  name="accion"
-                  value="rechazar"
-                  variante="texto"
-                  className="-ml-5"
-                  disabled={ocupado}
-                >
-                  No la conozco
-                </Boton>
-              </Form>
-            </Tarjeta>
+            <Solicitud
+              key={s.id}
+              s={s}
+              sucursales={d.sucursales}
+              campos={campos}
+              ocupado={ocupado}
+            />
           ))}
         </section>
       )}
@@ -257,5 +221,92 @@ export default function Equipo({ loaderData: d, actionData }: Route.ComponentPro
         </section>
       )}
     </MarcoEmpresa>
+  );
+}
+
+/**
+ * Alguien pide entrar (D-079): quién es, por qué cuidarlo y dos salidas claras. "Dar acceso" abre
+ * ahí mismo qué podrá hacer y en qué sucursal, sin cambiar de pantalla.
+ */
+function Solicitud({
+  s,
+  sucursales,
+  campos,
+  ocupado,
+}: {
+  s: { id: string; nombre: string | null; correo: string };
+  sucursales: { valor: string; texto: string }[];
+  campos: Record<string, string>;
+  ocupado: boolean;
+}) {
+  const [abierta, setAbierta] = useState(Boolean(campos.rol || campos.sucursales));
+  const nombre = s.nombre ?? s.correo;
+  return (
+    <article className="flex flex-col overflow-hidden rounded-tarjeta border border-mist bg-paper-2">
+      <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
+        <div className="flex min-w-0 flex-1 items-center gap-4">
+          <span
+            aria-hidden="true"
+            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-orange-100 text-lg font-semibold text-orange-texto"
+          >
+            {inicialesEmpresa(nombre)}
+          </span>
+          <div className="flex min-w-0 flex-col">
+            <p className="text-lg font-semibold text-navy">{nombre}</p>
+            {s.nombre && <p className="text-sm break-words text-ink-muted">{s.correo}</p>}
+          </div>
+        </div>
+        {!abierta && (
+          <div className="flex shrink-0 flex-col-reverse gap-2 sm:flex-row sm:items-center">
+            <Form method="post">
+              <input type="hidden" name="id" value={s.id} />
+              <Boton
+                type="submit"
+                name="accion"
+                value="rechazar"
+                variante="texto"
+                anchoCompleto
+                disabled={ocupado}
+              >
+                No la conozco
+              </Boton>
+            </Form>
+            <Boton variante="secundario" onClick={() => setAbierta(true)}>
+              Dar acceso
+            </Boton>
+          </div>
+        )}
+      </div>
+      <p className="flex items-start gap-2 border-t border-mist bg-paper px-4 py-3 text-sm text-ink-soft sm:px-5">
+        <IconoAlerta tamano={18} className="mt-px shrink-0 text-orange-texto" />
+        Acepta solo si trabaja contigo: verá los datos de tus postulantes.
+      </p>
+      {abierta && (
+        <Form method="post" className="flex flex-col gap-5 border-t border-mist p-4 sm:p-5">
+          <input type="hidden" name="id" value={s.id} />
+          <RolYSucursales
+            roles={["encargado", "reclutador", "dueno"]}
+            rolInicial="encargado"
+            sucursales={sucursales}
+            variasALaVez={false}
+            campos={campos}
+          />
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+            <Boton variante="contorno" onClick={() => setAbierta(false)}>
+              Cancelar
+            </Boton>
+            <Boton
+              type="submit"
+              name="accion"
+              value="aceptar"
+              variante="secundario"
+              cargando={ocupado}
+            >
+              Dar acceso a {nombre.split(" ")[0]}
+            </Boton>
+          </div>
+        </Form>
+      )}
+    </article>
   );
 }

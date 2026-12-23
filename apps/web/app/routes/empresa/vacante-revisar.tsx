@@ -3,6 +3,7 @@ import { Aviso, Boton, clasesBoton } from "@inarimex/ui";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { pasosCompletos, servicioDeVacantes } from "../../../server/dominios/empresa";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
+import { ConfirmarAccion } from "../../features/panel-empresa/ConfirmarAccion";
 import { PasoVacante } from "../../features/vacantes/PasoVacante";
 import { NOMBRE_ESTADO, PASOS_PUBLICAR, rutaPaso } from "../../features/vacantes/textos";
 import { VistaPreviaVacante } from "../../features/vacantes/VistaPreviaVacante";
@@ -83,7 +84,13 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     const acceso = await entrarComoEmpresa(request, env);
     encabezados = acceso.encabezados;
     const id = idDeVacante(params);
-    const { accion } = validar(esquemaAccionVacante, datosDeFormulario(await request.formData()));
+    const formulario = datosDeFormulario(await request.formData());
+    // Borrar un borrador (D-079): lo confirma en un diálogo antes de llegar aquí.
+    if (formulario.intento === "borrar") {
+      await servicioDeVacantes(acceso.sesion, env).borrarBorrador(acceso.usuario.id, id);
+      return redirect("/empresa/vacantes?borrador=borrado", { headers: encabezados });
+    }
+    const { accion } = validar(esquemaAccionVacante, formulario);
     if (accion !== "publicar") throw redirect(`/empresa`, { headers: encabezados });
     await servicioDeVacantes(acceso.sesion, env).cambiarEstado(acceso.usuario.id, id, "publicar");
     return redirect(`/empresa/vacantes/${id}/publicada`, { headers: encabezados });
@@ -161,6 +168,16 @@ export default function VacanteRevisar({ loaderData, actionData }: Route.Compone
               >
                 Guardar como borrador
               </Link>
+              <ConfirmarAccion
+                boton="Borrar borrador"
+                variante="texto"
+                titulo="¿Borrar este borrador?"
+                confirmar="Sí, borrar"
+                campos={{ intento: "borrar" }}
+                enviando={enviando}
+              >
+                Se borra todo lo que escribiste de esta vacante y no se puede recuperar.
+              </ConfirmarAccion>
               <p className="text-sm text-pretty text-ink-muted">
                 {!verificada
                   ? "Podrás publicarla en cuanto verifiquemos tu empresa. Queda en Vacantes, en Borradores."

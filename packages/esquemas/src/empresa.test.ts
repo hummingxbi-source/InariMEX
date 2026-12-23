@@ -48,6 +48,17 @@ describe("perfil de empresa (RF-02)", () => {
 });
 
 describe("contacto de quien registra (D-073)", () => {
+  it.each([
+    ["55123456", "Te faltan 2 dígitos: el celular lleva 10"],
+    ["551234567", "Te falta 1 dígito: el celular lleva 10"],
+    ["551234567890", "Te sobran 2 dígitos: el celular lleva 10"],
+    ["55 abc 1234", "Escribe solo números"],
+  ])("el celular %s dice exactamente qué falta", (celular, mensaje) => {
+    const r = esquemaContactoEquipo.safeParse({ puesto: "RH", celular });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues.find((i) => i.path[0] === "celular")?.message).toBe(mensaje);
+  });
+
   it("normaliza el celular y pide el puesto", () => {
     expect(esquemaContactoEquipo.parse({ puesto: "RH", celular: "+52 55 1234 5678" })).toEqual({
       puesto: "RH",
@@ -72,7 +83,8 @@ describe("datos de verificación (RF-95)", () => {
 
   it.each([
     ["", "Escribe el RFC"],
-    ["HFJ0101", "El RFC tiene 12 caracteres (empresa) o 13 (persona física)"],
+    ["HFJ0101", "Llevas 7 caracteres. El RFC tiene 12 (empresa) o 13 (persona física)"],
+    ["HFJ010101AA12X", "Llevas 14 caracteres. El RFC tiene 12 (empresa) o 13 (persona física)"],
     ["HFJ011301AA1", "Revisa el RFC: cópialo igual que en la constancia"],
     ["XAXX010101000", "Ese es un RFC genérico. Escribe el de tu empresa"],
   ])("el RFC %s dice qué corregir", (rfc, mensaje) => {

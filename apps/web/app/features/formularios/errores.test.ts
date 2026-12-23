@@ -6,7 +6,7 @@ describe("errores en el navegador", () => {
   it("da un mensaje por campo, igual que el servidor", () => {
     const e = erroresDe(esquemaDatosFiscales, { rfc: "ABC", razonSocial: "Fonda", cpFiscal: "1" });
     expect(Object.keys(e).sort()).toEqual(["cpFiscal", "rfc"]);
-    expect(e.rfc).toMatch(/12 caracteres/);
+    expect(e.rfc).toBe("Llevas 3 caracteres. El RFC tiene 12 (empresa) o 13 (persona física)");
   });
 
   it("junta las casillas de una lista, aunque venga vacía", () => {

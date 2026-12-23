@@ -192,6 +192,22 @@ export function crearServicioVacantes(deps: {
       }
     },
 
+    /**
+     * Borra una vacante que nunca se publicó (D-079). Lo publicado no se borra: se cierra, porque
+     * el dato sirve para métricas (RF-22). La base solo deja borrar borradores de tus sucursales.
+     */
+    async borrarBorrador(usuarioId: string, id: string) {
+      const vacante = await propia(usuarioId, id);
+      if (vacante.estado !== "borrador") {
+        throw new EntradaInvalida({
+          formulario: "Solo se borran los borradores. Esta vacante puedes cerrarla.",
+        });
+      }
+      if (!(await repo.borrarBorrador(id))) {
+        throw new EntradaInvalida({ formulario: "No pudimos borrar este borrador." });
+      }
+    },
+
     /** Vacantes de la empresa de quien pide, más nuevas primero. */
     async listarMias(usuarioId: string, limite = 50) {
       const empresaId = await miEmpresaId(usuarioId);

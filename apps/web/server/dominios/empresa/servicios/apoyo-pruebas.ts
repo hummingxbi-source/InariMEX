@@ -117,6 +117,13 @@ export function repoVacantesFalso(
     async tieneCambiosPorRevisar() {
       return false;
     },
+    async borrarBorrador(id) {
+      llamadas.push(`borrar:${id}`);
+      const actual = vacantes.get(id);
+      if (actual?.estado !== "borrador") return false;
+      vacantes.delete(id);
+      return true;
+    },
     async listarPublicadas(limite) {
       llamadas.push(`publicadas:${limite}`);
       return [...vacantes.values()]

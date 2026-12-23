@@ -126,8 +126,23 @@ export function MapaUbicacion({
           }
           setEstado("listo");
         });
-        m.on("error", () => {
-          if (!m.loaded()) setEstado("sin-mapa");
+        // Si el estilo, los íconos o las fuentes no llegan (sin internet, OpenFreeMap caído), el
+        // mapa nunca termina de cargar: se avisa en vez de dejar el recuadro vacío.
+        let cargado = false;
+        const sinMapa = (motivo: unknown) => {
+          if (cargado || cancelado) return;
+          console.warn("mapa_sin_cargar", motivo);
+          setEstado("sin-mapa");
+        };
+        const reloj = window.setTimeout(() => sinMapa("tardo_demasiado"), 15_000);
+        m.once("load", () => {
+          cargado = true;
+          window.clearTimeout(reloj);
+        });
+        m.on("error", (e) => {
+          // Un mosaico suelto que falla no tapa el mapa; sin estilo, sí.
+          if (!m.isStyleLoaded()) sinMapa(e.error?.message ?? e);
+          else console.warn("mapa_recurso_fallo", e.error?.message ?? e);
         });
         m.on("movestart", (e) => {
           if (!("originalEvent" in e) || !e.originalEvent) return;
@@ -195,6 +210,25 @@ export function MapaUbicacion({
     return () => controlador.abort();
   }, [clave]);
 
+  // Permissions-Policy se fija al cargar el documento. Si la persona llegó aquí desde una página
+  // que no permite la ubicación (como /registro), el navegador la niega sin preguntar. Chrome y
+  // Edge dicen si está permitida: si no, se recarga una vez esta página, que sí la permite (D-079).
+  useEffect(() => {
+    const politica = (
+      document as Document & {
+        featurePolicy?: { allowsFeature?: (f: string) => boolean };
+      }
+    ).featurePolicy;
+    if (!politica?.allowsFeature || politica.allowsFeature("geolocation")) return;
+    try {
+      if (sessionStorage.getItem("mapa-recargado") === location.pathname) return;
+      sessionStorage.setItem("mapa-recargado", location.pathname);
+    } catch {
+      return;
+    }
+    location.reload();
+  }, []);
+
   function miUbicacion() {
     if (!("geolocation" in navigator)) return;
     setMensaje("Buscando dónde estás…");
@@ -212,17 +246,35 @@ export function MapaUbicacion({
         confiable.current = true;
         mapa.current?.jumpTo({ center: [lng, lat], zoom: 17 });
       },
-      () => setMensaje("No pude saber dónde estás. Mueve el mapa hasta tu sucursal."),
+      (error) =>
+        setMensaje(
+          error.code === error.PERMISSION_DENIED
+            ? "Tu navegador no me dio permiso de ver tu ubicación. Puedes darlo en el candado junto a la dirección, o mover el mapa hasta tu sucursal."
+            : error.code === error.TIMEOUT
+              ? "Tardé mucho en encontrarte. Intenta otra vez o mueve el mapa hasta tu sucursal."
+              : "Tu dispositivo no me dijo dónde estás (revisa que tenga la ubicación activada). Mueve el mapa hasta tu sucursal.",
+        ),
       { enableHighAccuracy: true, timeout: 8000 },
     );
   }
 
+  const campos = (
+    <>
+      <input type="hidden" name="latitud" value={punto ? punto.latitud.toFixed(6) : ""} />
+      <input type="hidden" name="longitud" value={punto ? punto.longitud.toFixed(6) : ""} />
+    </>
+  );
+
   if (estado === "sin-mapa") {
     return (
-      <p className="rounded-tarjeta border border-mist bg-paper-2 p-4 text-sm text-ink-soft">
-        No pudimos mostrar el mapa en este dispositivo. No pasa nada: con tu domicilio y código
-        postal es suficiente.
-      </p>
+      <div className="flex flex-col gap-1 rounded-tarjeta border border-mist bg-paper-2 p-4">
+        <p className="font-medium text-navy">No pude cargar el mapa</p>
+        <p className="text-sm text-pretty text-ink-soft">
+          No pasa nada: con tu domicilio y código postal es suficiente para calcular la distancia.
+          Puedes seguir.
+        </p>
+        {campos}
+      </div>
     );
   }
 
@@ -256,8 +308,7 @@ export function MapaUbicacion({
       >
         {mensaje}
       </p>
-      <input type="hidden" name="latitud" value={punto ? punto.latitud.toFixed(6) : ""} />
-      <input type="hidden" name="longitud" value={punto ? punto.longitud.toFixed(6) : ""} />
+      {campos}
     </div>
   );
 }

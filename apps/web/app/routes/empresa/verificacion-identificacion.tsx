@@ -6,6 +6,7 @@ import { EntradaInvalida, verificarOrigen } from "../../../server/nucleo";
 import { AvisoRevision } from "../../features/registro-empresa/AvisoRevision";
 import { AccionRegistro, GrupoRegistro } from "../../features/registro-empresa/MarcoRegistro";
 import { PasoRegistro } from "../../features/registro-empresa/PasoRegistro";
+import { RESUMEN, useDesdeElResumen } from "../../features/registro-empresa/resumen";
 import { SubirDocumento } from "../../features/registro-empresa/SubirDocumento";
 import type { Route } from "./+types/verificacion-identificacion";
 import {
@@ -73,6 +74,7 @@ export default function VerificacionIdentificacion({
   actionData,
 }: Route.ComponentProps) {
   const enviando = useNavigation().state === "submitting";
+  const alResumen = useDesdeElResumen();
   const campos: Record<string, string> = actionData?.campos ?? {};
   const [ocupados, setOcupados] = useState({ frente: false, reverso: false });
   const subiendo = ocupados.frente || ocupados.reverso;
@@ -81,7 +83,9 @@ export default function VerificacionIdentificacion({
       paso="identificacion"
       pregunta="Confirma quién eres"
       ayuda="Te registraste con un correo personal, así que necesitamos saber quién representa a la empresa."
-      regresar="/empresa/verificacion/contacto"
+      regresar={
+        alResumen ? { a: RESUMEN, texto: "Volver al resumen" } : "/empresa/verificacion/contacto"
+      }
     >
       <AvisoRevision estado={d.estado} motivo={d.motivo} />
       <Form method="post" className="flex flex-col gap-8">

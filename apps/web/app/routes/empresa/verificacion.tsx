@@ -1,16 +1,22 @@
 import { esquemaDatosFiscales } from "@inarimex/esquemas";
-import { Aviso, Boton, Campo, clasesBoton } from "@inarimex/ui";
+import { Aviso, Boton, Campo, clasesBoton, IconoAlerta } from "@inarimex/ui";
 import { useState } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { servicioDeVerificacion } from "../../../server/dominios/empresa";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
 import { Desplegable } from "../../features/formularios/Desplegable";
 import { useValidacion } from "../../features/formularios/useValidacion";
-import { AvisoRevision } from "../../features/registro-empresa/AvisoRevision";
+import { TarjetaPendiente } from "../../features/panel-empresa/TarjetaPendiente";
+import { AvisoRevision, MotivoRevision } from "../../features/registro-empresa/AvisoRevision";
 import { AvanceRevision, Expediente } from "../../features/registro-empresa/Expediente";
 import { ListaSucursales } from "../../features/registro-empresa/ListaSucursales";
 import { AccionRegistro, GrupoRegistro } from "../../features/registro-empresa/MarcoRegistro";
 import { PasoRegistro } from "../../features/registro-empresa/PasoRegistro";
+import {
+  RESUMEN,
+  useDesdeElResumen,
+  vieneDelResumen,
+} from "../../features/registro-empresa/resumen";
 import { type DatosLeidos, SubirDocumento } from "../../features/registro-empresa/SubirDocumento";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
 import { NotaZorro } from "../../features/vacantes/NotaZorro";
@@ -90,7 +96,8 @@ export async function action({ request, context }: Route.ActionArgs) {
       fiscales,
       parcial: salir,
     });
-    return redirect(salir ? "/empresa?avance=guardado" : "/empresa/verificacion/contacto", {
+    const siguiente = vieneDelResumen(request) ? RESUMEN : "/empresa/verificacion/contacto";
+    return redirect(salir ? "/empresa?avance=guardado" : siguiente, {
       headers: encabezados,
     });
   } catch (error) {
@@ -109,6 +116,7 @@ const fechaLarga = (iso: string) =>
   });
 
 function Formulario({ d, respuesta }: { d: Datos; respuesta: Route.ComponentProps["actionData"] }) {
+  const alResumen = useDesdeElResumen();
   const navegacion = useNavigation();
   const intento =
     navegacion.state === "submitting" ? navegacion.formData?.get("intento") : undefined;
@@ -204,7 +212,11 @@ function Formulario({ d, respuesta }: { d: Datos; respuesta: Route.ComponentProp
           disabled={subiendo}
           cargando={intento === "seguir"}
         >
-          {subiendo ? "Espera a que termine de subir" : "Guardar y seguir"}
+          {subiendo
+            ? "Espera a que termine de subir"
+            : alResumen
+              ? "Guardar y volver al resumen"
+              : "Guardar y seguir"}
         </Boton>
         <Boton
           type="submit"
@@ -223,13 +235,16 @@ function Formulario({ d, respuesta }: { d: Datos; respuesta: Route.ComponentProp
 }
 
 export default function Verificacion({ loaderData: d, actionData }: Route.ComponentProps) {
+  const alResumen = useDesdeElResumen();
   if (d.editable) {
     return (
       <PasoRegistro
         paso="fiscales"
         pregunta="Sube tu constancia de situación fiscal"
         ayuda="Revisamos a cada empresa antes de que publique. Así los candidatos confían en ti."
-        regresar="/empresa/verificacion/domicilio"
+        regresar={
+          alResumen ? { a: RESUMEN, texto: "Volver al resumen" } : "/empresa/verificacion/domicilio"
+        }
       >
         <AvisoRevision estado={d.estado} motivo={d.motivo} />
         <Formulario d={d} respuesta={actionData} />
@@ -239,16 +254,23 @@ export default function Verificacion({ loaderData: d, actionData }: Route.Compon
 
   if (d.estado === "rechazada") {
     return (
-      <MarcoEmpresa titulo="No pudimos verificar tu empresa">
-        <Aviso tono="atencion" titulo="Motivo">
-          {d.motivo}
-          {d.puedeReintentarEl && (
-            <p className="mt-2">
-              Puedes volver a solicitar a partir del {fechaLarga(d.puedeReintentarEl)}, con datos
-              corregidos.
-            </p>
+      <MarcoEmpresa titulo="Verificación">
+        <TarjetaPendiente
+          Icono={IconoAlerta}
+          tono="alto"
+          titulo="No pudimos verificar tu empresa"
+          pie={d.motivo && <MotivoRevision motivo={d.motivo} />}
+        >
+          {d.puedeReintentarEl ? (
+            <>
+              Puedes volver a solicitar a partir del{" "}
+              <strong className="font-semibold text-navy">{fechaLarga(d.puedeReintentarEl)}</strong>
+              , con los datos corregidos.
+            </>
+          ) : (
+            "Ya puedes volver a solicitar con los datos corregidos."
           )}
-        </Aviso>
+        </TarjetaPendiente>
       </MarcoEmpresa>
     );
   }

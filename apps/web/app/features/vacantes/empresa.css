@@ -178,3 +178,19 @@
   scrollbar-width: thin;
   scrollbar-color: var(--color-navy-700) transparent;
 }
+
+/* D-079 · Diálogo de confirmación: el fondo se oscurece con la noche de la marca. */
+.dialogo-confirmar::backdrop {
+  background: color-mix(in srgb, var(--color-navy-900) 55%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dialogo-confirmar[open] {
+    animation: dialogo-entra 180ms cubic-bezier(0.2, 0, 0, 1);
+  }
+}
+@keyframes dialogo-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}

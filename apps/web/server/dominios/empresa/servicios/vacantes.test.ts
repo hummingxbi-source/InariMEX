@@ -139,6 +139,26 @@ describe("publicar y cambiar de estado (RF-22)", () => {
   });
 });
 
+describe("borrar un borrador (D-079)", () => {
+  it("borra su propio borrador", async () => {
+    const { s, vacantes, llamadas } = servicio([vacanteDe({ estado: "borrador" })]);
+    await s.borrarBorrador(LAURA, vacanteDe().id);
+    expect(vacantes.has(vacanteDe().id)).toBe(false);
+    expect(llamadas).toEqual([`borrar:${vacanteDe().id}`]);
+  });
+
+  it("no borra una vacante publicada: esa se cierra", async () => {
+    const { s, llamadas } = servicio([vacanteDe({ estado: "publicada" })]);
+    await expect(s.borrarBorrador(LAURA, vacanteDe().id)).rejects.toBeInstanceOf(EntradaInvalida);
+    expect(llamadas).toEqual([]);
+  });
+
+  it("no borra el borrador de otra empresa", async () => {
+    const { s } = servicio([vacanteDe({ empresaId: AJENA, estado: "borrador" })]);
+    await expect(s.borrarBorrador(LAURA, vacanteDe().id)).rejects.toBeInstanceOf(NoEncontrado);
+  });
+});
+
 describe("listar las vacantes de la empresa", () => {
   it("solo trae las de su empresa y limita a 100", async () => {
     const { s, llamadas } = servicio([vacanteDe(), vacanteDe({ id: NUEVA, empresaId: AJENA })]);

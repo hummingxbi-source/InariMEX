@@ -60,6 +60,23 @@ export function RevisaTuCorreo({
     return () => window.clearTimeout(reloj);
   }, [espera]);
 
+  // Código equivocado: el campo vibra como los demás campos con error y queda listo para
+  // escribir de nuevo (se selecciona). Va por cada intento, aunque el mensaje sea el mismo.
+  const campo = useRef<HTMLInputElement>(null);
+  const estabaConfirmando = useRef(false);
+  useEffect(() => {
+    const termino = estabaConfirmando.current && !confirmando;
+    estabaConfirmando.current = confirmando;
+    if (!termino || !errorCodigo || !campo.current) return;
+    campo.current.focus();
+    campo.current.select();
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    campo.current.animate(
+      [0, -6, 5, -3, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+      { duration: 280, easing: "ease-out" },
+    );
+  }, [confirmando, errorCodigo]);
+
   // Con los 6 números completos se confirma solo: un toque menos.
   const alEscribir = (texto: string) => {
     const limpio = texto.replace(/\D/g, "").slice(0, 6);
@@ -92,6 +109,7 @@ export function RevisaTuCorreo({
           Código de 6 números
         </label>
         <input
+          ref={campo}
           id="codigo"
           name="codigo"
           value={codigo}

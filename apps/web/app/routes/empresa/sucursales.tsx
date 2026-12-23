@@ -54,6 +54,7 @@ export default function Sucursales({ loaderData: d }: Route.ComponentProps) {
   return (
     <MarcoEmpresa
       titulo="Sucursales"
+      ancho="amplio"
       detalle={
         d.esDueno
           ? "Cada vacante sale de una sucursal. Una nueva se revisa antes de publicar desde ahí."

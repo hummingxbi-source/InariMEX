@@ -659,6 +659,28 @@ describe("mapa del domicilio (D-074)", () => {
     }
   });
 
+  it("pasa los íconos @2x y las fuentes con espacios, y responde 502 sin internet", async () => {
+    const original = globalThis.fetch;
+    const pedidas: string[] = [];
+    globalThis.fetch = (async (url: RequestInfo | URL) => {
+      pedidas.push(String(url));
+      if (String(url).includes("fonts")) throw new TypeError("sin red");
+      return new Response(new Uint8Array([1, 2, 3]), { headers: { "Content-Type": "image/png" } });
+    }) as typeof fetch;
+    try {
+      const icono = await pedir("sprites/ofm_f384/ofm@2x.png", "same-origin");
+      expect(icono.status).toBe(200);
+      expect(new Uint8Array(await icono.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+      const fuente = await pedir("fonts/Noto Sans Regular/0-255.pbf", "same-origin");
+      expect(fuente.status).toBe(502);
+      expect(pedidas[1]).toBe(
+        "https://tiles.openfreemap.org/fonts/Noto%20Sans%20Regular/0-255.pbf",
+      );
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
   it("buscar el domicilio pide sus tres datos antes de salir a internet", async () => {
     const r = await correr(async () =>
       accionUbicacion(

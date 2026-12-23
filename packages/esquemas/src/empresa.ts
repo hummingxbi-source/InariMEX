@@ -98,10 +98,28 @@ const listaDeTextos = (maximo: number, largo: number) =>
       `Cada una debe tener ${largo} caracteres o menos`,
     );
 
+/** "Te faltan 2 dígitos": dice exactamente qué falta o sobra (RNF-05). */
 const celular = z
   .string({ error: "Escribe tu celular" })
-  .transform((v) => v.replace(/[\s\-().]/g, "").replace(/^\+?52/, ""))
-  .pipe(z.string().regex(/^[0-9]{10}$/, "Escribe tu celular a 10 dígitos"));
+  .transform((v) => v.replace(/[\s\-().]/g, "").replace(/^\+?52(?=\d{10}$)/, ""))
+  .pipe(
+    z.string().superRefine((v, ctx) => {
+      if (v === "") return void ctx.addIssue({ code: "custom", message: "Escribe tu celular" });
+      if (!/^[0-9]+$/.test(v))
+        return void ctx.addIssue({ code: "custom", message: "Escribe solo números" });
+      const diferencia = 10 - v.length;
+      if (diferencia === 0) return;
+      const n = Math.abs(diferencia);
+      const digitos = n === 1 ? "dígito" : "dígitos";
+      ctx.addIssue({
+        code: "custom",
+        message:
+          diferencia > 0
+            ? `Te ${n === 1 ? "falta" : "faltan"} ${n} ${digitos}: el celular lleva 10`
+            : `Te ${n === 1 ? "sobra" : "sobran"} ${n} ${digitos}: el celular lleva 10`,
+      });
+    }),
+  );
 
 // ------------------------------------------------------------------------------------------------
 // Perfil de la empresa (RF-02). Se pide al entrar por primera vez, no en /registro (D-021).
@@ -147,10 +165,14 @@ export const esquemaDatosFiscales = z.object({
       z
         .string()
         .min(1, "Escribe el RFC")
-        .refine(
-          (v) => v.length === 12 || v.length === 13,
-          "El RFC tiene 12 caracteres (empresa) o 13 (persona física)",
-        )
+        .superRefine((v, ctx) => {
+          if (v.length === 0 || v.length === 12 || v.length === 13) return;
+          // Dice cuántos lleva: así se nota si falta o sobra uno (RNF-05).
+          ctx.addIssue({
+            code: "custom",
+            message: `Llevas ${v.length} ${v.length === 1 ? "carácter" : "caracteres"}. El RFC tiene 12 (empresa) o 13 (persona física)`,
+          });
+        })
         .refine(
           (v) => ![12, 13].includes(v.length) || RFC.test(v),
           "Revisa el RFC: cópialo igual que en la constancia",

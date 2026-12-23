@@ -7,6 +7,7 @@ import { NOMBRE_SECTOR } from "../../features/cv/textos";
 import { AvisoRevision } from "../../features/registro-empresa/AvisoRevision";
 import { AccionRegistro } from "../../features/registro-empresa/MarcoRegistro";
 import { PasoRegistro } from "../../features/registro-empresa/PasoRegistro";
+import { desdeElResumen } from "../../features/registro-empresa/resumen";
 import type { Route } from "./+types/verificacion-revisar";
 import {
   encabezadosPrivados,
@@ -157,14 +158,22 @@ export default function Revisar({ loaderData: d, actionData }: Route.ComponentPr
       {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
       {/* En pantalla grande, dos tarjetas por renglón: se lee de un vistazo y "Cambiar" queda cerca. */}
       <div className="grid gap-4 xl:grid-cols-2">
-        <Grupo numero={1} titulo="Tu empresa" cambiar="/empresa/perfil?registro=si">
+        <Grupo
+          numero={1}
+          titulo="Tu empresa"
+          cambiar={desdeElResumen("/empresa/perfil?registro=si")}
+        >
           <Dato nombre="Nombre" completo>
             {d.empresa}
           </Dato>
           <Dato nombre="Sector">{d.sector}</Dato>
           {d.marca && <Dato nombre="Marca">{d.marca}</Dato>}
         </Grupo>
-        <Grupo numero={2} titulo="Dónde contratas" cambiar="/empresa/verificacion/domicilio">
+        <Grupo
+          numero={2}
+          titulo="Dónde contratas"
+          cambiar={desdeElResumen("/empresa/verificacion/domicilio")}
+        >
           {d.sucursales.map((s) => (
             <Dato key={s.id} nombre={d.varias ? (s.nombre ?? "Sucursal") : "Domicilio"} completo>
               {s.domicilio}
@@ -176,7 +185,7 @@ export default function Revisar({ loaderData: d, actionData }: Route.ComponentPr
             </Dato>
           ))}
         </Grupo>
-        <Grupo numero={3} titulo="Verificación" cambiar="/empresa/verificacion">
+        <Grupo numero={3} titulo="Verificación" cambiar={desdeElResumen("/empresa/verificacion")}>
           <Dato nombre="Razón social" completo>
             {d.fiscales.razonSocial}
           </Dato>
@@ -189,7 +198,11 @@ export default function Revisar({ loaderData: d, actionData }: Route.ComponentPr
           <Dato nombre="Constancia">Subida</Dato>
           {d.conIdentificacion && <Dato nombre="INE">Por los dos lados</Dato>}
         </Grupo>
-        <Grupo numero={4} titulo="Tu contacto" cambiar="/empresa/verificacion/contacto">
+        <Grupo
+          numero={4}
+          titulo="Tu contacto"
+          cambiar={desdeElResumen("/empresa/verificacion/contacto")}
+        >
           <Dato nombre="Puesto">{d.contacto.puesto}</Dato>
           <Dato nombre="Celular">
             <span className="tabular-nums">{d.contacto.celular}</span>

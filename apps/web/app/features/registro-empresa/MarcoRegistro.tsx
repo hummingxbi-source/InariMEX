@@ -111,7 +111,8 @@ export function MarcoRegistro({
   ayuda?: ReactNode;
   /** Por qué se pide esto. En computadora va en la noche; en celular, al final, en chico. */
   porQue?: ReactNode;
-  regresar?: string | undefined;
+  /** A dónde lleva "Regresar". Con texto propio, por ejemplo "Volver al resumen". */
+  regresar?: string | { a: string; texto: string } | undefined;
   /** Ya hay empresa: puede salir al panel y regresar después sin perder lo guardado. */
   seguirDespues?: boolean;
   /**
@@ -121,6 +122,8 @@ export function MarcoRegistro({
   ancho?: "normal" | "amplio";
   children: ReactNode;
 }) {
+  const destino = typeof regresar === "string" ? regresar : regresar?.a;
+  const textoRegresar = typeof regresar === "string" ? "Regresar" : (regresar?.texto ?? "Regresar");
   const [conCarga] = useState(seMuestraPantallaDeCarga);
   return (
     <div className="min-h-dvh bg-paper lg:grid lg:grid-cols-[minmax(22rem,26rem)_1fr]">
@@ -174,10 +177,10 @@ export function MarcoRegistro({
       {/* Celular y tableta: franja delgada. */}
       <header className="sticky top-0 z-30 bg-navy-900 pt-[env(safe-area-inset-top)] lg:hidden">
         <div className="mx-auto flex max-w-xl items-center gap-2 px-3 py-2.5">
-          {regresar ? (
+          {destino ? (
             <Link
-              to={regresar}
-              aria-label="Regresar"
+              to={destino}
+              aria-label={textoRegresar}
               className="flex size-11 shrink-0 items-center justify-center rounded-full text-sky-200 hover:bg-navy-700 hover:text-paper-2"
             >
               <IconoRegresar tamano={20} />
@@ -208,13 +211,13 @@ export function MarcoRegistro({
           )}
         >
           <div className="flex flex-col gap-3">
-            {regresar && (
+            {destino && (
               <Link
-                to={regresar}
+                to={destino}
                 className="-ml-3 hidden min-h-11 items-center gap-2 self-start rounded-full px-3 text-sky-600 hover:bg-sky-100 hover:text-navy lg:flex"
               >
                 <IconoRegresar tamano={18} />
-                Regresar
+                {textoRegresar}
               </Link>
             )}
             <h1 className="text-2xl leading-tight font-semibold tracking-tight text-balance text-navy sm:text-3xl">

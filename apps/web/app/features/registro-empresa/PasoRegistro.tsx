@@ -56,7 +56,7 @@ export function PasoRegistro({
   ayuda?: ReactNode;
   /** Cambia el porqué del paso cuando la pantalla tiene un caso propio. */
   porQue?: ReactNode;
-  regresar?: string | undefined;
+  regresar?: string | { a: string; texto: string } | undefined;
   /** Ya existe la empresa: puede ir al panel y seguir después. */
   seguirDespues?: boolean;
   /** Por omisión, el domicilio (mapa) y el resumen final usan el ancho de la pantalla grande. */

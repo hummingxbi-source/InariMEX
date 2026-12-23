@@ -18,6 +18,8 @@ export type RepositorioVacantes = {
   cambiarEstado(id: string, estado: Vacante["estado"]): Promise<Vacante["estado"]>;
   /** Cambios de una vacante publicada que esperan aprobación (RF-98). */
   tieneCambiosPorRevisar(id: string): Promise<boolean>;
+  /** Borra un borrador; false si ya no era borrador o RLS no deja (solo borradores se borran). */
+  borrarBorrador(id: string): Promise<boolean>;
   /** Vacantes publicadas y vigentes con el nombre de su empresa (solo las ve un candidato). */
   listarPublicadas(
     limite: number,
@@ -157,6 +159,17 @@ export function crearRepositorioVacantes(
       if (error) fallo("cambiar_estado_vacante", error);
       if (!data) throw new CambioRechazado();
       return (data as Fila).estado as Vacante["estado"];
+    },
+
+    async borrarBorrador(id) {
+      const { data, error } = await cliente
+        .from("vacantes")
+        .delete()
+        .eq("id", id)
+        .eq("estado", "borrador")
+        .select("id");
+      if (error) fallo("borrar_borrador", error);
+      return (data ?? []).length > 0;
     },
 
     async tieneCambiosPorRevisar(id) {

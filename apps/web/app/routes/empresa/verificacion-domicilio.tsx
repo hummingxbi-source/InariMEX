@@ -18,6 +18,11 @@ import { ListaSucursales } from "../../features/registro-empresa/ListaSucursales
 import { type Busqueda, MapaUbicacion } from "../../features/registro-empresa/MapaUbicacion";
 import { AccionRegistro } from "../../features/registro-empresa/MarcoRegistro";
 import { PasoRegistro } from "../../features/registro-empresa/PasoRegistro";
+import {
+  RESUMEN,
+  useDesdeElResumen,
+  vieneDelResumen,
+} from "../../features/registro-empresa/resumen";
 import type { Route } from "./+types/verificacion-domicilio";
 import {
   encabezadosConUbicacion,
@@ -89,7 +94,9 @@ export async function action({ request, context }: Route.ActionArgs) {
         throw new EntradaInvalida({ sucursales: "Completa el nombre y el domicilio de cada una" });
       }
     }
-    return redirect("/empresa/verificacion", { headers: encabezados });
+    return redirect(vieneDelResumen(request) ? RESUMEN : "/empresa/verificacion", {
+      headers: encabezados,
+    });
   } catch (error) {
     return errorConEncabezados(error, encabezados);
   }
@@ -106,6 +113,7 @@ export default function VerificacionDomicilio({ loaderData: d, actionData }: Rou
     actionData,
   );
   const [busqueda, setBusqueda] = useState<Busqueda | null>(null);
+  const alResumen = useDesdeElResumen();
   const guardar = (
     <AccionRegistro>
       <Boton
@@ -115,7 +123,7 @@ export default function VerificacionDomicilio({ loaderData: d, actionData }: Rou
         anchoCompleto
         cargando={intento === "seguir"}
       >
-        Guardar y seguir
+        {alResumen ? "Guardar y volver al resumen" : "Guardar y seguir"}
       </Boton>
     </AccionRegistro>
   );
@@ -129,7 +137,9 @@ export default function VerificacionDomicilio({ loaderData: d, actionData }: Rou
           ? "Cada vacante sale de una sucursal, con su propio domicilio."
           : "Donde va a trabajar la gente y donde la entrevistas."
       }
-      regresar="/empresa/perfil?registro=si"
+      regresar={
+        alResumen ? { a: RESUMEN, texto: "Volver al resumen" } : "/empresa/perfil?registro=si"
+      }
     >
       <AvisoRevision estado={d.estado} motivo={d.motivo} />
       <Form method="post" {...formulario} className="flex flex-col gap-6">

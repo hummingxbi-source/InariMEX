@@ -12,9 +12,10 @@ const ORIGEN = "https://tiles.openfreemap.org";
 const PREFIJO = "/empresa/mapa";
 /**
  * Solo lo que pide MapLibre: estilos, TileJSON, mosaicos, fuentes e íconos. El TileJSON es
- * `planet` sin nada más, por eso la segunda parte es opcional.
+ * `planet` sin nada más, por eso la segunda parte es opcional; los íconos de pantallas nítidas
+ * llevan `@2x` (sprites/…/ofm@2x.png).
  */
-const PERMITIDO = /^(styles|planet|fonts|sprites|natural_earth)(\/[A-Za-z0-9_\-./,% ]+)?$/;
+const PERMITIDO = /^(styles|planet|fonts|sprites|natural_earth)(\/[A-Za-z0-9_\-./,%@ ]+)?$/;
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const ruta = params["*"] ?? "";
@@ -22,40 +23,59 @@ export async function loader({ request, params }: Route.LoaderArgs) {
   if (sitio && sitio !== "same-origin") return new Response(null, { status: 403 });
   if (!PERMITIDO.test(ruta) || ruta.includes("..")) return new Response(null, { status: 404 });
 
-  const destino = `${ORIGEN}/${ruta}${new URL(request.url).search}`;
+  // La ruta puede llegar con o sin %20 (las fuentes se llaman "Noto Sans Regular"): se normaliza.
+  const destino = `${ORIGEN}/${encodeURI(sinCodificar(ruta))}${new URL(request.url).search}`;
   const cache =
     typeof caches === "undefined" ? null : (caches as unknown as { default: Cache }).default;
   const clave = new Request(destino);
-  const guardada = cache ? await cache.match(clave) : undefined;
-  if (guardada) return conEncabezados(guardada);
 
-  const respuesta = await fetch(destino, {
-    headers: { Accept: request.headers.get("Accept") ?? "*/*" },
-  });
-  if (!respuesta.ok) return new Response(null, { status: respuesta.status === 404 ? 404 : 502 });
-
-  const tipo = respuesta.headers.get("Content-Type") ?? "";
-  let cuerpo: BodyInit | null = respuesta.body;
-  if (tipo.includes("json")) {
-    // El estilo y el TileJSON traen ligas absolutas a OpenFreeMap: que apunten aquí.
-    const propio = `${new URL(request.url).origin}${PREFIJO}`;
-    cuerpo = (await respuesta.text()).replaceAll(ORIGEN, propio);
+  // En la caché va lo que manda OpenFreeMap tal cual. Las ligas se reescriben al responder, con el
+  // origen de quien pregunta: si se guardaran reescritas, quien abre con localhost recibiría las
+  // de 127.0.0.1 (otro sitio) y el navegador las bloquearía.
+  let original = cache ? await cache.match(clave) : undefined;
+  if (!original) {
+    let respuesta: Response;
+    try {
+      respuesta = await fetch(destino, {
+        headers: { Accept: request.headers.get("Accept") ?? "*/*" },
+      });
+    } catch {
+      // Sin internet o sin OpenFreeMap: el mapa dice que no pudo cargar y el formulario sigue.
+      return new Response(null, { status: 502 });
+    }
+    if (!respuesta.ok) return new Response(null, { status: respuesta.status === 404 ? 404 : 502 });
+    const tipo = respuesta.headers.get("Content-Type") ?? "application/octet-stream";
+    // Mosaicos y fuentes casi no cambian; el estilo y el TileJSON apuntan a la versión de la
+    // semana, así que se guardan poco: una versión vieja pide mosaicos que ya no existen.
+    const segundos = tipo.includes("json") ? 3_600 : 604_800;
+    // El cuerpo se lee completo antes de guardarlo: guardar un flujo copiado mientras el otro
+    // espera puede trabar la respuesta en el entorno local, y el mapa se queda cargando.
+    original = new Response(await respuesta.arrayBuffer(), {
+      status: 200,
+      headers: { "Content-Type": tipo, "Cache-Control": `public, max-age=${segundos}` },
+    });
+    if (cache) {
+      try {
+        await cache.put(clave, original.clone());
+      } catch {
+        // Sin caché también funciona; solo tarda un poco más.
+      }
+    }
   }
-  // Mosaicos y fuentes casi no cambian; el estilo y el TileJSON, cada semana.
-  const segundos = tipo.includes("json") ? 86_400 : 604_800;
-  const lista = new Response(cuerpo, {
-    status: 200,
-    headers: {
-      "Content-Type": tipo || "application/octet-stream",
-      "Cache-Control": `public, max-age=${segundos}`,
-    },
-  });
-  if (cache) await cache.put(clave, lista.clone());
-  return conEncabezados(lista);
+
+  const tipo = original.headers.get("Content-Type") ?? "";
+  const cuerpo = tipo.includes("json")
+    ? (await original.text()).replaceAll(ORIGEN, `${new URL(request.url).origin}${PREFIJO}`)
+    : original.body;
+  const lista = new Response(cuerpo, original);
+  lista.headers.set("Cross-Origin-Resource-Policy", "same-origin");
+  return lista;
 }
 
-function conEncabezados(respuesta: Response) {
-  const copia = new Response(respuesta.body, respuesta);
-  copia.headers.set("Cross-Origin-Resource-Policy", "same-origin");
-  return copia;
+function sinCodificar(ruta: string) {
+  try {
+    return decodeURI(ruta);
+  } catch {
+    return ruta;
+  }
 }

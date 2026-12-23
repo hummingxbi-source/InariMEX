@@ -31,7 +31,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     return data(
       {
         verificada: empresa.estadoVerificacion === "verificada",
-        borradorGuardado: new URL(request.url).searchParams.get("borrador") === "guardado",
+        borrador: new URL(request.url).searchParams.get("borrador"),
         ...resumirVacantes(vacantes),
       },
       { headers: acceso.encabezados },
@@ -60,7 +60,7 @@ function Grupo({ titulo, vacantes }: { titulo: string; vacantes: ResumenVacante[
 }
 
 export default function Vacantes({ loaderData }: Route.ComponentProps) {
-  const { activas, borradores, cerradas, verificada, borradorGuardado } = loaderData;
+  const { activas, borradores, cerradas, verificada, borrador } = loaderData;
   const sinVacantes = activas.length + borradores.length + cerradas.length === 0;
   return (
     <MarcoEmpresa
@@ -72,7 +72,12 @@ export default function Vacantes({ loaderData }: Route.ComponentProps) {
         </Link>
       }
     >
-      {borradorGuardado && (
+      {borrador === "borrado" && (
+        <p className="text-ink-soft" role="status">
+          Borré el borrador.
+        </p>
+      )}
+      {borrador === "guardado" && (
         <Aviso tono="exito" titulo="Guardamos tu vacante como borrador">
           {verificada
             ? "Está en Borradores. Ábrela cuando quieras para publicarla."

@@ -7,6 +7,11 @@ import { CampoCelular } from "../../features/formularios/CampoCelular";
 import { useValidacion } from "../../features/formularios/useValidacion";
 import { AccionRegistro } from "../../features/registro-empresa/MarcoRegistro";
 import { PasoRegistro } from "../../features/registro-empresa/PasoRegistro";
+import {
+  RESUMEN,
+  useDesdeElResumen,
+  vieneDelResumen,
+} from "../../features/registro-empresa/resumen";
 import type { Route } from "./+types/verificacion-contacto";
 import {
   encabezadosPrivados,
@@ -48,6 +53,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     encabezados = acceso.encabezados;
     const datos = validar(esquemaContactoEquipo, datosDeFormulario(await request.formData()));
     await servicioDeEmpresa(acceso.sesion, env).guardarContacto(acceso.usuario.id, datos);
+    if (vieneDelResumen(request)) return redirect(RESUMEN, { headers: encabezados });
     const pide = await servicioDeVerificacion(acceso.sesion, env).pideIdentificacion();
     return redirect(
       pide ? "/empresa/verificacion/identificacion" : "/empresa/verificacion/revisar",
@@ -60,13 +66,14 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export default function VerificacionContacto({ loaderData, actionData }: Route.ComponentProps) {
   const enviando = useNavigation().state === "submitting";
+  const alResumen = useDesdeElResumen();
   const { campo, formulario } = useValidacion(esquemaContactoEquipo, actionData);
   return (
     <PasoRegistro
       paso="contacto"
       pregunta="¿Cómo te contactamos?"
       ayuda="Por si hay que aclarar algo de tu revisión."
-      regresar="/empresa/verificacion"
+      regresar={alResumen ? { a: RESUMEN, texto: "Volver al resumen" } : "/empresa/verificacion"}
     >
       <Form method="post" {...formulario} className="flex flex-col gap-6">
         {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
@@ -84,7 +91,7 @@ export default function VerificacionContacto({ loaderData, actionData }: Route.C
         />
         <AccionRegistro>
           <Boton type="submit" anchoCompleto cargando={enviando}>
-            Guardar y seguir
+            {alResumen ? "Guardar y volver al resumen" : "Guardar y seguir"}
           </Boton>
         </AccionRegistro>
       </Form>

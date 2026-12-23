@@ -10,6 +10,11 @@ import { useValidacion } from "../../features/formularios/useValidacion";
 import { TarjetasSector } from "../../features/primeros-pasos/TarjetasSector";
 import { AccionRegistro, GrupoRegistro } from "../../features/registro-empresa/MarcoRegistro";
 import { PasoRegistro } from "../../features/registro-empresa/PasoRegistro";
+import {
+  RESUMEN,
+  useDesdeElResumen,
+  vieneDelResumen,
+} from "../../features/registro-empresa/resumen";
 import { IconoMarca } from "../../features/vacantes/iconos";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
 import type { Route } from "./+types/perfil";
@@ -47,9 +52,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const sucursales = empresa
     ? await servicioDeVerificacion(sesion, env).misSucursales(usuario.id)
     : [];
-  const varias = empresa
-    ? sucursales.length > 1 || sucursales.some((s) => s.nombreCorto !== null)
-    : cuantas === "varias";
+  // Lo que eligió en "¿Para cuántas sucursales?" manda: si cambia de "Solo una" a "Varias" ya
+  // con la empresa creada, la pantalla también cambia (R-23).
+  const varias =
+    cuantas === "varias" ||
+    (cuantas !== "una" &&
+      (sucursales.length > 1 || sucursales.some((s) => s.nombreCorto !== null)));
   return data(
     {
       varias,
@@ -83,6 +91,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (!creada && !esRegistro(request)) {
       return redirect("/empresa/perfil?perfil=guardado", { headers: encabezados });
     }
+    if (vieneDelResumen(request)) return redirect(RESUMEN, { headers: encabezados });
     // Sigue la etapa 2, "Dónde contratas". Con varias (recién elegido), empieza por la primera
     // sucursal, que todavía no tiene nombre.
     if (new URL(request.url).searchParams.get("sucursales") === "varias") {
@@ -104,6 +113,8 @@ export default function PerfilEmpresa({ loaderData, actionData }: Route.Componen
   const { valores, primeraVez, enRegistro, varias } = loaderData;
   const { campo, errores, formulario } = useValidacion(esquemaPerfilEmpresa, actionData);
   const [sector, setSector] = useState<string>(valores.sector);
+  const [nombreEscrito, setNombreEscrito] = useState(valores.nombreComercial);
+  const alResumen = useDesdeElResumen();
 
   const nombre = (
     <Campo
@@ -117,7 +128,25 @@ export default function PerfilEmpresa({ loaderData, actionData }: Route.Componen
           : "Como te conocen los candidatos y como sale en tus vacantes."
       }
       defaultValue={valores.nombreComercial}
+      onChange={(e) => setNombreEscrito(e.currentTarget.value)}
     />
+  );
+  // Con varias, enseña desde aquí cómo se verá cada sucursal: nombre general + el de la sede.
+  const comoTeVen = varias && enRegistro && (
+    <div className="flex flex-col gap-2 rounded-tarjeta border border-mist bg-paper-2 p-4">
+      <p className="text-sm text-ink-soft">Así verán los candidatos cada sucursal:</p>
+      <ul className="flex flex-col gap-1 font-semibold text-navy">
+        {["Centro", "Neza"].map((sede) => (
+          <li key={sede}>
+            {nombreEscrito.trim() || "Hospital Jardín"}{" "}
+            <span className="font-normal text-ink-soft">{sede}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm text-ink-soft">
+        En el siguiente paso le pones nombre y domicilio a cada sucursal.
+      </p>
+    </div>
   );
   const sectores = (
     <GrupoRegistro
@@ -158,12 +187,19 @@ export default function PerfilEmpresa({ loaderData, actionData }: Route.Componen
       <PasoRegistro
         paso="empresa"
         pregunta={varias ? "¿Cómo se llama tu empresa?" : "¿Cómo se llama tu negocio?"}
-        regresar={primeraVez ? "/empresa/empezar" : "/empresa/empezar?registro=si"}
+        regresar={
+          alResumen
+            ? { a: RESUMEN, texto: "Volver al resumen" }
+            : primeraVez
+              ? "/empresa/empezar"
+              : "/empresa/empezar?registro=si"
+        }
         seguirDespues={!primeraVez}
       >
         <Form method="post" {...formulario} className="flex flex-col gap-8">
           {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
           {nombre}
+          {comoTeVen}
           {sectores}
           {marca}
           {/* La descripción no se pide aquí: se conserva la que hubiera. */}

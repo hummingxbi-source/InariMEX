@@ -1,4 +1,4 @@
-import { Aviso, clasesBoton, unir } from "@inarimex/ui";
+import { clasesBoton, unir } from "@inarimex/ui";
 import { data, Link } from "react-router";
 import {
   servicioDeEquipo,
@@ -6,8 +6,10 @@ import {
   servicioDeVerificacion,
 } from "../../../server/dominios/empresa";
 import { ParaEmpezar, type PasoInicial } from "../../features/panel-empresa/ParaEmpezar";
+import { TarjetaPendiente } from "../../features/panel-empresa/TarjetaPendiente";
 import { AvisoRevision } from "../../features/registro-empresa/AvisoRevision";
 import { EstadoEmpresa } from "../../features/registro-empresa/EstadoEmpresa";
+import { IconoEquipo } from "../../features/vacantes/iconos";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
 import { NotaZorro } from "../../features/vacantes/NotaZorro";
 import { TarjetaVacante } from "../../features/vacantes/TarjetaVacante";
@@ -141,11 +143,21 @@ export default function InicioEmpresa({ loaderData: d }: Route.ComponentProps) {
       )}
 
       {d.pidenEntrar > 0 && (
-        <Aviso tono="atencion" titulo="Alguien pide entrar a tu empresa">
-          <Link to="/empresa/equipo" className="font-semibold underline">
-            Revisar {d.pidenEntrar === 1 ? "la solicitud" : "las solicitudes"}
-          </Link>
-        </Aviso>
+        <TarjetaPendiente
+          Icono={IconoEquipo}
+          titulo={
+            d.pidenEntrar === 1
+              ? "Alguien pide entrar a tu empresa"
+              : `${d.pidenEntrar} personas piden entrar a tu empresa`
+          }
+          accion={
+            <Link to="/empresa/equipo" className={clasesBoton("contorno")}>
+              {d.pidenEntrar === 1 ? "Revisar solicitud" : "Revisar solicitudes"}
+            </Link>
+          }
+        >
+          Antes de darle acceso, confirma que trabaja contigo: verá a tus postulantes.
+        </TarjetaPendiente>
       )}
 
       {d.pasos ? (

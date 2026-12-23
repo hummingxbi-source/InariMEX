@@ -104,7 +104,15 @@ export function errorConEncabezados(error: unknown, encabezados: Headers | null)
   return data(respuesta.data, { status: respuesta.init?.status ?? 500, headers: unidos });
 }
 
-/** Encabezados de las páginas de la empresa: nunca en caché y con la cookie renovada. */
+/**
+ * Encabezados de las páginas de la empresa: nunca en caché, con la cookie renovada y con la
+ * ubicación permitida solo para nuestro propio sitio.
+ *
+ * Por qué en todas y no solo en el domicilio: Permissions-Policy se lee una sola vez, cuando se
+ * carga el documento. La app cambia de pantalla sin recargar, así que quien llega al domicilio
+ * desde "Tu empresa" sigue con el documento de esa página; si ahí la ubicación estaba apagada,
+ * "Usar mi ubicación" fallaba siempre (D-079). Cámara y micrófono siguen apagados.
+ */
 export function encabezadosPrivados({
   loaderHeaders,
   actionHeaders,
@@ -112,22 +120,15 @@ export function encabezadosPrivados({
   loaderHeaders: Headers;
   actionHeaders: Headers;
 }) {
-  const unidos = new Headers({ "Cache-Control": "private, no-store" });
+  const unidos = new Headers({
+    "Cache-Control": "private, no-store",
+    "Permissions-Policy": PERMISOS_POR_DEFECTO.replace("geolocation=()", "geolocation=(self)"),
+  });
   for (const origen of [loaderHeaders, actionHeaders]) {
     for (const cookie of origen.getSetCookie()) unidos.append("Set-Cookie", cookie);
   }
   return unidos;
 }
 
-/**
- * Igual que `encabezadosPrivados`, pero deja usar la ubicación del dispositivo en esta página: el
- * botón "Usar mi ubicación" del mapa del domicilio (D-074). Las demás páginas la siguen apagada.
- */
-export function encabezadosConUbicacion(args: { loaderHeaders: Headers; actionHeaders: Headers }) {
-  const unidos = encabezadosPrivados(args);
-  unidos.set(
-    "Permissions-Policy",
-    PERMISOS_POR_DEFECTO.replace("geolocation=()", "geolocation=(self)"),
-  );
-  return unidos;
-}
+/** Antes solo el domicilio permitía la ubicación; ahora todas las de empresa (ver arriba). */
+export const encabezadosConUbicacion = encabezadosPrivados;
