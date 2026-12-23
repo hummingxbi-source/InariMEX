@@ -4,6 +4,8 @@ export const NOMBRE_REVISION = {
   organizacion: "Empresa nueva",
   sucursal: "Sucursal nueva",
   rfc: "RFC nuevo",
+  vacante: "Vacante por publicar",
+  cambio: "Cambios por aprobar",
 } as const;
 
 export const NOMBRE_ESTADO = {

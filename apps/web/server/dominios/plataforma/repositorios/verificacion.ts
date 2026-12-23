@@ -153,7 +153,10 @@ const POR_TANDA = 100;
 /** La sesión sigue vigente, pero la cuenta ya no es de administrador (D-088): hay que entrar otra vez. */
 const SIN_PERMISO = "sin_permiso";
 
-function fallo(operacion: string, error?: { code?: string; hint?: string | null } | null): never {
+export function fallo(
+  operacion: string,
+  error?: { code?: string; hint?: string | null } | null,
+): never {
   if (error?.hint === SIN_PERMISO) throw new NoAutenticado();
   if (error?.hint && /^[a-z_]+$/.test(error.hint)) throw new ResolucionRechazada(error.hint);
   // Sin nombres, RFC ni rutas (RNF-38).
@@ -180,7 +183,7 @@ const comoEncontrada = (e: FilaEmpresa): EmpresaEncontrada => ({
   seguridad: e.estado_seguridad,
 });
 
-type ConEmpresa = { organizaciones: { nombre_comercial: string } };
+export type ConEmpresa = { organizaciones: { nombre_comercial: string } };
 
 export function crearRepositorioVerificaciones(
   sesion: Sesion,

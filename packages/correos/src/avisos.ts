@@ -315,10 +315,67 @@ const seguridad = z
     };
   });
 
+const revision = z
+  .object({
+    que: z.enum(["vacante", "cambio_vacante", "cambio_sucursal"]),
+    id: z.uuid(),
+    nombre: nombre.nullable(),
+    aprobada: z.boolean(),
+    motivo: nombre.nullable(),
+  })
+  .transform((d): Contenido => {
+    const deSucursal = d.que === "cambio_sucursal";
+    const cosa = deSucursal
+      ? d.nombre
+        ? `la sucursal ${d.nombre}`
+        : "una de tus sucursales"
+      : (d.nombre ?? "tu vacante");
+    const comun = {
+      ...(d.motivo ? { cita: { etiqueta: "Motivo", texto: d.motivo } } : {}),
+      boton: deSucursal
+        ? { texto: "Entrar a mi cuenta", ruta: "/empresa" }
+        : { texto: "Ver la vacante", ruta: `/empresa/vacantes/${d.id}` },
+      pie: PIE_CUENTA,
+    };
+    if (d.que === "vacante") {
+      return d.aprobada
+        ? {
+            ...comun,
+            asunto: `Tu vacante ${cosa} ya está publicada`,
+            titulo: "Tu vacante ya está publicada",
+            parrafos: [`Revisamos ${cosa} y ya la pueden ver los candidatos.`],
+          }
+        : {
+            ...comun,
+            asunto: `Corrige tu vacante ${cosa} para publicarla`,
+            titulo: "Falta un ajuste en tu vacante",
+            parrafos: [
+              `Revisamos ${cosa} y todavía no la publicamos. La dejamos como borrador, con todo lo que escribiste.`,
+              "Corrígela y vuelve a publicarla.",
+            ],
+          };
+    }
+    return d.aprobada
+      ? {
+          ...comun,
+          asunto: `Aprobamos tus cambios en ${cosa}`,
+          titulo: "Tus cambios ya se ven",
+          parrafos: [`Ya aplicamos los cambios que hiciste en ${cosa}.`],
+        }
+      : {
+          ...comun,
+          asunto: `No aprobamos tus cambios en ${cosa}`,
+          titulo: "Tus cambios no se aplicaron",
+          parrafos: [`Revisamos los cambios en ${cosa}. Sigue la versión anterior.`],
+        };
+  });
+
 const PENDIENTE = {
   empresa: "empresa por verificar",
   sucursal: "sucursal nueva por revisar",
   rfc: "RFC nuevo por revisar",
+  vacante: "vacante por revisar antes de publicarse",
+  cambio: "cambios por aprobar",
   lista_69b: "su RFC apareció en la lista 69-B del SAT",
 };
 
@@ -327,7 +384,7 @@ const pendientes = z
     nuevas: z
       .array(
         z.object({
-          tipo: z.enum(["empresa", "sucursal", "rfc", "lista_69b"]),
+          tipo: z.enum(["empresa", "sucursal", "rfc", "vacante", "cambio", "lista_69b"]),
           empresa: nombre,
         }),
       )
@@ -371,4 +428,5 @@ export const AVISOS = {
   postulantes_nuevos: postulantes,
   seguridad_cambiada: seguridad,
   pendientes_admin: pendientes,
+  revision_resuelta: revision,
 };

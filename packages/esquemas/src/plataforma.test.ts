@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   esquemaLlamada,
+  esquemaModeracion,
   esquemaResolucion,
   esquemaRevision69b,
   esquemaSeguridad,
@@ -55,4 +56,13 @@ it("pausar o suspender pide motivo; reactivar no", () => {
   expect(
     esquemaSeguridad.safeParse({ desde, estado: "cierre_solicitado", nota: "x" }).success,
   ).toBe(false);
+});
+
+it("una vacante o un cambio se aprueba sin motivo, pero no se regresa sin él", () => {
+  const con = (resultado: string, nota: string) =>
+    esquemaModeracion.safeParse({ version: "1", resultado, nota }).success;
+  expect(con("aprobada", "")).toBe(true);
+  expect(con("rechazada", " ")).toBe(false);
+  expect(con("rechazada", "Aclara el horario")).toBe(true);
+  expect(con("correccion_pedida", "x")).toBe(false);
 });

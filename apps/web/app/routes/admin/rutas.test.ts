@@ -5,6 +5,7 @@ import { errorConEncabezados, errorDeCarga } from "./acceso.server";
 import { loader as cargarDocumento } from "./documento";
 import { action as accionEmpresa, loader as cargarEmpresa } from "./empresa";
 import { action as accionInicio, loader as cargarInicio } from "./inicio";
+import { action as accionRevision, loader as cargarRevision } from "./revision";
 import { action as accionFactor, loader as cargarFactor } from "./segundo-factor";
 
 // Quién pasa y quién no a /admin. Ninguna de estas pruebas necesita Supabase: si alguna llegara a
@@ -140,6 +141,41 @@ describe("/admin/empresas/:id", () => {
     const args = await con(RUTA, { quien: admin }, { id: "../otra" });
     expect(((await cargarDocumento(args)) as Response).status).toBe(404);
     expect(await correr(() => cargarEmpresa(args))).toMatchObject({ init: { status: 404 } });
+  });
+});
+
+describe("/admin/revisiones/:tipo/:id", () => {
+  const ID = "e1000000-0000-4000-8000-000000000012";
+  const RUTA = `/admin/revisiones/vacante/${ID}`;
+  const con = async (opciones: Parameters<typeof argumentos>[1], params = {}) => ({
+    ...(await argumentos(RUTA, opciones)),
+    params: { tipo: "vacante", id: ID, ...params },
+  });
+  const admin: Quien = { rol: "admin", aal: "aal2" };
+
+  it.each<[string, Quien, string]>([
+    ["una empresa", { rol: "empresa", aal: "aal2" }, "/empresa"],
+    [
+      "un administrador sin segundo factor",
+      { rol: "admin" },
+      `/admin/segundo-factor?siguiente=${encodeURIComponent(RUTA)}`,
+    ],
+  ])("%s no la ve ni decide", async (_caso, quien, destino) => {
+    expect(await destinoDe(cargarRevision(await con({ quien })))).toBe(destino);
+    const cuerpo = { version: "1", resultado: "aprobada" };
+    expect(await destinoDe(accionRevision(await con({ quien, cuerpo })))).toBe(destino);
+  });
+
+  it("rechaza otro sitio, y regresar sin motivo", async () => {
+    const cuerpo = { version: "1", resultado: "rechazada", nota: " " };
+    const origen = "https://sitio-malo.test";
+    expect(await estadoDe(accionRevision(await con({ quien: admin, cuerpo, origen })))).toBe(403);
+    expect(await estadoDe(accionRevision(await con({ quien: admin, cuerpo })))).toBe(400);
+  });
+
+  it.each([{ tipo: "rfc" }, { id: "1" }])("%j es 404", async (params) => {
+    const args = await con({ quien: admin }, params);
+    expect(await correr(() => cargarRevision(args))).toMatchObject({ init: { status: 404 } });
   });
 });
 

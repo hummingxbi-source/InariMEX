@@ -31,6 +31,18 @@ export const esquemaResolucion = z
     error: "Aquí solo puedes aprobar o rechazar",
   });
 
+/** Vacante en revisión o cambio a algo ya aprobado. `version` es lo que vio quien decide. */
+export const esquemaModeracion = z
+  .object({
+    version: z.string().min(1, { error: "Recarga la página y vuelve a intentar" }).max(200),
+    resultado: z.enum(["aprobada", "rechazada"], { error: "Elige qué decidiste" }),
+    nota,
+  })
+  .refine((d) => d.resultado === "aprobada" || d.nota !== "", {
+    path: ["nota"],
+    error: "Escribe el motivo. La empresa lo va a leer",
+  });
+
 /** Llamada al teléfono público de la empresa. Es una nota interna. */
 export const esquemaLlamada = z.object({
   resultado: z.enum(["aprobada", "rechazada"], { error: "Elige cómo salió la llamada" }),
@@ -66,6 +78,7 @@ export const esquemaBuscarEmpresa = z.string().trim().min(2).max(80);
 
 export type DatosSeguridad = z.output<typeof esquemaSeguridad>;
 export type DatosRevision69b = z.output<typeof esquemaRevision69b>;
+export type DatosModeracion = z.output<typeof esquemaModeracion>;
 export type DatosResolucion = z.output<typeof esquemaResolucion>;
 export type DatosLlamada = z.output<typeof esquemaLlamada>;
 

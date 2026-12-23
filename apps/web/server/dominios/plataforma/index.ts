@@ -14,6 +14,7 @@ import { crearRepositorioCorreos } from "./repositorios/correo-outbox";
 import { crearRepositorioCuenta } from "./repositorios/cuenta";
 import { crearRepositorioLimpieza } from "./repositorios/limpieza";
 import { crearRepositorioLista69b } from "./repositorios/lista-69b";
+import { crearRepositorioModeracion } from "./repositorios/moderacion";
 import { crearRepositorioPreferencias } from "./repositorios/preferencias";
 import { crearRepositorioSegundoFactor } from "./repositorios/segundo-factor";
 import { correrTareasDeVacantes } from "./repositorios/tareas-vacantes";
@@ -25,6 +26,7 @@ import { vaciarCorreos } from "./servicios/correos";
 import { crearServicioCuenta } from "./servicios/cuenta";
 import { limpiarDatos } from "./servicios/limpieza";
 import { actualizarLista69b } from "./servicios/lista-69b";
+import { crearServicioModeracion } from "./servicios/moderacion";
 import { crearServicioPreferencias } from "./servicios/preferencias";
 import { crearServicioSegundoFactor } from "./servicios/segundo-factor";
 import { crearServicioVerificaciones } from "./servicios/verificacion";
@@ -69,6 +71,11 @@ export function servicioDeSegundoFactor(
 /** Cola de verificación de empresas. */
 export function servicioDeVerificaciones(sesion: Sesion, env: object) {
   return crearServicioVerificaciones(crearRepositorioVerificaciones(sesion, env));
+}
+
+/** Vacantes en revisión y cambios a algo ya aprobado. */
+export function servicioDeModeracion(sesion: Sesion, env: object) {
+  return crearServicioModeracion(crearRepositorioModeracion(sesion, env));
 }
 
 /** Tarea de cada minuto: manda los correos que esperan en la cola. */

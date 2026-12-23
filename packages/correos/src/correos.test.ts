@@ -66,6 +66,7 @@ describe("armarCorreo", () => {
   it.each([
     [["empresa"], "Clínica 1 espera tu revisión"],
     [["empresa", "rfc"], "2 revisiones nuevas te esperan"],
+    [["vacante", "cambio"], "2 revisiones nuevas te esperan"],
     [["lista_69b", "empresa"], "Clínica 1 apareció en la lista 69-B"],
   ])("le dice al administrador qué hay de nuevo: %j", (tipos, asunto) => {
     const nuevas = tipos.map((tipo, i) => ({ tipo, empresa: `Clínica ${i + 1}` }));
@@ -73,6 +74,24 @@ describe("armarCorreo", () => {
     expect(c.asunto).toBe(asunto);
     expect(c.texto).toContain("son 9 pendientes");
     expect(c.texto).toContain(`${URL_APP}/admin`);
+  });
+
+  it.each([
+    ["vacante", true, "Tu vacante Neza ya está publicada", "/empresa/vacantes/"],
+    ["vacante", false, "Corrige tu vacante Neza para publicarla", "/empresa/vacantes/"],
+    ["cambio_vacante", true, "Aprobamos tus cambios en Neza", "/empresa/vacantes/"],
+    ["cambio_sucursal", false, "No aprobamos tus cambios en la sucursal Neza", "/empresa\n"],
+  ])("cuenta cómo salió la revisión: %s %s", (que, aprobada, asunto, ruta) => {
+    const c = armar("revision_resuelta", {
+      que,
+      id: "e2000000-0000-4000-8000-000000000002",
+      nombre: "Neza",
+      aprobada,
+      motivo: aprobada ? null : "Aclara el horario",
+    });
+    expect(c.asunto).toBe(asunto);
+    expect(c.texto).toContain(`${URL_APP}${ruta}`);
+    expect(c.texto.includes("Motivo: Aclara el horario")).toBe(!aprobada);
   });
 
   it("distingue la solicitud de su recordatorio", () => {

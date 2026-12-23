@@ -2,6 +2,7 @@ import { esquemaPreferenciaAvisos } from "@inarimex/esquemas";
 import { Aviso, Boton, Campo, clasesBoton, Tarjeta } from "@inarimex/ui";
 import { data, Form, Link, useNavigation } from "react-router";
 import {
+  servicioDeModeracion,
   servicioDePreferencias,
   servicioDeVerificaciones,
 } from "../../../server/dominios/plataforma";
@@ -22,29 +23,44 @@ import {
   errorDeCarga,
 } from "./acceso.server";
 
-// Cola de verificación de empresas: lo más antiguo primero. PENDIENTE (C): tablero (RF-80) y
-// moderación.
+// Lo que espera una decisión: empresas, vacantes y cambios, lo más antiguo primero. PENDIENTE (C):
+// tablero (RF-80) y reportes (RF-82).
 
 export function meta(_: Route.MetaArgs) {
-  return [{ title: "Empresas por revisar · InariMex" }, { name: "robots", content: "noindex" }];
+  return [{ title: "Por revisar · InariMex" }, { name: "robots", content: "noindex" }];
 }
 
 export const headers = encabezadosPrivados;
+
+const HECHO: Record<string, string> = {
+  aprobada: "Listo, ya lo aprobé y le avisé a la empresa.",
+  rechazada: "Guardé tu decisión y le mandé el motivo a la empresa.",
+};
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const { sesion, encabezados } = await entrarComoAdmin(request, env);
   try {
     const servicio = servicioDeVerificaciones(sesion, env);
-    const buscado = new URL(request.url).searchParams.get("buscar");
-    const [cola, encontradas, preferencia] = await Promise.all([
+    const busqueda = new URL(request.url).searchParams;
+    const buscado = busqueda.get("buscar");
+    const [cola, moderacion, encontradas, preferencia] = await Promise.all([
       servicio.cola(),
+      servicioDeModeracion(sesion, env).cola(),
       servicio.buscar(buscado),
       servicioDePreferencias(sesion, env).mia(),
     ]);
     return data(
       {
         ...cola,
+        porRevisar: [
+          ...cola.porRevisar.map((e) => ({
+            ...e,
+            ruta: `/admin/empresas/${e.empresaId}?revisar=${e.id}`,
+          })),
+          ...moderacion.map((m) => ({ ...m, ruta: `/admin/revisiones/${m.tipo}/${m.id}` })),
+        ].sort((a, b) => Date.parse(a.desde) - Date.parse(b.desde)),
+        hecho: HECHO[busqueda.get("hecho") ?? ""] ?? null,
         buscado: buscado ?? "",
         encontradas,
         conCorreo: preferencia.frecuencia !== "nunca",
@@ -111,15 +127,16 @@ function Empresas({ lista }: { lista: Encontrada[] }) {
 }
 
 export default function ColaDeVerificacion({ loaderData, actionData }: Route.ComponentProps) {
-  const { porRevisar, porBorrar, en69b, detenidas, buscado, encontradas, conCorreo, ahora } =
+  const { hecho, porRevisar, porBorrar, en69b, detenidas, buscado, encontradas, conCorreo, ahora } =
     loaderData;
   const navegacion = useNavigation();
   const buscando = navegacion.location?.search.includes("buscar=") ?? false;
   return (
     <MarcoAdmin
-      titulo="Empresas por revisar"
+      titulo="Por revisar"
       detalle="Les prometimos respuesta en hasta 1 día hábil. Arriba está quien lleva más tiempo esperando."
     >
+      {hecho && !actionData && <Aviso tono="exito">{hecho}</Aviso>}
       {porBorrar.length > 0 && (
         <Aviso tono="error">
           <p>Quedaron documentos personales sin borrar. Ábrela y bórralos:</p>
@@ -154,9 +171,9 @@ export default function ColaDeVerificacion({ loaderData, actionData }: Route.Com
       )}
       {porRevisar.length === 0 ? (
         <Tarjeta>
-          <p className="text-lg text-navy">No hay empresas esperando.</p>
+          <p className="text-lg text-navy">No hay nada esperando.</p>
           <p className="mt-1 text-ink-soft">
-            Cuando una mande sus datos, aparece aquí para que la revises.
+            Cuando una empresa mande sus datos, una vacante o un cambio, aparece aquí.
           </p>
         </Tarjeta>
       ) : (
@@ -175,9 +192,9 @@ export default function ColaDeVerificacion({ loaderData, actionData }: Route.Com
                 <p className="text-sm text-ink-muted">{espera(e.desde, ahora)}</p>
               </div>
               <Link
-                to={`/admin/empresas/${e.empresaId}?revisar=${e.id}`}
+                to={e.ruta}
                 className={clasesBoton("contorno")}
-                aria-label={`Revisar ${e.empresa}`}
+                aria-label={`Revisar ${e.empresa}: ${NOMBRE_REVISION[e.tipo]}`}
               >
                 Revisar
               </Link>

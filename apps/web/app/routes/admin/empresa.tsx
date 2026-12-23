@@ -194,7 +194,7 @@ export default function ExpedienteEmpresa({ loaderData, actionData }: Route.Comp
     <MarcoAdmin
       titulo={empresa.nombre}
       detalle={`${NOMBRE_SECTOR[empresa.sector]} · ${NOMBRE_ESTADO[empresa.estado]}${empresa.seguridad === "normal" ? "" : ` · ${NOMBRE_SEGURIDAD[empresa.seguridad]}`}`}
-      regresar={{ a: "/admin", texto: "Empresas por revisar" }}
+      regresar={{ a: "/admin", texto: "Por revisar" }}
     >
       {hecho && !actionData && <Aviso tono="exito">{hecho}</Aviso>}
       {expediente.documentosPorBorrar && (
