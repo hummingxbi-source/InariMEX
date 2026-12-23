@@ -2,9 +2,12 @@ import type { FrecuenciaAvisos } from "@inarimex/esquemas";
 import { NoAutenticado, Prohibido, type Sesion } from "../../../nucleo";
 import { clienteDeUsuario } from "../../../nucleo/supabase/usuario";
 
-/** `postulaciones`: cambios en las mías (candidato). `postulantes`: quién llegó (empresa). */
+/**
+ * `postulaciones`: cambios en las mías (candidato). `postulantes`: quién llegó (empresa).
+ * `administracion`: qué hay por revisar en el panel.
+ */
 export type Preferencia = {
-  categoria: "postulaciones" | "postulantes";
+  categoria: "postulaciones" | "postulantes" | "administracion";
   frecuencia: FrecuenciaAvisos;
 };
 

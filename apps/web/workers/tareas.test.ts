@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const tareas = vi.hoisted(() => ({
+  tareaAdministradores: vi.fn(),
   tareaCorreos: vi.fn(),
   tareaLimpieza: vi.fn(),
   tareaLista69b: vi.fn(),
@@ -17,8 +18,9 @@ describe("correrTarea", () => {
   it("tiene una tarea para cada horario de wrangler.jsonc", async () => {
     const texto = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
     const crons: string[] = JSON.parse(texto.match(/"crons": (\[.*?\])/)?.[1] ?? "[]");
-    expect(crons).toHaveLength(4);
+    expect(crons).toHaveLength(5);
     for (const cron of crons) await correrTarea(cron, {} as Env);
+    expect(tareas.tareaAdministradores).toHaveBeenCalledTimes(1);
     expect(tareas.tareaCorreos).toHaveBeenCalledTimes(1);
     expect(tareas.tareaVacantes).toHaveBeenCalledTimes(1);
     expect(tareas.tareaLista69b).toHaveBeenCalledTimes(1);

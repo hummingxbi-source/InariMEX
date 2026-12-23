@@ -1,6 +1,11 @@
+import { esquemaPreferenciaAvisos } from "@inarimex/esquemas";
 import { Aviso, Boton, Campo, clasesBoton, Tarjeta } from "@inarimex/ui";
 import { data, Form, Link, useNavigation } from "react-router";
-import { servicioDeVerificaciones } from "../../../server/dominios/plataforma";
+import {
+  servicioDePreferencias,
+  servicioDeVerificaciones,
+} from "../../../server/dominios/plataforma";
+import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
 import { MarcoAdmin } from "../../features/admin/MarcoAdmin";
 import {
   type EstadoSeguridad,
@@ -10,7 +15,12 @@ import {
   NOMBRE_SEGURIDAD,
 } from "../../features/admin/textos";
 import type { Route } from "./+types/inicio";
-import { encabezadosPrivados, entrarComoAdmin, errorDeCarga } from "./acceso.server";
+import {
+  encabezadosPrivados,
+  entrarComoAdmin,
+  errorConEncabezados,
+  errorDeCarga,
+} from "./acceso.server";
 
 // Cola de verificación de empresas: lo más antiguo primero. PENDIENTE (C): tablero (RF-80) y
 // moderación.
@@ -27,13 +37,42 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   try {
     const servicio = servicioDeVerificaciones(sesion, env);
     const buscado = new URL(request.url).searchParams.get("buscar");
-    const [cola, encontradas] = await Promise.all([servicio.cola(), servicio.buscar(buscado)]);
+    const [cola, encontradas, preferencia] = await Promise.all([
+      servicio.cola(),
+      servicio.buscar(buscado),
+      servicioDePreferencias(sesion, env).mia(),
+    ]);
     return data(
-      { ...cola, buscado: buscado ?? "", encontradas, ahora: Date.now() },
+      {
+        ...cola,
+        buscado: buscado ?? "",
+        encontradas,
+        conCorreo: preferencia.frecuencia !== "nunca",
+        ahora: Date.now(),
+      },
       { headers: encabezados },
     );
   } catch (error) {
     return errorDeCarga(error);
+  }
+}
+
+/** Prender o apagar el correo de pendientes (NT-46). */
+export async function action({ request, context }: Route.ActionArgs) {
+  const env = context.cloudflare.env;
+  let encabezados: Headers | null = null;
+  try {
+    verificarOrigen(request);
+    const acceso = await entrarComoAdmin(request, env);
+    encabezados = acceso.encabezados;
+    const { frecuencia } = validar(
+      esquemaPreferenciaAvisos,
+      datosDeFormulario(await request.formData()),
+    );
+    await servicioDePreferencias(acceso.sesion, env).guardar(frecuencia);
+    return data({ error: null }, { headers: encabezados });
+  } catch (error) {
+    return errorConEncabezados(error, encabezados);
   }
 }
 
@@ -71,9 +110,11 @@ function Empresas({ lista }: { lista: Encontrada[] }) {
   );
 }
 
-export default function ColaDeVerificacion({ loaderData }: Route.ComponentProps) {
-  const { porRevisar, porBorrar, en69b, detenidas, buscado, encontradas, ahora } = loaderData;
-  const buscando = useNavigation().location?.search.includes("buscar=") ?? false;
+export default function ColaDeVerificacion({ loaderData, actionData }: Route.ComponentProps) {
+  const { porRevisar, porBorrar, en69b, detenidas, buscado, encontradas, conCorreo, ahora } =
+    loaderData;
+  const navegacion = useNavigation();
+  const buscando = navegacion.location?.search.includes("buscar=") ?? false;
   return (
     <MarcoAdmin
       titulo="Empresas por revisar"
@@ -175,6 +216,26 @@ export default function ColaDeVerificacion({ loaderData }: Route.ComponentProps)
           <Empresas lista={detenidas} />
         </section>
       )}
+
+      <section className="flex flex-col items-start gap-3">
+        <h2 className="text-xl font-semibold">Avisos por correo</h2>
+        <p className="text-ink-soft">
+          {conCorreo
+            ? "Te escribo cuando llega algo por revisar, de 8 de la mañana a 8 de la noche."
+            : "Están apagados: solo te enteras si entras aquí."}
+        </p>
+        {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
+        <Form method="post">
+          <input type="hidden" name="frecuencia" value={conCorreo ? "nunca" : "siempre"} />
+          <Boton
+            type="submit"
+            variante="contorno"
+            cargando={navegacion.formData?.has("frecuencia") ?? false}
+          >
+            {conCorreo ? "Dejar de recibirlos" : "Volver a recibirlos"}
+          </Boton>
+        </Form>
+      </section>
     </MarcoAdmin>
   );
 }

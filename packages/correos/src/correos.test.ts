@@ -63,6 +63,18 @@ describe("armarCorreo", () => {
     expect(c.texto).toContain("Motivo: Dos reportes");
   });
 
+  it.each([
+    [["empresa"], "Clínica 1 espera tu revisión"],
+    [["empresa", "rfc"], "2 revisiones nuevas te esperan"],
+    [["lista_69b", "empresa"], "Clínica 1 apareció en la lista 69-B"],
+  ])("le dice al administrador qué hay de nuevo: %j", (tipos, asunto) => {
+    const nuevas = tipos.map((tipo, i) => ({ tipo, empresa: `Clínica ${i + 1}` }));
+    const c = armar("pendientes_admin", { nuevas, total: 9 });
+    expect(c.asunto).toBe(asunto);
+    expect(c.texto).toContain("son 9 pendientes");
+    expect(c.texto).toContain(`${URL_APP}/admin`);
+  });
+
   it("distingue la solicitud de su recordatorio", () => {
     const datos = { empresa: "Clínica", persona: "Ana Prueba", recordatorio: false };
     expect(armar("acceso_solicitado", datos).asunto).toBe("Ana Prueba pide entrar a Clínica");

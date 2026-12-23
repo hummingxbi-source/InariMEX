@@ -9,6 +9,7 @@ import {
 import { crearCorreo } from "../../nucleo/correo";
 import { crearRepositorioAuth } from "./repositorios/auth";
 import { crearRepositorioAvisos } from "./repositorios/avisos";
+import { avisarAdministradores } from "./repositorios/avisos-admin";
 import { crearRepositorioCorreos } from "./repositorios/correo-outbox";
 import { crearRepositorioCuenta } from "./repositorios/cuenta";
 import { crearRepositorioLimpieza } from "./repositorios/limpieza";
@@ -104,6 +105,11 @@ export function servicioDeCuenta(sesion: Sesion, env: object & { LIMITE_ACCESO?:
     auth: crearRepositorioAuth(env),
     limitar: crearLimite(env.LIMITE_ACCESO, "borrar-cuenta"),
   });
+}
+
+/** Cada hora, de 8:00 a 20:00: un correo a los administradores si llegó algo por revisar (NT-46). */
+export async function tareaAdministradores(env: object) {
+  console.info("avisos_admin", { nuevas: await avisarAdministradores(env) });
 }
 
 /** Tarea diaria: vacantes vencidas, por vencer y sin atender. Las reglas viven en la base. */

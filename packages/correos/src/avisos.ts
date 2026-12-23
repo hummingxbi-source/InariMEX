@@ -315,6 +315,50 @@ const seguridad = z
     };
   });
 
+const PENDIENTE = {
+  empresa: "empresa por verificar",
+  sucursal: "sucursal nueva por revisar",
+  rfc: "RFC nuevo por revisar",
+  lista_69b: "su RFC apareció en la lista 69-B del SAT",
+};
+
+const pendientes = z
+  .object({
+    nuevas: z
+      .array(
+        z.object({
+          tipo: z.enum(["empresa", "sucursal", "rfc", "lista_69b"]),
+          empresa: nombre,
+        }),
+      )
+      .min(1),
+    total: z.number().int().positive(),
+  })
+  .transform(({ nuevas, total }): Contenido => {
+    const enLaLista = nuevas.filter((n) => n.tipo === "lista_69b");
+    const primera = nuevas[0]?.empresa;
+    return {
+      asunto:
+        enLaLista.length > 0
+          ? enLaLista.length === 1
+            ? `${enLaLista[0]?.empresa} apareció en la lista 69-B`
+            : `${enLaLista.length} empresas aparecieron en la lista 69-B`
+          : nuevas.length === 1
+            ? `${primera} espera tu revisión`
+            : `${nuevas.length} revisiones nuevas te esperan`,
+      titulo: "Hay algo por revisar",
+      parrafos: [
+        ...(total > nuevas.length ? [`Con lo que ya estaba, son ${total} pendientes.`] : []),
+        ...(nuevas.length > enLaLista.length
+          ? ["A las empresas les prometimos respuesta en hasta 1 día hábil."]
+          : []),
+      ],
+      lista: enLista(nuevas, (n) => `${n.empresa}: ${PENDIENTE[n.tipo]}`),
+      boton: { texto: "Abrir el panel", ruta: "/admin" },
+      pie: "Te escribimos porque eres administrador de InariMex.",
+    };
+  });
+
 /** Cada tipo que acepta `correo_outbox.tipo`. Para agregar uno: aquí y en una migración. */
 export const AVISOS = {
   verificacion_resuelta: verificacion,
@@ -326,4 +370,5 @@ export const AVISOS = {
   postulacion_movida: movida,
   postulantes_nuevos: postulantes,
   seguridad_cambiada: seguridad,
+  pendientes_admin: pendientes,
 };

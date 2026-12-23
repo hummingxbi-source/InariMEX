@@ -4,7 +4,7 @@ import { entornoDePrueba, tokensDe } from "../../../server/nucleo/pruebas/apoyo"
 import { errorConEncabezados, errorDeCarga } from "./acceso.server";
 import { loader as cargarDocumento } from "./documento";
 import { action as accionEmpresa, loader as cargarEmpresa } from "./empresa";
-import { loader as cargarInicio } from "./inicio";
+import { action as accionInicio, loader as cargarInicio } from "./inicio";
 import { action as accionFactor, loader as cargarFactor } from "./segundo-factor";
 
 // Quién pasa y quién no a /admin. Ninguna de estas pruebas necesita Supabase: si alguna llegara a
@@ -72,6 +72,24 @@ describe("/admin", () => {
   ])("%s no entra", async (_caso, quien, destino) => {
     const args = await argumentos("/admin", quien ? { quien } : {});
     expect(await destinoDe(cargarInicio(args))).toBe(destino);
+    const cambio = await argumentos("/admin", {
+      ...(quien ? { quien } : {}),
+      cuerpo: { frecuencia: "nunca" },
+    });
+    expect(await destinoDe(accionInicio(cambio))).toBe(destino);
+  });
+
+  it.each([
+    ["otro sitio", "https://malo.test", 403],
+    ["una opción inventada", ORIGEN, 400],
+  ])("no cambia el correo de avisos con %s", async (_caso, origen, estado) => {
+    const cuerpo = { frecuencia: "a veces" };
+    const args = await argumentos("/admin", {
+      quien: { rol: "admin", aal: "aal2" },
+      cuerpo,
+      origen,
+    });
+    expect(await estadoDe(accionInicio(args))).toBe(estado);
   });
 });
 

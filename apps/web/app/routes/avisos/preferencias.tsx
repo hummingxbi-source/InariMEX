@@ -1,6 +1,6 @@
 import { esquemaPreferenciaAvisos } from "@inarimex/esquemas";
 import { Aviso, Boton } from "@inarimex/ui";
-import { data, Form, useNavigation } from "react-router";
+import { data, Form, redirect, useNavigation } from "react-router";
 import { servicioDePreferencias } from "../../../server/dominios/plataforma";
 import {
   datosDeFormulario,
@@ -26,7 +26,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const { sesion, encabezados } = await entrarAMiCuenta(request, env);
   try {
-    return data(await servicioDePreferencias(sesion, env).mia(), { headers: encabezados });
+    const { categoria, frecuencia } = await servicioDePreferencias(sesion, env).mia();
+    // Los administradores lo eligen en su panel.
+    if (categoria === "administracion") throw redirect("/admin", { headers: encabezados });
+    return data({ categoria, frecuencia }, { headers: encabezados });
   } catch (error) {
     siYaNoHayCuenta(error, request);
     throw error;
