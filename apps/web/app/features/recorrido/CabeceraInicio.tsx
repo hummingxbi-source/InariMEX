@@ -1,6 +1,7 @@
 import { Logo } from "@inarimex/ui";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { Campana } from "../avisos/Campana";
 import { MenuCandidato } from "./BarraCandidato";
 import { Estrellas, PaisajeVolcanes } from "./Paisaje";
 import { Zorro } from "./Zorro";
@@ -35,21 +36,24 @@ export function CabeceraInicio({
             <Logo fondo="oscuro" />
           </Link>
           <MenuCandidato actual="inicio" fondo="oscuro" />
-          <Link
-            to="/candidato/cv"
-            aria-label="Mi CV"
-            className="-mr-0.5 flex size-11 items-center justify-center rounded-full border-2 border-sky-500 bg-navy-700 font-semibold text-paper-2"
-          >
-            {tieneFoto ? (
-              <img
-                src="/candidato/cv/foto"
-                alt=""
-                className="size-full rounded-full object-cover"
-              />
-            ) : (
-              <span aria-hidden="true">{nombre?.slice(0, 1).toUpperCase() ?? "Yo"}</span>
-            )}
-          </Link>
+          <div className="flex items-center gap-1.5">
+            <Campana fondo="oscuro" />
+            <Link
+              to="/candidato/cv"
+              aria-label="Mi CV"
+              className="-mr-0.5 flex size-11 items-center justify-center rounded-full border-2 border-sky-500 bg-navy-700 font-semibold text-paper-2"
+            >
+              {tieneFoto ? (
+                <img
+                  src="/candidato/cv/foto"
+                  alt=""
+                  className="size-full rounded-full object-cover"
+                />
+              ) : (
+                <span aria-hidden="true">{nombre?.slice(0, 1).toUpperCase() ?? "Yo"}</span>
+              )}
+            </Link>
+          </div>
         </div>
         <div className="lg:mt-12 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 apaisado:mt-4 apaisado:grid apaisado:grid-cols-2 apaisado:gap-6">
           <h1 className="mt-2 mb-4 pr-18 text-2xl font-semibold tracking-tight text-balance lg:m-0 lg:pr-0 lg:text-3xl">
