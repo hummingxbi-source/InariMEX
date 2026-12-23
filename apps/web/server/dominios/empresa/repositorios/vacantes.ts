@@ -1,3 +1,4 @@
+import type { CamposSector } from "@inarimex/esquemas";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Sesion } from "../../../nucleo";
 import { clienteDeUsuario } from "../../../nucleo/supabase/usuario";
@@ -37,6 +38,12 @@ export class CambioRechazado extends Error {
 
 type Fila = Record<string, unknown>;
 
+/** `campos_sector` llega como jsonb (objeto). Vacío `{}` o nulo = "sin campos de sector todavía". */
+function camposSectorDeFila(valor: unknown): CamposSector | null {
+  if (!valor || typeof valor !== "object" || Object.keys(valor as object).length === 0) return null;
+  return valor as CamposSector;
+}
+
 function fallo(operacion: string, error: { code?: string; hint?: string }): never {
   if (error.code === "23514" || error.hint === "sin_permiso") {
     throw new CambioRechazado(error.hint || undefined);
@@ -47,7 +54,7 @@ function fallo(operacion: string, error: { code?: string; hint?: string }): neve
 
 const COLUMNAS = `
   id, organizacion_id, titulo, sector, area, plazas, descripcion, sueldo_min, sueldo_max, jornada,
-  horas_semana, turno, horario,
+  horas_semana, campos_sector, turno, horario,
   contrato, prestaciones, municipio, direccion, mostrar_direccion, escolaridad_min,
   experiencia_min_meses, habilidades, pide_video, pregunta_video, estado, publicada_en, vence_en,
   slug, creado_en
@@ -66,6 +73,8 @@ export function aVacante(f: Fila): Vacante {
     sueldoMax: (f.sueldo_max as number | null) ?? null,
     jornada: (f.jornada as Vacante["jornada"]) ?? "tiempo_completo",
     horasSemana: (f.horas_semana as number | null) ?? null,
+    // campos_sector es jsonb; llega como objeto. Vacío ({}) o nulo se tratan como "sin campos".
+    camposSector: camposSectorDeFila(f.campos_sector),
     turno: (f.turno as Vacante["turno"]) ?? null,
     horario: (f.horario as string | null) ?? null,
     contrato: (f.contrato as Vacante["contrato"]) ?? null,
@@ -99,6 +108,7 @@ export function aColumnas(c: CamposVacante): Record<string, unknown> {
     sueldo_max: c.sueldoMax,
     jornada: c.jornada,
     horas_semana: c.horasSemana,
+    campos_sector: c.camposSector,
     turno: c.turno,
     horario: c.horario,
     contrato: c.contrato,

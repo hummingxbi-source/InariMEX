@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { GRADOS, SECTORES, TURNOS } from "./candidato";
+import { GRADOS, SECTORES, type Sector, TURNOS } from "./candidato";
 import { casilla, correo } from "./comunes";
 
 // Contratos de la Parte B (empresa). Entradas del perfil de empresa (RF-02) y de publicar
@@ -357,6 +357,87 @@ export const esquemaVacanteRequisitos = z
     message: "Escribe la pregunta que contestarán en el video",
   })
   .transform((d) => (d.pideVideo ? d : { ...d, preguntaVideo: null }));
+
+// ------------------------------------------------------------------------------------------------
+// Campos por sector (RF-111). Se guardan en `vacantes.campos_sector` (jsonb). Por ahora viven en
+// código (no el catálogo RF-55): cada sector ve solo lo suyo, según el sector de la vacante.
+// ------------------------------------------------------------------------------------------------
+export const ESQUEMAS_GUARDIA = ["12x24", "12x36", "otra"] as const;
+export const CEDULA = ["requerida", "no_requerida"] as const;
+export const DIAS_DESCANSO = ["entre_semana", "fin_de_semana", "rotativo"] as const;
+export const NIVELES_ESCOLARES = [
+  "preescolar",
+  "primaria",
+  "secundaria",
+  "preparatoria",
+  "universidad",
+] as const;
+export const DURACIONES_ESCUELA = [
+  "ciclo_completo",
+  "semestre",
+  "incapacidad",
+  "indefinido",
+] as const;
+
+/** Cantidad opcional en pesos, sin exigir el mínimo de un sueldo (p. ej. propinas aproximadas). */
+const pesosOpcional = z
+  .union([z.literal(""), z.string(), z.number()])
+  .optional()
+  .transform((v) => {
+    const s = String(v ?? "").replace(/[,$\s]/g, "");
+    return s === "" ? null : Number(s);
+  })
+  .refine(
+    (v) => v === null || (Number.isInteger(v) && v >= 0 && v <= 1_000_000),
+    "Escribe una cantidad válida",
+  );
+
+export const esquemaCamposSalud = z
+  .object({
+    guardias: casilla,
+    esquemaGuardia: z
+      .union([z.literal(""), z.enum(ESQUEMAS_GUARDIA)])
+      .optional()
+      .transform((v) => (v ? v : null)),
+    horarioGuardia: textoOpcional(80, 2),
+    cedula: z.enum(CEDULA).default("no_requerida"),
+  })
+  .refine((d) => !d.guardias || d.esquemaGuardia !== null, {
+    path: ["esquemaGuardia"],
+    message: "Elige el esquema de la guardia",
+  });
+
+export const esquemaCamposRestaurantes = z.object({
+  propinas: casilla,
+  propinasAprox: pesosOpcional,
+  turnoPartido: casilla,
+  diaDescanso: z.enum(DIAS_DESCANSO).default("rotativo"),
+  transporteCierre: casilla,
+});
+
+export const esquemaCamposEscuelas = z.object({
+  nivel: z.enum(NIVELES_ESCOLARES, { error: "Elige el nivel escolar" }),
+  materia: textoOpcional(80, 2),
+  duracion: z.enum(DURACIONES_ESCUELA).default("indefinido"),
+  inicio: textoOpcional(80, 2),
+});
+
+export type CamposSalud = z.output<typeof esquemaCamposSalud>;
+export type CamposRestaurantes = z.output<typeof esquemaCamposRestaurantes>;
+export type CamposEscuelas = z.output<typeof esquemaCamposEscuelas>;
+export type CamposSector = CamposSalud | CamposRestaurantes | CamposEscuelas;
+
+/** El esquema de campos que le toca a cada sector (el de la vacante, no el de la empresa). */
+export function camposSectorDe(sector: Sector) {
+  switch (sector) {
+    case "salud":
+      return esquemaCamposSalud;
+    case "restaurantes":
+      return esquemaCamposRestaurantes;
+    default:
+      return esquemaCamposEscuelas;
+  }
+}
 
 /** Vacante nueva de quien atiende varias sucursales: además, en cuál. */
 export const esquemaVacanteNueva = esquemaVacantePuesto.extend({

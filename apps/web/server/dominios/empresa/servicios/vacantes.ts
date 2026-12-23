@@ -1,5 +1,6 @@
 import type {
   AccionVacante,
+  CamposSector,
   DatosVacanteCondiciones,
   DatosVacantePuesto,
   DatosVacanteRequisitos,
@@ -153,9 +154,14 @@ export function crearServicioVacantes(deps: {
       await guardar(id, datos);
     },
 
-    async guardarCondiciones(usuarioId: string, id: string, datos: DatosVacanteCondiciones) {
+    async guardarCondiciones(
+      usuarioId: string,
+      id: string,
+      datos: DatosVacanteCondiciones,
+      camposSector?: CamposSector,
+    ) {
       await editable(usuarioId, id);
-      await guardar(id, datos);
+      await guardar(id, camposSector ? { ...datos, camposSector } : datos);
     },
 
     async guardarRequisitos(usuarioId: string, id: string, datos: DatosVacanteRequisitos) {

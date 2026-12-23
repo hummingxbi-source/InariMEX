@@ -80,6 +80,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
           sueldoMax: v.sueldoMax,
           jornada: v.jornada,
           horasSemana: v.horasSemana,
+          camposSector: v.camposSector,
           turno: v.turno,
           horario: v.horario,
           contrato: v.contrato,

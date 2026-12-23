@@ -1,4 +1,12 @@
-import type { Contrato, Grado, Jornada, Prestacion, Sector, Turno } from "@inarimex/esquemas";
+import type {
+  CamposSector,
+  Contrato,
+  Grado,
+  Jornada,
+  Prestacion,
+  Sector,
+  Turno,
+} from "@inarimex/esquemas";
 import {
   IconoCalendario,
   IconoDocumento,
@@ -9,6 +17,7 @@ import {
 } from "./iconos";
 import { inicialesEmpresa } from "./Marca";
 import {
+  detallesSector,
   jornadaConHoras,
   NOMBRE_CONTRATO,
   NOMBRE_EXPERIENCIA,
@@ -30,6 +39,7 @@ export type DatosVistaPrevia = {
   sueldoMax: number | null;
   jornada: Jornada;
   horasSemana: number | null;
+  camposSector: CamposSector | null;
   turno: Turno | null;
   horario: string | null;
   contrato: Contrato | null;
@@ -98,6 +108,17 @@ export function VistaPreviaVacante({ v }: { v: DatosVistaPrevia }) {
             </div>
           ))}
         </dl>
+
+        {detallesSector(v.sector, v.camposSector).length > 0 && (
+          <dl className="grid gap-4 sm:grid-cols-2">
+            {detallesSector(v.sector, v.camposSector).map(({ etiqueta, valor }) => (
+              <div key={etiqueta} className="flex min-w-0 flex-col">
+                <dt className="text-sm text-ink-muted">{etiqueta}</dt>
+                <dd className="font-medium break-words text-navy">{valor}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
 
         {v.descripcion && (
           <section className="flex flex-col gap-1.5">

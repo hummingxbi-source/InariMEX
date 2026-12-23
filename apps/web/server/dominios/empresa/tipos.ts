@@ -1,4 +1,5 @@
 import type {
+  CamposSector,
   Contrato,
   EstadoVacante,
   EstadoVerificacion,
@@ -122,6 +123,8 @@ export type Vacante = {
   jornada: Jornada;
   /** Horas a la semana, o null si no se dijo. */
   horasSemana: number | null;
+  /** Campos propios del sector de la vacante (RF-111), o null si aún no se llenan. Se lee según `sector`. */
+  camposSector: CamposSector | null;
   turno: Turno | null;
   horario: string | null;
   contrato: Contrato | null;

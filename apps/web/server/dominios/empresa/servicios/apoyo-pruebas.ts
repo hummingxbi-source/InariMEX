@@ -40,6 +40,7 @@ export function vacanteDe(campos: Partial<Vacante> = {}): Vacante {
     sueldoMax: 17000,
     jornada: "tiempo_completo",
     horasSemana: null,
+    camposSector: null,
     turno: "matutino",
     horario: null,
     contrato: "planta",

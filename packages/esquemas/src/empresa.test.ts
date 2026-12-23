@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  camposSectorDe,
   esquemaAccionVacante,
+  esquemaCamposEscuelas,
+  esquemaCamposRestaurantes,
+  esquemaCamposSalud,
   esquemaContactoEquipo,
   esquemaDatosFiscales,
   esquemaDomicilio,
@@ -292,6 +296,40 @@ describe("vacante · jornada y salario mínimo (RF-106)", () => {
     expect(errores(esquemaVacanteCondiciones.safeParse({ ...valido, horasSemana: "80" }))).toEqual([
       "horasSemana",
     ]);
+  });
+});
+
+describe("vacante · campos por sector (RF-111)", () => {
+  it("salud: las guardias exigen su esquema y la cédula por defecto no se requiere", () => {
+    expect(errores(esquemaCamposSalud.safeParse({ guardias: "on" }))).toEqual(["esquemaGuardia"]);
+    expect(esquemaCamposSalud.parse({})).toMatchObject({ guardias: false, cedula: "no_requerida" });
+    expect(
+      esquemaCamposSalud.parse({ guardias: "on", esquemaGuardia: "12x36" }).esquemaGuardia,
+    ).toBe("12x36");
+  });
+
+  it("restaurantes: propinas aproximadas opcionales y día de descanso de la lista", () => {
+    const r = esquemaCamposRestaurantes.parse({
+      propinas: "on",
+      propinasAprox: "2,000",
+      diaDescanso: "fin_de_semana",
+    });
+    expect(r.propinasAprox).toBe(2000);
+    expect(r.propinas).toBe(true);
+    expect(errores(esquemaCamposRestaurantes.safeParse({ diaDescanso: "nunca" }))).toEqual([
+      "diaDescanso",
+    ]);
+  });
+
+  it("escuelas: el nivel es obligatorio y la duración tiene valor por defecto", () => {
+    expect(errores(esquemaCamposEscuelas.safeParse({}))).toEqual(["nivel"]);
+    expect(esquemaCamposEscuelas.parse({ nivel: "primaria" }).duracion).toBe("indefinido");
+  });
+
+  it("camposSectorDe elige el esquema según el sector de la vacante", () => {
+    expect(camposSectorDe("salud")).toBe(esquemaCamposSalud);
+    expect(camposSectorDe("restaurantes")).toBe(esquemaCamposRestaurantes);
+    expect(camposSectorDe("escuelas")).toBe(esquemaCamposEscuelas);
   });
 });
 

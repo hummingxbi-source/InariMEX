@@ -1,5 +1,6 @@
 import {
   CONTRATOS,
+  camposSectorDe,
   esquemaVacanteCondiciones,
   JORNADAS,
   type Jornada,
@@ -15,6 +16,7 @@ import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nuc
 import { Opciones } from "../../features/formularios/Opciones";
 import { Seccion } from "../../features/formularios/Seccion";
 import { useValidacion } from "../../features/formularios/useValidacion";
+import { CamposSector } from "../../features/vacantes/CamposSector";
 import {
   IconoCalendario,
   IconoDinero,
@@ -72,6 +74,9 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       {
         id: v.id,
         empresa: empresa.nombreComercial,
+        // El formulario cambia según el sector de la vacante, no el de la empresa (RF-111).
+        sector: v.sector,
+        campos: v.camposSector,
         tarjeta: {
           titulo: v.titulo,
           sueldoMin: v.sueldoMin,
@@ -109,11 +114,17 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     encabezados = acceso.encabezados;
     const id = idDeVacante(params);
     const formulario = await request.formData();
+    const plano = datosDeFormulario(formulario);
+    // Lo base primero, para rechazar una entrada inválida sin pegarle a la base.
     const datos = validar(esquemaVacanteCondiciones, {
-      ...datosDeFormulario(formulario),
+      ...plano,
       prestaciones: formulario.getAll("prestaciones"),
     });
-    await servicioDeVacantes(acceso.sesion, env).guardarCondiciones(acceso.usuario.id, id, datos);
+    const servicio = servicioDeVacantes(acceso.sesion, env);
+    // El sector sale de la vacante (no del navegador): decide qué campos de sector se validan.
+    const vacante = await servicio.obtener(acceso.usuario.id, id);
+    const camposSector = validar(camposSectorDe(vacante.sector), plano);
+    await servicio.guardarCondiciones(acceso.usuario.id, id, datos, camposSector);
     return redirect(rutaPaso(id, "requisitos"), { headers: encabezados });
   } catch (error) {
     return errorConEncabezados(error, encabezados);
@@ -283,6 +294,8 @@ export default function VacanteCondiciones({ loaderData, actionData }: Route.Com
             defaultChecked={valores.mostrarDireccion}
           />
         </Seccion>
+
+        <CamposSector sector={loaderData.sector} campos={loaderData.campos} errores={errores} />
 
         <TarjetaEnVivo empresa={loaderData.empresa} datos={vivo.datos} />
         <Boton type="submit" anchoCompleto cargando={enviando}>
