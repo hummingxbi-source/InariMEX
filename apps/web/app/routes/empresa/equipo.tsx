@@ -59,7 +59,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
           id: i.id,
           correo: i.correo,
           rol: i.rol,
-          sucursal: i.sucursalId ? (nombres.get(i.sucursalId) ?? null) : null,
+          sucursales: i.sucursalIds.flatMap((id) => nombres.get(id) ?? []),
           vencida: new Date(i.venceEn).getTime() <= ahora,
         })),
         solicitudes: e.solicitudes,
@@ -195,7 +195,7 @@ export default function Equipo({ loaderData: d, actionData }: Route.ComponentPro
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate font-medium text-navy">{i.correo}</span>
                   <span className="text-sm text-ink-soft">
-                    {detalle(i.rol, i.sucursal ? [i.sucursal] : [], d.variasSucursales)}
+                    {detalle(i.rol, i.sucursales, d.variasSucursales)}
                   </span>
                   {i.vencida && (
                     <span className="text-sm text-orange-texto">Venció. Invítala otra vez.</span>
@@ -288,7 +288,7 @@ function Solicitud({
             roles={["encargado", "reclutador", "dueno"]}
             rolInicial="encargado"
             sucursales={sucursales}
-            variasALaVez={false}
+            variasALaVez
             campos={campos}
           />
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">

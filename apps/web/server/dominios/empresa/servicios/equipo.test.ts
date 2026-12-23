@@ -36,12 +36,12 @@ function montar(rol: RolEquipo | null, sucursales = ["neza", "metepec"], pista?:
     personas: async () => [persona("nora", "encargado"), persona("raul", "reclutador")],
     invitaciones: async () => [],
     solicitudes: async () => [{ id: "s1", nombre: "Iris", correo: "iris@prueba.test" }],
-    invitar: async (c, r, s) => anotar(`invitar:${c}:${r}:${s}`),
+    invitar: async (c, r, s) => anotar(`invitar:${c}:${r}:${s.join("+") || "ninguna"}`),
     cancelarInvitacion: async (id) => anotar(`cancelar:${id}`),
     asignar: async (id, r, s) => anotar(`asignar:${id}:${r}:${s.join("+")}`),
     quitar: async (id) => anotar(`quitar:${id}`),
     resolverSolicitud: async (id, d) =>
-      anotar(`resolver:${id}:${d ? `${d.rol}:${d.sucursalId}` : "no"}`),
+      anotar(`resolver:${id}:${d ? `${d.rol}:${d.sucursales.join("+") || "ninguna"}` : "no"}`),
     misInvitaciones: async () => [],
     aceptarInvitacion: async (id) => anotar(`aceptar:${id}`),
     miSolicitud: async () => null,
@@ -108,6 +108,19 @@ describe("quién maneja el equipo (RF-104)", () => {
     expect(llamadas).toEqual(["invitar:eva@prueba.test:reclutador:neza"]);
   });
 
+  it("invita y acepta en varias sucursales a la vez (D-081)", async () => {
+    const { servicio, llamadas } = montar("dueno");
+    await servicio.invitar(LAURA, invitar({ rol: "reclutador", sucursales: ["neza", "metepec"] }));
+    await servicio.resolverSolicitud(LAURA, "s1", {
+      rol: "reclutador",
+      sucursales: ["neza", "metepec"],
+    });
+    expect(llamadas).toEqual([
+      "invitar:eva@prueba.test:reclutador:neza+metepec",
+      "resolver:s1:reclutador:neza+metepec",
+    ]);
+  });
+
   it("el dueño invita, asigna varias sucursales, acepta y rechaza", async () => {
     const { servicio, llamadas } = montar("dueno");
     await servicio.invitar(LAURA, invitar({ rol: "dueno", sucursales: [] }));
@@ -115,7 +128,7 @@ describe("quién maneja el equipo (RF-104)", () => {
     await servicio.resolverSolicitud(LAURA, "s1", { rol: "reclutador", sucursales: ["metepec"] });
     await servicio.resolverSolicitud(LAURA, "s1", null);
     expect(llamadas).toEqual([
-      "invitar:eva@prueba.test:dueno:null",
+      "invitar:eva@prueba.test:dueno:ninguna",
       "asignar:raul:encargado:neza+metepec",
       "resolver:s1:reclutador:metepec",
       "resolver:s1:no",

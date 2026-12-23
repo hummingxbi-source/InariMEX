@@ -31,6 +31,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     );
     return data(
       {
+        empresa: empresa.nombreComercial,
         esDueno: empresa.rol === "dueno",
         verificada: empresa.verificada,
         sucursales: sucursales.map((s) => ({
@@ -73,6 +74,7 @@ export default function Sucursales({ loaderData: d }: Route.ComponentProps) {
         agregar={false}
         mostrarEstado
         editable={d.esDueno}
+        empresa={d.empresa}
       />
     </MarcoEmpresa>
   );

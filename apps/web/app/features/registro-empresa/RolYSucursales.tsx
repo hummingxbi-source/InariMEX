@@ -77,7 +77,7 @@ export function RolYSucursales({
   rolInicial: RolEquipo;
   sucursales: { valor: string; texto: string }[];
   elegidas?: string[];
-  /** Al editar se pueden marcar varias; al invitar, una. */
+  /** Casillas (varias) o una sola opción. Invitar, aceptar y editar permiten varias (D-081). */
   variasALaVez: boolean;
   campos: Record<string, string>;
 }) {
@@ -114,6 +114,9 @@ export function RolYSucursales({
         >
           <legend className="mb-2 text-sm font-medium text-ink-soft">
             {variasALaVez ? "¿En qué sucursales?" : "¿En qué sucursal?"}
+            {variasALaVez && (
+              <span className="font-normal text-ink-muted"> Puedes elegir más de una.</span>
+            )}
           </legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {sucursales.map((s) => (
