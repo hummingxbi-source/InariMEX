@@ -212,7 +212,7 @@ export function MapaUbicacion({
 
   // Permissions-Policy se fija al cargar el documento. Si la persona llegó aquí desde una página
   // que no permite la ubicación (como /registro), el navegador la niega sin preguntar. Chrome y
-  // Edge dicen si está permitida: si no, se recarga una vez esta página, que sí la permite (D-079).
+  // Edge dicen si está permitida: si no, se recarga una vez esta página, que sí la permite (D-101).
   useEffect(() => {
     const politica = (
       document as Document & {

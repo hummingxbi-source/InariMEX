@@ -108,7 +108,7 @@ describe("quién maneja el equipo (RF-104)", () => {
     expect(llamadas).toEqual(["invitar:eva@prueba.test:reclutador:neza"]);
   });
 
-  it("invita y acepta en varias sucursales a la vez (D-081)", async () => {
+  it("invita y acepta en varias sucursales a la vez (D-103)", async () => {
     const { servicio, llamadas } = montar("dueno");
     await servicio.invitar(LAURA, invitar({ rol: "reclutador", sucursales: ["neza", "metepec"] }));
     await servicio.resolverSolicitud(LAURA, "s1", {

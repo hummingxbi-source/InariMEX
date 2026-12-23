@@ -85,7 +85,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     encabezados = acceso.encabezados;
     const id = idDeVacante(params);
     const formulario = datosDeFormulario(await request.formData());
-    // Borrar un borrador (D-079): lo confirma en un diálogo antes de llegar aquí.
+    // Borrar un borrador (D-101): lo confirma en un diálogo antes de llegar aquí.
     if (formulario.intento === "borrar") {
       await servicioDeVacantes(acceso.sesion, env).borrarBorrador(acceso.usuario.id, id);
       return redirect("/empresa/vacantes?borrador=borrado", { headers: encabezados });

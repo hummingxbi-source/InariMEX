@@ -10,7 +10,7 @@ export const clasesPeligro = unir(
 
 /**
  * Una acción fuerte (quitar a alguien, borrar un borrador) pide confirmar en un diálogo, con el
- * botón en rojo y lo que va a pasar dicho en corto (D-079). Cancelar es lo más fácil: Esc, tocar
+ * botón en rojo y lo que va a pasar dicho en corto (D-101). Cancelar es lo más fácil: Esc, tocar
  * fuera o el primer botón.
  */
 export function ConfirmarAccion({

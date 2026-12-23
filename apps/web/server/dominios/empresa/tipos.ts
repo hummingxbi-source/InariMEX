@@ -82,7 +82,7 @@ export type InvitacionEnviada = {
   correo: string;
   rol: RolEquipo;
   sucursalId: string | null;
-  /** Todas las sucursales de la invitación, la primera incluida (D-081). */
+  /** Todas las sucursales de la invitación, la primera incluida (D-103). */
   sucursalIds: string[];
   venceEn: string;
 };

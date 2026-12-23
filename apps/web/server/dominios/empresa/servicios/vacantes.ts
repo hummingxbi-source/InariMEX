@@ -193,7 +193,7 @@ export function crearServicioVacantes(deps: {
     },
 
     /**
-     * Borra una vacante que nunca se publicó (D-079). Lo publicado no se borra: se cierra, porque
+     * Borra una vacante que nunca se publicó (D-101). Lo publicado no se borra: se cierra, porque
      * el dato sirve para métricas (RF-22). La base solo deja borrar borradores de tus sucursales.
      */
     async borrarBorrador(usuarioId: string, id: string) {

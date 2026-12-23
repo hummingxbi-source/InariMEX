@@ -131,7 +131,7 @@ export function AnilloCoincidencia({ valor }: { valor: number }) {
 }
 
 /**
- * Un postulante en la bandeja (D-080): su cara o iniciales, lo que más dice de él y qué tanto
+ * Un postulante en la bandeja (D-102): su cara o iniciales, lo que más dice de él y qué tanto
  * coincide con la vacante, en un anillo a la derecha.
  */
 export function TarjetaPostulante({ vacanteId, p }: { vacanteId: string; p: RenglonPostulante }) {

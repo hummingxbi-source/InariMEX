@@ -179,7 +179,7 @@
   scrollbar-color: var(--color-navy-700) transparent;
 }
 
-/* D-079 · Diálogo de confirmación: el fondo se oscurece con la noche de la marca. */
+/* D-101 · Diálogo de confirmación: el fondo se oscurece con la noche de la marca. */
 .dialogo-confirmar::backdrop {
   background: color-mix(in srgb, var(--color-navy-900) 55%, transparent);
 }

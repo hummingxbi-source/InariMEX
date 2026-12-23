@@ -80,7 +80,7 @@ export default function Postulantes({ loaderData }: Route.ComponentProps) {
       detalle={`${total === 1 ? "1 persona se postuló" : `${total} personas se postularon`}. Primero quien más coincide con la vacante.`}
       regresar={{ a: `/empresa/vacantes/${vacante.id}`, texto: vacante.titulo }}
     >
-      {/* El embudo (D-080): cada estado es una casilla con su número grande, sin desplazamiento
+      {/* El embudo (D-102): cada estado es una casilla con su número grande, sin desplazamiento
           horizontal. En celular, tres arriba y dos abajo; en pantalla grande, los cinco en fila.
           Descartados va aparte, más tenue: no es un paso hacia adelante. */}
       <nav aria-label="Estados de los postulantes">

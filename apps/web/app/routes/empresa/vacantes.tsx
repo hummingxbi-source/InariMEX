@@ -44,7 +44,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   }
 }
 
-/** Borrar un borrador desde la lista (D-080); el diálogo ya pidió confirmar. */
+/** Borrar un borrador desde la lista (D-102); el diálogo ya pidió confirmar. */
 export async function action({ request, context }: Route.ActionArgs) {
   const env = context.cloudflare.env;
   let encabezados: Headers | null = null;

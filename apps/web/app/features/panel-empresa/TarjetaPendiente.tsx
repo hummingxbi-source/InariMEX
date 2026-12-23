@@ -13,7 +13,7 @@ const TONOS: Record<TonoPendiente, string> = {
 };
 
 /**
- * Lo que pide atención en el panel (D-079): quién pide entrar, en qué va la verificación, un
+ * Lo que pide atención en el panel (D-101): quién pide entrar, en qué va la verificación, un
  * rechazo. Sustituye al aviso naranja de una línea: ícono en su recuadro, título, una o dos líneas
  * y la acción a la derecha (abajo en celular). Sin franja de color a un lado (RNF-04).
  */

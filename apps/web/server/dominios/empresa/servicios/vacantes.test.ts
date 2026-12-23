@@ -139,7 +139,7 @@ describe("publicar y cambiar de estado (RF-22)", () => {
   });
 });
 
-describe("borrar un borrador (D-079)", () => {
+describe("borrar un borrador (D-101)", () => {
   it("borra su propio borrador", async () => {
     const { s, vacantes, llamadas } = servicio([vacanteDe({ estado: "borrador" })]);
     await s.borrarBorrador(LAURA, vacanteDe().id);

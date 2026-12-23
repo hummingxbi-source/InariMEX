@@ -44,7 +44,7 @@ function Envoltura({
 }
 
 /**
- * Sucursales de la empresa (D-081). Cada tarjeta sigue el mismo orden, para leerlas de un vistazo:
+ * Sucursales de la empresa (D-103). Cada tarjeta sigue el mismo orden, para leerlas de un vistazo:
  *   1. Cabecera: el ícono, el nombre de la sucursal y, debajo, cómo la ven los candidatos; el
  *      estado de la revisión arriba a la derecha, siempre en el mismo lugar.
  *   2. Cuerpo: el domicilio con su pin, y municipio y código postal aparte.

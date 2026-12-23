@@ -1,4 +1,4 @@
--- Parte B · D-081: invitar y aceptar en varias sucursales a la vez.
+-- Parte B · D-103: invitar y aceptar en varias sucursales a la vez.
 begin;
 \ir _apoyo.psql
 \ir _organizacion.psql

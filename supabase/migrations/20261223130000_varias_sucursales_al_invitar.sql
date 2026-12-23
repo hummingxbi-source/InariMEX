@@ -1,4 +1,4 @@
--- D-081 · Invitar o aceptar a alguien en varias sucursales a la vez (por ejemplo, un reclutador de
+-- D-103 · Invitar o aceptar a alguien en varias sucursales a la vez (por ejemplo, un reclutador de
 -- Neza y Metepec). Antes se elegía una y las demás se agregaban al editar a la persona.
 --
 -- `sucursal_id` sigue siendo la primera (la usan la política del encargado y la cancelación); las
@@ -8,7 +8,7 @@
 alter table public.invitaciones_equipo
   add column sucursales_extra uuid[] not null default '{}';
 comment on column public.invitaciones_equipo.sucursales_extra is
-  'Parte B. Sucursales además de sucursal_id (D-081). Validadas por invitar_equipo y aceptar_invitacion_equipo.';
+  'Parte B. Sucursales además de sucursal_id (D-103). Validadas por invitar_equipo y aceptar_invitacion_equipo.';
 
 ---------------------------------------------------------------------------------------------------
 -- Invitar

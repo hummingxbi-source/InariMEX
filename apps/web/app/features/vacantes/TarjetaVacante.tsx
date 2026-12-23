@@ -21,7 +21,7 @@ export type ResumenVacante = {
 const ACTIVAS: readonly EstadoVacante[] = ["publicada", "pausada", "en_revision"];
 
 /**
- * Una vacante en la lista de la empresa (D-080). Cada estado se ve distinto a primera vista:
+ * Una vacante en la lista de la empresa (D-102). Cada estado se ve distinto a primera vista:
  *   - Activa (publicada, pausada, en revisión): la misma cabecera azul marino con el sueldo en
  *     naranja que ve el candidato, para que la empresa reconozca "su" vacante como la verán.
  *   - Borrador: borde punteado sobre papel, como algo a medio hacer, con "Seguir editando" y

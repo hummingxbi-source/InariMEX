@@ -111,7 +111,7 @@ export function errorConEncabezados(error: unknown, encabezados: Headers | null)
  * Por qué en todas y no solo en el domicilio: Permissions-Policy se lee una sola vez, cuando se
  * carga el documento. La app cambia de pantalla sin recargar, así que quien llega al domicilio
  * desde "Tu empresa" sigue con el documento de esa página; si ahí la ubicación estaba apagada,
- * "Usar mi ubicación" fallaba siempre (D-079). Cámara y micrófono siguen apagados.
+ * "Usar mi ubicación" fallaba siempre (D-101). Cámara y micrófono siguen apagados.
  */
 export function encabezadosPrivados({
   loaderHeaders,

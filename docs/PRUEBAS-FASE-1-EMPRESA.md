@@ -32,9 +32,9 @@ Con `empresa-nueva@prueba.test`, recién hecho el `db reset`:
 6. **Revisa y envía.** Todo junto por grupo, con "Cambiar" en cada uno. Toca "Cambiar" en Tu empresa, guarda y vuelve a seguir. "Enviar a revisión" lleva a "Estamos revisando tu empresa" con el zorro y la línea de tiempo.
 7. **Panel.** Entra a `/empresa`: menú lateral en computadora; cambia el ancho a unos 900 px y ves el riel de íconos; a 390 px, la barra de abajo con 4 destinos y "Más" (abre una hoja desde abajo; se cierra tocando fuera o con Esc). El Inicio muestra lo que falta y el primer pendiente es el único botón naranja. Las vacantes ahora viven en "Vacantes".
 8. **Regresar y seguir después.** A media etapa toca "Seguir después": te lleva al Inicio y la lista "Para empezar a contratar" sabe en qué ibas.
-9. **Pantalla grande (D-078).** A 1440 px o más: en el domicilio los campos van a la izquierda y el mapa a la derecha; "Revisa y envía" muestra cuatro tarjetas numeradas, dos por renglón, con "Cambiar" junto a cada título. Con la ventana baja (unos 650 px de alto) el menú lateral cabe completo o se desplaza todo junto, sin barra a media columna.
+9. **Pantalla grande (D-100).** A 1440 px o más: en el domicilio los campos van a la izquierda y el mapa a la derecha; "Revisa y envía" muestra cuatro tarjetas numeradas, dos por renglón, con "Cambiar" junto a cada título. Con la ventana baja (unos 650 px de alto) el menú lateral cabe completo o se desplaza todo junto, sin barra a media columna.
 10. **Vacante en borrador.** En "Revisar y publicar", sin estar verificada, solo aparece "Guardar como borrador": lleva a Vacantes con el aviso verde y la vacante en Borradores. Ya verificada aparecen "Publicar vacante" (naranja) y "Guardar como borrador".
-11. **Correcciones de la hoja (D-079).** Repite las filas que marcaste Falla o Mejorar:
+11. **Correcciones de la hoja (D-101).** Repite las filas que marcaste Falla o Mejorar:
     - R-05 a R-10: el mapa ya debe mostrar calles. Sin internet, en su lugar dice "No pude cargar el mapa" y puedes guardar. Si "Usar mi ubicación" falla, el mensaje dice por qué (permiso, tiempo o ubicación apagada).
     - R-01: escribe un código incorrecto: el campo vibra y queda seleccionado.
     - R-13 y R-18: el RFC dice cuántos caracteres llevas y el celular cuántos dígitos faltan.
@@ -44,8 +44,8 @@ Con `empresa-nueva@prueba.test`, recién hecho el `db reset`:
     - R-29: en Revisar y publicar, "Borrar borrador" pide confirmar y te lleva a Vacantes.
     - R-35: quitar a alguien pide confirmar con botón rojo.
     - R-36: "Tus datos" se ven en gris; "Cambiar mis datos" abre el formulario.
-12. **Tarjetas y bandeja (D-080).** En Vacantes, una activa tiene cabecera azul marino y un borrador borde punteado con "Borrar" (pide confirmar y te deja en Vacantes). En Postulantes, los estados son casillas con su número, sin barra para desplazar, también a 360 px.
-13. **Varias sucursales al invitar (D-081).** Corre `pnpm exec supabase db reset` (hay migración nueva). Con `duena@prueba.test`, en Equipo → Invitar a alguien, elige Reclutador y marca dos sucursales; la invitación muestra las dos y quien la acepta entra a las dos. Lo mismo al aceptar a quien pide entrar.
+12. **Tarjetas y bandeja (D-102).** En Vacantes, una activa tiene cabecera azul marino y un borrador borde punteado con "Borrar" (pide confirmar y te deja en Vacantes). En Postulantes, los estados son casillas con su número, sin barra para desplazar, también a 360 px.
+13. **Varias sucursales al invitar (D-103).** Corre `pnpm exec supabase db reset` (hay migración nueva). Con `duena@prueba.test`, en Equipo → Invitar a alguien, elige Reclutador y marca dos sucursales; la invitación muestra las dos y quien la acepta entra a las dos. Lo mismo al aceptar a quien pide entrar.
 14. **Lo de antes sigue igual:** celular con formato `55 1234 5678`, errores al salir del campo que se quitan al corregir, subir con avance real, cancelar a la mitad con red lenta.
 
 ## 1. Una sucursal, con correo de empresa

@@ -225,7 +225,7 @@ export default function Equipo({ loaderData: d, actionData }: Route.ComponentPro
 }
 
 /**
- * Alguien pide entrar (D-079): quién es, por qué cuidarlo y dos salidas claras. "Dar acceso" abre
+ * Alguien pide entrar (D-101): quién es, por qué cuidarlo y dos salidas claras. "Dar acceso" abre
  * ahí mismo qué podrá hacer y en qué sucursal, sin cambiar de pantalla.
  */
 function Solicitud({

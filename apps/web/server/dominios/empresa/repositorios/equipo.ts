@@ -23,7 +23,7 @@ export type RepositorioEquipo = {
   personas(): Promise<PersonaDeEquipo[]>;
   invitaciones(empresaId: string): Promise<InvitacionEnviada[]>;
   solicitudes(): Promise<SolicitudRecibida[]>;
-  /** La primera sucursal va aparte; las demás, en la lista extra (D-081). Dueño: ninguna. */
+  /** La primera sucursal va aparte; las demás, en la lista extra (D-103). Dueño: ninguna. */
   invitar(correo: string, rol: RolEquipo, sucursales: string[]): Promise<void>;
   cancelarInvitacion(id: string): Promise<void>;
   asignar(perfilId: string, rol: RolEquipo, sucursales: string[]): Promise<void>;

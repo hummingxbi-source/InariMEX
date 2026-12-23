@@ -77,7 +77,7 @@ export function RolYSucursales({
   rolInicial: RolEquipo;
   sucursales: { valor: string; texto: string }[];
   elegidas?: string[];
-  /** Casillas (varias) o una sola opción. Invitar, aceptar y editar permiten varias (D-081). */
+  /** Casillas (varias) o una sola opción. Invitar, aceptar y editar permiten varias (D-103). */
   variasALaVez: boolean;
   campos: Record<string, string>;
 }) {

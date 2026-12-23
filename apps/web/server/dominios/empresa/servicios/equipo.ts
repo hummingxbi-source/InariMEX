@@ -108,7 +108,7 @@ export function crearServicioEquipo(deps: {
       if (empresa.rol === "encargado" && datos.rol !== "reclutador") {
         throw new EntradaInvalida({ rol: "Como encargado solo puedes invitar reclutadores" });
       }
-      // Una o varias a la vez (D-081): un reclutador puede atender Neza y Metepec desde el inicio.
+      // Una o varias a la vez (D-103): un reclutador puede atender Neza y Metepec desde el inicio.
       const sucursales = await sucursalesPara(empresa, datos);
       const personas = await repo.personas();
       if (personas.some((p) => p.correo.toLowerCase() === datos.correo)) {
