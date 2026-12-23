@@ -1,5 +1,5 @@
 import { Boton, clasesBoton, unir } from "@inarimex/ui";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useId, useRef } from "react";
 import { Form } from "react-router";
 
 /** Rojo de la paleta (no-cumple): solo para lo que no se puede deshacer. */
@@ -36,6 +36,7 @@ export function ConfirmarAccion({
   variante?: "contorno" | "texto";
 }) {
   const dialogo = useRef<HTMLDialogElement>(null);
+  const idTitulo = useId();
   return (
     <>
       <button
@@ -55,14 +56,14 @@ export function ConfirmarAccion({
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: Esc ya cierra el diálogo; el clic es en el fondo. */}
       <dialog
         ref={dialogo}
-        aria-labelledby="confirmar-titulo"
+        aria-labelledby={idTitulo}
         onClick={(e) => {
           if (e.target === e.currentTarget) dialogo.current?.close();
         }}
         className="dialogo-confirmar m-auto w-[min(28rem,calc(100%-2rem))] rounded-tarjeta border border-mist bg-paper-2 p-0 text-navy"
       >
         <div className="flex flex-col gap-4 p-6">
-          <h2 id="confirmar-titulo" className="text-xl font-semibold text-balance">
+          <h2 id={idTitulo} className="text-xl font-semibold text-balance">
             {titulo}
           </h2>
           <div className="text-pretty text-ink-soft">{children}</div>

@@ -44,7 +44,8 @@ Con `empresa-nueva@prueba.test`, recién hecho el `db reset`:
     - R-29: en Revisar y publicar, "Borrar borrador" pide confirmar y te lleva a Vacantes.
     - R-35: quitar a alguien pide confirmar con botón rojo.
     - R-36: "Tus datos" se ven en gris; "Cambiar mis datos" abre el formulario.
-12. **Lo de antes sigue igual:** celular con formato `55 1234 5678`, errores al salir del campo que se quitan al corregir, subir con avance real, cancelar a la mitad con red lenta.
+12. **Tarjetas y bandeja (D-080).** En Vacantes, una activa tiene cabecera azul marino y un borrador borde punteado con "Borrar" (pide confirmar y te deja en Vacantes). En Postulantes, los estados son casillas con su número, sin barra para desplazar, también a 360 px.
+13. **Lo de antes sigue igual:** celular con formato `55 1234 5678`, errores al salir del campo que se quitan al corregir, subir con avance real, cancelar a la mitad con red lenta.
 
 ## 1. Una sucursal, con correo de empresa
 

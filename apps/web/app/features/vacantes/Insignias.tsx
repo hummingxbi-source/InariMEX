@@ -16,12 +16,25 @@ const CLASES_ESTADO: Record<EstadoVacante, string> = {
   vencida: "border border-orange-texto text-orange-texto",
 };
 
-export function InsigniaEstado({ estado }: { estado: EstadoVacante }) {
+/** Sobre la cabecera azul marino de una tarjeta activa, los colores claros se invierten. */
+const SOBRE_OSCURO: Partial<Record<EstadoVacante, string>> = {
+  publicada: "bg-paper-2 text-navy",
+  pausada: "border border-sky-300 text-sky-200",
+  en_revision: "bg-sky-200 text-navy",
+};
+
+export function InsigniaEstado({
+  estado,
+  enFondoOscuro = false,
+}: {
+  estado: EstadoVacante;
+  enFondoOscuro?: boolean;
+}) {
   return (
     <span
       className={unir(
         "inline-flex shrink-0 items-center rounded-full px-3 py-1 text-sm font-medium",
-        CLASES_ESTADO[estado],
+        (enFondoOscuro && SOBRE_OSCURO[estado]) || CLASES_ESTADO[estado],
       )}
     >
       {NOMBRE_ESTADO[estado]}

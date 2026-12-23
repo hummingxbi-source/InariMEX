@@ -80,25 +80,41 @@ export default function Postulantes({ loaderData }: Route.ComponentProps) {
       detalle={`${total === 1 ? "1 persona se postuló" : `${total} personas se postularon`}. Primero quien más coincide con la vacante.`}
       regresar={{ a: `/empresa/vacantes/${vacante.id}`, texto: vacante.titulo }}
     >
-      <nav aria-label="Estados" className="-mx-4 overflow-x-auto px-4">
-        <ul className="flex gap-2">
-          {PESTANAS.map((p) => (
-            <li key={p}>
-              <Link
-                to={`?pestana=${p}`}
-                aria-current={p === pestana ? "page" : undefined}
-                className={unir(
-                  "inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 font-medium",
-                  p === pestana
-                    ? "border-navy bg-navy text-paper-2"
-                    : "border-mist bg-paper-2 text-navy hover:border-sky-300",
-                )}
-              >
-                {NOMBRE_PESTANA[p]}
-                <span className="tabular-nums">{cuentas[p]}</span>
-              </Link>
-            </li>
-          ))}
+      {/* El embudo (D-080): cada estado es una casilla con su número grande, sin desplazamiento
+          horizontal. En celular, tres arriba y dos abajo; en pantalla grande, los cinco en fila.
+          Descartados va aparte, más tenue: no es un paso hacia adelante. */}
+      <nav aria-label="Estados de los postulantes">
+        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+          {PESTANAS.map((p) => {
+            const activa = p === pestana;
+            const descarte = p === "descartados";
+            return (
+              <li key={p} className="flex">
+                <Link
+                  to={`?pestana=${p}`}
+                  aria-current={activa ? "page" : undefined}
+                  className={unir(
+                    "presionable flex w-full flex-col justify-between gap-1 rounded-campo border px-3 py-2.5 text-left",
+                    activa
+                      ? "border-navy bg-navy text-paper-2"
+                      : descarte
+                        ? "border-dashed border-mist bg-paper text-ink-muted hover:border-sky-300"
+                        : "border-mist bg-paper-2 text-navy hover:border-sky-300",
+                  )}
+                >
+                  <span
+                    className={unir(
+                      "text-2xl leading-none font-semibold tabular-nums",
+                      activa ? "text-orange-300" : descarte ? "text-ink-muted" : "text-navy",
+                    )}
+                  >
+                    {cuentas[p]}
+                  </span>
+                  <span className="text-sm leading-tight font-medium">{NOMBRE_PESTANA[p]}</span>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </nav>
 

@@ -22,7 +22,7 @@ import { action as accionCondiciones } from "./vacante-condiciones";
 import { action as accionPuesto, loader as cargarPuesto } from "./vacante-puesto";
 import { action as accionRequisitos } from "./vacante-requisitos";
 import { action as accionRevisar } from "./vacante-revisar";
-import { loader as cargarVacantes } from "./vacantes";
+import { action as accionVacantes, loader as cargarVacantes } from "./vacantes";
 import { action as accionVerificacion, loader as cargarVerificacion } from "./verificacion";
 import { action as accionContacto, loader as cargarContacto } from "./verificacion-contacto";
 import { action as accionDomicilio, loader as cargarDomicilio } from "./verificacion-domicilio";
@@ -453,6 +453,7 @@ describe("registro y verificación (RF-95, RF-110)", () => {
       accionMisDatos,
       accionEnviar,
       accionUbicacion,
+      accionVacantes,
     ]) {
       const r = await correr(async () =>
         accion(

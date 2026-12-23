@@ -1,6 +1,7 @@
 import { Aviso, clasesBoton } from "@inarimex/ui";
-import { data, Link } from "react-router";
+import { data, Link, redirect } from "react-router";
 import { servicioDeVacantes } from "../../../server/dominios/empresa";
+import { datosDeFormulario, EntradaInvalida, verificarOrigen } from "../../../server/nucleo";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
 import { NotaZorro } from "../../features/vacantes/NotaZorro";
 import { type ResumenVacante, TarjetaVacante } from "../../features/vacantes/TarjetaVacante";
@@ -9,7 +10,9 @@ import {
   empresaDeLaSesion,
   encabezadosPrivados,
   entrarComoEmpresa,
+  errorConEncabezados,
   errorDeCarga,
+  idDeVacante,
 } from "./acceso.server";
 import { resumirVacantes } from "./vacantes.server";
 
@@ -41,7 +44,36 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   }
 }
 
-function Grupo({ titulo, vacantes }: { titulo: string; vacantes: ResumenVacante[] }) {
+/** Borrar un borrador desde la lista (D-080); el diálogo ya pidió confirmar. */
+export async function action({ request, context }: Route.ActionArgs) {
+  const env = context.cloudflare.env;
+  let encabezados: Headers | null = null;
+  try {
+    verificarOrigen(request);
+    const acceso = await entrarComoEmpresa(request, env);
+    encabezados = acceso.encabezados;
+    const { intento, id } = datosDeFormulario(await request.formData());
+    if (intento !== "borrar")
+      throw new EntradaInvalida({ formulario: "No reconocemos esa acción" });
+    await servicioDeVacantes(acceso.sesion, env).borrarBorrador(
+      acceso.usuario.id,
+      idDeVacante({ id: typeof id === "string" ? id : undefined }),
+    );
+    return redirect("/empresa/vacantes?borrador=borrado", { headers: encabezados });
+  } catch (error) {
+    return errorConEncabezados(error, encabezados);
+  }
+}
+
+function Grupo({
+  titulo,
+  vacantes,
+  borrables = false,
+}: {
+  titulo: string;
+  vacantes: ResumenVacante[];
+  borrables?: boolean;
+}) {
   if (vacantes.length === 0) return null;
   return (
     <section className="flex flex-col gap-3">
@@ -51,7 +83,7 @@ function Grupo({ titulo, vacantes }: { titulo: string; vacantes: ResumenVacante[
       <ul className="grid gap-3 lg:grid-cols-2">
         {vacantes.map((v) => (
           <li key={v.id}>
-            <TarjetaVacante v={v} />
+            <TarjetaVacante v={v} borrable={borrables} />
           </li>
         ))}
       </ul>
@@ -59,7 +91,7 @@ function Grupo({ titulo, vacantes }: { titulo: string; vacantes: ResumenVacante[
   );
 }
 
-export default function Vacantes({ loaderData }: Route.ComponentProps) {
+export default function Vacantes({ loaderData, actionData }: Route.ComponentProps) {
   const { activas, borradores, cerradas, verificada, borrador } = loaderData;
   const sinVacantes = activas.length + borradores.length + cerradas.length === 0;
   return (
@@ -72,6 +104,7 @@ export default function Vacantes({ loaderData }: Route.ComponentProps) {
         </Link>
       }
     >
+      {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
       {borrador === "borrado" && (
         <p className="text-ink-soft" role="status">
           Borré el borrador.
@@ -91,7 +124,7 @@ export default function Vacantes({ loaderData }: Route.ComponentProps) {
         </NotaZorro>
       )}
       <Grupo titulo="Activas" vacantes={activas} />
-      <Grupo titulo="Borradores" vacantes={borradores} />
+      <Grupo titulo="Borradores" vacantes={borradores} borrables />
       {cerradas.length > 0 && (
         <details className="group flex flex-col gap-3">
           <summary className="flex min-h-11 cursor-pointer items-center text-lg font-semibold text-navy">
