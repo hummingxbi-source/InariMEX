@@ -371,7 +371,7 @@ El catálogo completo de avisos está en la sección 6.
 | ID | Requerimiento |
 |---|---|
 | RNF-50 | TypeScript estricto en todo el código. Sin `any` salvo justificado. |
-| RNF-51 | Pruebas: unitarias de reglas de negocio (coincidencia, vigencias, límites de plan), de base de datos (RLS y funciones), y de punta a punta de los 6 flujos críticos: registro candidato, CV + pago, postulación con video, publicar vacante, mover postulante y agendar, suscripción. Corren en cada PR. |
+| RNF-51 | Pruebas: unitarias de reglas de negocio (coincidencia, vigencias, límites de plan), de base de datos (RLS y funciones), y de punta a punta de los 6 flujos críticos: registro candidato, CV + pago, postulación con video, publicar vacante, mover postulante y agendar, suscripción. Corren en cada PR; las de punta a punta, en cada fusión a `main` (D-109). |
 | RNF-52 | Ambientes: local, **staging** (datos de prueba, pagos en modo prueba) y producción. Ningún cambio llega a producción sin pasar por staging. |
 | RNF-53 | Monitoreo de errores en frontend y servidor con alertas al canal del equipo; métricas de rendimiento de usuarios reales. |
 | RNF-54 | Analítica de producto respetuosa de la privacidad: embudos de registro, CV, postulación, publicación y pago. Sin vender ni compartir datos. |
