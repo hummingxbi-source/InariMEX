@@ -50,8 +50,8 @@ export function Layout({ children }: { children: ReactNode }) {
 export default function App() {
   return (
     <>
-      <Outlet />
       <AvisosPwa />
+      <Outlet />
     </>
   );
 }
