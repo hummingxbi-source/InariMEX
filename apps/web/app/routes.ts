@@ -78,6 +78,8 @@ export default [
     index("routes/admin/inicio.tsx"),
     route("segundo-factor", "routes/admin/segundo-factor.tsx"),
     route("tablero", "routes/admin/tablero.tsx"),
+    route("exportar", "routes/admin/exportar.tsx"),
+    route("exportar/:lista", "routes/admin/exportar-lista.ts"),
     route("bitacora", "routes/admin/bitacora.tsx"),
     route("usuarios", "routes/admin/usuarios.tsx"),
     route("usuarios/:id", "routes/admin/usuario.tsx"),

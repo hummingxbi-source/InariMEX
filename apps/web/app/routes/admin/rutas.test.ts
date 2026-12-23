@@ -5,6 +5,8 @@ import { errorConEncabezados, errorDeCarga } from "./acceso.server";
 import { loader as cargarBitacora } from "./bitacora";
 import { loader as cargarDocumento } from "./documento";
 import { action as accionEmpresa, loader as cargarEmpresa } from "./empresa";
+import { loader as cargarExportar } from "./exportar";
+import { action as accionExportar } from "./exportar-lista";
 import { action as accionInicio, loader as cargarInicio } from "./inicio";
 import { action as accionRevision, loader as cargarRevision } from "./revision";
 import { action as accionFactor, loader as cargarFactor } from "./segundo-factor";
@@ -169,6 +171,34 @@ describe("/admin/tablero", () => {
     expect(await estadoDe(accionTablero(await con({ quien, cuerpo: mala })))).toBe(400);
     const origen = "https://sitio-malo.test";
     expect(await estadoDe(accionTablero(await con({ quien, cuerpo, origen })))).toBe(403);
+  });
+});
+
+describe("/admin/exportar", () => {
+  const bajar = async (lista: string, opciones: Parameters<typeof argumentos>[1]) => ({
+    ...(await argumentos(`/admin/exportar/${lista}`, { cuerpo: {}, ...opciones })),
+    params: { lista },
+  });
+
+  it.each<[Quien, string]>([
+    [{ rol: "empresa", aal: "aal2" }, "/empresa"],
+    [{ rol: "candidato", aal: "aal2" }, "/candidato"],
+    [{ rol: "admin" }, "/admin/segundo-factor?siguiente=%2Fadmin%2Fexportar"],
+  ])("sin ser administrador con segundo factor no se ve ni se baja: %j", async (quien, a) => {
+    const args = { ...(await argumentos("/admin/exportar", { quien })), params: {} };
+    expect(await destinoDe(cargarExportar(args))).toBe(a);
+    const destino = await destinoDe(accionExportar(await bajar("candidatos", { quien })));
+    expect(destino).toBe(quien.rol === "admin" ? `${a}%2Fcandidatos` : a);
+  });
+
+  it("no baja una lista que no existe ni lo que pide otro sitio", async () => {
+    const quien: Quien = { rol: "admin", aal: "aal2" };
+    const error = "/admin/exportar?error=1";
+    expect(await destinoDe(accionExportar(await bajar("pagos", { quien })))).toBe(error);
+    const origen = "https://sitio-malo.test";
+    expect(await destinoDe(accionExportar(await bajar("candidatos", { quien, origen })))).toBe(
+      error,
+    );
   });
 });
 

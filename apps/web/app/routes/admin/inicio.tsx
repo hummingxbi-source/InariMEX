@@ -24,7 +24,7 @@ import {
 } from "./acceso.server";
 
 // Lo que espera una decisión: empresas, vacantes y cambios, lo más antiguo primero. PENDIENTE (C):
-// tablero (RF-80) y reportes (RF-82).
+// reportes (RF-82).
 
 export function meta(_: Route.MetaArgs) {
   return [{ title: "Por revisar · InariMex" }, { name: "robots", content: "noindex" }];
@@ -262,6 +262,17 @@ export default function ColaDeVerificacion({ loaderData, actionData }: Route.Com
           className="inline-flex min-h-11 items-center self-start text-sky-600 underline underline-offset-4"
         >
           Ver la bitácora
+        </Link>
+      </section>
+
+      <section className="flex flex-col items-start gap-1">
+        <h2 className="text-xl font-semibold">Exportar</h2>
+        <p className="text-ink-soft">Candidatos, empresas y vacantes, para abrirlos en Excel.</p>
+        <Link
+          to="/admin/exportar"
+          className="inline-flex min-h-11 items-center self-start text-sky-600 underline underline-offset-4"
+        >
+          Bajar una lista
         </Link>
       </section>
 

@@ -105,6 +105,11 @@ const meta = z.coerce
 /** Las metas del tablero (RF-80). */
 export const esquemaMetas = z.object({ empresas: meta, candidatos: meta });
 
+/** Lo que un administrador puede bajar en CSV (RF-85). */
+export const LISTAS = ["candidatos", "empresas", "vacantes"] as const;
+export const esquemaLista = z.enum(LISTAS);
+export type Lista = z.output<typeof esquemaLista>;
+
 /** Filtros de la bitácora. Vienen en la dirección: lo que no sirve se ignora. */
 export const esquemaFiltrosBitacora = z.object({
   tema: z

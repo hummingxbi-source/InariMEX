@@ -32,6 +32,7 @@ const CLAVES = [
   "a",
   "rol",
   "documento",
+  "lista",
 ] as const;
 const CANTIDADES = ["cuentas", "borrados", "registros", "sin_abrir"] as const;
 

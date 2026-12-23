@@ -14,6 +14,7 @@ import { crearRepositorioBitacora } from "./repositorios/bitacora";
 import { crearRepositorioCorreos } from "./repositorios/correo-outbox";
 import { crearRepositorioCuenta } from "./repositorios/cuenta";
 import { crearRepositorioCuentas } from "./repositorios/cuentas";
+import { crearRepositorioExportar } from "./repositorios/exportar";
 import { crearRepositorioLimpieza } from "./repositorios/limpieza";
 import { crearRepositorioLista69b } from "./repositorios/lista-69b";
 import { crearRepositorioModeracion } from "./repositorios/moderacion";
@@ -28,6 +29,7 @@ import { crearServicioAvisos } from "./servicios/avisos";
 import { vaciarCorreos } from "./servicios/correos";
 import { crearServicioCuenta } from "./servicios/cuenta";
 import { crearServicioCuentas } from "./servicios/cuentas";
+import { crearServicioExportar } from "./servicios/exportar";
 import { limpiarDatos } from "./servicios/limpieza";
 import { actualizarLista69b } from "./servicios/lista-69b";
 import { crearServicioModeracion } from "./servicios/moderacion";
@@ -80,6 +82,11 @@ export function servicioDeVerificaciones(sesion: Sesion, env: object) {
 /** Cómo va el piloto contra sus metas. Solo cantidades. */
 export function repositorioDeTablero(sesion: Sesion, env: object) {
   return crearRepositorioTablero(sesion, env);
+}
+
+/** Listas en CSV para el administrador. Cada una queda en la bitácora. */
+export function servicioDeExportar(sesion: Sesion, env: object) {
+  return crearServicioExportar(crearRepositorioExportar(sesion, env));
 }
 
 /** Quién hizo qué y cuándo. Solo se consulta: la base no deja cambiarla. */

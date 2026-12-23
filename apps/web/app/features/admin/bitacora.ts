@@ -95,6 +95,8 @@ export const ACCIONES: Record<Tema, Record<string, Texto>> = {
     "segundo_factor.intento": "Escribió un código del segundo factor",
   },
   sistema: {
+    "datos.exportar": (d) =>
+      `Bajó la lista de ${d.lista}: ${Number(d.registros).toLocaleString("es-MX")} renglones`,
     "config.crear": "Agregó un ajuste",
     "config.editar": "Cambió un ajuste",
     "config.borrar": "Borró un ajuste",
