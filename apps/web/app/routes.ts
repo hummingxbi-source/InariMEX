@@ -21,6 +21,7 @@ export default [
 
   // Parte C · mi cuenta
   route("cuenta", "routes/cuenta/inicio.tsx"),
+  route("cuenta/correo", "routes/cuenta/correo.tsx"),
   route("cuenta/contrasena", "routes/cuenta/contrasena.tsx"),
   route("cuenta/borrar", "routes/cuenta/borrar.tsx"),
   route("cuenta/borrada", "routes/cuenta/borrada.tsx"),
