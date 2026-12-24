@@ -8,6 +8,7 @@ export default [
   route("registro", "routes/(publico)/registro.tsx"),
   route("confirmar", "routes/(publico)/confirmar.tsx"),
   route("entrar", "routes/(publico)/entrar.tsx"),
+  route("entrar/codigo", "routes/(publico)/entrar-codigo.tsx"),
   route("recuperar", "routes/(publico)/recuperar.tsx"),
   route("restablecer", "routes/(publico)/restablecer.tsx"),
   route("vacantes-cerca", "routes/(publico)/vacantes-cerca.tsx"),
