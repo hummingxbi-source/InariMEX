@@ -1,6 +1,6 @@
 import { esquemaIdEquipo, esquemaIdVacante } from "@inarimex/esquemas";
 import { Aviso } from "@inarimex/ui";
-import { data, redirect } from "react-router";
+import { data, Link, redirect } from "react-router";
 import { servicioDeTalento } from "../../../server/dominios/empresa";
 import { NoEncontrado, verificarOrigen } from "../../../server/nucleo";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
@@ -116,6 +116,16 @@ export default function Talento({ loaderData, actionData }: Route.ComponentProps
       detalle="Busca personas por lo que saben, mira su CV e invítalas a tus vacantes."
     >
       <FiltrosTalento valores={filtros} />
+      <p className="text-sm text-ink-soft">
+        ¿Prefieres descubrir perfiles de corrido?{" "}
+        <Link
+          to="/empresa/talento/recorrido"
+          className="font-medium text-sky-600 underline underline-offset-4"
+        >
+          Prueba el recorrido
+        </Link>
+        .
+      </p>
       {error && <Aviso tono="error">{error}</Aviso>}
 
       {resultados.length === 0 ? (

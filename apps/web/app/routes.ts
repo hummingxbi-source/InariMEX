@@ -88,6 +88,7 @@ export default [
       route("cv-abiertos", "routes/empresa/cv-abiertos.tsx"),
       route("pagos", "routes/empresa/pagos.tsx"),
       route("talento", "routes/empresa/talento.tsx"),
+      route("talento/recorrido", "routes/empresa/recorrido.tsx"),
       route("talento/:candidatoId", "routes/empresa/talento-perfil.tsx"),
       route("plan", "routes/empresa/plan.tsx"),
       route("headhunting", "routes/empresa/headhunting.tsx"),
