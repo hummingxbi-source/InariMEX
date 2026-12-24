@@ -17,8 +17,8 @@
     "ensayo:restaurar": "node scripts/ensayo-restauracion.mjs"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
-    "supabase": "3.5.0",
+    "@biomejs/biome": "2.6.11",
+    "supabase": "3.7.0",
     "typescript": "6.0.3"
   }
 }
