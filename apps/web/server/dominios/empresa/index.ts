@@ -1,5 +1,6 @@
 // Dominio empresa (Parte B). Lo que las rutas y otros dominios pueden usar.
 import { NoEncontrado, type Sesion } from "../../nucleo";
+import { crearRepositorioCvAbiertos } from "./repositorios/cv-abiertos";
 import { crearRepositorioDocumentos } from "./repositorios/documentos";
 import { crearRepositorioEmpresa } from "./repositorios/empresa";
 import { crearRepositorioEntrevistas } from "./repositorios/entrevistas";
@@ -15,6 +16,7 @@ import { crearRepositorioPostulantes } from "./repositorios/postulantes";
 import { crearRepositorioTalento } from "./repositorios/talento";
 import { crearRepositorioVacantes } from "./repositorios/vacantes";
 import { crearRepositorioVerificacion } from "./repositorios/verificacion";
+import { crearServicioCvAbiertos } from "./servicios/cv-abiertos";
 import { crearServicioEmpresa } from "./servicios/empresa";
 import { crearServicioEntrevistas } from "./servicios/entrevistas";
 import { crearServicioEstadisticas } from "./servicios/estadisticas";
@@ -29,6 +31,7 @@ import { crearServicioVacantes } from "./servicios/vacantes";
 import { crearServicioVerificacion } from "./servicios/verificacion";
 
 export { reglasEmpresa } from "./permisos";
+export type { ServicioCvAbiertos } from "./servicios/cv-abiertos";
 export type { ServicioEntrevistas } from "./servicios/entrevistas";
 export {
   describirTiempoRespuesta,
@@ -74,6 +77,7 @@ export {
 export type {
   ComparativoSucursal,
   ContactoDePostulante,
+  CvAbierto,
   CvDePostulante,
   Empresa,
   EstadisticasVacante,
@@ -189,6 +193,11 @@ export function servicioDeTalento(sesion: Sesion, env: object) {
 /** Estadísticas por vacante y comparativo de sucursales (EMPRESA-CIERRE 4.5), con su token. */
 export function servicioDeEstadisticas(sesion: Sesion, env: object) {
   return crearServicioEstadisticas({ repo: crearRepositorioEstadisticas(sesion, env) });
+}
+
+/** Registro de quién abrió qué CV (EMPRESA-CIERRE 4.4, regla 11), solo para el dueño. */
+export function servicioDeCvAbiertos(sesion: Sesion, env: object) {
+  return crearServicioCvAbiertos({ repo: crearRepositorioCvAbiertos(sesion, env) });
 }
 
 /** Planes y prueba gratis (RF-50, RF-51), con el token de la empresa. */

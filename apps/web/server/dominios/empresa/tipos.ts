@@ -339,6 +339,18 @@ export type EstadisticasVacante = {
   plazas: number;
 };
 
+/** Un CV abierto, en el registro del dueño (EMPRESA-CIERRE 4.4, regla 11). Sin contacto. */
+export type CvAbierto = {
+  id: number;
+  candidatoId: string;
+  candidato: string | null;
+  /** Quién lo abrió; null si esa persona ya salió de la empresa. */
+  quien: string | null;
+  sucursal: string | null;
+  origen: "postulacion" | "base";
+  fecha: string;
+};
+
 /** Un renglón del comparativo entre sucursales (EMPRESA-REGISTRO 4). Solo lo ve el dueño. */
 export type ComparativoSucursal = {
   sucursalId: string;
