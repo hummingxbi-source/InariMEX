@@ -409,6 +409,19 @@ const cuenta = z
     };
   });
 
+const accesoCambiado = z.object({ que: z.enum(["contrasena"]) }).transform(
+  (): Contenido => ({
+    asunto: "Cambió la contraseña de tu cuenta de InariMex",
+    titulo: "Cambió tu contraseña",
+    parrafos: [
+      "Si fuiste tú, no tienes que hacer nada.",
+      "Si no fuiste tú, crea una nueva ahora mismo con el botón. Así, quien haya entrado tendrá que salir.",
+    ],
+    boton: { texto: "No fui yo", ruta: "/recuperar" },
+    pie: "Te escribimos para cuidar tu cuenta de InariMex. Nunca te pediremos tu contraseña.",
+  }),
+);
+
 const reporte = z.object({ vacante: nombre.nullable(), mensaje: nombre }).transform(
   (d): Contenido => ({
     asunto: `Revisamos un reporte sobre ${d.vacante ?? "una de tus vacantes"}`,
@@ -500,4 +513,5 @@ export const AVISOS = {
   revision_resuelta: revision,
   cuenta_cambiada: cuenta,
   reporte_resuelto: reporte,
+  acceso_cambiado: accesoCambiado,
 };

@@ -7,7 +7,7 @@
 - **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
 - **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
 
-Última actualización: 23 dic 2026 (D-118: registros sin datos personales; D-117: búsqueda de secretos; D-116: accesibilidad automática; D-115: peso de las pantallas; D-114: permisos en toda ruta; D-113: manual de operación; D-112: páginas de error; D-111: vista previa pública; D-110: sucursales en el correo de invitación; D-109: pruebas de punta a punta; D-108: pesos de la coincidencia; D-101 a D-106: cierre de la Fase 1 y Fase 2 de vacantes de la Parte B; D-078 a D-100: panel, avisos y correos de la Parte C; D-072 a D-077: rediseño del registro y del panel de empresa). El cierre de la parte Empresa está en [`EMPRESA-CIERRE.md`](EMPRESA-CIERRE.md) y lo que cambia para A y C en [`PEDIDOS-DE-B-PARA-A-Y-C.md`](PEDIDOS-DE-B-PARA-A-Y-C.md).
+Última actualización: 23 dic 2026 (D-119: Mi cuenta y cambiar contraseña; D-118: registros sin datos personales; D-117: búsqueda de secretos; D-116: accesibilidad automática; D-115: peso de las pantallas; D-114: permisos en toda ruta; D-113: manual de operación; D-112: páginas de error; D-111: vista previa pública; D-110: sucursales en el correo de invitación; D-109: pruebas de punta a punta; D-108: pesos de la coincidencia; D-101 a D-106: cierre de la Fase 1 y Fase 2 de vacantes de la Parte B; D-078 a D-100: panel, avisos y correos de la Parte C; D-072 a D-077: rediseño del registro y del panel de empresa). El cierre de la parte Empresa está en [`EMPRESA-CIERRE.md`](EMPRESA-CIERRE.md) y lo que cambia para A y C en [`PEDIDOS-DE-B-PARA-A-Y-C.md`](PEDIDOS-DE-B-PARA-A-Y-C.md).
 
 ---
 
@@ -27,6 +27,7 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-119 | 23 dic | Curiel (C) | **Mi cuenta y cambiar mi contraseña (RF-06).** `/cuenta` junta lo de la cuenta para candidato y empresa: contraseña, correos que recibe y borrarla.<br>• Para cambiarla se pide la actual. Se avisa por correo y en la app, también si se cambió con "Olvidé mi contraseña", y queda en la bitácora sin la contraseña. Ese correo no se puede apagar.<br>• **Los demás dispositivos salen en menos de una hora, no al momento:** es lo que dura el pase que ya tenían. Cerrarlos al instante costaría una consulta más en cada petición.<br>• Falta que A y B enlacen `/cuenta` desde sus pantallas | `c/cambiar-contrasena` |
 | D-118 | 23 dic | Curiel (C) | **Los registros ya no guardan datos personales (RNF-38).** `server/nucleo/registro.ts` limpia todo lo que pase por `console` en el Worker: correos, teléfonos, CURP, RFC, tokens y campos como `nombre` o `domicilio`. No tienen que cambiar nada en su código.<br>• **Cloudflare iba a guardar la dirección completa** de cada visita, con lo que se buscara en ella. Ahora corta lo que va después del `?`.<br>• **Un nombre escrito dentro de un texto no se puede reconocer:** no lo pongan en el mensaje de un error.<br>• Cloudflare sigue guardando la IP, que sirve para investigar un abuso | `c/registros-sin-datos` |
 | D-117 | 23 dic | Curiel (C) | **El CI busca llaves y contraseñas en cada PR (RNF-37).** `pnpm secretos` revisa los archivos y todo el historial, porque el repo es público y borrar una llave en otro commit no la quita.<br>• **Hoy no hay ninguna**, tampoco en las ramas viejas.<br>• **Reconoce** Supabase, Resend, GitHub, Google, Amazon, pagos, llaves privadas, bases de datos y archivos `.env`. Un servicio nuevo necesita su regla en `scripts/buscar-secretos.mjs`.<br>• **Si falla con una de verdad:** primero se cambia la llave (`docs/operacion.md`) | `c/buscar-secretos` |
 | D-116 | 23 dic | Curiel (C) | **Accesibilidad revisada sola en cada fusión a `main` (RNF-06), y antes con `pnpm e2e`.** `e2e/plataforma/accesibilidad.spec.ts` abre las pantallas de acceso, avisos, cuenta y administración, en celular y computadora, y falla con: errores WCAG 2.2 AA que detecta axe, controles de menos de 44 px, pantallas que se salen a lo ancho y foco que no se ve con el teclado.<br>• **Arreglado en C:** diez enlaces medían 24 px de alto y las preguntas de `/vacantes-cerca` no tenían título para lector de pantalla.<br>• **No sustituye** probar con un lector de pantalla | `c/accesibilidad` |
@@ -276,6 +277,8 @@
 
 ### Para Juan Pablo (B)
 
+- [ ] **Enlaza `/cuenta` desde el inicio de la empresa (D-119).** Ya funciona para empresa, con tu marco. Puede ir donde hoy está "Borrar mi cuenta", si lo tienes enlazado. (Curiel, 23 dic)
+
 - [ ] **Revisa la accesibilidad de tus pantallas (D-116).** Copia una prueba de `e2e/plataforma/accesibilidad.spec.ts` a `e2e/empresa/` con tus direcciones. `/empresa/empezar` y `/empresa/acceso` salieron bien en celular; las que piden empresa verificada no las revisé. (Curiel, 23 dic)
 
 - [ ] **`postulantes.tsx` mete código del servidor al navegador (D-115).** La pantalla usa `PESTANAS`, de `server/dominios/empresa`. Pásala a `packages/esquemas` o mándala desde el loader, y quítala de `PENDIENTES` en `app/servidor-fuera-del-navegador.test.ts`. No expone llaves. Además, `/empresa/verificacion` pesa 167 de 170 KB: lo próximo que le agregues, cárgalo con `lazy()`. (Curiel, 23 dic)
@@ -311,6 +314,8 @@
 - [ ] Para la bandeja: hoy RLS no deja que una empresa lea `candidatos`, `experiencias` ni `formaciones`. El acceso llega con `puede_ver_perfil` de C, más una política nueva en las tablas de A que A agrega. Pídanlo aquí cuando lo necesiten. (Emmanuel, 8 dic)
 
 ### Para Emmanuel (A)
+
+- [ ] **Enlaza `/cuenta` desde el inicio del candidato (D-119).** Ahí están contraseña, correos y borrar la cuenta. (Curiel, 23 dic)
 
 - [ ] **Accesibilidad de tus pantallas (D-116, RNF-06).** Revisé nueve en celular. (1) El logo de `MarcoCandidato.tsx` ("Ir a mi inicio") mide 36 px de alto y debe medir 44: con `className="flex min-h-11 items-center"` queda; después quita `PENDIENTES` de `e2e/plataforma/accesibilidad.spec.ts`. (2) "Saltar y empezar mi CV" mide 40 y "← Vacantes para ti" 24. (3) `/candidato` recién creada la cuenta no tiene `h1`. (4) La marca de agua del CV sale con poco contraste; es a propósito, exclúyela en tu prueba. Copia una prueba de ese archivo a `e2e/candidato/`. (Curiel, 23 dic)
 

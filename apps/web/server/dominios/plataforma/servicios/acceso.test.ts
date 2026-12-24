@@ -22,6 +22,7 @@ function preparar(cambios: Partial<RepositorioAuth> = {}, humano = true) {
       ok: true as const,
       tokens: tokensDe({ rol: "empresa", exp: EXP }),
     })),
+    cambiarContrasena: vi.fn(async () => ({ ok: false as const, motivo: "otro" as const })),
     registrarCuenta: vi.fn(async () => ({ ok: true as const })),
     confirmarCorreo: vi.fn(async () => ({
       ok: true as const,
