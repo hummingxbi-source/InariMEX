@@ -49,11 +49,13 @@ export type RepositorioAuth = {
     cuenta: CuentaNueva,
   ): Promise<{ ok: true } | { ok: false; motivo: "contrasena_debil" | "limite" | "otro" }>;
   confirmarCorreo(tokenHash: string): Promise<ResultadoConTokens<"enlace_invalido">>;
-  /** El mismo correo de confirmación trae un código de 6 números para no salir de la app. */
+  /** El código de 6 números del correo de confirmación o del de entrar: Supabase no los distingue. */
   confirmarConCodigo(
     correo: string,
     codigo: string,
   ): Promise<ResultadoConTokens<"enlace_invalido">>;
+  /** Manda un código para entrar sin contraseña. No dice si la cuenta existe ni la crea. */
+  pedirCodigo(correo: string): Promise<void>;
   /** Vuelve a mandar el correo de confirmación. No dice si la cuenta existe. */
   reenviarConfirmacion(
     correo: string,
@@ -224,6 +226,17 @@ export function crearRepositorioAuth(env: object): RepositorioAuth {
       });
       if (error || !data.session) return { ok: false, motivo: "enlace_invalido" };
       return { ok: true, tokens: data.session };
+    },
+
+    async pedirCodigo(correo) {
+      const { error } = await clienteDeAuth(env).auth.signInWithOtp({
+        email: correo,
+        options: { shouldCreateUser: false },
+      });
+      // `otp_disabled` es que no hay cuenta con ese correo: es normal y no se anota.
+      if (error && error.code !== "otp_disabled") {
+        console.warn("auth_codigo_fallo", { codigo: error.code, estado: error.status });
+      }
     },
 
     async reenviarConfirmacion(correo, urlDeRegreso) {

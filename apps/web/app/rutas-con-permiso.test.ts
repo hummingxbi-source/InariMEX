@@ -30,6 +30,8 @@ const SIN_PERMISO: Record<string, string> = {
   "(publico)/confirmar.tsx#action": "Enlace del correo",
   "(publico)/entrar.tsx#loader": "Iniciar sesión",
   "(publico)/entrar.tsx#action": "Iniciar sesión",
+  "(publico)/entrar-codigo.tsx#loader": "Iniciar sesión con un código",
+  "(publico)/entrar-codigo.tsx#action": "Iniciar sesión con un código",
   "(publico)/recuperar.tsx#loader": "Recuperar la contraseña",
   "(publico)/recuperar.tsx#action": "Recuperar la contraseña",
   "(publico)/restablecer.tsx#loader": "Contraseña nueva: el permiso es el enlace del correo",

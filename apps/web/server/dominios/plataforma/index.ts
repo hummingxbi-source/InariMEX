@@ -12,6 +12,7 @@ import { crearRepositorioAuth } from "./repositorios/auth";
 import { crearRepositorioAvisos } from "./repositorios/avisos";
 import { avisarAdministradores } from "./repositorios/avisos-admin";
 import { crearRepositorioBitacora } from "./repositorios/bitacora";
+import { crearRepositorioCodigos } from "./repositorios/codigos";
 import { crearRepositorioCoincidencia } from "./repositorios/coincidencia";
 import { crearRepositorioCorreos } from "./repositorios/correo-outbox";
 import { crearRepositorioCuenta } from "./repositorios/cuenta";
@@ -68,6 +69,7 @@ export function servicioDeAcceso(env: object & { LIMITE_ACCESO?: Limitador }, ur
     auth: crearRepositorioAuth(env),
     verificarHumano: (token, ip) => verificarTurnstile(token, TURNSTILE_SECRETO, ip),
     limitar: crearLimite(env.LIMITE_ACCESO, "acceso"),
+    codigos: crearRepositorioCodigos(env),
     urlBase,
   });
 }

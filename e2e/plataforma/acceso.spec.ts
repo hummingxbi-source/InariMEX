@@ -50,6 +50,23 @@ test("quien no confirmó su correo puede pedir otro código al entrar", async ({
   await entrar(page, persona);
   await expect(page.getByText("Tu cuenta todavía no está confirmada.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Mandarme el código" })).toBeVisible();
+
+  // Entrar con un código también confirma, y su contraseña sigue siendo la misma.
+  const primero = await codigoDelCorreo(persona.correo);
+  await page.goto(`/entrar/codigo?correo=${persona.correo}`);
+  await esperarTurnstile(page);
+  await page.getByRole("button", { name: "Mandarme el código" }).click();
+  await expect(page.getByRole("heading", { name: "Revisa tu correo" })).toBeVisible();
+  let codigo = primero;
+  await expect(async () => {
+    codigo = await codigoDelCorreo(persona.correo);
+    expect(codigo).not.toBe(primero);
+  }).toPass();
+  await page.getByLabel("Código de 6 números").fill(codigo);
+  await expect(page).toHaveURL("/candidato");
+  await page.context().clearCookies();
+  await entrar(page, persona, "/avisos");
+  await expect(page).toHaveURL("/avisos");
 });
 
 test("recuperar la contraseña con el enlace del correo", async ({ page, cuentas }) => {
@@ -97,4 +114,34 @@ test("después de varios intentos seguidos hay que esperar", async ({ page, cuen
   while (!(await intentar()) && intentos <= 11) intentos++;
   expect(intentos).toBeGreaterThan(5);
   expect(intentos).toBeLessThanOrEqual(11);
+});
+
+test("entrar con un código por correo, sin contraseña", async ({ page, cuentas }) => {
+  const cuenta = await cuentas.crear("candidato");
+  await page.goto("/entrar?siguiente=%2Favisos");
+  await page.getByLabel("Correo").fill(cuenta.correo);
+  await page.getByRole("link", { name: "Entrar con un código por correo" }).click();
+  await expect(page.getByLabel("Correo")).toHaveValue(cuenta.correo);
+  await esperarTurnstile(page);
+  await page.getByLabel("Recordarme en este dispositivo").uncheck();
+  await page.getByRole("button", { name: "Mandarme el código" }).click();
+  await expect(page.getByRole("heading", { name: "Revisa tu correo" })).toBeVisible();
+
+  const codigo = await codigoDelCorreo(cuenta.correo);
+  await page.getByLabel("Código de 6 números").fill(codigo === "111111" ? "222222" : "111111");
+  await expect(page.getByText("Ese código no coincide o ya venció.")).toBeVisible();
+  await page.getByLabel("Código de 6 números").fill(codigo);
+  await expect(page).toHaveURL("/avisos");
+  const cookie = (await page.context().cookies()).find((c) => c.name === "__Host-sesion");
+  expect(cookie?.expires, "sin recordar se cierra con el navegador").toBe(-1);
+});
+
+test("pedir un código no dice si la cuenta existe", async ({ page, cuentas }) => {
+  const nadie = cuentas.nueva();
+  await page.goto(`/entrar/codigo?correo=${nadie.correo}`);
+  await esperarTurnstile(page);
+  await page.getByRole("button", { name: "Mandarme el código" }).click();
+  await expect(page.getByRole("heading", { name: "Revisa tu correo" })).toBeVisible();
+  await page.getByLabel("Código de 6 números").fill("123456");
+  await expect(page.getByText("Ese código no coincide o ya venció.")).toBeVisible();
 });
