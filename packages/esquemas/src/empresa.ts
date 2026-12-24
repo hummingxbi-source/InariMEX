@@ -611,11 +611,30 @@ export type ModalidadEntrevista = (typeof MODALIDADES_ENTREVISTA)[number];
 
 const UNA_HORA = 60 * 60 * 1000;
 
+/**
+ * Una fecha y hora que el formulario manda como `datetime-local` ("2026-01-15T10:00"), sin zona.
+ * Se interpreta en la hora del centro de México (UTC-6, sin horario de verano desde 2023), que es
+ * donde opera InariMex. Así el servidor (en UTC) no la corre 6 horas.
+ */
+const fechaHoraMexico = z
+  .string({ error: "Elige la fecha y la hora" })
+  .trim()
+  .min(1, { error: "Elige la fecha y la hora" })
+  .transform((s, ctx) => {
+    const texto = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s) ? `${s}:00-06:00` : s;
+    const fecha = new Date(texto);
+    if (Number.isNaN(fecha.getTime())) {
+      ctx.addIssue({ code: "custom", error: "Elige una fecha y una hora válidas" });
+      return z.NEVER;
+    }
+    return fecha;
+  });
+
 /** Agendar una entrevista (RF-43). La base revisa el domicilio verificado y el enlace de video. */
 export const esquemaAgendarEntrevista = z
   .object({
     modalidad: z.enum(MODALIDADES_ENTREVISTA, { error: "Elige cómo será la entrevista" }),
-    iniciaEn: z.coerce.date({ error: "Elige la fecha y la hora" }),
+    iniciaEn: fechaHoraMexico,
     duracionMin: z.coerce
       .number()
       .int()
@@ -658,7 +677,7 @@ export type DatosAgendarEntrevista = z.output<typeof esquemaAgendarEntrevista>;
 
 /** Reprogramar una entrevista (RF-43): solo cambia la fecha y la hora. */
 export const esquemaReprogramarEntrevista = z
-  .object({ iniciaEn: z.coerce.date({ error: "Elige la fecha y la hora" }) })
+  .object({ iniciaEn: fechaHoraMexico })
   .refine((d) => d.iniciaEn.getTime() > Date.now() + UNA_HORA, {
     error: "Elige una hora al menos una hora adelante",
     path: ["iniciaEn"],

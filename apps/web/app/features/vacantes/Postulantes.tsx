@@ -99,6 +99,8 @@ export type RenglonPostulante = {
   ultimaExperiencia: string | null;
   experiencia: string;
   tieneFoto: boolean;
+  /** RN-15: false = no cumple las preguntas de descarte (no se rechaza, se marca). */
+  cumpleDescarte?: boolean | null;
 };
 
 /** Qué tanto coincide, como un anillo que se llena en naranja: se compara de un vistazo. */
@@ -154,6 +156,11 @@ export function TarjetaPostulante({ vacanteId, p }: { vacanteId: string; p: Reng
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="font-semibold text-navy">{p.nombre ?? "Sin nombre"}</h3>
           <InsigniaPostulante estado={p.estado} />
+          {p.cumpleDescarte === false && (
+            <span className="inline-flex shrink-0 items-center rounded-full border border-mist px-2.5 py-0.5 text-sm font-medium text-ink-muted">
+              No cumple
+            </span>
+          )}
         </div>
         <p className="text-ink-soft">{[p.experiencia, p.municipio].filter(Boolean).join(" · ")}</p>
         {p.ultimaExperiencia && (

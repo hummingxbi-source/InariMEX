@@ -44,8 +44,15 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
       acceso.usuario.id,
       idDeVacante(params),
     );
-    const pedida = new URL(request.url).searchParams.get("pestana");
+    const url = new URL(request.url);
+    const pedida = url.searchParams.get("pestana");
     const pestana: Pestana = PESTANAS.includes(pedida as Pestana) ? (pedida as Pestana) : "nuevos";
+    // RF-40 · "Solo quienes cumplen" está activo por defecto. Null = la vacante no tenía preguntas.
+    const soloCumplen = url.searchParams.get("cumplen") !== "0";
+    const deLaPestana = b.postulantes[pestana];
+    const visibles = soloCumplen
+      ? deLaPestana.filter((p) => p.cumpleDescarte !== false)
+      : deLaPestana;
     return data(
       {
         empresa: empresa.nombreComercial,
@@ -53,7 +60,9 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
         pestana,
         cuentas: b.cuentas,
         total: PESTANAS.reduce((s, p) => s + b.cuentas[p], 0),
-        postulantes: b.postulantes[pestana].map((p) => ({
+        soloCumplen,
+        ocultosPorFiltro: deLaPestana.length - visibles.length,
+        postulantes: visibles.map((p) => ({
           postulacionId: p.postulacionId,
           estado: p.estado,
           coincidencia: p.coincidencia,
@@ -61,6 +70,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
           municipio: p.municipio,
           ultimaExperiencia: p.ultimaExperiencia,
           tieneFoto: p.tieneFoto,
+          cumpleDescarte: p.cumpleDescarte,
           experiencia: textoExperiencia(p.mesesExperiencia, p.sinExperiencia),
         })),
       },
@@ -72,7 +82,8 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
 }
 
 export default function Postulantes({ loaderData }: Route.ComponentProps) {
-  const { vacante, pestana, cuentas, total, postulantes } = loaderData;
+  const { vacante, pestana, cuentas, total, postulantes, soloCumplen, ocultosPorFiltro } =
+    loaderData;
   return (
     <MarcoEmpresa
       empresa={loaderData.empresa}
@@ -117,6 +128,24 @@ export default function Postulantes({ loaderData }: Route.ComponentProps) {
           })}
         </ul>
       </nav>
+
+      {(ocultosPorFiltro > 0 || !soloCumplen) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span className="text-ink-soft">
+            {soloCumplen
+              ? ocultosPorFiltro === 1
+                ? "Ocultamos 1 persona que no cumple los requisitos."
+                : `Ocultamos ${ocultosPorFiltro} personas que no cumplen los requisitos.`
+              : "Mostrando a todos, cumplan o no."}
+          </span>
+          <Link
+            to={`?pestana=${pestana}${soloCumplen ? "&cumplen=0" : ""}`}
+            className="font-medium text-sky-600 underline-offset-4 hover:underline"
+          >
+            {soloCumplen ? "Ver a todos" : "Solo quienes cumplen"}
+          </Link>
+        </div>
+      )}
 
       {postulantes.length === 0 ? (
         total === 0 ? (
