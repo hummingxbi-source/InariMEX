@@ -35,7 +35,10 @@ export function crearServicioFacturas({ repo }: DependenciasFacturas) {
     },
 
     /** Bytes del PDF o el XML de una factura. "No encontrada" si no la puedes ver o aún no está. */
-    async archivo(id: string, tipo: "pdf" | "xml"): Promise<{ bytes: ArrayBuffer; tipoMime: string }> {
+    async archivo(
+      id: string,
+      tipo: "pdf" | "xml",
+    ): Promise<{ bytes: ArrayBuffer; tipoMime: string }> {
       const archivo = await repo.archivo(id, tipo);
       if (!archivo) throw new NoEncontrado();
       return archivo;

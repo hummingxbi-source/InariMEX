@@ -184,10 +184,7 @@ export default function InicioEmpresa({ loaderData: d }: Route.ComponentProps) {
       )}
 
       {d.tasa && (
-        <Aviso
-          tono={d.tasa.respondeMayoria ? "exito" : "info"}
-          titulo="Qué tan rápido respondes"
-        >
+        <Aviso tono={d.tasa.respondeMayoria ? "exito" : "info"} titulo="Qué tan rápido respondes">
           {d.tasa.frase}
         </Aviso>
       )}

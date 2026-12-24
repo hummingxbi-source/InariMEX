@@ -70,11 +70,16 @@ export function EstadisticasVacante({ stats }: { stats: DatosEstadisticas }) {
                 <div key={e.clave} className="grid grid-cols-[7rem_1fr_1.75rem] items-center gap-3">
                   <dt className="text-sm text-ink-soft">{e.nombre}</dt>
                   <dd>
-                    <svg aria-hidden="true" className="block h-2 w-full overflow-hidden rounded-full bg-mist">
+                    <svg
+                      aria-hidden="true"
+                      className="block h-2 w-full overflow-hidden rounded-full bg-mist"
+                    >
                       <rect width={`${ancho}%`} height="100%" rx="4" className="fill-sky-500" />
                     </svg>
                   </dd>
-                  <span className="text-right text-sm font-semibold text-navy tabular-nums">{n}</span>
+                  <span className="text-right text-sm font-semibold text-navy tabular-nums">
+                    {n}
+                  </span>
                 </div>
               );
             })}

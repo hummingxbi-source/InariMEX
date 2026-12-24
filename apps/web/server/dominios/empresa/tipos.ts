@@ -339,6 +339,19 @@ export type EstadisticasVacante = {
   plazas: number;
 };
 
+/** Un reporte que pausó a la empresa, como lo ve ella (EMPRESA-CIERRE 3.3). Sin quién reportó. */
+export type ReportePausa = {
+  id: string;
+  nivel: "peligro" | "engano" | "otro";
+  motivo: string;
+  afecta: "vacante" | "sucursal";
+  afectado: string;
+  estadoSeguridad: string;
+  ocurrioEn: string | null;
+  creadoEn: string;
+  respondido: boolean;
+};
+
 /** Una solicitud de factura (EMPRESA-CIERRE 5.3). La crea C al pagar; Luis sube el PDF y el XML. */
 export type SolicitudFactura = {
   id: string;

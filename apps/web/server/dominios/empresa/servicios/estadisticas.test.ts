@@ -41,9 +41,9 @@ describe("describirTasaDeRespuesta (insignia tipo Indeed, EMPRESA-CIERRE 4.5)", 
   });
 
   it("justo en el 51% cuenta como mayoría", () => {
-    expect(describirTasaDeRespuesta({ total: 100, respondidas: 51, porcentaje: 51 }).respondeMayoria).toBe(
-      true,
-    );
+    expect(
+      describirTasaDeRespuesta({ total: 100, respondidas: 51, porcentaje: 51 }).respondeMayoria,
+    ).toBe(true);
   });
 
   it("por debajo del umbral anima a contestar más, con su porcentaje", () => {

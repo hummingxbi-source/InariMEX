@@ -32,7 +32,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   try {
     const { plan } = await servicioDePlanes(acceso.sesion, env).resumen();
     // El recorrido lo incluye solo el plan con exploración (10.2 #3, por defecto el mayor).
-    if (!plan || !plan.exploracion) {
+    if (!plan?.exploracion) {
       return data(
         { empresa: empresa.nombreComercial, bloqueado: true as const },
         { headers: acceso.encabezados },
@@ -133,7 +133,8 @@ export default function Recorrido({ loaderData, actionData }: Route.ComponentPro
       {error && <Aviso tono="error">{error}</Aviso>}
       {perfiles.length === 0 ? (
         <NotaZorro>
-          Por ahora no tengo más perfiles para mostrarte. Vuelve pronto: la base crece todos los días.
+          Por ahora no tengo más perfiles para mostrarte. Vuelve pronto: la base crece todos los
+          días.
         </NotaZorro>
       ) : (
         <>

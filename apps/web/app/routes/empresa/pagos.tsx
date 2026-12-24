@@ -35,9 +35,6 @@ const FECHA = new Intl.DateTimeFormat("es-MX", {
   year: "numeric",
   timeZone: "America/Mexico_City",
 });
-const nombreUso = (clave: string | null) =>
-  USOS_CFDI.find((u) => u.clave === clave)?.texto ?? null;
-
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const acceso = await entrarComoEmpresa(request, env);
@@ -51,7 +48,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         empresa: empresa.nombreComercial,
         guardado: new URL(request.url).searchParams.get("uso") === "guardado",
         datos: datos
-          ? { rfcId: datos.rfcId, rfc: datos.rfc, razonSocial: datos.razonSocial, usoCfdi: datos.usoCfdi }
+          ? {
+              rfcId: datos.rfcId,
+              rfc: datos.rfc,
+              razonSocial: datos.razonSocial,
+              usoCfdi: datos.usoCfdi,
+            }
           : null,
         facturas: lista.map((f) => ({
           id: f.id,
@@ -107,15 +109,18 @@ export default function Pagos({ loaderData, actionData }: Route.ComponentProps) 
           <Tarjeta>
             <p className="text-sm text-ink-soft">
               Tus facturas salen a nombre de{" "}
-              <span className="font-medium text-navy">{datos.razonSocial}</span> ({datos.rfc}). Elige
-              una vez el uso de CFDI; lo usamos en todas.
+              <span className="font-medium text-navy">{datos.razonSocial}</span> ({datos.rfc}).
+              Elige una vez el uso de CFDI; lo usamos en todas.
             </p>
             <Form method="post" className="mt-4 flex flex-col gap-4">
               <input type="hidden" name="rfcId" value={datos.rfcId} />
               <Opciones
                 leyenda="Uso de CFDI"
                 nombre="uso"
-                opciones={USOS_CFDI.map((u) => ({ valor: u.clave, texto: `${u.clave} · ${u.texto}` }))}
+                opciones={USOS_CFDI.map((u) => ({
+                  valor: u.clave,
+                  texto: `${u.clave} · ${u.texto}`,
+                }))}
                 marcadas={datos.usoCfdi ? [datos.usoCfdi] : []}
               />
               <Boton type="submit" cargando={enviando} className="self-start">

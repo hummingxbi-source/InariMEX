@@ -164,6 +164,18 @@ export const IconoEquipo = (p: PropsIcono) => (
   </Icono>
 );
 /** "Más" del menú en celular: tres puntos. */
+export const IconoEscudo = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="M12 3.5 19 6v5.5c0 4-2.8 7-7 9-4.2-2-7-5-7-9V6z" />
+    <path d="m9 12 2 2 4-4" />
+  </Icono>
+);
+export const IconoGrafica = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="M4.5 4.5v15h15" />
+    <path d="M8 16.5V11M12 16.5V7.5M16 16.5v-3.5" />
+  </Icono>
+);
 export const IconoMasOpciones = (p: PropsIcono) => (
   <Icono {...p}>
     <circle cx="5.5" cy="12" r="1.2" />

@@ -10,11 +10,15 @@ export type ClaveDestino =
   | "vacantes"
   | "talento"
   | "headhunting"
+  | "comparativo"
+  | "cv-abiertos"
+  | "seguridad"
   | "sucursales"
   | "equipo"
   | "perfil"
   | "verificacion"
   | "plan"
+  | "pagos"
   | "mis-datos";
 
 export type Destino = {
@@ -60,6 +64,30 @@ const TODOS: (Destino & { roles: readonly RolPanel[] })[] = [
     roles: ["dueno", "encargado"],
   },
   {
+    clave: "seguridad",
+    texto: "Seguridad",
+    corto: "Seguridad",
+    ruta: "/empresa/seguridad",
+    grupo: "empresa",
+    roles: ["dueno", "encargado"],
+  },
+  {
+    clave: "comparativo",
+    texto: "Comparativo",
+    corto: "Comparativo",
+    ruta: "/empresa/comparativo",
+    grupo: "empresa",
+    roles: ["dueno"],
+  },
+  {
+    clave: "cv-abiertos",
+    texto: "Quién abrió qué CV",
+    corto: "CV abiertos",
+    ruta: "/empresa/cv-abiertos",
+    grupo: "empresa",
+    roles: ["dueno"],
+  },
+  {
     clave: "sucursales",
     texto: "Sucursales",
     corto: "Sucursales",
@@ -96,6 +124,14 @@ const TODOS: (Destino & { roles: readonly RolPanel[] })[] = [
     texto: "Tu plan",
     corto: "Plan",
     ruta: "/empresa/plan",
+    grupo: "cuenta",
+    roles: ["dueno"],
+  },
+  {
+    clave: "pagos",
+    texto: "Pagos y facturas",
+    corto: "Pagos",
+    ruta: "/empresa/pagos",
     grupo: "cuenta",
     roles: ["dueno"],
   },

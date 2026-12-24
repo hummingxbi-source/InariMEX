@@ -17,8 +17,11 @@ import { PantallaDeCarga, seMuestraPantallaDeCarga } from "../recorrido/Pantalla
 import {
   IconoBuscarTalento,
   IconoCredencial,
+  IconoDinero,
   IconoDocumento,
   IconoEquipo,
+  IconoEscudo,
+  IconoGrafica,
   IconoHeadhunting,
   IconoMaletin,
   IconoMarca,
@@ -38,11 +41,15 @@ const ICONOS: Record<ClaveDestino, (p: PropsIcono) => ReactNode> = {
   vacantes: IconoMaletin,
   talento: IconoBuscarTalento,
   headhunting: IconoHeadhunting,
+  seguridad: IconoEscudo,
+  comparativo: IconoGrafica,
+  "cv-abiertos": IconoDocumento,
   sucursales: IconoSucursales,
   equipo: IconoEquipo,
   perfil: IconoMarca,
   verificacion: IconoDocumento,
   plan: IconoPlan,
+  pagos: IconoDinero,
   "mis-datos": IconoCredencial,
 };
 

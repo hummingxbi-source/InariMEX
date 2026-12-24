@@ -18,7 +18,10 @@ export type RepositorioFacturas = {
     uso: string,
   ): Promise<{ ok: true } | { ok: false; motivo: RechazoUsoCfdi }>;
   /** Bytes del PDF o el XML de una factura lista, o null si no la puedes ver o no está. */
-  archivo(id: string, tipo: "pdf" | "xml"): Promise<{ bytes: ArrayBuffer; tipoMime: string } | null>;
+  archivo(
+    id: string,
+    tipo: "pdf" | "xml",
+  ): Promise<{ bytes: ArrayBuffer; tipoMime: string } | null>;
 };
 
 type Fila = Record<string, unknown>;
@@ -37,7 +40,9 @@ export function crearRepositorioFacturas(
     async listar() {
       const { data, error } = await cliente
         .from("solicitudes_factura")
-        .select("id, estado, subtotal_centavos, iva_centavos, creado_en, lista_en, pdf_path, xml_path")
+        .select(
+          "id, estado, subtotal_centavos, iva_centavos, creado_en, lista_en, pdf_path, xml_path",
+        )
         .order("creado_en", { ascending: false })
         .limit(100);
       if (error) fallo("listar_facturas", error);

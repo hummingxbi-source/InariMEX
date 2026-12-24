@@ -757,6 +757,17 @@ export const esquemaUsoCfdi = z.object({
 });
 export type DatosUsoCfdi = z.output<typeof esquemaUsoCfdi>;
 
+/** La empresa responde con evidencia a un reporte que la pausó (EMPRESA-CIERRE 3.3). */
+export const esquemaResponderReporte = z.object({
+  reporteId: z.uuid({ error: "No encontramos ese reporte" }),
+  texto: z
+    .string()
+    .trim()
+    .min(1, { error: "Escribe tu respuesta" })
+    .max(2000, { error: "La respuesta puede tener hasta 2000 caracteres" }),
+});
+export type DatosResponderReporte = z.output<typeof esquemaResponderReporte>;
+
 export type DatosPerfilEmpresa = z.output<typeof esquemaPerfilEmpresa>;
 export type DatosFiscales = z.output<typeof esquemaDatosFiscales>;
 export type DatosContactoEquipo = z.output<typeof esquemaContactoEquipo>;
