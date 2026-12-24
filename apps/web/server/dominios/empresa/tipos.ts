@@ -323,6 +323,33 @@ export type ResumenTalento = {
   yaAbierto: boolean;
 };
 
+// --- Fase 4 ---
+
+/** Métricas de una vacante (EMPRESA-CIERRE 4.5). Solo conteos, nunca datos de una persona. */
+export type EstadisticasVacante = {
+  vistas: number;
+  postulaciones: number;
+  cumplenDescarte: number;
+  /** Si la vacante no tiene preguntas de descarte, el conteo de arriba no aplica. */
+  tienePreguntas: boolean;
+  porEtapa: Record<EstadoPostulacion, number>;
+  /** Minutos promedio a la primera respuesta, o null si aún no responden ninguna. */
+  minutosPrimeraRespuesta: number | null;
+  contratados: number;
+  plazas: number;
+};
+
+/** Un renglón del comparativo entre sucursales (EMPRESA-REGISTRO 4). Solo lo ve el dueño. */
+export type ComparativoSucursal = {
+  sucursalId: string;
+  nombreCorto: string | null;
+  municipio: string | null;
+  vacantesActivas: number;
+  postulaciones: number;
+  contratados: number;
+  minutosPrimeraRespuesta: number | null;
+};
+
 /** Una entrevista de la postulación (RF-43). Puede haber varias ("Primera", "Segunda"…). */
 export type Entrevista = {
   id: string;

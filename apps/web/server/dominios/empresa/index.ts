@@ -3,6 +3,7 @@ import { NoEncontrado, type Sesion } from "../../nucleo";
 import { crearRepositorioDocumentos } from "./repositorios/documentos";
 import { crearRepositorioEmpresa } from "./repositorios/empresa";
 import { crearRepositorioEntrevistas } from "./repositorios/entrevistas";
+import { crearRepositorioEstadisticas } from "./repositorios/estadisticas";
 import { crearRepositorioEquipo } from "./repositorios/equipo";
 import { geocodificarConNominatim } from "./repositorios/geocodificador";
 import { crearRepositorioHeadhunting } from "./repositorios/headhunting";
@@ -16,6 +17,7 @@ import { crearRepositorioVacantes } from "./repositorios/vacantes";
 import { crearRepositorioVerificacion } from "./repositorios/verificacion";
 import { crearServicioEmpresa } from "./servicios/empresa";
 import { crearServicioEntrevistas } from "./servicios/entrevistas";
+import { crearServicioEstadisticas } from "./servicios/estadisticas";
 import { crearServicioEquipo } from "./servicios/equipo";
 import { crearServicioHeadhunting } from "./servicios/headhunting";
 import { crearServicioMensajes } from "./servicios/mensajes";
@@ -28,6 +30,10 @@ import { crearServicioVerificacion } from "./servicios/verificacion";
 
 export { reglasEmpresa } from "./permisos";
 export type { ServicioEntrevistas } from "./servicios/entrevistas";
+export {
+  describirTiempoRespuesta,
+  type ServicioEstadisticas,
+} from "./servicios/estadisticas";
 export type { ServicioHeadhunting } from "./servicios/headhunting";
 export type { ServicioMensajes } from "./servicios/mensajes";
 export type { ServicioPlanes } from "./servicios/planes";
@@ -66,9 +72,11 @@ export {
   TAMANO_MAXIMO_DOCUMENTO,
 } from "./servicios/verificacion";
 export type {
+  ComparativoSucursal,
   ContactoDePostulante,
   CvDePostulante,
   Empresa,
+  EstadisticasVacante,
   Entrevista,
   EstadoDelPlan,
   EstadoEntrevista,
@@ -176,6 +184,11 @@ export function servicioDeMensajes(sesion: Sesion, env: object) {
 /** Base de talentos (RF-45, RF-116), con el token de la empresa. */
 export function servicioDeTalento(sesion: Sesion, env: object) {
   return crearServicioTalento({ repo: crearRepositorioTalento(sesion, env) });
+}
+
+/** Estadísticas por vacante y comparativo de sucursales (EMPRESA-CIERRE 4.5), con su token. */
+export function servicioDeEstadisticas(sesion: Sesion, env: object) {
+  return crearServicioEstadisticas({ repo: crearRepositorioEstadisticas(sesion, env) });
 }
 
 /** Planes y prueba gratis (RF-50, RF-51), con el token de la empresa. */
