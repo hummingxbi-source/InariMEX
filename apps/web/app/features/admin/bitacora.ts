@@ -83,6 +83,10 @@ export const ACCIONES: Record<Tema, Record<string, Texto>> = {
     "cuenta.contrasena": "Se cambió la contraseña",
     "cuenta.datos": "Descargó sus datos",
     "cuenta.correo": "Se cambió el correo de la cuenta",
+    "cuenta.sesiones_cerradas": (d) =>
+      d.cuantas === 1
+        ? "Cerró su cuenta en otro dispositivo"
+        : `Cerró su cuenta en otros ${d.cuantas} dispositivos`,
     "cuenta.dispositivo_nuevo": "Entró desde un dispositivo nuevo",
     "cuenta.correo_no_llega": (d) =>
       d.motivo === "queja"
