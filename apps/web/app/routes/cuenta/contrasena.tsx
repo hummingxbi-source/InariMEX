@@ -3,13 +3,12 @@ import { Aviso, Boton, Campo } from "@inarimex/ui";
 import { data, Form, redirect, useNavigation } from "react-router";
 import { servicioDeCuenta } from "../../../server/dominios/plataforma";
 import {
-  cookieDeSesion,
   datosDeFormulario,
   errorDeFormulario,
-  leerEntorno,
   validar,
   verificarOrigen,
 } from "../../../server/nucleo";
+import { abrirSesion } from "../../abrir-sesion.server";
 import { MarcoCuenta } from "../../features/cuenta/MarcoCuenta";
 import { encabezadosPrivados } from "../admin/acceso.server";
 import type { Route } from "./+types/contrasena";
@@ -41,7 +40,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     const datos = validar(esquemaCambiarContrasena, datosDeFormulario(await request.formData()));
     const nueva = await servicioDeCuenta(sesion, env).cambiarContrasena(datos);
     return redirect("/cuenta?hecho=contrasena", {
-      headers: { "Set-Cookie": await cookieDeSesion(nueva, leerEntorno(env).SESION_SECRETO) },
+      headers: await abrirSesion(request, nueva, env),
     });
   } catch (error) {
     return errorDeCuenta(error, request, encabezados);

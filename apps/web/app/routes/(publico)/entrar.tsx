@@ -8,7 +8,6 @@ import {
   servicioDeAcceso,
 } from "../../../server/dominios/plataforma";
 import {
-  cookieDeSesion,
   datosDeFormulario,
   errorDeFormulario,
   ipDe,
@@ -17,6 +16,7 @@ import {
   validar,
   verificarOrigen,
 } from "../../../server/nucleo";
+import { abrirSesion } from "../../abrir-sesion.server";
 import { MarcoAcceso } from "../../features/auth/MarcoAcceso";
 import { Turnstile } from "../../features/auth/Turnstile";
 import type { Route } from "./+types/entrar";
@@ -48,7 +48,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     const acceso = servicioDeAcceso(env, new URL(request.url).origin);
     const sesion = await acceso.entrar(datos, ipDe(request));
     return redirect(destinoTrasEntrar(sesion.rol, datos.siguiente), {
-      headers: { "Set-Cookie": await cookieDeSesion(sesion, leerEntorno(env).SESION_SECRETO) },
+      headers: await abrirSesion(request, sesion, env),
     });
   } catch (error) {
     const { data: respuesta, init } = errorDeFormulario(error);

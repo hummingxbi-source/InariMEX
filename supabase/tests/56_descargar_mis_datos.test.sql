@@ -45,6 +45,7 @@ select set_eq(
         and c.confrelid in ('auth.users'::regclass, 'public.perfiles'::regclass, 'public.candidatos'::regclass, 'public.postulaciones'::regclass) $$,
   array['avisos.perfil_id', 'cambios_por_revisar.creado_por', 'candidato_contacto.candidato_id', 'candidatos.perfil_id',
     'certificaciones.candidato_id', 'config.actualizado_por', 'consentimientos.usuario_id', 'correo_outbox.perfil_id',
+    'dispositivos.perfil_id',
     'entrevistas.creada_por', 'entrevistas.postulacion_id', 'experiencias.candidato_id', 'formaciones.candidato_id',
     'headhunting_solicitudes.creada_por', 'headhunting_ternas.candidato_id', 'invitaciones.candidato_id',
     'invitaciones.creada_por', 'invitaciones_equipo.creada_por', 'listas_guardadas.candidato_id',

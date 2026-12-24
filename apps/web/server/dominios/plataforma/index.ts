@@ -16,6 +16,7 @@ import { crearRepositorioCoincidencia } from "./repositorios/coincidencia";
 import { crearRepositorioCorreos } from "./repositorios/correo-outbox";
 import { crearRepositorioCuenta } from "./repositorios/cuenta";
 import { crearRepositorioCuentas } from "./repositorios/cuentas";
+import { crearRepositorioDispositivos } from "./repositorios/dispositivos";
 import { crearRepositorioExportar } from "./repositorios/exportar";
 import { crearRepositorioLimpieza } from "./repositorios/limpieza";
 import { crearRepositorioLista69b } from "./repositorios/lista-69b";
@@ -182,6 +183,11 @@ export function servicioDeCuenta(sesion: Sesion, env: object & { LIMITE_ACCESO?:
     auth: crearRepositorioAuth(env),
     limitar: crearLimite(env.LIMITE_ACCESO, "cuenta"),
   });
+}
+
+/** Los navegadores donde ha entrado quien tiene la sesión. */
+export function repositorioDeDispositivos(sesion: Sesion, env: object) {
+  return crearRepositorioDispositivos(sesion, env);
 }
 
 /** Cada hora, de 8:00 a 20:00: un correo a los administradores si llegó algo por revisar (NT-46). */
