@@ -1,0 +1,167 @@
+# Manual de operación
+
+Qué hacer cuando algo sale mal: una llave filtrada, datos expuestos, la app caída o la base dañada (RNF-22, RNF-55, ARQUITECTURA 9.6).
+
+> **El repo es público.** Aquí no van teléfonos, llaves, enlaces privados ni detalles de un incidente abierto. Los teléfonos están en el grupo del equipo.
+
+**Todavía no hay staging ni producción.** Lo marcado con 🔶 se escribió con la documentación oficial y falta ensayarlo ahí. La lista completa está en la sección 7.
+
+## 1. Los primeros 15 minutos
+
+1. **Avisa a Curiel y al grupo**, por llamada si es grave. No esperes a estar seguro.
+2. **Anota la hora** y qué viste. Guarda capturas y registros **antes** de cambiar algo.
+3. **Detén el daño** con la tabla. Primero se detiene, después se investiga.
+4. **Una persona dirige** y otra anota cada paso con su hora. Dirige Curiel; si no contesta en 10 minutos, dirige quien avisó.
+5. **No borres nada** para "limpiar": los registros son la evidencia.
+
+| Qué pasa | Gravedad | Ve a |
+|---|---|---|
+| Se filtró una llave o contraseña | Alta | Sección 2 |
+| Alguien vio datos que no eran suyos | Alta | Sección 3 |
+| Se borraron o dañaron datos | Alta | Sección 4 |
+| La app no abre o falla para todos | Alta | Sección 5 |
+| Una cuenta o empresa hace fraude | Media | Suspéndela en `/admin/usuarios` o en la página de la empresa |
+| Falla una sola pantalla | Normal | Arréglalo en una rama, con su PR |
+
+## 2. Se filtró una llave
+
+Borrar el commit **no** sirve: el repo es público y la llave ya se pudo copiar. Hay que cambiarla.
+
+**Orden:** (1) cierra la fuga, (2) crea la llave nueva, (3) ponla en el Worker, (4) comprueba que la app funciona, (5) apaga la vieja. Si alguien ya la está usando, apaga la vieja primero aunque la app se caiga un rato.
+
+| Llave | Qué permite a quien la tenga | Cómo se cambia | Qué notan los usuarios |
+|---|---|---|---|
+| `SUPABASE_LLAVE_SERVICIO` | **Leer y cambiar todo**, sin RLS | Supabase, *Settings > API Keys*: crea una llave secreta nueva y borra la vieja | Nada |
+| `SESION_SECRETO` | Leer y fabricar cookies de sesión | Genera otro con `openssl rand -base64 32` | Todos vuelven a entrar |
+| `RESEND_LLAVE` | Mandar correos a nuestro nombre | Resend: crea otra y borra la vieja | Los correos se atrasan unos minutos |
+| `TURNSTILE_SECRETO` | Saltarse la revisión de robots | Cloudflare, *Turnstile*: cambia el secreto del widget | Nada |
+| `SUPABASE_LLAVE_PUBLICA` | Poco: RLS sigue protegiendo | Igual que la de servicio | Nada |
+| Contraseña de la base | **Todo**, sin RLS | Supabase, *Settings > Database* | Nada: la app no la usa |
+| Cuenta de Cloudflare, Supabase, GitHub o Resend | **Todo lo de esa cuenta** | Cambia la contraseña, cierra sus sesiones, revisa el segundo factor y los tokens, y cambia todas las llaves que se veían ahí | Depende |
+
+Poner una llave en el Worker (la publica al momento) 🔶:
+
+```powershell
+pnpm --filter web exec wrangler secret put SUPABASE_LLAVE_SERVICIO --env produccion
+```
+
+**Cuidados:**
+- **Si la llave de servicio empieza con `eyJ`**, es de las antiguas. Se apagan las dos juntas (pública y servicio) y además hay que revocar el *JWT secret* anterior; si no, la filtrada sigue sirviendo. No las vuelvas a encender.
+- **Después de cambiar una llave, no regreses el Worker a una versión anterior** sin revisar sus secretos: la documentación de Cloudflare no aclara si vuelve el valor viejo.
+- **Si se filtró `SUPABASE_LLAVE_SERVICIO`, `SESION_SECRETO` o la contraseña de la base**, trátalo también como datos expuestos (sección 3) y cierra todas las sesiones:
+
+```sql
+delete from auth.sessions;
+```
+
+Un acceso ya abierto directamente contra Supabase puede durar hasta 1 hora más (`jwt_expiry`).
+
+## 3. Se expusieron datos personales
+
+**La ley pide avisar.** El artículo 19 de la [LFPDPPP vigente](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPDPPP.pdf) (publicada el 20 de marzo de 2025, última reforma del 14 de noviembre de 2025) dice que las vulneraciones que afecten de forma significativa los derechos patrimoniales o morales de las personas se les informan **de forma inmediata**, para que puedan defenderse. Lo hace el responsable de los datos. Si es "significativa", lo decide Luis con su abogado, no nosotros; nuestro trabajo es darle los hechos el mismo día.
+
+1. **Cierra la fuga** y anota la hora.
+2. **Averigua a quién y qué.** Lo que hizo cada quien está en `/admin/bitacora`; ahí se ve quién abrió un documento o exportó una lista. Completa con los registros del Worker y de Supabase.
+3. **Clasifica lo expuesto.** Lo más delicado: INE, constancias fiscales, domicilio, teléfono y CV.
+4. **Avisa a Luis el mismo día** con: qué pasó, desde cuándo, cuántas personas, qué datos y qué ya se hizo.
+5. **Avisa a los afectados por correo** cuando Luis apruebe el texto. A cada quien solo lo suyo; nunca con copia a los demás.
+6. **Escribe el cierre** (sección 6).
+
+Borrador del aviso, **pendiente de revisión legal**:
+
+> **Asunto:** Un aviso importante sobre tus datos en InariMex
+>
+> Hola, [nombre]:
+>
+> El [fecha] detectamos que [qué pasó, en una frase]. Esto incluyó estos datos tuyos: [lista exacta].
+>
+> **Qué hicimos:** [medidas]. **Qué te recomendamos:** [por ejemplo, cambiar tu contraseña y desconfiar de quien te pida dinero o documentos a nombre de InariMex].
+>
+> InariMex nunca te cobra por postularte. Si tienes dudas, escríbenos a [correo de contacto, falta P-10].
+
+## 4. Restaurar la base
+
+**Meta (RNF-22):** perder como máximo 24 horas de datos (1 hora si se contrata recuperación a un punto en el tiempo) y volver en menos de 4 horas.
+
+**Antes de decidir, ten en cuenta:**
+- **Todo regresa a la hora del respaldo.** Se pierde lo que se hizo después. Si el daño es pequeño, es mejor corregir esos renglones.
+- **Los archivos no vienen en el respaldo.** Fotos, logos, constancias e INE viven en Storage, y el respaldo solo guarda su lista. Un archivo borrado no regresa.
+- **La app queda fuera de servicio** mientras se restaura.
+- El plan Pro de Supabase guarda los últimos 7 días.
+
+### Pasos 🔶
+
+1. **Avisa** a Luis y al grupo. Elige el respaldo: el último **anterior** al daño.
+2. **Detén las tareas programadas:** en Cloudflare, el Worker `inarimex-app`, *Settings > Triggers*, quita los Cron. Así no salen correos a medio camino.
+3. **Guarda lo que se va a perder.** Exporta el resultado a CSV; tiene datos personales, así que no va al repo ni al grupo:
+
+   ```sql
+   select * from public.auditoria where ocurrio_en > '2027-01-31 03:00-06' order by id;
+   ```
+
+4. **Restaura** en Supabase, *Database > Backups*.
+5. **Antes de abrir**, cancela los correos que ya habían salido y volvieron a quedar pendientes:
+
+   ```sql
+   update public.correo_outbox set estado = 'cancelado', terminado_en = now()
+    where estado in ('pendiente', 'enviando');
+   ```
+
+6. **Repite lo que protege a las personas**, con el CSV del paso 3:
+   - `cuenta.borrar` y `empresa.borrar`: **quien borró su cuenta volvió a aparecer.** Bórrala otra vez.
+   - `cuenta.estado` y `seguridad.cambiar`: vuelve a suspender o pausar a quien lo estaba.
+   - `identificacion.borrar` y `constancia.borrar`: comprueba que el archivo siga borrado.
+   - Las bajas de correos hechas después del respaldo se pierden y no quedan en la bitácora.
+7. **Comprueba:** `/api/salud` responde `ok`; entran un candidato, una empresa y un administrador; se ven vacantes, y `pnpm exec supabase migration list --remote` coincide con el repo.
+8. **Vuelve a poner los Cron** publicando la misma versión y revisa que salga un correo de prueba.
+9. **Avisa** qué horas se perdieron y escribe el cierre (sección 6).
+
+### Ensayo
+
+```powershell
+pnpm ensayo:restaurar
+```
+
+Copia tu base **local**, la restaura en un contenedor nuevo y sin red, y compara renglones, políticas, permisos, funciones, disparadores, reglas e índices. Solo lee tu base y al final borra el contenedor. Tarda menos de un minuto y necesita Docker con Supabase local encendido.
+
+No prueba el botón de restaurar de Supabase ni los archivos: eso se ensaya en staging **antes del 11 de febrero**.
+
+| Fecha | Dónde | Resultado | Quién |
+|---|---|---|---|
+| 23 dic 2026 | Local | Todo igual: 87 tablas, 143 políticas y 201 funciones, en 36 segundos | Curiel, con Claude |
+| Pendiente | Staging | | |
+
+## 5. La app está caída
+
+1. Abre `https://app.inarimex.com/api/salud`.
+   - **No responde:** revisa [Cloudflare](https://www.cloudflarestatus.com) y el último despliegue.
+   - **Responde `ok` pero las pantallas fallan:** revisa [Supabase](https://status.supabase.com) y los registros del Worker. `/api/salud` no revisa la base.
+2. **Si empezó con un despliegue, regresa a la versión anterior** 🔶:
+
+   ```powershell
+   pnpm --filter web exec wrangler versions list --name inarimex-app
+   ```
+
+   ```powershell
+   pnpm --filter web exec wrangler rollback --name inarimex-app
+   ```
+
+3. **Regresar el Worker no regresa la base.** Si ese despliegue traía una migración, no la borres: corrige con una migración nueva.
+4. Si lo caído es de Cloudflare o Supabase, avisa en el grupo y espera. No cambies configuración a ciegas.
+
+## 6. Cierre
+
+En los dos días siguientes, quien dirigió escribe media página: qué pasó y a qué hora, a quién afectó, cómo se detuvo, por qué pudo pasar y qué cambia para que no se repita, con responsable y fecha. Se busca la causa, no un culpable.
+
+Va en un documento privado del equipo. Al repo solo llegan el arreglo, su prueba y, si cambió una regla, su nota en `DECISIONES.md`, cuando el hueco ya esté cerrado.
+
+## 7. Falta antes de lanzar
+
+- [ ] Ensayar en staging la restauración y el regreso de versión, y medir cuánto tardan
+- [ ] Comprobar en staging si regresar de versión cambia los secretos
+- [ ] Decidir cómo se respaldan los archivos de Storage
+- [ ] Decidir si se contrata la recuperación a un punto en el tiempo (Luis)
+- [ ] Revisión legal del aviso de la sección 3 y de cuándo se manda (Luis)
+- [ ] Correo de contacto (P-10)
+- [ ] Que al menos dos personas puedan entrar a Cloudflare, Supabase, Resend y GitHub, con segundo factor
+- [ ] Cambiar todas las llaves usadas en desarrollo
