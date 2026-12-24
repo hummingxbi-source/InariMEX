@@ -1,7 +1,7 @@
 import { esquemaEntrar } from "@inarimex/esquemas";
 import { Aviso, Boton, Campo, Casilla, clasesBoton } from "@inarimex/ui";
 import { useEffect, useState } from "react";
-import { Form, Link, redirect, useNavigation, useSearchParams } from "react-router";
+import { data, Form, Link, redirect, useNavigation, useSearchParams } from "react-router";
 import {
   destinoTrasEntrar,
   MENSAJES_ACCESO,
@@ -51,7 +51,11 @@ export async function action({ request, context }: Route.ActionArgs) {
       headers: { "Set-Cookie": await cookieDeSesion(sesion, leerEntorno(env).SESION_SECRETO) },
     });
   } catch (error) {
-    return errorDeFormulario(error);
+    const { data: respuesta, init } = errorDeFormulario(error);
+    // Se decide aquí y no en la pantalla: usar allá el texto del servidor metía su código (los
+    // correos, los permisos) en el JavaScript del navegador (D-115).
+    const sinConfirmar = respuesta.error === MENSAJES_ACCESO.correoSinConfirmar;
+    return data({ ...respuesta, sinConfirmar }, init ?? undefined);
   }
 }
 
@@ -76,7 +80,7 @@ export default function Entrar({ loaderData, actionData }: Route.ComponentProps)
       // Nada que hacer.
     }
   };
-  const sinConfirmar = actionData?.error === MENSAJES_ACCESO.correoSinConfirmar;
+  const sinConfirmar = actionData?.sinConfirmar ?? false;
 
   return (
     <MarcoAcceso>
