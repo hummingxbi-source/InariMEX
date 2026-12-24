@@ -77,6 +77,11 @@ const OPCIONES = [
     detalle: "Te pido la actual para saber que eres tú.",
   },
   {
+    a: "/cuenta/dispositivos",
+    titulo: "Mis dispositivos",
+    detalle: "Dónde está abierta tu cuenta. Puedes cerrarla desde aquí.",
+  },
+  {
     a: "/avisos/preferencias",
     titulo: "Elegir qué correos recibo",
     detalle: "Los importantes sobre tu cuenta llegan siempre.",

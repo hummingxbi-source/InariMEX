@@ -23,6 +23,7 @@ export default [
   route("cuenta", "routes/cuenta/inicio.tsx"),
   route("cuenta/correo", "routes/cuenta/correo.tsx"),
   route("cuenta/contrasena", "routes/cuenta/contrasena.tsx"),
+  route("cuenta/dispositivos", "routes/cuenta/dispositivos.tsx"),
   route("cuenta/datos", "routes/cuenta/datos.tsx"),
   route("cuenta/datos/archivo", "routes/cuenta/datos-archivo.ts"),
   route("cuenta/borrar", "routes/cuenta/borrar.tsx"),

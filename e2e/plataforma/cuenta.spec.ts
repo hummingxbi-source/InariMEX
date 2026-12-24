@@ -127,3 +127,28 @@ test("entrar desde un dispositivo nuevo avisa; desde el mismo, no", async ({ pag
   await expect(page).toHaveURL("/avisos");
   await expect(aviso).toHaveCount(1);
 });
+
+test("ver y cerrar los dispositivos con mi cuenta abierta", async ({ page, cuentas }) => {
+  const cuenta = await cuentas.crear("candidato");
+  const uno = await otroDispositivo(cuenta);
+  const dos = await otroDispositivo(cuenta);
+  await entrar(page, cuenta, "/cuenta");
+  await page.getByRole("link", { name: /^Mis dispositivos/ }).click();
+
+  const lista = page.getByRole("main").getByRole("listitem");
+  await expect(lista).toHaveCount(3);
+  await expect(lista.first()).toContainText("Es el que usas ahora");
+  // El último en entrar va primero.
+  await page.getByRole("button", { name: "Cerrar Otro dispositivo" }).first().click();
+  await expect(lista).toHaveCount(2);
+  await expect(page.getByText("Listo. Ahí se cierra tu cuenta")).toBeVisible();
+  expect(await dos()).toBe(false);
+  expect(await uno()).toBe(true);
+
+  await otroDispositivo(cuenta);
+  await page.reload();
+  await page.getByRole("button", { name: "Cerrar todos los demás" }).click();
+  await expect(page.getByText("Tu cuenta solo está abierta en este dispositivo.")).toBeVisible();
+  await expect(lista).toHaveCount(1);
+  expect(await uno()).toBe(false);
+});
