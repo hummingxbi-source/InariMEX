@@ -41,6 +41,7 @@ const SIN_PERMISO: Record<string, string> = {
   "avisos/baja.tsx#action": "Baja de correos: el permiso es la llave del enlace",
   "empresa/mapa.ts#loader": "Mosaicos del mapa: no toca datos (D-074)",
   "admin/exportar-lista.ts#loader": "Solo manda a /admin/exportar; la descarga es la action",
+  "cuenta/datos-archivo.ts#loader": "Solo manda a /cuenta/datos; la descarga es la action",
   "api/salud.ts#loader": "Revisión de vida",
   "dev/ui.tsx#loader": "Solo en desarrollo",
 };

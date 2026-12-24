@@ -81,6 +81,7 @@ export const ACCIONES: Record<Tema, Record<string, Texto>> = {
     "cuenta.estado": (d) => (d.estado === "activo" ? "Reactivó la cuenta" : "Suspendió la cuenta"),
     "cuenta.borrar": "Borró la cuenta",
     "cuenta.contrasena": "Se cambió la contraseña",
+    "cuenta.datos": "Descargó sus datos",
     "cuenta.correo": "Se cambió el correo de la cuenta",
     "equipo.asignar": (d) => `Cambió su lugar en el equipo: ${nombre(ROL, d.rol)}`,
     "equipo.quitar": "Quitó a alguien del equipo",

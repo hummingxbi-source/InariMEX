@@ -1,5 +1,6 @@
 import { NoAutenticado, type Sesion } from "../../../nucleo";
 import { clienteDeAuth, clienteDeUsuario } from "../../../nucleo/supabase/usuario";
+import type { SeccionDeDatos } from "../servicios/mis-datos";
 
 /** `unico_dueno`: su empresa se quedaría sin nadie que la administre. */
 export type SituacionDeCuenta = "si" | "unico_dueno";
@@ -11,6 +12,8 @@ export type RepositorioCuenta = {
   correo(): Promise<string>;
   /** El correo nuevo que falta confirmar. Los códigos vencen en una hora; después ya no cuenta. */
   correoPorConfirmar(): Promise<string | null>;
+  /** Todo lo suyo, por secciones. Queda en la bitácora. */
+  misDatos(): Promise<SeccionDeDatos[]>;
   /** La foto va aparte: la base no puede borrar archivos. */
   borrarFoto(): Promise<void>;
   borrar(): Promise<"borrada" | "unico_dueno">;
@@ -38,6 +41,11 @@ export function crearRepositorioCuenta(sesion: Sesion, env: object): Repositorio
       const { new_email, email_change_sent_at } = await usuario();
       const vigente = Date.parse(email_change_sent_at ?? "") > Date.now() - VIDA_DEL_CODIGO;
       return new_email && vigente ? new_email : null;
+    },
+    async misDatos() {
+      const { data, error } = await cliente.rpc("mis_datos");
+      if (error) throw fallo("preparar los datos", error.hint || error.code);
+      return data as SeccionDeDatos[];
     },
     async borrarFoto() {
       const { error } = await cliente.storage
