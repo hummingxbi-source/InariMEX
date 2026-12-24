@@ -13,3 +13,6 @@ supabase/.temp/
 .react-router/
 worker-configuration.d.ts
 coverage/
+
+# Playwright
+e2e/resultados/
