@@ -7,7 +7,7 @@
 - **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
 - **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
 
-Última actualización: 23 dic 2026 (D-112: páginas de error; D-111: vista previa pública; D-110: sucursales en el correo de invitación; D-109: pruebas de punta a punta; D-108: pesos de la coincidencia; D-101 a D-106: cierre de la Fase 1 y Fase 2 de vacantes de la Parte B; D-078 a D-100: panel, avisos y correos de la Parte C; D-072 a D-077: rediseño del registro y del panel de empresa). El cierre de la parte Empresa está en [`EMPRESA-CIERRE.md`](EMPRESA-CIERRE.md) y lo que cambia para A y C en [`PEDIDOS-DE-B-PARA-A-Y-C.md`](PEDIDOS-DE-B-PARA-A-Y-C.md).
+Última actualización: 23 dic 2026 (D-113: manual de operación; D-112: páginas de error; D-111: vista previa pública; D-110: sucursales en el correo de invitación; D-109: pruebas de punta a punta; D-108: pesos de la coincidencia; D-101 a D-106: cierre de la Fase 1 y Fase 2 de vacantes de la Parte B; D-078 a D-100: panel, avisos y correos de la Parte C; D-072 a D-077: rediseño del registro y del panel de empresa). El cierre de la parte Empresa está en [`EMPRESA-CIERRE.md`](EMPRESA-CIERRE.md) y lo que cambia para A y C en [`PEDIDOS-DE-B-PARA-A-Y-C.md`](PEDIDOS-DE-B-PARA-A-Y-C.md).
 
 ---
 
@@ -27,6 +27,7 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-113 | 23 dic | Curiel (C); **Luis decide lo de la sección 7** | **Manual de incidentes y restauración en `docs/operacion.md` (RNF-22, RNF-55).** Llave filtrada, datos expuestos, base dañada y app caída.<br>• **Ensayo:** `pnpm ensayo:restaurar` copia tu base local, la restaura en un contenedor aparte y comprueba que todo quede igual.<br>• **Ojo:** el respaldo de Supabase no trae los archivos de Storage, y al restaurar vuelven a aparecer las cuentas borradas después del respaldo.<br>• Falta ensayarlo en staging | `c/manual-de-operacion` |
 | D-112 | 23 dic | Curiel (C) | **Página no encontrada y pantalla de error (IDENTIDAD 6, D-014).** Antes eran solo texto, sin forma de regresar.<br>• **No existe (404):** el zorro dice "No encontré esta página" y el botón lleva al inicio; con sesión, a tu panel.<br>• **Falla nuestra:** sin zorro, con "Intentar de nuevo". No enseña el detalle del error y ya no dice "escríbenos", porque falta el correo de contacto (P-10).<br>• **Sale en las tres partes** sin hacer nada: es la de `root.tsx`. Quien quiera una propia pone su `ErrorBoundary` en su ruta | `c/paginas-de-error` |
 | D-111 | 23 dic | Curiel (C) | **"Vacantes cerca de ti" (sin cuenta) muestra lo mismo que vería un candidato (D-034).** Antes también contaba vacantes de empresas con el plan vencido y de sucursales cerradas. Ahora la base decide cuáles salen y con qué datos, en `vacantes_para_visitantes`; solo el Worker puede llamarla | `c/vista-previa-publica` |
 | D-110 | 23 dic | Curiel (C), a pedido de Juan Pablo (B) | **El correo de invitación nombra todas las sucursales (NT-33, D-103).** Antes solo decía la primera; ahora, por ejemplo, "en Metepec, Neza y Toluca". A un dueño no se le nombra ninguna, porque ve todas. Los correos que ya estaban en la cola salen como antes | `c/invitacion-sucursales` |
@@ -195,7 +196,7 @@
     - [x] Accesos directos de la app instalada (RF-90, D-100)
     - [ ] Catálogos editables desde el panel (RF-55): sectores, municipios, habilidades, prestaciones y textos. Falta acordar con A y B cómo los usan sus pantallas; los planes y precios esperan a Luis (P-08)
     - [x] Pesos de la coincidencia en `config` (RF-34, D-108); falta que A los use en "Vacantes para ti"
-    - [ ] Manual de incidentes y restauración (`docs/operacion.md`, RNF-22)
+    - [ ] Manual de incidentes y restauración (`docs/operacion.md`, RNF-22, D-113): listo, con ensayo local; falta ensayarlo en staging
     - [x] Pruebas de punta a punta con Playwright (D-109): la base y los flujos de C; faltan los de A y B
     - [ ] Confirmar las revisiones atrasadas: #10, #13, #16, #18, #21, `mis_postulaciones()`, la vista previa (D-034) y las constancias (D-065)
   - [ ] **Escribirle a Luis** para pedirle: el costo de staging (P-16), la pasarela de pago a su nombre (P-13), precios y límites de los planes (P-08), el correo de contacto y soporte (P-10), y la cuenta de Resend con acceso al dominio. Preguntarle también: si aprueba que un reporte grave pause solo (D-039), qué hacer con los términos del pre-registro (X-07), qué cuenta como "empresa activa" (D-094) y si le bastan las columnas para exportar (D-095).
