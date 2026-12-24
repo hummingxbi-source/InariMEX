@@ -8,10 +8,13 @@ export type RolPanel = "dueno" | "encargado" | "reclutador";
 export type ClaveDestino =
   | "inicio"
   | "vacantes"
+  | "talento"
+  | "headhunting"
   | "sucursales"
   | "equipo"
   | "perfil"
   | "verificacion"
+  | "plan"
   | "mis-datos";
 
 export type Destino = {
@@ -39,6 +42,22 @@ const TODOS: (Destino & { roles: readonly RolPanel[] })[] = [
     ruta: "/empresa/vacantes",
     grupo: "contratar",
     roles: ["dueno", "encargado", "reclutador"],
+  },
+  {
+    clave: "talento",
+    texto: "Base de talentos",
+    corto: "Talento",
+    ruta: "/empresa/talento",
+    grupo: "contratar",
+    roles: ["dueno", "encargado", "reclutador"],
+  },
+  {
+    clave: "headhunting",
+    texto: "Headhunting",
+    corto: "Headhunting",
+    ruta: "/empresa/headhunting",
+    grupo: "contratar",
+    roles: ["dueno", "encargado"],
   },
   {
     clave: "sucursales",
@@ -70,6 +89,14 @@ const TODOS: (Destino & { roles: readonly RolPanel[] })[] = [
     corto: "Verificación",
     ruta: "/empresa/verificacion",
     grupo: "empresa",
+    roles: ["dueno"],
+  },
+  {
+    clave: "plan",
+    texto: "Tu plan",
+    corto: "Plan",
+    ruta: "/empresa/plan",
+    grupo: "cuenta",
     roles: ["dueno"],
   },
   {

@@ -34,6 +34,27 @@ export const IconoUbicacion = (p: PropsIcono) => (
     <circle cx="12" cy="10" r="2.4" />
   </Icono>
 );
+export const IconoPlan = (p: PropsIcono) => (
+  <Icono {...p}>
+    <path d="M4 7a1.5 1.5 0 0 1 1.5-1.5h13A1.5 1.5 0 0 1 20 7v10a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17z" />
+    <path d="M4 9.5h16M7.5 14h4" />
+  </Icono>
+);
+export const IconoHeadhunting = (p: PropsIcono) => (
+  <Icono {...p}>
+    <circle cx="12" cy="12" r="7.5" />
+    <circle cx="12" cy="12" r="3.5" />
+    <path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" />
+  </Icono>
+);
+export const IconoBuscarTalento = (p: PropsIcono) => (
+  <Icono {...p}>
+    <circle cx="10.5" cy="9" r="4" />
+    <path d="M4 19.5c.8-3 3.3-4.7 6.5-4.7 1 0 1.9.2 2.7.5" />
+    <circle cx="16.5" cy="16" r="3" />
+    <path d="m18.8 18.3 2.2 2.2" />
+  </Icono>
+);
 export const IconoPersona = (p: PropsIcono) => (
   <Icono {...p}>
     <circle cx="12" cy="8" r="3.5" />

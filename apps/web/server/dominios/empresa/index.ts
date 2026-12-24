@@ -1,22 +1,36 @@
 // Dominio empresa (Parte B). Lo que las rutas y otros dominios pueden usar.
-import type { Sesion } from "../../nucleo";
+import { NoEncontrado, type Sesion } from "../../nucleo";
 import { crearRepositorioDocumentos } from "./repositorios/documentos";
 import { crearRepositorioEmpresa } from "./repositorios/empresa";
+import { crearRepositorioEntrevistas } from "./repositorios/entrevistas";
 import { crearRepositorioEquipo } from "./repositorios/equipo";
 import { geocodificarConNominatim } from "./repositorios/geocodificador";
+import { crearRepositorioHeadhunting } from "./repositorios/headhunting";
 import { leerTextoDePdf } from "./repositorios/lector-pdf";
 import { crearRepositorioLogos } from "./repositorios/logos";
+import { crearRepositorioMensajes } from "./repositorios/mensajes";
+import { crearRepositorioPlanes } from "./repositorios/planes";
 import { crearRepositorioPostulantes } from "./repositorios/postulantes";
+import { crearRepositorioTalento } from "./repositorios/talento";
 import { crearRepositorioVacantes } from "./repositorios/vacantes";
 import { crearRepositorioVerificacion } from "./repositorios/verificacion";
 import { crearServicioEmpresa } from "./servicios/empresa";
+import { crearServicioEntrevistas } from "./servicios/entrevistas";
 import { crearServicioEquipo } from "./servicios/equipo";
+import { crearServicioHeadhunting } from "./servicios/headhunting";
+import { crearServicioMensajes } from "./servicios/mensajes";
+import { crearServicioPlanes } from "./servicios/planes";
 import { crearServicioPostulantes } from "./servicios/postulantes";
 import { crearServicioVacantesPublicadas } from "./servicios/publicadas";
+import { crearServicioTalento } from "./servicios/talento";
 import { crearServicioVacantes } from "./servicios/vacantes";
 import { crearServicioVerificacion } from "./servicios/verificacion";
 
 export { reglasEmpresa } from "./permisos";
+export type { ServicioEntrevistas } from "./servicios/entrevistas";
+export type { ServicioHeadhunting } from "./servicios/headhunting";
+export type { ServicioMensajes } from "./servicios/mensajes";
+export type { ServicioPlanes } from "./servicios/planes";
 export {
   type Bandeja,
   type Coincide,
@@ -33,6 +47,7 @@ export {
   aVacanteParaCandidato,
   type VacanteParaCandidato,
 } from "./servicios/publicadas";
+export type { ServicioTalento } from "./servicios/talento";
 export {
   diasRestantes,
   estadoVisible,
@@ -54,10 +69,21 @@ export type {
   ContactoDePostulante,
   CvDePostulante,
   Empresa,
+  Entrevista,
+  EstadoDelPlan,
+  EstadoEntrevista,
   EstadoPostulacion,
+  EstadoSolicitudHeadhunting,
+  MensajeHilo,
   MiEmpresa,
+  ModalidadEntrevista,
+  NotaInterna,
   PasoDelProceso,
+  PerfilTerna,
+  PlanDelCatalogo,
   Postulante,
+  RespuestaDescarte,
+  ResumenTalento,
   Sucursal,
   Vacante,
 } from "./tipos";
@@ -116,6 +142,50 @@ export function servicioDePostulantes(sesion: Sesion, env: object) {
     repo: crearRepositorioPostulantes(sesion, env),
     vacantePropia: (usuarioId, vacanteId) => vacantes.obtener(usuarioId, vacanteId),
   });
+}
+
+/** La postulación es de esa vacante (si no, NoEncontrado). Comparte el chequeo entre servicios. */
+function revisarPostulacionDeVacante(sesion: Sesion, env: object) {
+  const repo = crearRepositorioPostulantes(sesion, env);
+  return async (postulacionId: string, vacanteId: string) => {
+    const p = await repo.obtener(postulacionId);
+    if (!p || p.vacanteId !== vacanteId) throw new NoEncontrado();
+  };
+}
+
+/** Entrevistas de las postulaciones de la empresa (RF-43), con su token. */
+export function servicioDeEntrevistas(sesion: Sesion, env: object) {
+  const vacantes = servicioDeVacantes(sesion, env);
+  return crearServicioEntrevistas({
+    repo: crearRepositorioEntrevistas(sesion, env),
+    vacantePropia: (usuarioId, vacanteId) => vacantes.obtener(usuarioId, vacanteId),
+    postulacionDeVacante: revisarPostulacionDeVacante(sesion, env),
+  });
+}
+
+/** Hilo de mensajes de las postulaciones de la empresa (RF-115), con su token. */
+export function servicioDeMensajes(sesion: Sesion, env: object) {
+  const vacantes = servicioDeVacantes(sesion, env);
+  return crearServicioMensajes({
+    repo: crearRepositorioMensajes(sesion, env),
+    vacantePropia: (usuarioId, vacanteId) => vacantes.obtener(usuarioId, vacanteId),
+    postulacionDeVacante: revisarPostulacionDeVacante(sesion, env),
+  });
+}
+
+/** Base de talentos (RF-45, RF-116), con el token de la empresa. */
+export function servicioDeTalento(sesion: Sesion, env: object) {
+  return crearServicioTalento({ repo: crearRepositorioTalento(sesion, env) });
+}
+
+/** Planes y prueba gratis (RF-50, RF-51), con el token de la empresa. */
+export function servicioDePlanes(sesion: Sesion, env: object) {
+  return crearServicioPlanes({ repo: crearRepositorioPlanes(sesion, env) });
+}
+
+/** Headhunting (RF-70, RF-72), con el token de la empresa. */
+export function servicioDeHeadhunting(sesion: Sesion, env: object) {
+  return crearServicioHeadhunting({ repo: crearRepositorioHeadhunting(sesion, env) });
 }
 
 /** El logo de la empresa de una vacante (o null). Lo pide la ruta después de `autorizar`. */

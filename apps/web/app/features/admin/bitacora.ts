@@ -76,6 +76,7 @@ export const ACCIONES: Record<Tema, Record<string, Texto>> = {
     "empresa.solicitar_cierre": "Pidió cerrar la empresa",
     "empresa.descartar_registro": "Descartó el registro de la empresa",
     "empresa.borrar": "Borró una empresa cerrada y todos sus datos",
+    "plan.prueba": (d) => `Activó la prueba gratis del plan ${nombre({}, d.plan)}`,
   },
   cuentas: {
     "cuenta.estado": (d) => (d.estado === "activo" ? "Reactivó la cuenta" : "Suspendió la cuenta"),
