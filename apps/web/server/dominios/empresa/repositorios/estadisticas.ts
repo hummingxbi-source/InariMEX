@@ -1,17 +1,20 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Sesion } from "../../../nucleo";
 import { clienteDeUsuario } from "../../../nucleo/supabase/usuario";
-import type { ComparativoSucursal, EstadisticasVacante } from "../tipos";
+import type { ComparativoSucursal, EstadisticasVacante, TasaDeRespuesta } from "../tipos";
 
 /**
  * Estadísticas por vacante (EMPRESA-CIERRE 4.5) con el token de la empresa. La base decide el
  * permiso (`privado.atiendo_vacante`) y solo devuelve conteos; una vacante que no puedes ver sale
- * vacía. El comparativo entre sucursales es solo para el dueño.
+ * vacía. El comparativo entre sucursales es solo para el dueño. La tasa de respuesta es de la
+ * organización.
  */
 export type RepositorioEstadisticas = {
   /** Null si la vacante no existe o no la puedes ver. */
   deVacante(vacanteId: string): Promise<EstadisticasVacante | null>;
   comparativoSucursales(): Promise<ComparativoSucursal[]>;
+  /** Null si no eres miembro de una empresa. */
+  tasaDeRespuesta(): Promise<TasaDeRespuesta | null>;
 };
 
 type Fila = Record<string, unknown>;
@@ -57,6 +60,18 @@ export function crearRepositorioEstadisticas(
         minutosPrimeraRespuesta: minutos(f.minutos_primera_respuesta),
         contratados: (f.contratados as number) ?? 0,
         plazas: (f.plazas as number) ?? 0,
+      };
+    },
+
+    async tasaDeRespuesta() {
+      const { data, error } = await cliente.rpc("tasa_de_respuesta").maybeSingle();
+      if (error) fallo("tasa_de_respuesta", error);
+      if (!data) return null;
+      const f = data as Fila;
+      return {
+        total: (f.total as number) ?? 0,
+        respondidas: (f.respondidas as number) ?? 0,
+        porcentaje: (f.porcentaje as number) ?? 0,
       };
     },
 

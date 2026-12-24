@@ -339,6 +339,13 @@ export type EstadisticasVacante = {
   plazas: number;
 };
 
+/** Qué tan seguido responde la empresa en 30 días (EMPRESA-CIERRE 4.5). Base de la insignia. */
+export type TasaDeRespuesta = {
+  total: number;
+  respondidas: number;
+  porcentaje: number;
+};
+
 /** Un CV abierto, en el registro del dueño (EMPRESA-CIERRE 4.4, regla 11). Sin contacto. */
 export type CvAbierto = {
   id: number;

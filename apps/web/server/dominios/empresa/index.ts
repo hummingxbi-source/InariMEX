@@ -34,6 +34,7 @@ export { reglasEmpresa } from "./permisos";
 export type { ServicioCvAbiertos } from "./servicios/cv-abiertos";
 export type { ServicioEntrevistas } from "./servicios/entrevistas";
 export {
+  describirTasaDeRespuesta,
   describirTiempoRespuesta,
   type ServicioEstadisticas,
 } from "./servicios/estadisticas";
@@ -97,6 +98,7 @@ export type {
   RespuestaDescarte,
   ResumenTalento,
   Sucursal,
+  TasaDeRespuesta,
   Vacante,
 } from "./tipos";
 export { SinEmpresa } from "./tipos";
