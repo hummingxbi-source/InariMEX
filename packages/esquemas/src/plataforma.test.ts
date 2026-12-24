@@ -8,6 +8,7 @@ import {
   esquemaMetas,
   esquemaModeracion,
   esquemaPausa,
+  esquemaPesos,
   esquemaReporte,
   esquemaResolucion,
   esquemaRevision69b,
@@ -98,6 +99,26 @@ it("las metas del tablero son enteros de al menos 1", () => {
   });
   for (const malo of ["", "0", "1.5", "muchos", "9999999"]) {
     expect(esquemaMetas.safeParse({ empresas: malo, candidatos: "50" }).success).toBe(false);
+  }
+});
+
+it("los pesos de la coincidencia son enteros de 0 a 100 y suman 100", () => {
+  const pesos = {
+    zona: "25",
+    turno: "20",
+    sueldo: "20",
+    habilidades: "20",
+    experiencia: "15",
+    escolaridad: "0",
+  };
+  expect(esquemaPesos.parse(pesos)).toMatchObject({ zona: 25, experiencia: 15, escolaridad: 0 });
+  const suma = esquemaPesos.safeParse({ ...pesos, escolaridad: "5" });
+  expect(suma.error?.issues).toMatchObject([
+    { path: [], message: "Deben sumar 100. Ahora suman 105." },
+  ]);
+  for (const malo of ["", "-5", "2.5", "101", "mucho"]) {
+    const { error } = esquemaPesos.safeParse({ ...pesos, zona: malo });
+    expect(error?.issues.map((i) => i.path)).toEqual([["zona"]]);
   }
 });
 
