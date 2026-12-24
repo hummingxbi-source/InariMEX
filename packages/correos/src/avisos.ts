@@ -72,24 +72,30 @@ const ROLES = {
   reclutador: "reclutador",
 };
 
+/** "Neza, Metepec y Toluca". */
+const ENUMERAR = new Intl.ListFormat("es-MX", { type: "conjunction" });
+
 const invitacion = z
   .object({
     empresa: nombre,
     sucursal: nombre.nullable(),
+    // Falta en los correos que se encolaron antes de D-110. Nulo: es dueño y ve todas.
+    sucursales: z.array(nombre).nullish(),
     rol: z.enum(["dueno", "encargado", "reclutador"]),
   })
-  .transform(
-    (d): Contenido => ({
+  .transform((d): Contenido => {
+    const donde = d.sucursales?.length ? ENUMERAR.format(d.sucursales) : d.sucursal;
+    return {
       asunto: `${d.empresa} te invita a su equipo en InariMex`,
       titulo: `Te invitaron al equipo de ${d.empresa}`,
       parrafos: [
-        `Te invitaron con el rol de ${ROLES[d.rol]}${d.sucursal ? ` en ${d.sucursal}` : ""}.`,
+        `Te invitaron con el rol de ${ROLES[d.rol]}${donde ? ` en ${donde}` : ""}.`,
         'Crea tu cuenta con este mismo correo y elige "Busco personal": ahí verás la invitación. Si ya tienes cuenta, solo entra. Vence en 7 días.',
       ],
       boton: { texto: "Ver la invitación", ruta: "/registro" },
       pie: "Si no conoces a esta empresa, ignora este correo: no pasa nada si no aceptas.",
-    }),
-  );
+    };
+  });
 
 const acceso = z.object({ empresa: nombre, persona: nombre, recordatorio: z.boolean() }).transform(
   (d): Contenido => ({

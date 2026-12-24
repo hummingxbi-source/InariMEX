@@ -1,0 +1,53 @@
+name: Punta a punta
+
+# En cada fusión a main (CONTRIBUTING, sección 6). También a mano, desde la pestaña Actions.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: punta-a-punta-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probar:
+    name: Flujos críticos (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Instalar dependencias (lockfile congelado)
+        run: pnpm install --frozen-lockfile
+
+      - name: Instalar el navegador
+        run: pnpm --filter @inarimex/e2e exec playwright install --with-deps --only-shell chromium
+
+      - name: Levantar Supabase local
+        run: pnpm exec supabase start -x realtime,imgproxy,studio,postgres-meta,edge-runtime,logflare,vector,supavisor
+
+      # Llaves de una base que nace y muere en esta corrida; no son secretos del proyecto.
+      - name: Escribir las variables del Worker
+        run: |
+          eval "$(pnpm exec supabase status -o env 2>/dev/null)"
+          {
+            echo "SUPABASE_URL=$API_URL"
+            echo "SUPABASE_LLAVE_PUBLICA=$PUBLISHABLE_KEY"
+            echo "SUPABASE_LLAVE_SERVICIO=$SECRET_KEY"
+            echo "SESION_SECRETO=$(openssl rand -base64 32)"
+            echo "TURNSTILE_SECRETO=1x0000000000000000000000000000000AA"
+          } > apps/web/.dev.vars
+
+      - name: Pruebas de punta a punta
+        run: pnpm e2e

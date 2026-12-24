@@ -47,6 +47,16 @@ describe("armarCorreo", () => {
   });
 
   it.each([
+    [["Neza"], "en Neza."],
+    [["Metepec", "Neza"], "en Metepec y Neza."],
+    [["Metepec", "Neza", "Toluca"], "en Metepec, Neza y Toluca."],
+    [null, "con el rol de reclutador en Neza."],
+  ])("la invitación nombra todas sus sucursales: %j", (sucursales, texto) => {
+    const datos = { empresa: "Clínica", sucursal: "Neza", sucursales, rol: "reclutador" };
+    expect(armar("invitacion_equipo", datos).texto).toContain(texto);
+  });
+
+  it.each([
     ["empresa", "pausada", null, "Pausamos la cuenta de Clínica"],
     ["empresa", "suspendida", null, "Suspendimos la cuenta de Clínica"],
     ["sucursal", "pausada", "Neza", "Pausamos la sucursal Neza"],

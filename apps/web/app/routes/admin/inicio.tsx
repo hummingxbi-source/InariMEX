@@ -266,6 +266,17 @@ export default function ColaDeVerificacion({ loaderData, actionData }: Route.Com
       </section>
 
       <section className="flex flex-col items-start gap-1">
+        <h2 className="text-xl font-semibold">Coincidencia</h2>
+        <p className="text-ink-soft">Cuánto cuentan la zona, el turno, el sueldo y lo demás.</p>
+        <Link
+          to="/admin/coincidencia"
+          className="inline-flex min-h-11 items-center self-start text-sky-600 underline underline-offset-4"
+        >
+          Ver los pesos
+        </Link>
+      </section>
+
+      <section className="flex flex-col items-start gap-1">
         <h2 className="text-xl font-semibold">Bitácora</h2>
         <p className="text-ink-soft">Quién hizo qué y cuándo.</p>
         <Link

@@ -12,7 +12,9 @@
     "test": "pnpm -r test",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "capas": "pnpm --filter @inarimex/web capas"
+    "capas": "pnpm --filter @inarimex/web capas",
+    "e2e": "pnpm --filter @inarimex/e2e e2e",
+    "ensayo:restaurar": "node scripts/ensayo-restauracion.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

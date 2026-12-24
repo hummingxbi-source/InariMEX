@@ -105,6 +105,42 @@ const meta = z.coerce
 /** Las metas del tablero (RF-80). */
 export const esquemaMetas = z.object({ empresas: meta, candidatos: meta });
 
+/** Lo que cuenta en la coincidencia (RF-34). El sector no lleva peso: es obligatorio. */
+export const CLAVES_PESO = [
+  "zona",
+  "turno",
+  "sueldo",
+  "habilidades",
+  "experiencia",
+  "escolaridad",
+] as const;
+export type ClavePeso = (typeof CLAVES_PESO)[number];
+
+const peso = z
+  .string({ error: "Escribe un número" })
+  .trim()
+  .regex(/^(\d{1,2}|100)$/, { error: "Escribe un número entero, de 0 a 100", abort: true })
+  .transform(Number);
+
+export const esquemaPesos = z
+  .object({
+    zona: peso,
+    turno: peso,
+    sueldo: peso,
+    habilidades: peso,
+    experiencia: peso,
+    escolaridad: peso,
+  })
+  .superRefine((pesos, ctx) => {
+    const suma = CLAVES_PESO.reduce((total, clave) => total + pesos[clave], 0);
+    if (suma !== 100) {
+      ctx.addIssue({
+        code: "custom",
+        message: `Deben sumar 100. Ahora suman ${suma}.`,
+      });
+    }
+  });
+
 /** Lo que un administrador puede bajar en CSV (RF-85). */
 export const LISTAS = ["candidatos", "empresas", "vacantes"] as const;
 export const esquemaLista = z.enum(LISTAS);
@@ -191,6 +227,7 @@ export const esquemaBuscarEmpresa = z.string().trim().min(2).max(80);
 
 export type DatosEstadoCuenta = z.output<typeof esquemaEstadoCuenta>;
 export type DatosMetas = z.output<typeof esquemaMetas>;
+export type PesosCoincidencia = z.output<typeof esquemaPesos>;
 export type DatosReporte = z.output<typeof esquemaReporte>;
 export type DatosResolverReporte = z.output<typeof esquemaResolverReporte>;
 export type DatosPausa = z.output<typeof esquemaPausa>;
