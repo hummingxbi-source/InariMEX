@@ -409,6 +409,28 @@ const cuenta = z
     };
   });
 
+const CUANDO = new Intl.DateTimeFormat("es-MX", {
+  dateStyle: "long",
+  timeStyle: "short",
+  timeZone: "America/Mexico_City",
+});
+
+const accesoNuevo = z
+  .object({ dispositivo: nombre, cuando: z.iso.datetime({ offset: true }) })
+  .transform(
+    (d): Contenido => ({
+      asunto: `Entraron a tu cuenta desde ${d.dispositivo}`,
+      titulo: "Entraron desde un dispositivo nuevo",
+      parrafos: [
+        `Fue desde ${d.dispositivo}, el ${CUANDO.format(new Date(d.cuando))} (hora del centro de México).`,
+        "Si fuiste tú, no tienes que hacer nada.",
+        "Si no fuiste tú, crea una contraseña nueva ahora mismo con el botón. Así, quien haya entrado tendrá que salir.",
+      ],
+      boton: { texto: "No fui yo", ruta: "/recuperar" },
+      pie: "Te escribimos para cuidar tu cuenta de InariMex. Nunca te pediremos tu contraseña.",
+    }),
+  );
+
 /** Solo se ve en la app: por correo no le llegaría (D-122). */
 const correoNoLlega = z.object({ motivo: z.enum(["rebote", "queja"]) }).transform(
   ({ motivo }): Contenido => ({
@@ -543,5 +565,6 @@ export const AVISOS = {
   cuenta_cambiada: cuenta,
   reporte_resuelto: reporte,
   acceso_cambiado: accesoCambiado,
+  acceso_nuevo: accesoNuevo,
   correo_no_llega: correoNoLlega,
 };
