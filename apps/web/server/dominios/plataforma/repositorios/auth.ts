@@ -29,6 +29,17 @@ export type RepositorioAuth = {
   ): Promise<
     ResultadoConTokens<"credenciales" | "limite" | "contrasena_debil" | "misma_contrasena" | "otro">
   >;
+  /** Comprueba la contraseña y manda un código al correo actual y otro al nuevo. */
+  pedirCambioDeCorreo(
+    correo: string,
+    contrasena: string,
+    nuevo: string,
+  ): Promise<{ ok: true } | { ok: false; motivo: "credenciales" | "limite" | "ocupado" | "otro" }>;
+  /** Con el primer código no hay tokens todavía; con el segundo el correo ya cambió. */
+  confirmarCambioDeCorreo(
+    buzon: string,
+    codigo: string,
+  ): Promise<ResultadoConTokens<"codigo_invalido"> | { ok: true; tokens: null }>;
   /**
    * Crea la cuenta con signUp. El rol pedido y los consentimientos viajan en user_metadata y la
    * base los pasa a app_metadata y a `consentimientos` (migración 20261208120000).
@@ -138,6 +149,40 @@ export function crearRepositorioAuth(env: object): RepositorioAuth {
       // Si alguien más tenía la cuenta abierta, se le cierra la sesión.
       const cierre = await cliente.auth.signOut({ scope: "others" });
       if (cierre.error) console.error("auth_cerrar_demas_fallo", { codigo: cierre.error.code });
+      return { ok: true, tokens: data.session };
+    },
+
+    async pedirCambioDeCorreo(correo, contrasena, nuevo) {
+      const cliente = clienteDeAuth(env);
+      const { data, error } = await cliente.auth.signInWithPassword({
+        email: correo,
+        password: contrasena,
+      });
+      if (error || !data.session) {
+        if (error?.code === "invalid_credentials" || error?.code === "user_banned") {
+          return { ok: false, motivo: "credenciales" };
+        }
+        if (error?.status === 429) return { ok: false, motivo: "limite" };
+        console.error("auth_correo_fallo", { codigo: error?.code, estado: error?.status });
+        return { ok: false, motivo: "otro" };
+      }
+      const cambio = await cliente.auth.updateUser({ email: nuevo });
+      // Esa sesión solo servía para pedir el cambio.
+      await cliente.auth.signOut({ scope: "local" });
+      if (!cambio.error) return { ok: true };
+      if (cambio.error.code === "email_exists") return { ok: false, motivo: "ocupado" };
+      if (cambio.error.status === 429) return { ok: false, motivo: "limite" };
+      console.error("auth_correo_fallo", { codigo: cambio.error.code });
+      return { ok: false, motivo: "otro" };
+    },
+
+    async confirmarCambioDeCorreo(buzon, codigo) {
+      const { data, error } = await clienteDeAuth(env).auth.verifyOtp({
+        email: buzon,
+        token: codigo,
+        type: "email_change",
+      });
+      if (error) return { ok: false, motivo: "codigo_invalido" };
       return { ok: true, tokens: data.session };
     },
 

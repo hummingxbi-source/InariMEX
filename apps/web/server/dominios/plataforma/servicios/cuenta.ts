@@ -1,4 +1,9 @@
-import type { DatosBorrarCuenta, DatosCambiarContrasena } from "@inarimex/esquemas";
+import type {
+  DatosBorrarCuenta,
+  DatosCambiarContrasena,
+  DatosCambiarCorreo,
+  DatosCodigoDeCorreo,
+} from "@inarimex/esquemas";
 import {
   DemasiadasPeticiones,
   EntradaInvalida,
@@ -12,7 +17,10 @@ import { MENSAJES_ACCESO } from "./acceso";
 export type DependenciasCuenta = {
   sesion: Pick<Sesion, "usuarioId" | "rol" | "recordar">;
   repo: RepositorioCuenta;
-  auth: Pick<RepositorioAuth, "entrarConContrasena" | "cambiarContrasena">;
+  auth: Pick<
+    RepositorioAuth,
+    "entrarConContrasena" | "cambiarContrasena" | "pedirCambioDeCorreo" | "confirmarCambioDeCorreo"
+  >;
   limitar: (clave: string) => Promise<void>;
 };
 
@@ -23,6 +31,45 @@ export function crearServicioCuenta({ sesion, repo, auth, limitar }: Dependencia
   return {
     situacion: () => repo.situacion(),
     correo: () => repo.correo(),
+    correoPorConfirmar: () => repo.correoPorConfirmar(),
+
+    async pedirCambioDeCorreo({ correo: nuevo, contrasena }: DatosCambiarCorreo): Promise<void> {
+      await limitar(`usuario:${sesion.usuarioId}`);
+      const actual = await repo.correo();
+      if (nuevo === actual.toLowerCase()) {
+        throw new EntradaInvalida({ correo: "Ya entras con ese correo. Escribe otro" });
+      }
+      const pedido = await auth.pedirCambioDeCorreo(actual, contrasena, nuevo);
+      if (pedido.ok) return;
+      switch (pedido.motivo) {
+        case "credenciales":
+          throw new EntradaInvalida({ contrasena: NO_ES_TU_CONTRASENA });
+        case "ocupado":
+          throw new EntradaInvalida({ correo: "No se puede usar ese correo. Prueba con otro" });
+        case "limite":
+          throw new DemasiadasPeticiones(60);
+        default:
+          throw new Error("No se pudo pedir el cambio de correo en Supabase Auth");
+      }
+    },
+
+    /** Devuelve la sesión con el correo nuevo, o null si falta el código del otro buzón. */
+    async confirmarCodigoDeCorreo({ buzon, codigo }: DatosCodigoDeCorreo): Promise<Sesion | null> {
+      await limitar(`usuario:${sesion.usuarioId}`);
+      // Las direcciones salen de la cuenta, nunca del formulario.
+      const [actual, nuevo] = await Promise.all([repo.correo(), repo.correoPorConfirmar()]);
+      if (!nuevo) {
+        throw new EntradaInvalida({ codigo: "Los códigos ya vencieron. Pide el cambio otra vez" });
+      }
+      const r = await auth.confirmarCambioDeCorreo(buzon === "actual" ? actual : nuevo, codigo);
+      if (!r.ok) {
+        throw new EntradaInvalida({ codigo: "Ese código no es o ya venció. Revisa el correo" });
+      }
+      if (!r.tokens) return null;
+      const nueva = sesionDesdeTokens(r.tokens, { recordar: sesion.recordar });
+      if (!nueva) throw new Error("Supabase Auth devolvió una sesión sin rol");
+      return nueva;
+    },
 
     /** Devuelve la sesión nueva: las demás, también la que traía, se cierran. */
     async cambiarContrasena({ actual, contrasena }: DatosCambiarContrasena): Promise<Sesion> {

@@ -9,24 +9,35 @@ export type RepositorioCuenta = {
   situacion(): Promise<SituacionDeCuenta>;
   /** El correo actual, para comprobar la contraseña. */
   correo(): Promise<string>;
+  /** El correo nuevo que falta confirmar. Los códigos vencen en una hora; después ya no cuenta. */
+  correoPorConfirmar(): Promise<string | null>;
   /** La foto va aparte: la base no puede borrar archivos. */
   borrarFoto(): Promise<void>;
   borrar(): Promise<"borrada" | "unico_dueno">;
 };
 
+/** `otp_expiry` de Supabase Auth. */
+const VIDA_DEL_CODIGO = 60 * 60 * 1000;
+
 export function crearRepositorioCuenta(sesion: Sesion, env: object): RepositorioCuenta {
   const cliente = clienteDeUsuario(sesion, env);
+  const usuario = async () => {
+    const { data, error } = await clienteDeAuth(env).auth.getUser(sesion.tokenAcceso);
+    if (error?.status === 401 || error?.status === 403) throw new NoAutenticado();
+    if (error || !data.user.email) throw fallo("leer el correo", error?.code);
+    return { ...data.user, email: data.user.email };
+  };
   return {
     async situacion() {
       const { data, error } = await cliente.rpc("puedo_borrar_mi_cuenta");
       if (error) throw fallo("revisar la cuenta", error.code);
       return data as SituacionDeCuenta;
     },
-    async correo() {
-      const { data, error } = await clienteDeAuth(env).auth.getUser(sesion.tokenAcceso);
-      if (error?.status === 401 || error?.status === 403) throw new NoAutenticado();
-      if (error || !data.user.email) throw fallo("leer el correo", error?.code);
-      return data.user.email;
+    correo: async () => (await usuario()).email,
+    async correoPorConfirmar() {
+      const { new_email, email_change_sent_at } = await usuario();
+      const vigente = Date.parse(email_change_sent_at ?? "") > Date.now() - VIDA_DEL_CODIGO;
+      return new_email && vigente ? new_email : null;
     },
     async borrarFoto() {
       const { error } = await cliente.storage
