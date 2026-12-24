@@ -24,7 +24,8 @@
   // LIMITE_POSTULAR es por persona: lo conecta A al postularse (D-090).
   "ratelimits": [
     { "name": "LIMITE_ACCESO", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
-    { "name": "LIMITE_POSTULAR", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }
+    { "name": "LIMITE_POSTULAR", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
+    { "name": "LIMITE_MEDICION", "namespace_id": "1003", "simple": { "limit": 60, "period": 60 } }
   ],
   "env": {
     "staging": {
@@ -42,6 +43,11 @@
           "name": "LIMITE_POSTULAR",
           "namespace_id": "1002",
           "simple": { "limit": 10, "period": 60 }
+        },
+        {
+          "name": "LIMITE_MEDICION",
+          "namespace_id": "1003",
+          "simple": { "limit": 60, "period": 60 }
         }
       ]
     },
@@ -58,6 +64,11 @@
           "name": "LIMITE_POSTULAR",
           "namespace_id": "1002",
           "simple": { "limit": 10, "period": 60 }
+        },
+        {
+          "name": "LIMITE_MEDICION",
+          "namespace_id": "1003",
+          "simple": { "limit": 60, "period": 60 }
         }
       ]
     }

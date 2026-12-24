@@ -45,6 +45,7 @@ const SIN_PERMISO: Record<string, string> = {
   "admin/exportar-lista.ts#loader": "Solo manda a /admin/exportar; la descarga es la action",
   "cuenta/datos-archivo.ts#loader": "Solo manda a /cuenta/datos; la descarga es la action",
   "api/correos.ts#action": "Webhook de Resend: el permiso es su firma",
+  "api/medicion.ts#action": "Velocidad y errores: también se mide a quien no tiene cuenta",
   "api/salud.ts#loader": "Revisión de vida",
   "dev/ui.tsx#loader": "Solo en desarrollo",
 };

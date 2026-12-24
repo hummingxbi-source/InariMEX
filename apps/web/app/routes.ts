@@ -98,6 +98,7 @@ export default [
     index("routes/admin/inicio.tsx"),
     route("segundo-factor", "routes/admin/segundo-factor.tsx"),
     route("tablero", "routes/admin/tablero.tsx"),
+    route("salud", "routes/admin/salud.tsx"),
     route("coincidencia", "routes/admin/coincidencia.tsx"),
     route("pre-registros", "routes/admin/pre-registros.tsx"),
     route("exportar", "routes/admin/exportar.tsx"),
@@ -112,6 +113,7 @@ export default [
   ]),
 
   route("api/correos", "routes/api/correos.ts"),
+  route("api/medicion", "routes/api/medicion.ts"),
   route("api/salud", "routes/api/salud.ts"),
   route("dev/ui", "routes/dev/ui.tsx"),
 ] satisfies RouteConfig;

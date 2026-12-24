@@ -21,6 +21,7 @@ import { crearRepositorioDispositivos } from "./repositorios/dispositivos";
 import { crearRepositorioExportar } from "./repositorios/exportar";
 import { crearRepositorioLimpieza } from "./repositorios/limpieza";
 import { crearRepositorioLista69b } from "./repositorios/lista-69b";
+import { anotarEnLaBase, leerSalud } from "./repositorios/medicion";
 import { crearRepositorioModeracion } from "./repositorios/moderacion";
 import { crearRepositorioPreferencias } from "./repositorios/preferencias";
 import { crearRepositorioPreregistros } from "./repositorios/preregistros";
@@ -39,6 +40,7 @@ import { crearServicioDispositivos } from "./servicios/dispositivos";
 import { crearServicioExportar } from "./servicios/exportar";
 import { limpiarDatos } from "./servicios/limpieza";
 import { actualizarLista69b } from "./servicios/lista-69b";
+import { leerMedicion } from "./servicios/medicion";
 import { crearServicioModeracion } from "./servicios/moderacion";
 import { crearServicioPreferencias } from "./servicios/preferencias";
 import { crearServicioPreregistros } from "./servicios/preregistros";
@@ -204,6 +206,22 @@ export function servicioDeDispositivos(
 export function repositorioDeDispositivos(sesion: Sesion, env: object) {
   return crearRepositorioDispositivos(sesion, env);
 }
+
+/** Velocidad y errores que manda el navegador (D-126). Falso si no se entiende. */
+export async function anotarMedicion(
+  env: object & { LIMITE_MEDICION?: Limitador },
+  cuerpo: string,
+  ip: string | null,
+): Promise<boolean> {
+  await crearLimite(env.LIMITE_MEDICION, "medicion")(`ip:${ip ?? "sin-ip"}`);
+  const medicion = leerMedicion(cuerpo);
+  if (!medicion) return false;
+  await anotarEnLaBase(env, medicion);
+  return true;
+}
+
+/** Cómo va la app: velocidad, errores y correos. Solo administradores. */
+export const saludDeLaApp = leerSalud;
 
 /** Cada hora, de 8:00 a 20:00: un correo a los administradores si llegó algo por revisar (NT-46). */
 export async function tareaAdministradores(env: object) {
