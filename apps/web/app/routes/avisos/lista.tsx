@@ -109,7 +109,10 @@ export default function MisAvisos({ loaderData }: Route.ComponentProps) {
           })}
         </ul>
       )}
-      <Link to="/avisos/preferencias" className="text-sky-600 underline-offset-4 hover:underline">
+      <Link
+        to="/avisos/preferencias"
+        className="inline-flex min-h-11 items-center text-sky-600 underline-offset-4 hover:underline"
+      >
         Elegir qué correos recibo
       </Link>
     </MarcoCuenta>

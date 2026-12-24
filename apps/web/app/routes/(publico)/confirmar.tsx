@@ -65,7 +65,10 @@ export default function Confirmar({ loaderData, actionData }: Route.ComponentPro
         </Aviso>
       )}
 
-      <Link to="/entrar" className="text-sky-600 underline-offset-4 hover:underline">
+      <Link
+        to="/entrar"
+        className="inline-flex min-h-11 items-center text-sky-600 underline-offset-4 hover:underline"
+      >
         Ir a iniciar sesión
       </Link>
     </MarcoAcceso>
