@@ -5,6 +5,7 @@ import { crearRepositorioDocumentos } from "./repositorios/documentos";
 import { crearRepositorioEmpresa } from "./repositorios/empresa";
 import { crearRepositorioEntrevistas } from "./repositorios/entrevistas";
 import { crearRepositorioEstadisticas } from "./repositorios/estadisticas";
+import { crearRepositorioFacturas } from "./repositorios/facturas";
 import { crearRepositorioEquipo } from "./repositorios/equipo";
 import { geocodificarConNominatim } from "./repositorios/geocodificador";
 import { crearRepositorioHeadhunting } from "./repositorios/headhunting";
@@ -20,6 +21,7 @@ import { crearServicioCvAbiertos } from "./servicios/cv-abiertos";
 import { crearServicioEmpresa } from "./servicios/empresa";
 import { crearServicioEntrevistas } from "./servicios/entrevistas";
 import { crearServicioEstadisticas } from "./servicios/estadisticas";
+import { crearServicioFacturas } from "./servicios/facturas";
 import { crearServicioEquipo } from "./servicios/equipo";
 import { crearServicioHeadhunting } from "./servicios/headhunting";
 import { crearServicioMensajes } from "./servicios/mensajes";
@@ -33,6 +35,7 @@ import { crearServicioVerificacion } from "./servicios/verificacion";
 export { reglasEmpresa } from "./permisos";
 export type { ServicioCvAbiertos } from "./servicios/cv-abiertos";
 export type { ServicioEntrevistas } from "./servicios/entrevistas";
+export { type ServicioFacturas, totalConIva } from "./servicios/facturas";
 export {
   describirTasaDeRespuesta,
   describirTiempoRespuesta,
@@ -80,6 +83,7 @@ export type {
   ContactoDePostulante,
   CvAbierto,
   CvDePostulante,
+  DatosFactura,
   Empresa,
   EstadisticasVacante,
   Entrevista,
@@ -97,6 +101,7 @@ export type {
   Postulante,
   RespuestaDescarte,
   ResumenTalento,
+  SolicitudFactura,
   Sucursal,
   TasaDeRespuesta,
   Vacante,
@@ -200,6 +205,11 @@ export function servicioDeEstadisticas(sesion: Sesion, env: object) {
 /** Registro de quién abrió qué CV (EMPRESA-CIERRE 4.4, regla 11), solo para el dueño. */
 export function servicioDeCvAbiertos(sesion: Sesion, env: object) {
   return crearServicioCvAbiertos({ repo: crearRepositorioCvAbiertos(sesion, env) });
+}
+
+/** Facturas del lado de la empresa (EMPRESA-CIERRE 5.3), solo para el dueño. */
+export function servicioDeFacturas(sesion: Sesion, env: object) {
+  return crearServicioFacturas({ repo: crearRepositorioFacturas(sesion, env) });
 }
 
 /** Planes y prueba gratis (RF-50, RF-51), con el token de la empresa. */

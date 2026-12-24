@@ -339,6 +339,26 @@ export type EstadisticasVacante = {
   plazas: number;
 };
 
+/** Una solicitud de factura (EMPRESA-CIERRE 5.3). La crea C al pagar; Luis sube el PDF y el XML. */
+export type SolicitudFactura = {
+  id: string;
+  estado: "pendiente" | "lista";
+  subtotalCentavos: number;
+  ivaCentavos: number;
+  creadoEn: string;
+  listaEn: string | null;
+  tienePdf: boolean;
+  tieneXml: boolean;
+};
+
+/** Los datos fiscales para la pantalla de Pagos. Solo el dueño. */
+export type DatosFactura = {
+  rfcId: string;
+  rfc: string;
+  razonSocial: string;
+  usoCfdi: string | null;
+};
+
 /** Qué tan seguido responde la empresa en 30 días (EMPRESA-CIERRE 4.5). Base de la insignia. */
 export type TasaDeRespuesta = {
   total: number;

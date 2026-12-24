@@ -53,6 +53,7 @@ export default [
     route("ubicacion", "routes/empresa/ubicacion.ts"),
     route("verificacion/documento", "routes/empresa/documento.ts"),
     route("verificacion/constancia", "routes/empresa/constancia.ts"),
+    route("factura/:id/:tipo", "routes/empresa/factura.ts"),
     route("vacantes/:id/postulantes/:postulacionId/foto", "routes/empresa/postulante-foto.ts"),
     layout("routes/empresa/marco.tsx", [
       index("routes/empresa/inicio.tsx"),
@@ -85,6 +86,7 @@ export default [
       route("vacantes/:id/postulantes/:postulacionId", "routes/empresa/postulante.tsx"),
       route("comparativo", "routes/empresa/comparativo.tsx"),
       route("cv-abiertos", "routes/empresa/cv-abiertos.tsx"),
+      route("pagos", "routes/empresa/pagos.tsx"),
       route("talento", "routes/empresa/talento.tsx"),
       route("talento/:candidatoId", "routes/empresa/talento-perfil.tsx"),
       route("plan", "routes/empresa/plan.tsx"),
