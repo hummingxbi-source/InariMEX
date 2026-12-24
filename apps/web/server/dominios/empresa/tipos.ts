@@ -244,6 +244,27 @@ export type EstadoEntrevista =
   | "realizada"
   | "no_se_presento";
 
+/** Un resultado de la base de talentos (RF-45). Resumen sin contacto. */
+export type ResumenTalento = {
+  candidatoId: string;
+  nombre: string | null;
+  municipio: string | null;
+  puestoDeseado: string | null;
+  sector: Sector | null;
+  sinExperiencia: boolean;
+  sueldoMin: number | null;
+  sueldoMax: number | null;
+  turnos: Turno[];
+  habilidades: string[];
+  disponibilidad: string | null;
+  /** Encaja con los filtros blandos (turno y sueldo). */
+  cumple: boolean;
+  /** Ya está en una lista guardada de la empresa. */
+  guardado: boolean;
+  /** La empresa ya abrió su CV en los últimos 30 días (no vuelve a gastar del límite). */
+  yaAbierto: boolean;
+};
+
 /** Una entrevista de la postulación (RF-43). Puede haber varias ("Primera", "Segunda"…). */
 export type Entrevista = {
   id: string;

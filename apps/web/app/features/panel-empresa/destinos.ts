@@ -8,6 +8,7 @@ export type RolPanel = "dueno" | "encargado" | "reclutador";
 export type ClaveDestino =
   | "inicio"
   | "vacantes"
+  | "talento"
   | "sucursales"
   | "equipo"
   | "perfil"
@@ -37,6 +38,14 @@ const TODOS: (Destino & { roles: readonly RolPanel[] })[] = [
     texto: "Vacantes",
     corto: "Vacantes",
     ruta: "/empresa/vacantes",
+    grupo: "contratar",
+    roles: ["dueno", "encargado", "reclutador"],
+  },
+  {
+    clave: "talento",
+    texto: "Base de talentos",
+    corto: "Talento",
+    ruta: "/empresa/talento",
     grupo: "contratar",
     roles: ["dueno", "encargado", "reclutador"],
   },

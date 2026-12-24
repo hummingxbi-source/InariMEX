@@ -9,6 +9,7 @@ import { leerTextoDePdf } from "./repositorios/lector-pdf";
 import { crearRepositorioLogos } from "./repositorios/logos";
 import { crearRepositorioMensajes } from "./repositorios/mensajes";
 import { crearRepositorioPostulantes } from "./repositorios/postulantes";
+import { crearRepositorioTalento } from "./repositorios/talento";
 import { crearRepositorioVacantes } from "./repositorios/vacantes";
 import { crearRepositorioVerificacion } from "./repositorios/verificacion";
 import { crearServicioEmpresa } from "./servicios/empresa";
@@ -17,6 +18,7 @@ import { crearServicioEquipo } from "./servicios/equipo";
 import { crearServicioMensajes } from "./servicios/mensajes";
 import { crearServicioPostulantes } from "./servicios/postulantes";
 import { crearServicioVacantesPublicadas } from "./servicios/publicadas";
+import { crearServicioTalento } from "./servicios/talento";
 import { crearServicioVacantes } from "./servicios/vacantes";
 import { crearServicioVerificacion } from "./servicios/verificacion";
 
@@ -39,6 +41,7 @@ export {
   aVacanteParaCandidato,
   type VacanteParaCandidato,
 } from "./servicios/publicadas";
+export type { ServicioTalento } from "./servicios/talento";
 export {
   diasRestantes,
   estadoVisible,
@@ -70,6 +73,7 @@ export type {
   PasoDelProceso,
   Postulante,
   RespuestaDescarte,
+  ResumenTalento,
   Sucursal,
   Vacante,
 } from "./tipos";
@@ -157,6 +161,11 @@ export function servicioDeMensajes(sesion: Sesion, env: object) {
     vacantePropia: (usuarioId, vacanteId) => vacantes.obtener(usuarioId, vacanteId),
     postulacionDeVacante: revisarPostulacionDeVacante(sesion, env),
   });
+}
+
+/** Base de talentos (RF-45, RF-116), con el token de la empresa. */
+export function servicioDeTalento(sesion: Sesion, env: object) {
+  return crearServicioTalento({ repo: crearRepositorioTalento(sesion, env) });
 }
 
 /** El logo de la empresa de una vacante (o null). Lo pide la ruta después de `autorizar`. */
