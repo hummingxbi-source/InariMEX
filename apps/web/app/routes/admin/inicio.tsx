@@ -269,6 +269,17 @@ export default function ColaDeVerificacion({ loaderData, actionData }: Route.Com
       </section>
 
       <section className="flex flex-col items-start gap-1">
+        <h2 className="text-xl font-semibold">Salud de la app</h2>
+        <p className="text-ink-soft">Qué tan rápida es para las personas y qué les falla.</p>
+        <Link
+          to="/admin/salud"
+          className="inline-flex min-h-11 items-center self-start text-sky-600 underline underline-offset-4"
+        >
+          Ver la salud
+        </Link>
+      </section>
+
+      <section className="flex flex-col items-start gap-1">
         <h2 className="text-xl font-semibold">Coincidencia</h2>
         <p className="text-ink-soft">Cuánto cuentan la zona, el turno, el sueldo y lo demás.</p>
         <Link

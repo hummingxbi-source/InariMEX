@@ -120,6 +120,7 @@ test("el panel de administración es accesible", async ({ page, cuentas }) => {
   await revisar(page, [
     "/admin",
     "/admin/tablero",
+    "/admin/salud",
     "/admin/coincidencia",
     "/admin/pre-registros",
     "/admin/exportar",

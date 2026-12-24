@@ -12,6 +12,7 @@ import { action as accionInicio, loader as cargarInicio } from "./inicio";
 import { action as accionPre, loader as cargarPre } from "./pre-registros";
 import { action as accionReporte, loader as cargarReporte } from "./reporte";
 import { action as accionRevision, loader as cargarRevision } from "./revision";
+import { loader as cargarSalud } from "./salud";
 import { action as accionFactor, loader as cargarFactor } from "./segundo-factor";
 import { action as accionTablero, loader as cargarTablero } from "./tablero";
 import { action as accionUsuario, loader as cargarUsuario } from "./usuario";
@@ -174,6 +175,16 @@ describe("/admin/tablero", () => {
     expect(await estadoDe(accionTablero(await con({ quien, cuerpo: mala })))).toBe(400);
     const origen = "https://sitio-malo.test";
     expect(await estadoDe(accionTablero(await con({ quien, cuerpo, origen })))).toBe(403);
+  });
+});
+
+describe("/admin/salud", () => {
+  it.each<[Quien, string]>([
+    [{ rol: "candidato" }, "/candidato"],
+    [{ rol: "admin" }, "/admin/segundo-factor?siguiente=%2Fadmin%2Fsalud"],
+  ])("solo la ve un administrador con segundo factor: %j", async (quien, a) => {
+    const args = { ...(await argumentos("/admin/salud", { quien })), params: {} };
+    expect(await destinoDe(cargarSalud(args))).toBe(a);
   });
 });
 
