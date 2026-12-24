@@ -19,9 +19,11 @@ import {
   IconoCredencial,
   IconoDocumento,
   IconoEquipo,
+  IconoHeadhunting,
   IconoMaletin,
   IconoMarca,
   IconoMasOpciones,
+  IconoPlan,
   IconoSucursales,
 } from "./iconos";
 import { inicialesEmpresa } from "./Marca";
@@ -35,10 +37,12 @@ const ICONOS: Record<ClaveDestino, (p: PropsIcono) => ReactNode> = {
   inicio: ({ tamano = 24, ...p }) => <IconoCasa width={tamano} height={tamano} {...p} />,
   vacantes: IconoMaletin,
   talento: IconoBuscarTalento,
+  headhunting: IconoHeadhunting,
   sucursales: IconoSucursales,
   equipo: IconoEquipo,
   perfil: IconoMarca,
   verificacion: IconoDocumento,
+  plan: IconoPlan,
   "mis-datos": IconoCredencial,
 };
 

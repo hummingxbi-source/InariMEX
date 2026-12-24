@@ -244,6 +244,64 @@ export type EstadoEntrevista =
   | "realizada"
   | "no_se_presento";
 
+export type EstadoSolicitudHeadhunting =
+  | "recibida"
+  | "en_busqueda"
+  | "terna_lista"
+  | "cerrada"
+  | "cancelada";
+
+/** Una solicitud de headhunting de la empresa (RF-70). La atiende Luis. */
+export type SolicitudHeadhunting = {
+  id: string;
+  puesto: string;
+  sector: Sector;
+  plazas: number;
+  sueldoMin: number | null;
+  sueldoMax: number | null;
+  detalles: string;
+  estado: EstadoSolicitudHeadhunting;
+  creadoEn: string;
+};
+
+/** Un perfil de la terna que arma Luis (RF-72). */
+export type PerfilTerna = {
+  posicion: number;
+  nombre: string;
+  resumen: string;
+  respuesta: "interesa" | "no_interesa" | null;
+};
+
+/** Un plan del catálogo (RF-50). Null en un límite = ilimitado. Precios de ejemplo hasta P-08. */
+export type PlanDelCatalogo = {
+  id: string;
+  nombre: string;
+  precioCentavos: number;
+  vacantesMax: number | null;
+  perfilesMes: number | null;
+  usuariosMax: number | null;
+  destacadas: number;
+  exploracion: boolean;
+  incluyePrueba: boolean;
+};
+
+/** El plan de la empresa ahora: estado, límites y uso del mes (RF-50, RF-51). */
+export type EstadoDelPlan = {
+  estado: "sin_plan" | "prueba" | "activo" | "pago_pendiente" | "vencido" | "en_disputa";
+  venceEn: string | null;
+  planId: string | null;
+  planNombre: string | null;
+  soyDueno: boolean;
+  pruebaUsada: boolean;
+  vacantesMax: number | null;
+  perfilesMes: number | null;
+  usuariosMax: number | null;
+  exploracion: boolean;
+  vacantesActivas: number;
+  perfilesMesUsados: number;
+  usuarios: number;
+};
+
 /** Un resultado de la base de talentos (RF-45). Resumen sin contacto. */
 export type ResumenTalento = {
   candidatoId: string;

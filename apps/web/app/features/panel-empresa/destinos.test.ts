@@ -8,16 +8,19 @@ describe("menú del panel de empresa (D-076)", () => {
       "inicio",
       "vacantes",
       "talento",
+      "headhunting",
       "sucursales",
       "equipo",
       "perfil",
       "verificacion",
+      "plan",
       "mis-datos",
     ]);
     expect(claves("encargado")).toEqual([
       "inicio",
       "vacantes",
       "talento",
+      "headhunting",
       "sucursales",
       "equipo",
       "mis-datos",
@@ -27,8 +30,15 @@ describe("menú del panel de empresa (D-076)", () => {
 
   it("en celular caben 4 en la barra y lo demás va en Más", () => {
     const { barra, mas } = repartirParaCelular(destinosDe("dueno"));
-    expect(barra.map((d) => d.clave)).toEqual(["inicio", "vacantes", "talento", "sucursales"]);
-    expect(mas.map((d) => d.clave)).toEqual(["equipo", "perfil", "verificacion", "mis-datos"]);
+    expect(barra.map((d) => d.clave)).toEqual(["inicio", "vacantes", "talento", "headhunting"]);
+    expect(mas.map((d) => d.clave)).toEqual([
+      "sucursales",
+      "equipo",
+      "perfil",
+      "verificacion",
+      "plan",
+      "mis-datos",
+    ]);
     expect(repartirParaCelular(destinosDe("reclutador")).mas.map((d) => d.clave)).toEqual([
       "mis-datos",
     ]);

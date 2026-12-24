@@ -5,9 +5,11 @@ import { crearRepositorioEmpresa } from "./repositorios/empresa";
 import { crearRepositorioEntrevistas } from "./repositorios/entrevistas";
 import { crearRepositorioEquipo } from "./repositorios/equipo";
 import { geocodificarConNominatim } from "./repositorios/geocodificador";
+import { crearRepositorioHeadhunting } from "./repositorios/headhunting";
 import { leerTextoDePdf } from "./repositorios/lector-pdf";
 import { crearRepositorioLogos } from "./repositorios/logos";
 import { crearRepositorioMensajes } from "./repositorios/mensajes";
+import { crearRepositorioPlanes } from "./repositorios/planes";
 import { crearRepositorioPostulantes } from "./repositorios/postulantes";
 import { crearRepositorioTalento } from "./repositorios/talento";
 import { crearRepositorioVacantes } from "./repositorios/vacantes";
@@ -15,7 +17,9 @@ import { crearRepositorioVerificacion } from "./repositorios/verificacion";
 import { crearServicioEmpresa } from "./servicios/empresa";
 import { crearServicioEntrevistas } from "./servicios/entrevistas";
 import { crearServicioEquipo } from "./servicios/equipo";
+import { crearServicioHeadhunting } from "./servicios/headhunting";
 import { crearServicioMensajes } from "./servicios/mensajes";
+import { crearServicioPlanes } from "./servicios/planes";
 import { crearServicioPostulantes } from "./servicios/postulantes";
 import { crearServicioVacantesPublicadas } from "./servicios/publicadas";
 import { crearServicioTalento } from "./servicios/talento";
@@ -24,7 +28,9 @@ import { crearServicioVerificacion } from "./servicios/verificacion";
 
 export { reglasEmpresa } from "./permisos";
 export type { ServicioEntrevistas } from "./servicios/entrevistas";
+export type { ServicioHeadhunting } from "./servicios/headhunting";
 export type { ServicioMensajes } from "./servicios/mensajes";
+export type { ServicioPlanes } from "./servicios/planes";
 export {
   type Bandeja,
   type Coincide,
@@ -64,13 +70,17 @@ export type {
   CvDePostulante,
   Empresa,
   Entrevista,
+  EstadoDelPlan,
   EstadoEntrevista,
   EstadoPostulacion,
+  EstadoSolicitudHeadhunting,
   MensajeHilo,
   MiEmpresa,
   ModalidadEntrevista,
   NotaInterna,
   PasoDelProceso,
+  PerfilTerna,
+  PlanDelCatalogo,
   Postulante,
   RespuestaDescarte,
   ResumenTalento,
@@ -166,6 +176,16 @@ export function servicioDeMensajes(sesion: Sesion, env: object) {
 /** Base de talentos (RF-45, RF-116), con el token de la empresa. */
 export function servicioDeTalento(sesion: Sesion, env: object) {
   return crearServicioTalento({ repo: crearRepositorioTalento(sesion, env) });
+}
+
+/** Planes y prueba gratis (RF-50, RF-51), con el token de la empresa. */
+export function servicioDePlanes(sesion: Sesion, env: object) {
+  return crearServicioPlanes({ repo: crearRepositorioPlanes(sesion, env) });
+}
+
+/** Headhunting (RF-70, RF-72), con el token de la empresa. */
+export function servicioDeHeadhunting(sesion: Sesion, env: object) {
+  return crearServicioHeadhunting({ repo: crearRepositorioHeadhunting(sesion, env) });
 }
 
 /** El logo de la empresa de una vacante (o null). Lo pide la ruta después de `autorizar`. */

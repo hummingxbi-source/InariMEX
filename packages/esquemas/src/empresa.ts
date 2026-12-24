@@ -697,6 +697,46 @@ export const esquemaIdPostulacion = z.uuid({ error: "No encontramos esa postulac
 /** Id de una entrevista. */
 export const esquemaIdEntrevista = z.uuid({ error: "No encontramos esa entrevista" });
 
+// --- Headhunting (RF-70, RF-72) ---
+
+/** Solicitud de headhunting: la empresa pide y Luis arma una terna. */
+export const esquemaHeadhunting = z
+  .object({
+    sucursalId: esquemaIdSucursal,
+    puesto: z
+      .string()
+      .trim()
+      .min(3, { error: "Escribe el puesto" })
+      .max(120, { error: "El puesto es muy largo" }),
+    sector: z.enum(SECTORES, { error: "Elige el sector" }),
+    plazas: z.coerce
+      .number()
+      .int()
+      .min(1, { error: "Al menos una plaza" })
+      .max(50, { error: "Hasta 50 plazas" })
+      .default(1),
+    sueldoMin: z.coerce.number().int().min(1000).max(1000000).optional(),
+    sueldoMax: z.coerce.number().int().min(1000).max(1000000).optional(),
+    detalles: z
+      .string()
+      .trim()
+      .min(10, { error: "Cuéntanos un poco más (al menos 10 caracteres)" })
+      .max(2000, { error: "Hasta 2000 caracteres" }),
+  })
+  .refine((d) => d.sueldoMin == null || d.sueldoMax == null || d.sueldoMin <= d.sueldoMax, {
+    error: "El sueldo mínimo no puede ser mayor que el máximo",
+    path: ["sueldoMax"],
+  });
+export type DatosHeadhunting = z.output<typeof esquemaHeadhunting>;
+
+/** La empresa contesta a un perfil de la terna. */
+export const esquemaResponderTerna = z.object({
+  solicitudId: z.uuid({ error: "No encontramos esa solicitud" }),
+  posicion: z.coerce.number().int().min(1).max(3),
+  respuesta: z.enum(["interesa", "no_interesa"], { error: "No reconocemos esa respuesta" }),
+});
+export type DatosResponderTerna = z.output<typeof esquemaResponderTerna>;
+
 export type DatosPerfilEmpresa = z.output<typeof esquemaPerfilEmpresa>;
 export type DatosFiscales = z.output<typeof esquemaDatosFiscales>;
 export type DatosContactoEquipo = z.output<typeof esquemaContactoEquipo>;
