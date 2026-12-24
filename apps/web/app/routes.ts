@@ -109,6 +109,7 @@ export default [
     route("empresas/:id/documento/:documento", "routes/admin/documento.ts"),
   ]),
 
+  route("api/correos", "routes/api/correos.ts"),
   route("api/salud", "routes/api/salud.ts"),
   route("dev/ui", "routes/dev/ui.tsx"),
 ] satisfies RouteConfig;

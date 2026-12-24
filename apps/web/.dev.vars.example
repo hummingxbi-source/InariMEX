@@ -10,3 +10,5 @@ SESION_SECRETO=
 TURNSTILE_SECRETO=1x0000000000000000000000000000000AA
 # Los correos en local llegan a http://127.0.0.1:55324 y no necesitan llave.
 # Staging y producción: `wrangler secret put RESEND_LLAVE --env staging`.
+# RESEND_WEBHOOK_SECRETO (empieza con whsec_) sale de Resend, Webhooks: ahí se pone https://…/api/correos
+# con los eventos email.bounced, email.complained y email.suppressed.

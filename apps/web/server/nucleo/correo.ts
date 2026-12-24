@@ -37,6 +37,21 @@ const esquema = z.discriminatedUnion("AMBIENTE", [
   }),
 ]);
 
+/** En local solo sirve para las pruebas: nada de afuera llega a tu computadora. */
+const SECRETO_LOCAL = `whsec_${btoa("solo-para-pruebas-en-local")}`;
+
+/** Con qué se comprueba la firma de Resend, o `null` si falta el secreto en este ambiente. */
+export function secretoDeRebotes(env: object): string | null {
+  const { AMBIENTE, RESEND_WEBHOOK_SECRETO: secreto } = env as Record<string, unknown>;
+  if (AMBIENTE === "local") return SECRETO_LOCAL;
+  return (
+    z
+      .string()
+      .regex(/^whsec_[A-Za-z0-9+/]{16,}={0,2}$/)
+      .safeParse(secreto).data ?? null
+  );
+}
+
 /** `null` si este ambiente todavía no puede mandar correos: se quedan en la cola. */
 export function crearCorreo(env: object, pedir: typeof fetch = fetch): Correo | null {
   const leido = esquema.safeParse(env);

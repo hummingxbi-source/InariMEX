@@ -12,6 +12,9 @@ export type RepositorioCuenta = {
   correo(): Promise<string>;
   /** El correo nuevo que falta confirmar. Los códigos vencen en una hora; después ya no cuenta. */
   correoPorConfirmar(): Promise<string | null>;
+  /** Por qué ya no se le escribe, o null si sus correos llegan bien. */
+  correoNoLlega(): Promise<"rebote" | "queja" | null>;
+  volverAEscribirme(): Promise<void>;
   /** Todo lo suyo, por secciones. Queda en la bitácora. */
   misDatos(): Promise<SeccionDeDatos[]>;
   /** La foto va aparte: la base no puede borrar archivos. */
@@ -41,6 +44,15 @@ export function crearRepositorioCuenta(sesion: Sesion, env: object): Repositorio
       const { new_email, email_change_sent_at } = await usuario();
       const vigente = Date.parse(email_change_sent_at ?? "") > Date.now() - VIDA_DEL_CODIGO;
       return new_email && vigente ? new_email : null;
+    },
+    async correoNoLlega() {
+      const { data, error } = await cliente.rpc("mi_correo_no_llega");
+      if (error) throw fallo("revisar los rebotes", error.code);
+      return data as "rebote" | "queja" | null;
+    },
+    async volverAEscribirme() {
+      const { error } = await cliente.rpc("volver_a_escribirme");
+      if (error) throw fallo("volver a escribirle", error.code);
     },
     async misDatos() {
       const { data, error } = await cliente.rpc("mis_datos");

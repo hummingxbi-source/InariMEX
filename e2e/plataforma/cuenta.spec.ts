@@ -1,7 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { problemasDeAccesibilidad } from "../apoyo/accesibilidad";
 import { otroDispositivo } from "../apoyo/base";
 import { codigoDelCorreo } from "../apoyo/correo";
 import { entrar, expect, test } from "../apoyo/prueba";
+import { firmarComoResend } from "../apoyo/resend";
 
 // Parte C: Mi cuenta (RF-06).
 
@@ -78,4 +81,30 @@ test("descargar mis datos", async ({ page, cuentas }) => {
   const texto = await readFile(await descarga.path(), "utf8");
   expect(texto).toContain(`Correo: ${cuenta.correo}`);
   expect(texto).toContain("TUS POSTULACIONES\r\n  Nada guardado.");
+});
+
+test("un correo que rebota se avisa en la cuenta y se puede reintentar", async ({
+  page,
+  cuentas,
+}) => {
+  const cuenta = await cuentas.crear("candidato");
+  const cuerpo = JSON.stringify({
+    type: "email.bounced",
+    data: { email_id: randomUUID(), to: [cuenta.correo], bounce: { type: "Permanent" } },
+  });
+  const avisar = (firma: Record<string, string>) =>
+    page.request.post("/api/correos", { data: cuerpo, headers: firma });
+  expect((await avisar({})).status()).toBe(400);
+  expect((await avisar(firmarComoResend(cuerpo))).status()).toBe(204);
+
+  await entrar(page, cuenta, "/avisos");
+  await page.getByText("No te llegan mis correos. Revisa tu dirección").click();
+  await expect(page).toHaveURL("/cuenta");
+  await expect(page.getByText("Tu buzón me regresó un correo.")).toBeVisible();
+  const problemas = await problemasDeAccesibilidad(page);
+  // El logo es de A y ya tiene su pedido (D-116).
+  expect(problemas.filter((p) => !p.includes("Ir a mi inicio"))).toEqual([]);
+  await page.getByRole("button", { name: "Volver a escribirme" }).click();
+  await expect(page.getByText("Listo, vuelvo a escribirte a este correo.")).toBeVisible();
+  await expect(page.getByText("Tu buzón me regresó un correo.")).toBeHidden();
 });
