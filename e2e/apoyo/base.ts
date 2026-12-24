@@ -67,3 +67,17 @@ export async function borrarCuenta({ correo }: Cuenta): Promise<void> {
   const { users } = (await respuesta.json()) as { users: { id: string; email: string }[] };
   for (const { id } of users.filter((u) => u.email === correo)) await auth("DELETE", `users/${id}`);
 }
+
+/** Otro dispositivo con la cuenta abierta. Devuelve si todavía puede seguir dentro. */
+export async function otroDispositivo(cuenta: Cuenta): Promise<() => Promise<boolean>> {
+  const pedir = (tipo: string, cuerpo: object) =>
+    fetch(new URL(`/auth/v1/token?grant_type=${tipo}`, url), {
+      method: "POST",
+      headers: { apikey: variable("SUPABASE_LLAVE_SERVICIO"), "Content-Type": "application/json" },
+      body: JSON.stringify(cuerpo),
+    });
+  const entrada = await pedir("password", { email: cuenta.correo, password: cuenta.contrasena });
+  if (!entrada.ok) throw new Error(`No se pudo entrar: ${entrada.status}`);
+  const { refresh_token } = (await entrada.json()) as { refresh_token: string };
+  return async () => (await pedir("refresh_token", { refresh_token })).ok;
+}

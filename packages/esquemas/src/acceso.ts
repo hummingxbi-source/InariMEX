@@ -92,6 +92,22 @@ export const esquemaBorrarCuenta = z.object({
   confirmo: obligatoria("Marca la casilla para confirmar"),
 });
 
+/** RF-06: cambiar la contraseña desde la cuenta. */
+export const esquemaCambiarContrasena = z
+  .object({
+    actual: z
+      .string({ error: "Escribe tu contraseña actual" })
+      .min(1, "Escribe tu contraseña actual")
+      .max(200, "Usa 200 caracteres o menos"),
+    contrasena: contrasenaNueva,
+    confirmacion: z.string({ error: "Repite tu contraseña nueva" }),
+  })
+  .refine((datos) => datos.contrasena === datos.confirmacion, {
+    path: ["confirmacion"],
+    message: "Las contraseñas no coinciden",
+  });
+
+export type DatosCambiarContrasena = z.infer<typeof esquemaCambiarContrasena>;
 export type DatosBorrarCuenta = z.infer<typeof esquemaBorrarCuenta>;
 export type DatosEntrar = z.infer<typeof esquemaEntrar>;
 export type DatosRecuperar = z.infer<typeof esquemaRecuperar>;

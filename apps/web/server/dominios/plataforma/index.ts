@@ -150,13 +150,13 @@ export function servicioDeAvisos(sesion: Sesion, env: object) {
   return crearServicioAvisos(crearRepositorioAvisos(sesion, env));
 }
 
-/** Borrar la cuenta de quien tiene la sesión. */
+/** La cuenta de quien tiene la sesión: cambiar su contraseña y borrarla. */
 export function servicioDeCuenta(sesion: Sesion, env: object & { LIMITE_ACCESO?: Limitador }) {
   return crearServicioCuenta({
     sesion,
     repo: crearRepositorioCuenta(sesion, env),
     auth: crearRepositorioAuth(env),
-    limitar: crearLimite(env.LIMITE_ACCESO, "borrar-cuenta"),
+    limitar: crearLimite(env.LIMITE_ACCESO, "cuenta"),
   });
 }
 

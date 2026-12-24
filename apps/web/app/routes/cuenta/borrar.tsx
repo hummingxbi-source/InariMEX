@@ -72,7 +72,7 @@ export default function BorrarCuenta({ loaderData, actionData }: Route.Component
 
   if (situacion === "unico_dueno") {
     return (
-      <MarcoCuenta rol={rol} titulo="Borrar mi cuenta">
+      <MarcoCuenta rol={rol} titulo="Borrar mi cuenta" regresar="cuenta">
         <p className="text-lg text-ink-soft">
           Eres la única persona dueña de tu empresa. Si te vas, nadie podría administrarla.
         </p>
@@ -89,7 +89,7 @@ export default function BorrarCuenta({ loaderData, actionData }: Route.Component
 
   const campos = actionData?.campos ?? {};
   return (
-    <MarcoCuenta rol={rol} titulo="Borrar mi cuenta">
+    <MarcoCuenta rol={rol} titulo="Borrar mi cuenta" regresar="cuenta">
       <div className="flex flex-col gap-3">
         <p className="text-lg text-ink-soft">Esto se borra y no se puede recuperar:</p>
         <ul className="flex list-disc flex-col gap-2 pl-5 text-navy">
