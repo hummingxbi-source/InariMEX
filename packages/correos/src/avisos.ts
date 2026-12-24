@@ -409,6 +409,20 @@ const cuenta = z
     };
   });
 
+/** Solo se ve en la app: por correo no le llegaría (D-122). */
+const correoNoLlega = z.object({ motivo: z.enum(["rebote", "queja"]) }).transform(
+  ({ motivo }): Contenido => ({
+    asunto:
+      motivo === "queja"
+        ? "Dejé de escribirte porque marcaste un correo como no deseado"
+        : "No te llegan mis correos. Revisa tu dirección",
+    titulo: "No te llegan mis correos",
+    parrafos: ["Entra a tu cuenta para revisarlo."],
+    boton: { texto: "Ir a mi cuenta", ruta: "/cuenta" },
+    pie: "Te aviso porque tienes una cuenta en InariMex.",
+  }),
+);
+
 const accesoCambiado = z
   .object({ que: z.enum(["contrasena", "correo"]) })
   .transform(({ que }): Contenido => {
@@ -529,4 +543,5 @@ export const AVISOS = {
   cuenta_cambiada: cuenta,
   reporte_resuelto: reporte,
   acceso_cambiado: accesoCambiado,
+  correo_no_llega: correoNoLlega,
 };

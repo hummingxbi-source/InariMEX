@@ -83,6 +83,10 @@ export const ACCIONES: Record<Tema, Record<string, Texto>> = {
     "cuenta.contrasena": "Se cambió la contraseña",
     "cuenta.datos": "Descargó sus datos",
     "cuenta.correo": "Se cambió el correo de la cuenta",
+    "cuenta.correo_no_llega": (d) =>
+      d.motivo === "queja"
+        ? "Marcó un correo como no deseado: ya no se le escribe"
+        : "Rebotó su correo: ya no se le escribe",
     "equipo.asignar": (d) => `Cambió su lugar en el equipo: ${nombre(ROL, d.rol)}`,
     "equipo.quitar": "Quitó a alguien del equipo",
   },
