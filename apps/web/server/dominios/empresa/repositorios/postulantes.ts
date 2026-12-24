@@ -1,3 +1,4 @@
+import type { MotivoDescarte } from "@inarimex/esquemas";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Sesion } from "../../../nucleo";
 import { clienteDeUsuario } from "../../../nucleo/supabase/usuario";
@@ -5,8 +6,10 @@ import type {
   ContactoDePostulante,
   CvDePostulante,
   EstadoPostulacion,
+  NotaInterna,
   PasoDelProceso,
   Postulante,
+  RespuestaDescarte,
 } from "../tipos";
 
 /**
@@ -42,6 +45,19 @@ export type RepositorioPostulantes = {
     a: EstadoPostulacion,
     nota: string | null,
   ): Promise<{ ok: true } | { ok: false; motivo: RechazoCambio }>;
+  /** Si cumple las preguntas de descarte y qué contestó (RF-41). La respuesta esperada no sale. */
+  descarte(
+    vacanteId: string,
+    candidatoId: string,
+  ): Promise<{ cumple: boolean | null; respuestas: RespuestaDescarte[] }>;
+  /** Guarda el motivo interno de descarte (RF-42); solo después de descartar. */
+  guardarMotivoDescarte(postulacionId: string, motivo: MotivoDescarte): Promise<void>;
+  /** El identificador del video en Stream, desde "En revisión" (RF-41, RN-16), o null. */
+  video(postulacionId: string): Promise<string | null>;
+  /** Notas internas del equipo sobre el proceso (RF-41). */
+  notas(postulacionId: string, usuarioId: string): Promise<NotaInterna[]>;
+  agregarNota(postulacionId: string, texto: string): Promise<void>;
+  borrarNota(notaId: string): Promise<boolean>;
 };
 
 type Fila = Record<string, unknown>;
@@ -121,6 +137,7 @@ export function crearRepositorioPostulantes(
           ultimaExperiencia: ultima ? `${ultima.puesto} en ${ultima.empresa}` : null,
           mesesExperiencia: exps.reduce((s, e) => s + mesesEntre(e.inicio, e.fin), 0),
           sinExperiencia: Boolean(c?.sin_experiencia),
+          cumpleDescarte: (c?.cumple_descarte as boolean | null) ?? null,
         };
       });
     },
@@ -265,6 +282,89 @@ export function crearRepositorioPostulantes(
         return { ok: false, motivo: pista };
       }
       fallo("cambiar_estado", error);
+    },
+
+    async descarte(vacanteId, candidatoId) {
+      // El resumen (una fila por postulante) trae cumple_descarte y las respuestas; aquí se toma la
+      // del candidato. Las preguntas con su texto se leen aparte (la respuesta esperada no sale, D-041).
+      const [resumen, preguntas] = await Promise.all([
+        cliente.rpc("resumen_postulantes", { p_vacante_id: vacanteId }),
+        cliente
+          .from("preguntas_descarte")
+          .select("id, orden, texto")
+          .eq("vacante_id", vacanteId)
+          .order("orden", { ascending: true }),
+      ]);
+      if (resumen.error) fallo("descarte_postulante", resumen.error);
+      if (preguntas.error) fallo("preguntas_descarte", preguntas.error);
+      const fila = ((resumen.data ?? []) as Fila[]).find((f) => f.perfil_id === candidatoId);
+      const texto = new Map(
+        ((preguntas.data ?? []) as Fila[]).map((p) => [p.id as string, p.texto as string]),
+      );
+      const crudas =
+        (fila?.respuestas_descarte as { pregunta_id: string; respuesta: boolean }[] | null) ?? [];
+      const respuestas: RespuestaDescarte[] = crudas
+        .map((r) => ({ pregunta: texto.get(r.pregunta_id) ?? "", respuesta: Boolean(r.respuesta) }))
+        .filter((r) => r.pregunta !== "");
+      return { cumple: (fila?.cumple_descarte as boolean | null) ?? null, respuestas };
+    },
+
+    async guardarMotivoDescarte(postulacionId, motivo) {
+      const { error } = await cliente
+        .from("postulacion_descartes")
+        .upsert({ postulacion_id: postulacionId, motivo }, { onConflict: "postulacion_id" });
+      if (error) fallo("guardar_motivo_descarte", error);
+    },
+
+    async video(postulacionId) {
+      const { data, error } = await cliente.rpc("video_de_postulacion", {
+        p_postulacion_id: postulacionId,
+      });
+      if (error) fallo("video_postulante", error);
+      return (data as string | null) ?? null;
+    },
+
+    async notas(postulacionId, usuarioId) {
+      const { data, error } = await cliente
+        .from("notas_internas")
+        .select("id, texto, autor_id, creado_en")
+        .eq("postulacion_id", postulacionId)
+        .order("creado_en", { ascending: true });
+      if (error) fallo("notas_internas", error);
+      const filas = (data ?? []) as Fila[];
+      const autores = [...new Set(filas.map((f) => f.autor_id as string | null).filter(Boolean))];
+      const nombres = new Map<string, string | null>();
+      if (autores.length > 0) {
+        const { data: perfiles } = await cliente
+          .from("perfiles")
+          .select("id, nombre")
+          .in("id", autores as string[]);
+        for (const p of (perfiles ?? []) as Fila[])
+          nombres.set(p.id as string, p.nombre as string | null);
+      }
+      return filas.map((f) => ({
+        id: f.id as string,
+        texto: f.texto as string,
+        autor: f.autor_id ? (nombres.get(f.autor_id as string) ?? null) : null,
+        mia: f.autor_id === usuarioId,
+        creadoEn: f.creado_en as string,
+      }));
+    },
+
+    async agregarNota(postulacionId, texto) {
+      const { error } = await cliente
+        .from("notas_internas")
+        .insert({ postulacion_id: postulacionId, texto });
+      if (error) fallo("agregar_nota", error);
+    },
+
+    async borrarNota(notaId) {
+      const { error, count } = await cliente
+        .from("notas_internas")
+        .delete({ count: "exact" })
+        .eq("id", notaId);
+      if (error) fallo("borrar_nota", error);
+      return (count ?? 0) > 0;
     },
   };
 }

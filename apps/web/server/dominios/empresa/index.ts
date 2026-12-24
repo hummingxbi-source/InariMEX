@@ -1,22 +1,28 @@
 // Dominio empresa (Parte B). Lo que las rutas y otros dominios pueden usar.
-import type { Sesion } from "../../nucleo";
+import { NoEncontrado, type Sesion } from "../../nucleo";
 import { crearRepositorioDocumentos } from "./repositorios/documentos";
 import { crearRepositorioEmpresa } from "./repositorios/empresa";
+import { crearRepositorioEntrevistas } from "./repositorios/entrevistas";
 import { crearRepositorioEquipo } from "./repositorios/equipo";
 import { geocodificarConNominatim } from "./repositorios/geocodificador";
 import { leerTextoDePdf } from "./repositorios/lector-pdf";
 import { crearRepositorioLogos } from "./repositorios/logos";
+import { crearRepositorioMensajes } from "./repositorios/mensajes";
 import { crearRepositorioPostulantes } from "./repositorios/postulantes";
 import { crearRepositorioVacantes } from "./repositorios/vacantes";
 import { crearRepositorioVerificacion } from "./repositorios/verificacion";
 import { crearServicioEmpresa } from "./servicios/empresa";
+import { crearServicioEntrevistas } from "./servicios/entrevistas";
 import { crearServicioEquipo } from "./servicios/equipo";
+import { crearServicioMensajes } from "./servicios/mensajes";
 import { crearServicioPostulantes } from "./servicios/postulantes";
 import { crearServicioVacantesPublicadas } from "./servicios/publicadas";
 import { crearServicioVacantes } from "./servicios/vacantes";
 import { crearServicioVerificacion } from "./servicios/verificacion";
 
 export { reglasEmpresa } from "./permisos";
+export type { ServicioEntrevistas } from "./servicios/entrevistas";
+export type { ServicioMensajes } from "./servicios/mensajes";
 export {
   type Bandeja,
   type Coincide,
@@ -54,10 +60,16 @@ export type {
   ContactoDePostulante,
   CvDePostulante,
   Empresa,
+  Entrevista,
+  EstadoEntrevista,
   EstadoPostulacion,
+  MensajeHilo,
   MiEmpresa,
+  ModalidadEntrevista,
+  NotaInterna,
   PasoDelProceso,
   Postulante,
+  RespuestaDescarte,
   Sucursal,
   Vacante,
 } from "./tipos";
@@ -115,6 +127,35 @@ export function servicioDePostulantes(sesion: Sesion, env: object) {
   return crearServicioPostulantes({
     repo: crearRepositorioPostulantes(sesion, env),
     vacantePropia: (usuarioId, vacanteId) => vacantes.obtener(usuarioId, vacanteId),
+  });
+}
+
+/** La postulación es de esa vacante (si no, NoEncontrado). Comparte el chequeo entre servicios. */
+function revisarPostulacionDeVacante(sesion: Sesion, env: object) {
+  const repo = crearRepositorioPostulantes(sesion, env);
+  return async (postulacionId: string, vacanteId: string) => {
+    const p = await repo.obtener(postulacionId);
+    if (!p || p.vacanteId !== vacanteId) throw new NoEncontrado();
+  };
+}
+
+/** Entrevistas de las postulaciones de la empresa (RF-43), con su token. */
+export function servicioDeEntrevistas(sesion: Sesion, env: object) {
+  const vacantes = servicioDeVacantes(sesion, env);
+  return crearServicioEntrevistas({
+    repo: crearRepositorioEntrevistas(sesion, env),
+    vacantePropia: (usuarioId, vacanteId) => vacantes.obtener(usuarioId, vacanteId),
+    postulacionDeVacante: revisarPostulacionDeVacante(sesion, env),
+  });
+}
+
+/** Hilo de mensajes de las postulaciones de la empresa (RF-115), con su token. */
+export function servicioDeMensajes(sesion: Sesion, env: object) {
+  const vacantes = servicioDeVacantes(sesion, env);
+  return crearServicioMensajes({
+    repo: crearRepositorioMensajes(sesion, env),
+    vacantePropia: (usuarioId, vacanteId) => vacantes.obtener(usuarioId, vacanteId),
+    postulacionDeVacante: revisarPostulacionDeVacante(sesion, env),
   });
 }
 

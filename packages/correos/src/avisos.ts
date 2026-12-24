@@ -479,6 +479,44 @@ const pendientes = z
     };
   });
 
+// RF-115 · Un mensaje nuevo en el hilo de una postulación. Al candidato lleva su nombre de empresa;
+// a la empresa, sin nombres (como los demás avisos de postulantes). El contacto no se comparte aquí.
+const mensaje = z
+  .object({
+    id: z.uuid(),
+    titulo: nombre,
+    de: z.enum(["empresa", "candidato"]),
+    empresa: nombre.optional(),
+    vacante: z.uuid().optional(),
+  })
+  .transform((d): Contenido => {
+    if (d.de === "empresa") {
+      return {
+        asunto: `${d.empresa ?? "La empresa"} te escribió sobre ${d.titulo}`,
+        titulo: "Tienes un mensaje nuevo",
+        parrafos: [
+          `${d.empresa ?? "La empresa"} te mandó un mensaje sobre tu postulación a ${d.titulo}.`,
+          "Entra a tu postulación para leerlo y responder.",
+        ],
+        boton: { texto: "Ver el mensaje", ruta: `/candidato/postulaciones/${d.id}` },
+        pie: PIE_CANDIDATO,
+      };
+    }
+    return {
+      asunto: `Tienes un mensaje nuevo en ${d.titulo}`,
+      titulo: "Un postulante te escribió",
+      parrafos: [
+        `Alguien que se postuló a ${d.titulo} te mandó un mensaje.`,
+        "Entra a la postulación para leerlo y responder.",
+      ],
+      boton: {
+        texto: "Ver el mensaje",
+        ruta: d.vacante ? `/empresa/vacantes/${d.vacante}/postulantes/${d.id}` : "/empresa",
+      },
+      pie: PIE_CUENTA,
+    };
+  });
+
 /** Cada tipo que acepta `correo_outbox.tipo`. Para agregar uno: aquí y en una migración. */
 export const AVISOS = {
   verificacion_resuelta: verificacion,
@@ -494,4 +532,5 @@ export const AVISOS = {
   revision_resuelta: revision,
   cuenta_cambiada: cuenta,
   reporte_resuelto: reporte,
+  mensaje_nuevo: mensaje,
 };

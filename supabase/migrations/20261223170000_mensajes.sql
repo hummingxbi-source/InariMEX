@@ -139,7 +139,7 @@ begin
     perform privado.cancelar_correos(referencia);
     -- A quienes atienden la sucursal; si no hay nadie asignado, a los dueños (como en D-083). Sin nombres.
     perform privado.encolar_correo('mensaje_nuevo', quien, null,
-      jsonb_build_object('id', p.id, 'titulo', p.titulo, 'de', 'candidato'),
+      jsonb_build_object('id', p.id, 'titulo', p.titulo, 'de', 'candidato', 'vacante', p.vacante_id),
       referencia, now() + interval '5 minutes')
     from (
       with asignados as (

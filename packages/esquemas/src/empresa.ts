@@ -553,6 +553,131 @@ export const esquemaMoverPostulante = z.object({
 
 export type DatosMoverPostulante = z.output<typeof esquemaMoverPostulante>;
 
+// ---------------------------------------------------------------------------------------------
+// Fase 3 · Postulantes (RF-41 a RF-45, RF-115). La base valida permisos y transiciones; aquí solo
+// se da forma a lo que escribe la empresa, con mensajes claros.
+// ---------------------------------------------------------------------------------------------
+
+/** Motivos de descarte internos y opcionales, de lista cerrada (EMPRESA-CIERRE 6.4). Sin texto libre. */
+export const MOTIVOS_DESCARTE = [
+  "no_cumple_requisito",
+  "experiencia_insuficiente",
+  "horario",
+  "sueldo_fuera_de_rango",
+  "distancia",
+  "no_respondio",
+  "no_se_presento",
+  "ya_no_le_interesa",
+  "vacante_cubierta",
+  "otro",
+] as const;
+export type MotivoDescarte = (typeof MOTIVOS_DESCARTE)[number];
+
+/** Descartar a un postulante (RF-42): pasa a "descartado" y guarda el motivo interno (opcional). */
+export const esquemaDescartar = z.object({
+  motivo: z.enum(MOTIVOS_DESCARTE).optional(),
+  nota: z
+    .string()
+    .trim()
+    .max(500, { error: "El mensaje puede tener hasta 500 caracteres" })
+    .transform((v) => (v ? v : null))
+    .nullable()
+    .default(null),
+});
+export type DatosDescartar = z.output<typeof esquemaDescartar>;
+
+/** Una nota interna del equipo sobre el proceso (RF-41, EMPRESA-CIERRE 4.4). El candidato no la ve. */
+export const esquemaNotaInterna = z.object({
+  texto: z
+    .string()
+    .trim()
+    .min(1, { error: "Escribe la nota" })
+    .max(1000, { error: "La nota puede tener hasta 1000 caracteres" }),
+});
+export type DatosNotaInterna = z.output<typeof esquemaNotaInterna>;
+
+/** Un mensaje del hilo de la postulación (RF-115). */
+export const esquemaEnviarMensaje = z.object({
+  texto: z
+    .string()
+    .trim()
+    .min(1, { error: "Escribe un mensaje" })
+    .max(2000, { error: "El mensaje puede tener hasta 2000 caracteres" }),
+});
+export type DatosEnviarMensaje = z.output<typeof esquemaEnviarMensaje>;
+
+export const MODALIDADES_ENTREVISTA = ["presencial", "llamada", "videollamada"] as const;
+export type ModalidadEntrevista = (typeof MODALIDADES_ENTREVISTA)[number];
+
+const UNA_HORA = 60 * 60 * 1000;
+
+/** Agendar una entrevista (RF-43). La base revisa el domicilio verificado y el enlace de video. */
+export const esquemaAgendarEntrevista = z
+  .object({
+    modalidad: z.enum(MODALIDADES_ENTREVISTA, { error: "Elige cómo será la entrevista" }),
+    iniciaEn: z.coerce.date({ error: "Elige la fecha y la hora" }),
+    duracionMin: z.coerce
+      .number()
+      .int()
+      .min(10, { error: "Mínimo 10 minutos" })
+      .max(240, { error: "Máximo 4 horas" })
+      .default(30),
+    sucursalId: esquemaIdSucursal.optional(),
+    enlace: z
+      .string()
+      .trim()
+      .max(500, { error: "El enlace es muy largo" })
+      .optional()
+      .transform((v) => (v ? v : undefined)),
+    quienRecibe: z
+      .string()
+      .trim()
+      .max(120)
+      .optional()
+      .transform((v) => (v ? v : undefined)),
+    indicaciones: z
+      .string()
+      .trim()
+      .max(500)
+      .optional()
+      .transform((v) => (v ? v : undefined)),
+  })
+  .refine((d) => d.iniciaEn.getTime() > Date.now() + UNA_HORA, {
+    error: "Elige una hora al menos una hora adelante",
+    path: ["iniciaEn"],
+  })
+  .refine((d) => d.iniciaEn.getTime() < Date.now() + 90 * 24 * UNA_HORA, {
+    error: "La entrevista tiene que ser dentro de los próximos 90 días",
+    path: ["iniciaEn"],
+  })
+  .refine((d) => d.modalidad !== "videollamada" || Boolean(d.enlace), {
+    error: "Pega el enlace de la videollamada (Google Meet, Zoom o Teams)",
+    path: ["enlace"],
+  });
+export type DatosAgendarEntrevista = z.output<typeof esquemaAgendarEntrevista>;
+
+/** Reprogramar una entrevista (RF-43): solo cambia la fecha y la hora. */
+export const esquemaReprogramarEntrevista = z
+  .object({ iniciaEn: z.coerce.date({ error: "Elige la fecha y la hora" }) })
+  .refine((d) => d.iniciaEn.getTime() > Date.now() + UNA_HORA, {
+    error: "Elige una hora al menos una hora adelante",
+    path: ["iniciaEn"],
+  });
+export type DatosReprogramarEntrevista = z.output<typeof esquemaReprogramarEntrevista>;
+
+/** Cómo terminó una entrevista, del lado de la empresa (RF-43). */
+export const esquemaTerminarEntrevista = z.object({
+  estado: z.enum(["cancelada", "realizada", "no_se_presento"], {
+    error: "No reconocemos esa acción",
+  }),
+});
+export type DatosTerminarEntrevista = z.output<typeof esquemaTerminarEntrevista>;
+
+/** Id de una postulación en la URL. */
+export const esquemaIdPostulacion = z.uuid({ error: "No encontramos esa postulación" });
+/** Id de una entrevista. */
+export const esquemaIdEntrevista = z.uuid({ error: "No encontramos esa entrevista" });
+
 export type DatosPerfilEmpresa = z.output<typeof esquemaPerfilEmpresa>;
 export type DatosFiscales = z.output<typeof esquemaDatosFiscales>;
 export type DatosContactoEquipo = z.output<typeof esquemaContactoEquipo>;

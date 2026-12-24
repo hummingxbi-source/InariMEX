@@ -176,6 +176,8 @@ export type Postulante = {
   ultimaExperiencia: string | null;
   mesesExperiencia: number;
   sinExperiencia: boolean;
+  /** RN-15: null = la vacante no tenía preguntas; false = "No cumple" (no se rechaza, se marca). */
+  cumpleDescarte: boolean | null;
 };
 
 /** El CV que ve la empresa de quien se postuló (RF-41). Sin celular ni correo (D-062). */
@@ -208,3 +210,52 @@ export type CvDePostulante = {
 export type ContactoDePostulante = { celular: string | null; correo: string | null };
 
 export type PasoDelProceso = { estado: EstadoPostulacion; nota: string | null; fecha: string };
+
+// --- Fase 3 ---
+
+/** Una respuesta de descarte del postulante (RF-41). La respuesta esperada nunca sale al navegador. */
+export type RespuestaDescarte = { pregunta: string; respuesta: boolean };
+
+/** Una nota interna del equipo sobre el proceso (RF-41). Son datos personales (EMPRESA-CIERRE 4.4). */
+export type NotaInterna = {
+  id: string;
+  texto: string;
+  autor: string | null;
+  mia: boolean;
+  creadoEn: string;
+};
+
+/** Un mensaje del hilo de la postulación (RF-115). */
+export type MensajeHilo = {
+  id: string;
+  mio: boolean;
+  autorRol: "candidato" | "empresa";
+  texto: string;
+  alertaContacto: boolean;
+  creadoEn: string;
+};
+
+export type ModalidadEntrevista = "presencial" | "llamada" | "videollamada";
+export type EstadoEntrevista =
+  | "propuesta"
+  | "confirmada"
+  | "cambio_pedido"
+  | "cancelada"
+  | "realizada"
+  | "no_se_presento";
+
+/** Una entrevista de la postulación (RF-43). Puede haber varias ("Primera", "Segunda"…). */
+export type Entrevista = {
+  id: string;
+  numero: number;
+  modalidad: ModalidadEntrevista;
+  iniciaEn: string;
+  duracionMin: number;
+  enlace: string | null;
+  quienRecibe: string | null;
+  indicaciones: string | null;
+  estado: EstadoEntrevista;
+  respuesta: string | null;
+  confirmadaEn: string | null;
+  cambiosHorario: number;
+};
