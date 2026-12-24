@@ -7,7 +7,7 @@
 - **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
 - **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
 
-Última actualización: 23 dic 2026 (D-115: peso de las pantallas; D-114: permisos en toda ruta; D-113: manual de operación; D-112: páginas de error; D-111: vista previa pública; D-110: sucursales en el correo de invitación; D-109: pruebas de punta a punta; D-108: pesos de la coincidencia; D-101 a D-106: cierre de la Fase 1 y Fase 2 de vacantes de la Parte B; D-078 a D-100: panel, avisos y correos de la Parte C; D-072 a D-077: rediseño del registro y del panel de empresa). El cierre de la parte Empresa está en [`EMPRESA-CIERRE.md`](EMPRESA-CIERRE.md) y lo que cambia para A y C en [`PEDIDOS-DE-B-PARA-A-Y-C.md`](PEDIDOS-DE-B-PARA-A-Y-C.md).
+Última actualización: 23 dic 2026 (D-116: accesibilidad automática; D-115: peso de las pantallas; D-114: permisos en toda ruta; D-113: manual de operación; D-112: páginas de error; D-111: vista previa pública; D-110: sucursales en el correo de invitación; D-109: pruebas de punta a punta; D-108: pesos de la coincidencia; D-101 a D-106: cierre de la Fase 1 y Fase 2 de vacantes de la Parte B; D-078 a D-100: panel, avisos y correos de la Parte C; D-072 a D-077: rediseño del registro y del panel de empresa). El cierre de la parte Empresa está en [`EMPRESA-CIERRE.md`](EMPRESA-CIERRE.md) y lo que cambia para A y C en [`PEDIDOS-DE-B-PARA-A-Y-C.md`](PEDIDOS-DE-B-PARA-A-Y-C.md).
 
 ---
 
@@ -27,6 +27,7 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-116 | 23 dic | Curiel (C) | **Accesibilidad revisada sola en cada fusión a `main` (RNF-06), y antes con `pnpm e2e`.** `e2e/plataforma/accesibilidad.spec.ts` abre las pantallas de acceso, avisos, cuenta y administración, en celular y computadora, y falla con: errores WCAG 2.2 AA que detecta axe, controles de menos de 44 px, pantallas que se salen a lo ancho y foco que no se ve con el teclado.<br>• **Arreglado en C:** diez enlaces medían 24 px de alto y las preguntas de `/vacantes-cerca` no tenían título para lector de pantalla.<br>• **No sustituye** probar con un lector de pantalla | `c/accesibilidad` |
 | D-115 | 23 dic | Curiel (C) | **El CI vigila cuánto JavaScript baja cada pantalla (RNF-11).** `pnpm peso`, después del build, falla si alguna llega a 170 KB comprimidos.<br>• **`/entrar` pesaba 213 KB:** usaba un texto de `server/` y eso metía código del servidor al navegador (nombres, nunca llaves). Ya está arreglado.<br>• **Nueva prueba:** ninguna pantalla puede usar algo de `server/` fuera de `loader`, `action` y `headers`. Los tipos sí.<br>• **Vamos justos:** las de empresa andan en 165 a 167 KB | `c/peso-de-pantallas` |
 | D-114 | 23 dic | Curiel (C) | **El CI falla si una ruta no comprueba el permiso (ARQUITECTURA 9.2 y 9.4).** Estaba prometido y faltaba. Todo `loader` y `action` debe llamar a `entrarComo…`, `entrarAMiCuenta` o `autorizar` antes de usar un servicio, y toda `action` a `verificarOrigen`.<br>• **Hoy pasan todas**, sin tocar rutas de nadie.<br>• **Si una ruta va sin cuenta a propósito**, agrégala con su motivo a `SIN_PERMISO` en `app/rutas-con-permiso.test.ts`; la revisa C | `c/rutas-con-permiso` |
 | D-113 | 23 dic | Curiel (C); **Luis decide lo de la sección 7** | **Manual de incidentes y restauración en `docs/operacion.md` (RNF-22, RNF-55).** Llave filtrada, datos expuestos, base dañada y app caída.<br>• **Ensayo:** `pnpm ensayo:restaurar` copia tu base local, la restaura en un contenedor aparte y comprueba que todo quede igual.<br>• **Ojo:** el respaldo de Supabase no trae los archivos de Storage, y al restaurar vuelven a aparecer las cuentas borradas después del respaldo.<br>• Falta ensayarlo en staging | `c/manual-de-operacion` |
@@ -273,6 +274,8 @@
 
 ### Para Juan Pablo (B)
 
+- [ ] **Revisa la accesibilidad de tus pantallas (D-116).** Copia una prueba de `e2e/plataforma/accesibilidad.spec.ts` a `e2e/empresa/` con tus direcciones. `/empresa/empezar` y `/empresa/acceso` salieron bien en celular; las que piden empresa verificada no las revisé. (Curiel, 23 dic)
+
 - [ ] **`postulantes.tsx` mete código del servidor al navegador (D-115).** La pantalla usa `PESTANAS`, de `server/dominios/empresa`. Pásala a `packages/esquemas` o mándala desde el loader, y quítala de `PENDIENTES` en `app/servidor-fuera-del-navegador.test.ts`. No expone llaves. Además, `/empresa/verificacion` pesa 167 de 170 KB: lo próximo que le agregues, cárgalo con `lazy()`. (Curiel, 23 dic)
 
 - [ ] **Tus flujos de punta a punta (D-109).** Ya puedes agregar en `e2e/empresa/` publicar una vacante y mover a un postulante y agendar; la suscripción, cuando exista. Empieza por `e2e/LEEME.md`. (Curiel, 23 dic)
@@ -306,6 +309,8 @@
 - [ ] Para la bandeja: hoy RLS no deja que una empresa lea `candidatos`, `experiencias` ni `formaciones`. El acceso llega con `puede_ver_perfil` de C, más una política nueva en las tablas de A que A agrega. Pídanlo aquí cuando lo necesiten. (Emmanuel, 8 dic)
 
 ### Para Emmanuel (A)
+
+- [ ] **Accesibilidad de tus pantallas (D-116, RNF-06).** Revisé nueve en celular. (1) El logo de `MarcoCandidato.tsx` ("Ir a mi inicio") mide 36 px de alto y debe medir 44: con `className="flex min-h-11 items-center"` queda; después quita `PENDIENTES` de `e2e/plataforma/accesibilidad.spec.ts`. (2) "Saltar y empezar mi CV" mide 40 y "← Vacantes para ti" 24. (3) `/candidato` recién creada la cuenta no tiene `h1`. (4) La marca de agua del CV sale con poco contraste; es a propósito, exclúyela en tu prueba. Copia una prueba de ese archivo a `e2e/candidato/`. (Curiel, 23 dic)
 
 - [ ] **Tus flujos de punta a punta (D-109).** Ya puedes agregar en `e2e/candidato/` el CV después del registro y la postulación; el pago y el video, cuando existan. Empieza por `e2e/LEEME.md`. (Curiel, 23 dic)
 

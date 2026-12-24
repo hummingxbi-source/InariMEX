@@ -154,7 +154,10 @@ export default function ColaDeVerificacion({ loaderData, actionData }: Route.Com
           <ul className="mt-1">
             {porBorrar.map((e) => (
               <li key={e.id}>
-                <Link to={`/admin/empresas/${e.id}`} className="underline underline-offset-4">
+                <Link
+                  to={`/admin/empresas/${e.id}`}
+                  className="inline-flex min-h-11 items-center underline underline-offset-4"
+                >
                   {e.nombre}
                 </Link>
               </li>
@@ -170,7 +173,7 @@ export default function ColaDeVerificacion({ loaderData, actionData }: Route.Com
               <li key={`${e.empresaId}-${e.rfc}`}>
                 <Link
                   to={`/admin/empresas/${e.empresaId}`}
-                  className="underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center underline underline-offset-4"
                 >
                   {e.empresa}
                 </Link>
