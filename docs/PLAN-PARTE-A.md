@@ -48,7 +48,7 @@ También dijo: los cursos del CV se escriben libres (ya es así) y el RFC es obl
 
 **PR 1, rama `a/reglas-de-luis` (ya empezada): volver a postularse.**
 
-Ya está hecho en la rama y probado: `20261226120000_volver_a_postularse.sql` y `70_volver_a_postularse.test.sql`. Falta la aplicación; **no se fusiona sin ella**, porque la pantalla no conoce la pista nueva y daría error 500.
+✅ Hecho el 25 de diciembre: la migración `20261226120000_volver_a_postularse.sql`, su prueba `70_volver_a_postularse.test.sql` y la aplicación. Van juntas, porque sin la aplicación la pista nueva daría error 500.
 
 - `repositorios/postulaciones.ts`: agrega `espera_para_volver` a `MotivoRechazo` y `MOTIVOS`; en ese caso lee la fecha de `error.details` (ISO en UTC).
 - `servicios/postulaciones.ts`: resultado `{ tipo: "espera"; desde: string }`. `deVacante` hoy toma la primera que encuentra: debe preferir la activa y, si no hay, la retirada más reciente.

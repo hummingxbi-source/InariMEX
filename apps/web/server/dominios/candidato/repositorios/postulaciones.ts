@@ -13,12 +13,16 @@ export type MotivoRechazo =
   | "cv_incompleto"
   | "vacante_no_disponible"
   | "ya_postulado"
-  | "transicion_invalida";
+  | "transicion_invalida"
+  | "espera_para_volver";
+
+/** `desde` solo viene con `espera_para_volver`: cuándo puede volver a postularse (ISO en UTC). */
+export type RechazoAlPostular =
+  | { ok: false; motivo: Exclude<MotivoRechazo, "espera_para_volver"> }
+  | { ok: false; motivo: "espera_para_volver"; desde: string };
 
 export type RepositorioPostulaciones = {
-  postularme(
-    vacanteId: string,
-  ): Promise<{ ok: true; id: string } | { ok: false; motivo: MotivoRechazo }>;
+  postularme(vacanteId: string): Promise<{ ok: true; id: string } | RechazoAlPostular>;
   listar(): Promise<PostulacionResumen[]>;
   eventos(postulacionIds: string[]): Promise<EventoPostulacion[]>;
   retirar(postulacionId: string): Promise<{ ok: true } | { ok: false; motivo: MotivoRechazo }>;
@@ -30,9 +34,15 @@ const MOTIVOS: readonly MotivoRechazo[] = [
   "vacante_no_disponible",
   "ya_postulado",
   "transicion_invalida",
+  "espera_para_volver",
 ];
 
-type ErrorBase = { code?: string; hint?: string | null; message?: string };
+type ErrorBase = {
+  code?: string;
+  hint?: string | null;
+  details?: string | null;
+  message?: string;
+};
 
 /** Un rechazo esperado (con pista) se devuelve; cualquier otro error se lanza sin detalles. */
 function motivoDe(operacion: string, error: ErrorBase): MotivoRechazo {
@@ -66,8 +76,12 @@ export function crearRepositorioPostulaciones(
   return {
     async postularme(vacanteId) {
       const { data, error } = await cliente.rpc("postularme", { p_vacante_id: vacanteId });
-      if (error) return { ok: false, motivo: motivoDe("postularme", error) };
-      return { ok: true, id: data as string };
+      if (!error) return { ok: true, id: data as string };
+      const motivo = motivoDe("postularme", error);
+      if (motivo !== "espera_para_volver") return { ok: false, motivo };
+      const desde = error.details ?? "";
+      if (Number.isNaN(Date.parse(desde))) throw new Error("Falló leer cuándo puede volver");
+      return { ok: false, motivo, desde };
     },
 
     async listar() {

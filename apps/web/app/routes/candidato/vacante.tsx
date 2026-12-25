@@ -5,7 +5,7 @@ import { calcularProgreso, type ResultadoPostular } from "../../../server/domini
 import { verificarOrigen } from "../../../server/nucleo";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { NOMBRE_GRADO, NOMBRE_TURNO } from "../../features/cv/textos";
-import { EstadoChip } from "../../features/postulaciones/Postulaciones";
+import { EstadoChip, textoDeEspera } from "../../features/postulaciones/Postulaciones";
 import { EsperaColita } from "../../features/recorrido/Esperas";
 import { ZorroDice } from "../../features/recorrido/Zorro";
 import { BotonGuardar } from "../../features/vacantes/Guardar";
@@ -33,7 +33,8 @@ import {
   postulacionesDelCandidato,
 } from "./acceso.server";
 
-// RF-32 · Detalle de una vacante con "Por qué va contigo", y RF-33 · Postularme en un clic.
+// RF-32 · Detalle de una vacante con "Por qué va contigo", y RF-33 · Postularme en un clic. Quien
+// se retiró puede volver a los 2 días (RN-17, D-130).
 // PENDIENTE: preguntas de descarte (RN-15, esperan a B) y video (RN-16, espera a C). Mientras, una
 // vacante que pide video no deja postularse (el zorro lo explica).
 
@@ -50,8 +51,18 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   const todos = esquemaFiltrosVacantes.parse({ sector: "todos" });
   const { cv, vacantes } = await buscarVacantesDelCandidato(request, env, acceso, todos);
   const v = vacantes.find((x) => x.id === params.id);
-  const tuya = await postulacionesDelCandidato(env, acceso).deVacante(params.id);
-  const postulacion = tuya ? { id: tuya.id, estado: tuya.estado } : null;
+  const servicio = postulacionesDelCandidato(env, acceso);
+  const tuya = await servicio.deVacante(params.id);
+  const vuelveDesde = tuya && (await servicio.vuelveDesde(tuya));
+  const postulacion = tuya
+    ? {
+        id: tuya.id,
+        estado: tuya.estado,
+        // RN-17: mientras no pasen los 2 días, cuándo puede volver.
+        espera:
+          vuelveDesde && Date.parse(vuelveDesde) > Date.now() ? textoDeEspera(vuelveDesde) : null,
+      }
+    : null;
   const guardada = (await guardadasDelCandidato(env, acceso).ids()).includes(params.id);
   // Ya cerró o venció: se explica en vez de mostrar un error.
   if (!v)
@@ -108,13 +119,19 @@ export async function action({ request, params, context }: Route.ActionArgs) {
         headers: encabezados,
       });
     }
-    return data({ rechazo: resultado.tipo }, { status: 409, headers: encabezados });
+    return data(
+      {
+        rechazo: resultado.tipo,
+        espera: resultado.tipo === "espera" ? textoDeEspera(resultado.desde) : null,
+      },
+      { status: 409, headers: encabezados },
+    );
   } catch (error) {
     return errorConEncabezados(error, encabezados);
   }
 }
 
-const RECHAZO: Record<Exclude<ResultadoPostular["tipo"], "enviada">, string> = {
+const RECHAZO: Record<Exclude<ResultadoPostular["tipo"], "enviada" | "espera">, string> = {
   cv_incompleto: "Antes de postularte, termina tu CV. Te falta poco.",
   pide_video:
     "Esta vacante pide un video corto. Muy pronto vas a poder grabarlo aquí mismo y postularte.",
@@ -128,20 +145,31 @@ function Postularme({
   cvCompleto,
   pideVideo,
   rechazo,
+  esperaAlEnviar,
 }: {
-  postulacion: { id: string; estado: Parameters<typeof EstadoChip>[0]["estado"] } | null;
+  postulacion: {
+    id: string;
+    estado: Parameters<typeof EstadoChip>[0]["estado"];
+    espera: string | null;
+  } | null;
   cvCompleto: boolean;
   pideVideo: boolean;
-  rechazo: keyof typeof RECHAZO | null;
+  rechazo: keyof typeof RECHAZO | "espera" | null;
+  esperaAlEnviar: string | null;
 }) {
   const enviando = useNavigation().state === "submitting";
-  if (postulacion) {
+  const retirada = postulacion?.estado === "retirada";
+  const espera = postulacion?.espera ?? esperaAlEnviar;
+  if (postulacion && (!retirada || espera)) {
     return (
       <Tarjeta className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-semibold text-navy">Ya te postulaste</h2>
-          <EstadoChip estado={postulacion.estado} />
+          <h2 className="text-lg font-semibold text-navy">
+            {retirada ? "Retiraste tu postulación" : "Ya te postulaste"}
+          </h2>
+          {!retirada && <EstadoChip estado={postulacion.estado} />}
         </div>
+        {espera && <p className="text-ink-soft">{espera}</p>}
         <Link
           to={`/candidato/postulaciones/${postulacion.id}`}
           className={clasesBoton("principal", true)}
@@ -166,13 +194,15 @@ function Postularme({
   }
   return (
     <Form method="post" className="flex flex-col gap-3">
-      {rechazo && <ZorroDice>{RECHAZO[rechazo]}</ZorroDice>}
+      {rechazo && <ZorroDice>{rechazo === "espera" ? espera : RECHAZO[rechazo]}</ZorroDice>}
       <button type="submit" className={clasesBoton("principal", true)} disabled={enviando}>
-        Postularme
+        {retirada ? "Volver a postularme" : "Postularme"}
       </button>
       {enviando && <EsperaColita texto="Enviando tu postulación…" />}
       <p className="text-center text-sm text-ink-muted">
-        La empresa verá tu CV. En Postulaciones ves en qué va tu proceso.
+        {retirada
+          ? "Es una postulación nueva: la empresa verá tu CV y empiezas desde el principio."
+          : "La empresa verá tu CV. En Postulaciones ves en qué va tu proceso."}
       </p>
     </Form>
   );
@@ -203,6 +233,7 @@ function Renglon({
 export default function Vacante({ loaderData, actionData }: Route.ComponentProps) {
   const { vacante: v, coincidencia, postulacion, cvCompleto } = loaderData;
   const rechazo = actionData && "rechazo" in actionData ? actionData.rechazo : null;
+  const esperaAlEnviar = actionData && "espera" in actionData ? actionData.espera : null;
   if (!v) {
     return (
       <MarcoCandidato pestana="vacantes">
@@ -316,6 +347,7 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
         cvCompleto={cvCompleto}
         pideVideo={v.pideVideo}
         rechazo={rechazo}
+        esperaAlEnviar={esperaAlEnviar}
       />
     </MarcoCandidato>
   );

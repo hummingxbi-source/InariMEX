@@ -42,9 +42,19 @@ const resumen = (cambios: Partial<PostulacionResumen> = {}): PostulacionResumen 
   ...cambios,
 });
 
-function repoFalso(opciones: { postular?: MotivoRechazo; retirar?: MotivoRechazo } = {}) {
+type SinFecha = Exclude<MotivoRechazo, "espera_para_volver">;
+
+function repoFalso(
+  opciones: {
+    postular?: SinFecha;
+    espera?: string;
+    retirar?: MotivoRechazo;
+    lista?: PostulacionResumen[];
+    eventos?: EventoPostulacion[];
+  } = {},
+) {
   const llamadas: string[] = [];
-  const eventos: EventoPostulacion[] = [
+  const eventos: EventoPostulacion[] = opciones.eventos ?? [
     { postulacionId: "p1", estado: "enviada", nota: null, porEmpresa: false, fecha: "2026-12-08" },
     { postulacionId: "p1", estado: "vista", nota: null, porEmpresa: true, fecha: "2026-12-09" },
     {
@@ -65,10 +75,15 @@ function repoFalso(opciones: { postular?: MotivoRechazo; retirar?: MotivoRechazo
   const repo: RepositorioPostulaciones = {
     async postularme(id) {
       llamadas.push(`postularme:${id}`);
+      if (opciones.espera) {
+        return { ok: false, motivo: "espera_para_volver", desde: opciones.espera };
+      }
       return opciones.postular ? { ok: false, motivo: opciones.postular } : { ok: true, id: "p9" };
     },
     async listar() {
-      return [resumen(), resumen({ id: "p2", vacanteId: "v2", estado: "contratado" })];
+      return (
+        opciones.lista ?? [resumen(), resumen({ id: "p2", vacanteId: "v2", estado: "contratado" })]
+      );
     },
     async eventos(ids) {
       return eventos.filter((e) => ids.includes(e.postulacionId));
@@ -133,6 +148,71 @@ describe("postularme (RF-33)", () => {
     await expect(
       crearServicioPostulaciones({ repo }).postular(completo, { id: "v1", pideVideo: false }),
     ).rejects.toBeInstanceOf(Prohibido);
+  });
+});
+
+describe("volver a postularse (RN-17, D-130)", () => {
+  const VACANTE = { id: "v1", pideVideo: false };
+  const retiradaEl = (fecha: string): EventoPostulacion => ({
+    postulacionId: "p1",
+    estado: "retirada",
+    nota: null,
+    porEmpresa: false,
+    fecha,
+  });
+
+  it("si la base pide esperar, dice desde cuándo", async () => {
+    const { repo } = repoFalso({ espera: "2027-01-07T16:30:00Z" });
+    expect(await crearServicioPostulaciones({ repo }).postular(completo, VACANTE)).toEqual({
+      tipo: "espera",
+      desde: "2027-01-07T16:30:00Z",
+    });
+  });
+
+  it("puede volver 48 horas después de retirarla, no desde que se postuló", async () => {
+    const { repo } = repoFalso({
+      eventos: [
+        { ...retiradaEl("2027-01-01T10:00:00Z"), estado: "enviada" },
+        retiradaEl("2027-01-05T16:30:00.250+00:00"),
+      ],
+    });
+    const s = crearServicioPostulaciones({ repo });
+    expect(await s.vuelveDesde({ id: "p1", estado: "retirada" })).toBe("2027-01-07T16:30:00.250Z");
+  });
+
+  it("descartada, contratada o en proceso: no se vuelve", async () => {
+    const { repo } = repoFalso({ eventos: [retiradaEl("2020-01-01T00:00:00Z")] });
+    const s = crearServicioPostulaciones({ repo });
+    for (const estado of ["descartado", "contratado", "enviada", "entrevista"] as const) {
+      expect(await s.vuelveDesde({ id: "p1", estado })).toBeNull();
+    }
+  });
+
+  const retirada = resumen({ id: "vieja", estado: "retirada", creadaEn: "2027-01-01T10:00:00Z" });
+  const otra = resumen({ id: "reciente", estado: "retirada", creadaEn: "2027-01-10T10:00:00Z" });
+
+  it.each(["enviada", "descartado", "contratado"] as const)(
+    "con una retirada y una %s de la misma vacante, el detalle usa la que no está retirada",
+    async (estado) => {
+      const nueva = resumen({ id: "nueva", estado, creadaEn: "2027-01-05T10:00:00Z" });
+      const { repo } = repoFalso({ lista: [retirada, nueva] });
+      expect((await crearServicioPostulaciones({ repo }).deVacante("v1"))?.id).toBe("nueva");
+    },
+  );
+
+  it("si solo hay retiradas, usa la más reciente", async () => {
+    const { repo } = repoFalso({ lista: [retirada, otra] });
+    expect((await crearServicioPostulaciones({ repo }).deVacante("v1"))?.id).toBe("reciente");
+  });
+
+  it("la lista enseña las dos, cada una con su estado", async () => {
+    const nueva = resumen({ id: "nueva", creadaEn: "2027-01-05T10:00:00Z" });
+    const { repo } = repoFalso({ lista: [nueva, retirada], eventos: [] });
+    const lista = await crearServicioPostulaciones({ repo }).conMensajes();
+    expect(lista.map((p) => [p.id, p.estado])).toEqual([
+      ["nueva", "enviada"],
+      ["vieja", "retirada"],
+    ]);
   });
 });
 
