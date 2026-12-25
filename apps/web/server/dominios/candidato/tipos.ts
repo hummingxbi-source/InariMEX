@@ -113,3 +113,16 @@ export type EventoPostulacion = {
   porEmpresa: boolean;
   fecha: string;
 };
+
+/** La empresa y la sucursal de una vacante, tal como las guarda B (D-061). */
+export type DatosDeLaEmpresa = {
+  nombreComercial: string;
+  /** "Neza". null mientras la empresa tiene un solo local. */
+  nombreCorto: string | null;
+  /** "Señor Frog's", cuando la sucursal no se llama como la organización. */
+  nombrePropio: string | null;
+  domicilio: string | null;
+  verificada: boolean;
+  /** Luis ya revisó el domicilio de esa sucursal (RN-28). */
+  domicilioVerificado: boolean;
+};

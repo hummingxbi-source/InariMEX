@@ -9,6 +9,7 @@ import {
   pesosDeCoincidencia,
   reglasCandidato,
   servicioDeCv,
+  servicioDeEmpresaDeVacante,
   servicioDePostulaciones,
 } from "../../../server/dominios/candidato";
 import { reglasEmpresa, servicioDeVacantesPublicadas } from "../../../server/dominios/empresa";
@@ -163,6 +164,12 @@ export function guardadasDelCandidato(
 ) {
   autorizar(acceso.sesion, reglasCandidato.miCv);
   return guardadasDe(acceso.sesion, env);
+}
+
+/** La empresa y la sucursal de una vacante (D-135), con la misma regla que las vacantes. */
+export function empresaDeLaVacante(env: object, acceso: Acceso, vacanteId: string) {
+  autorizar(acceso.sesion, reglasEmpresa.verVacantesPublicadas);
+  return servicioDeEmpresaDeVacante(acceso.sesion, env).deVacante(vacanteId);
 }
 
 /** Respuesta de error de una action del candidato, conservando la cookie renovada. */

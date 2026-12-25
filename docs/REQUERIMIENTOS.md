@@ -196,7 +196,7 @@ Una persona tiene un solo rol por cuenta. Si alguien quiere ser candidato y tamb
 
 **RF-31 Buscar y filtrar (M).** Por palabra clave, sector, alcaldía o municipio, distancia (5, 10, 20, 40 km), turno, rango de sueldo, tipo de contrato y "publicadas esta semana". Los filtros quedan en la URL para poder compartir la búsqueda.
 
-**RF-32 Detalle de vacante con "Por qué va contigo" (M).** Bloque que explica la coincidencia: sector, distancia, turno, sueldo, requisitos que cumples y que no.
+**RF-32 Detalle de vacante con "Por qué va contigo" (M).** Bloque que explica la coincidencia: sector, distancia, turno, sueldo, requisitos que cumples y que no. Además, todo lo que publicó la empresa: sucursal con su domicilio, jornada, lo propio del sector y los avisos de honorarios y de cuenta general (D-135).
 
 **RF-33 Postularme en un clic (M).** Si el CV está completo: responde preguntas de descarte (si hay), graba video (si la vacante lo pide), confirma y envía. Si no hay preguntas ni video, es literalmente un botón.
 - CA: el candidato ve un resumen de lo que la empresa recibirá antes de enviar.
