@@ -307,6 +307,29 @@ describe("postularme y retirar (RF-33, RF-36)", () => {
     expect(r.headers.get("Location")).toBe("/empresa");
   });
 
+  it("al pasarse del límite no se postula y lo explica con un 429 (D-090)", async () => {
+    const cookie = await cookieDe("candidato");
+    const args = argumentos("/candidato/vacantes/abc", { cookie, cuerpo: formulario({}) });
+    const claves: string[] = [];
+    args.context.cloudflare.env = {
+      ...entornoDePrueba,
+      LIMITE_POSTULAR: {
+        limit: async ({ key }: { key: string }) => {
+          claves.push(key);
+          return { success: false };
+        },
+      },
+    };
+    const r = (await accionPostular(args)) as {
+      data: { rechazo: string };
+      init: ResponseInit;
+    };
+    expect(r.init.status).toBe(429);
+    expect(r.data.rechazo).toBe("muy_seguido");
+    expect(new Headers(r.init.headers).get("Retry-After")).toBe("60");
+    expect(claves).toEqual([`postular:${ID_ANA}`]);
+  });
+
   it("retirar con un id que no es válido da 404 sin llegar a la base", async () => {
     const cookie = await cookieDe("candidato");
     const args = argumentos("/candidato/postulaciones/abc", { cookie, cuerpo: formulario({}) });

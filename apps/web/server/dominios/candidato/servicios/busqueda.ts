@@ -1,6 +1,12 @@
-import type { Contrato, FiltrosVacantes, Sector } from "@inarimex/esquemas";
+import type { Contrato, FiltrosVacantes, PesosCoincidencia, Sector } from "@inarimex/esquemas";
 import type { Cv } from "../tipos";
-import { type Coincidencia, calcularCoincidencia, type VacanteComparable } from "./coincidencia";
+import {
+  type Coincidencia,
+  calcularCoincidencia,
+  separarPorMinimo,
+  type VacanteComparable,
+} from "./coincidencia";
+import { calcularProgreso } from "./cv";
 
 // RF-31 · Buscar y filtrar vacantes (Parte A).
 // MIENTRAS TANTO (D-025): se filtra en el Worker sobre las 100 publicadas más nuevas que entrega
@@ -22,7 +28,7 @@ const SIETE_DIAS = 7 * 24 * 60 * 60 * 1000;
 
 const normalizar = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
-/** ¿La persona pidió algo más que "Vacantes para ti"? */
+/** ¿La persona pidió algo más que "Vacantes para ti"? "Otras" no cuenta: no es una búsqueda. */
 export function hayFiltros(f: FiltrosVacantes): boolean {
   return Boolean(f.q || f.sector || f.municipio || f.turno || f.contrato || f.sueldo || f.semana);
 }
@@ -68,18 +74,54 @@ export function buscarVacantes<V extends VacanteBuscable>(
   cv: Cv,
   vacantes: V[],
   filtros: FiltrosVacantes,
+  pesos: PesosCoincidencia,
   hoy = new Date(),
 ): Array<Resultado<V>> {
   const sector = sectorDeBusqueda(cv, filtros);
   const fecha = (v: V) => (v.publicadaEn ? new Date(v.publicadaEn).getTime() : 0);
   return vacantes
     .filter((v) => cumpleFiltros(v, filtros, sector, hoy))
-    .map((v) => ({ ...v, coincidencia: calcularCoincidencia(cv, v, hoy) }))
+    .map((v) => ({ ...v, coincidencia: calcularCoincidencia(cv, v, pesos, hoy) }))
     .sort((a, b) => {
       const pa = a.coincidencia?.porcentaje ?? -1;
       const pb = b.coincidencia?.porcentaje ?? -1;
       return pb - pa || fecha(b) - fecha(a);
     });
+}
+
+/**
+ * Qué enseña la pestaña Vacantes (D-131):
+ * - `busqueda`: buscó o filtró. Pidió algo concreto, así que no hay mínimo.
+ * - `sector`: con el CV a medias el porcentaje todavía no dice nada: todas las de su sector.
+ * - `para_ti`: las de 40 % o más. `hayOtras` dice si quedaron más detrás de "Ver otras vacantes".
+ * - `otras`: las de su sector con menos de 40 % y luego las de otros sectores.
+ */
+export type ListaDeVacantes<V> = {
+  modo: "busqueda" | "sector" | "para_ti" | "otras";
+  vacantes: Array<Resultado<V>>;
+  hayOtras: boolean;
+};
+
+export function listarVacantes<V extends VacanteBuscable>(
+  cv: Cv,
+  vacantes: V[],
+  filtros: FiltrosVacantes,
+  pesos: PesosCoincidencia,
+  hoy = new Date(),
+): ListaDeVacantes<V> {
+  const buscar = (f: FiltrosVacantes) => buscarVacantes(cv, vacantes, f, pesos, hoy);
+  if (hayFiltros(filtros)) {
+    return { modo: "busqueda", vacantes: buscar(filtros), hayOtras: false };
+  }
+  if (!calcularProgreso(cv).completo) {
+    return { modo: "sector", vacantes: buscar(filtros), hayOtras: false };
+  }
+  const { paraTi, otras } = separarPorMinimo(buscar({ ...filtros, sector: "todos" }));
+  return {
+    modo: filtros.otras ? "otras" : "para_ti",
+    vacantes: filtros.otras ? otras : paraTi,
+    hayOtras: otras.length > 0,
+  };
 }
 
 /** Municipios donde hay vacantes, para el filtro (hoy el municipio es texto libre, D-004). */

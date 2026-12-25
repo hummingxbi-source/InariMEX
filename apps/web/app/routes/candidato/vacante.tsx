@@ -2,7 +2,7 @@ import { esquemaFiltrosVacantes } from "@inarimex/esquemas";
 import { clasesBoton, Tarjeta, unir } from "@inarimex/ui";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { calcularProgreso, type ResultadoPostular } from "../../../server/dominios/candidato";
-import { verificarOrigen } from "../../../server/nucleo";
+import { crearLimite, DemasiadasPeticiones, verificarOrigen } from "../../../server/nucleo";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { NOMBRE_GRADO, NOMBRE_TURNO } from "../../features/cv/textos";
 import { EstadoChip, textoDeEspera } from "../../features/postulaciones/Postulaciones";
@@ -108,6 +108,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     verificarOrigen(request);
     const acceso = await entrarComoCandidato(request, env);
     encabezados = acceso.encabezados;
+    // Un freno contra programas automáticos, no un tope de postulaciones (ADR-016, D-090).
+    await crearLimite(env.LIMITE_POSTULAR, "postular")(acceso.usuario.id);
     const todos = esquemaFiltrosVacantes.parse({ sector: "todos" });
     const { cv, vacantes } = await buscarVacantesDelCandidato(request, env, acceso, todos);
     const v = vacantes.find((x) => x.id === params.id);
@@ -127,16 +129,28 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       { status: 409, headers: encabezados },
     );
   } catch (error) {
+    if (error instanceof DemasiadasPeticiones && encabezados) {
+      encabezados.set("Retry-After", String(error.reintentarEnSegundos));
+      return data(
+        { rechazo: "muy_seguido" as const, espera: null },
+        { status: error.estado, headers: encabezados },
+      );
+    }
     return errorConEncabezados(error, encabezados);
   }
 }
 
-const RECHAZO: Record<Exclude<ResultadoPostular["tipo"], "enviada" | "espera">, string> = {
+const RECHAZO: Record<
+  Exclude<ResultadoPostular["tipo"], "enviada" | "espera"> | "muy_seguido",
+  string
+> = {
   cv_incompleto: "Antes de postularte, termina tu CV. Te falta poco.",
   pide_video:
     "Esta vacante pide un video corto. Muy pronto vas a poder grabarlo aquí mismo y postularte.",
   no_disponible: "Esta vacante ya no recibe postulaciones. Te muestro otras que te quedan.",
   ya_postulado: "Ya te habías postulado a esta vacante.",
+  muy_seguido:
+    "Vas muy rápido y esta postulación no se envió. Espera un minuto y vuelve a tocar el botón.",
 };
 
 /** El bloque de abajo: postularse, o qué falta para poder hacerlo. Un solo botón principal. */
@@ -349,6 +363,13 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
         rechazo={rechazo}
         esperaAlEnviar={esperaAlEnviar}
       />
+
+      <Link
+        to={`/reportar/vacante/${loaderData.id}`}
+        className="inline-flex min-h-11 items-center self-center text-sm text-ink-soft underline underline-offset-4 hover:text-navy"
+      >
+        Reportar vacante
+      </Link>
     </MarcoCandidato>
   );
 }
