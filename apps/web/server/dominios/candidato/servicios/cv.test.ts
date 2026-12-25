@@ -28,6 +28,7 @@ function cvVacio(id = ANA): Cv {
     habilidades: [],
     idiomas: [],
     resumen: null,
+    camposSector: null,
     diseno: "clasico",
     visible: true,
     experiencias: [],
@@ -189,6 +190,32 @@ describe("servicio de CV", () => {
       codigoPostal: "52140",
       colonia: null,
     });
+  });
+
+  it("guarda lo propio del sector junto con el paso 4 (D-134)", async () => {
+    const f = repoFalso({ ...cvVacio(), sector: "escuelas" });
+    const servicio = crearServicioCv(f);
+    const puesto = {
+      sueldoMin: null,
+      sueldoMax: null,
+      turnos: ["matutino" as const],
+      disponibilidad: "inmediata" as const,
+      trasladoMin: 30,
+      habilidades: [],
+      idiomas: [],
+      resumen: null,
+    };
+    const camposSector = { nivel: ["primaria" as const], materia: ["Inglés"], horasLibres: 20 };
+    await servicio.guardarPuesto(ANA, puesto, camposSector);
+    expect(f.cv()?.camposSector).toEqual(camposSector);
+    // Sin sector todavía no hay campos: no toca lo guardado.
+    await servicio.guardarPuesto(ANA, puesto);
+    expect(f.cv()?.camposSector).toEqual(camposSector);
+  });
+
+  it("los campos del sector son opcionales: no cambian el avance", () => {
+    const listo = { ...cvVacio(), turnos: ["mixto" as const], disponibilidad: "1_mes" as const };
+    expect(calcularProgreso({ ...listo, trasladoMin: 15 }).pasos.puesto).toBe(true);
   });
 
   it("agregar experiencia quita 'sin experiencia'", async () => {

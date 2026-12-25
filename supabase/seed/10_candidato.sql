@@ -106,6 +106,14 @@ insert into public.candidato_contacto (candidato_id, celular) values
   ('55555555-5555-4555-8555-555555555555', '5500000005'),
   ('66666666-6666-4666-8666-666666666666', '5500000006');
 
+-- Lo propio de su sector (D-134). Diego no lo ha llenado: es opcional.
+update public.candidatos set campos_sector = '{"guardias": true, "esquemaGuardia": ["12x36"], "area": ["urgencias", "hospitalizacion"]}'
+ where perfil_id = '11111111-1111-4111-8111-111111111111';
+update public.candidatos set campos_sector = '{"apertura": false, "cierre": true, "turnoPartido": true, "area": ["cocina"]}'
+ where perfil_id = '44444444-4444-4444-8444-444444444444';
+update public.candidatos set campos_sector = '{"nivel": ["primaria"], "materia": ["Matemáticas", "Español"], "horasLibres": 25}'
+ where perfil_id = '55555555-5555-4555-8555-555555555555';
+
 -- Dónde vive Ana (RF-108, D-132). Los demás no lo han llenado: es opcional.
 insert into public.candidato_ubicacion (candidato_id, codigo_postal, colonia) values
   ('11111111-1111-4111-8111-111111111111', '52140', 'Colonia Ficticia');
