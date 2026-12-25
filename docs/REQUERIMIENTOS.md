@@ -148,7 +148,7 @@ Una persona tiene un solo rol por cuenta. Si alguien quiere ser candidato y tamb
 ### Módulo B · Perfil y CV del candidato (diseñado para celular)
 
 **RF-10 Asistente de CV en 5 pasos (M).** Cada paso es una pantalla con encabezado del paso, campos mínimos y un solo botón principal ("Guardar y seguir"). Se guarda solo al salir de cada campo.
-1. **Datos:** nombre, foto opcional, municipio o alcaldía, celular y correo (ya prellenados), sector, puesto deseado.
+1. **Datos:** nombre, foto opcional, municipio o alcaldía, código postal y colonia opcionales (RF-108, D-132), celular y correo (ya prellenados), sector, puesto deseado.
 2. **Experiencia:** puestos anteriores (puesto, empresa, fechas, actividades) o casilla "Aún no tengo experiencia".
 3. **Formación:** último grado de estudios, escuela, cursos y certificaciones sugeridas por sector (Salud: cédula profesional, cursos de primeros auxilios, RPBI; Restaurantes: manejo higiénico de alimentos; Escuelas: título, certificaciones docentes).
 4. **Puesto:** sueldo esperado (rango), turno (matutino, vespertino, nocturno, mixto, fines de semana), disponibilidad (inmediata, 15 días, 1 mes), tiempo máximo de traslado (15, 30, 45, 60 min), habilidades (chips del sector y libres), idiomas, resumen personal (máx. 400 caracteres con ejemplo sugerido por puesto).

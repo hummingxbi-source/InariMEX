@@ -13,6 +13,8 @@ function cvVacio(id = ANA): Cv {
     correo: "ana@prueba.test",
     celular: null,
     municipio: null,
+    codigoPostal: null,
+    colonia: null,
     sector: null,
     puestoDeseado: null,
     tieneFoto: false,
@@ -128,6 +130,20 @@ describe("calcularProgreso", () => {
     expect(p).toMatchObject({ porcentaje: 100, completo: true, siguiente: "diseno" });
   });
 
+  it("el código postal y la colonia son opcionales: no cambian el avance (D-132)", () => {
+    const datos = {
+      ...cvVacio(),
+      celular: "5512345678",
+      municipio: "Toluca",
+      sector: "salud" as const,
+      puestoDeseado: "Enfermera",
+    };
+    expect(calcularProgreso(datos).pasos.datos).toBe(true);
+    expect(calcularProgreso({ ...datos, codigoPostal: "50000" }).porcentaje).toBe(
+      calcularProgreso(datos).porcentaje,
+    );
+  });
+
   it("puesto incompleto si falta el traslado", () => {
     const p = calcularProgreso({ ...cvVacio(), turnos: ["mixto"], disponibilidad: "1_mes" });
     expect(p.pasos.puesto).toBe(false);
@@ -162,10 +178,17 @@ describe("servicio de CV", () => {
       nombre: "Ana López",
       celular: "5512345678",
       municipio: "Metepec",
+      codigoPostal: "52140",
+      colonia: null,
       sector: "salud",
       puestoDeseado: "Enfermera",
     });
-    expect(f.cv()).toMatchObject({ nombre: "Ana López", municipio: "Metepec" });
+    expect(f.cv()).toMatchObject({
+      nombre: "Ana López",
+      municipio: "Metepec",
+      codigoPostal: "52140",
+      colonia: null,
+    });
   });
 
   it("agregar experiencia quita 'sin experiencia'", async () => {

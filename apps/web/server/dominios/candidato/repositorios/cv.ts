@@ -128,6 +128,8 @@ function aCv(fila: Fila, correo: string | null): Cv {
     correo,
     celular: ((fila.candidato_contacto as Fila | null)?.celular as string | null) ?? null,
     municipio: (fila.municipio as string | null) ?? null,
+    codigoPostal: ((fila.candidato_ubicacion as Fila | null)?.codigo_postal as string) ?? null,
+    colonia: ((fila.candidato_ubicacion as Fila | null)?.colonia as string) ?? null,
     sector: (fila.sector as Cv["sector"]) ?? null,
     puestoDeseado: (fila.puesto_deseado as string | null) ?? null,
     tieneFoto: Boolean(fila.foto_path),
@@ -181,6 +183,7 @@ const SELECCION = `
   diseno, visible,
   perfiles ( nombre ),
   candidato_contacto ( celular ),
+  candidato_ubicacion ( codigo_postal, colonia ),
   experiencias ( id, puesto, empresa, inicio, fin, actividades ),
   formaciones ( id, grado, escuela, carrera, inicio, fin, en_curso, cedula ),
   certificaciones ( id, nombre, emisor, anio )
@@ -229,6 +232,15 @@ export function crearRepositorioCv(
           .from("candidato_contacto")
           .upsert({ candidato_id: candidatoId, celular: campos.celular });
         if (error) fallo("actualizar_celular", error);
+      }
+      // Dónde vive va igual, en su tabla (D-132). Vacío se guarda como nulo: así se borra.
+      if (campos.codigoPostal !== undefined || campos.colonia !== undefined) {
+        const { error } = await cliente.from("candidato_ubicacion").upsert({
+          candidato_id: candidatoId,
+          codigo_postal: campos.codigoPostal,
+          colonia: campos.colonia,
+        });
+        if (error) fallo("actualizar_ubicacion", error);
       }
       const columnas = aColumnas(campos);
       if (Object.keys(columnas).length === 0) return;
