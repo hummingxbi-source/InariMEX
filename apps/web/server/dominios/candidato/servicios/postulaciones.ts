@@ -5,7 +5,7 @@ import { calcularProgreso } from "./cv";
 
 /**
  * RF-33 · Postularme y RF-36 · Mis postulaciones (Parte A), sobre las funciones de C (D-026).
- * La base ya valida quién, la vacante y "una sola vez"; aquí van las reglas que la base todavía
+ * La base ya valida quién, la vacante, "una sola activa" y la espera para volver; aquí van las reglas que la base todavía
  * no tiene: el CV completo (RN-14) y el video que pide la vacante (RN-16, aún no se puede grabar).
  */
 export type DependenciasPostulaciones = { repo: RepositorioPostulaciones };
@@ -15,7 +15,8 @@ export type ResultadoPostular =
   | { tipo: "cv_incompleto" }
   | { tipo: "pide_video" }
   | { tipo: "no_disponible" }
-  | { tipo: "ya_postulado" };
+  | { tipo: "ya_postulado" }
+  | { tipo: "espera"; desde: string };
 
 export type PostulacionConHistorial = PostulacionResumen & { historial: EventoPostulacion[] };
 
@@ -43,6 +44,9 @@ const FINALES: readonly EstadoPostulacion[] = ["contratado", "descartado", "reti
 
 export const esFinal = (estado: EstadoPostulacion) => FINALES.includes(estado);
 
+/** RN-17: quien retira su postulación puede volver 2 días después. La base repite la regla (D-130). */
+export const ESPERA_PARA_VOLVER_MS = 2 * 24 * 60 * 60 * 1000;
+
 /** Se puede retirar mientras no esté en un estado final (RN-17). */
 export const sePuedeRetirar = (estado: EstadoPostulacion) => !esFinal(estado);
 
@@ -66,6 +70,8 @@ export function crearServicioPostulaciones({ repo }: DependenciasPostulaciones) 
           return { tipo: "ya_postulado" };
         case "vacante_no_disponible":
           return { tipo: "no_disponible" };
+        case "espera_para_volver":
+          return { tipo: "espera", desde: r.desde };
         default:
           throw new Prohibido();
       }
@@ -92,9 +98,26 @@ export function crearServicioPostulaciones({ repo }: DependenciasPostulaciones) 
       return conMensaje.sort((a, b) => clave(b).localeCompare(clave(a)));
     },
 
-    /** La postulación a una vacante, si ya se postuló (para el detalle de la vacante). */
+    /**
+     * La postulación a una vacante, si ya se postuló (para el detalle de la vacante). Quien se retiró
+     * y volvió tiene varias (D-130): cuenta la que no está retirada y, si no hay, la última retirada.
+     */
     async deVacante(vacanteId: string): Promise<PostulacionResumen | null> {
-      return (await repo.listar()).find((p) => p.vacanteId === vacanteId) ?? null;
+      const suyas = (await repo.listar()).filter((p) => p.vacanteId === vacanteId);
+      const vigente = suyas.find((p) => p.estado !== "retirada");
+      if (vigente) return vigente;
+      return suyas.sort((a, b) => b.creadaEn.localeCompare(a.creadaEn))[0] ?? null;
+    },
+
+    /**
+     * Desde cuándo puede volver a postularse quien retiró esta postulación (ISO). Sale del
+     * historial, igual que en la base. null si no está retirada.
+     */
+    async vuelveDesde(p: Pick<PostulacionResumen, "id" | "estado">): Promise<string | null> {
+      if (p.estado !== "retirada") return null;
+      const retiro = (await repo.eventos([p.id])).findLast((e) => e.estado === "retirada");
+      if (!retiro) return null;
+      return new Date(Date.parse(retiro.fecha) + ESPERA_PARA_VOLVER_MS).toISOString();
     },
 
     /** Detalle con su línea de tiempo. Una ajena o inexistente da 404, sin distinguir. */

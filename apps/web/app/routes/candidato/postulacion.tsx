@@ -184,8 +184,8 @@ export default function Postulacion({ loaderData, actionData }: Route.ComponentP
           </summary>
           <Form method="post" className="flex flex-col gap-3 px-4">
             <p className="text-ink-soft">
-              Si la retiras, la empresa ya no te va a considerar para este puesto y no podrás volver
-              a postularte a esta vacante.
+              Si la retiras, la empresa ya no te va a considerar para este puesto. Si te
+              arrepientes, podrás volver a postularte en 2 días.
             </p>
             <button type="submit" className={clasesBoton("secundario", true)} disabled={enviando}>
               Sí, retirarla
