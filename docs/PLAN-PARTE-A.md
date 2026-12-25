@@ -87,11 +87,11 @@ También dijo: los cursos del CV se escriben libres (ya es así) y el RFC es obl
 
 ### A1 · CV que compara bien
 
-- **Código postal y colonia** en el paso 1 (RF-108, D-049): 5 dígitos y texto libre. Sin calle ni número. Di para qué es y que la empresa no los ve. Van en una tabla con el mismo candado que `candidato_contacto`, no en `candidatos`: la empresa lee columnas del CV con `abrir_cv`.
+- ✅ (25 dic, D-132) **Código postal y colonia** en el paso 1 (RF-108, D-049): 5 dígitos y texto libre. Sin calle ni número. Di para qué es y que la empresa no los ve. Van en una tabla con el mismo candado que `candidato_contacto`, no en `candidatos`: la empresa lee columnas del CV con `abrir_cv`.
 - **No calcules kilómetros todavía.** Falta que Curiel resuelva el catálogo de códigos postales y su licencia. La zona se sigue comparando por municipio.
 - **Campos por sector en el CV** (D-052, `VACANTES-POR-SECTOR.md`): salud, guardias, área y cédula; restaurantes, apertura, cierre, partido y área; escuelas, nivel, materias y horas libres. Mismas claves que `campos_sector` de la vacante (`packages/esquemas/src/empresa.ts`), para poder compararlas. Todo opcional: el CV se sigue terminando en 5 minutos.
 - **Sueldo contra el mínimo del rango** (D-057): hoy se compara con el máximo en dos lugares, `servicios/coincidencia.ts` y `privado.calcular_coincidencia` (C). Se cambian juntos, en un PR que aprueba Curiel, con los mismos casos en Vitest y en pgTAP.
-- **"Sobre ti":** aviso de no escribir ahí el teléfono ni el correo.
+- ✅ (25 dic, D-132) **"Sobre ti":** aviso de no escribir ahí el teléfono ni el correo.
 - **La foto se queda** hasta que Luis conteste (D-050). El pago por hora clase espera a Emmanuel y Juan Pablo.
 
 **Lista cuando** la función de la base y la de TypeScript dan el mismo número con los mismos casos.

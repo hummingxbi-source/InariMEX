@@ -86,6 +86,8 @@ export function crearServicioCv({ repo }: DependenciasCv) {
       await repo.actualizar(candidatoId, {
         celular: datos.celular,
         municipio: datos.municipio,
+        codigoPostal: datos.codigoPostal,
+        colonia: datos.colonia,
         sector: datos.sector,
         puestoDeseado: datos.puestoDeseado,
       });

@@ -143,7 +143,7 @@ La división es **por dominio, de punta a punta**: cada quien hace sus pantallas
 - Mi cuenta: visibilidad del perfil, preferencias de avisos, borrar cuenta.
 - Invitación a instalar la PWA, borradores sin conexión.
 
-**Tablas:** `candidatos`, `candidato_contacto`, `experiencias`, `formaciones`, `certificaciones`, `candidato_etiquetas`, `cv_versiones`, `cv_compras`, `respuestas_descarte`, `guardadas`.
+**Tablas:** `candidatos`, `candidato_contacto`, `candidato_ubicacion`, `experiencias`, `formaciones`, `certificaciones`, `candidato_etiquetas`, `cv_versiones`, `cv_compras`, `respuestas_descarte`, `guardadas`.
 
 ### Parte B · Empresa (Juan Pablo)
 - Registro y perfil de la empresa.
@@ -245,6 +245,7 @@ En "Empresa", **su equipo** es el dueño más el encargado y los reclutadores de
 |---|---|---|---|---|
 | Su CV y perfil | Lee y escribe | Su equipo, si el candidato se postuló; o si es visible y lo abrieron desde la base con plan activo. Sin contacto | Lee | No |
 | Correo y celular del candidato | Lee y escribe | Su equipo, solo con una entrevista confirmada por el candidato | Lee | No |
+| Código postal y colonia del candidato (D-132) | Lee y escribe | No | Lee | No |
 | Video de postulación | Lee el suyo | Su equipo, desde "En revisión", con enlace firmado | Lee | No |
 | Entrevista | Lee y contesta las suyas | Su equipo la agenda y la cambia | Lee | No |
 | Vacante publicada | Lee | Su equipo lee; dueño y encargado cambian | Todo | Lee |

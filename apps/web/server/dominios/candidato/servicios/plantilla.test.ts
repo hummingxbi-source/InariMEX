@@ -8,6 +8,8 @@ const cv: Cv = {
   correo: "ana@prueba.test",
   celular: "5512345678",
   municipio: "Metepec",
+  codigoPostal: "52140",
+  colonia: "Colonia Ficticia",
   sector: "salud",
   puestoDeseado: "Enfermera",
   tieneFoto: false,
@@ -64,6 +66,12 @@ describe("aDatosPlantilla", () => {
       "Disponible de inmediato",
       "Sueldo esperado: $9,000 a $12,000",
     ]);
+  });
+
+  it("no imprime dónde vive: ni código postal ni colonia (D-132)", () => {
+    const impreso = JSON.stringify(aDatosPlantilla(cv));
+    expect(impreso).not.toContain("52140");
+    expect(impreso).not.toContain("Colonia Ficticia");
   });
 
   it("omite lo que no hay y respeta 'sin experiencia'", () => {
