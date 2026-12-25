@@ -1,4 +1,5 @@
 import type {
+  CamposSectorCv,
   DatosCertificacion,
   DatosCvPuesto,
   DatosExperiencia,
@@ -49,6 +50,8 @@ export type Cv = {
   habilidades: string[];
   idiomas: string[];
   resumen: string | null;
+  /** Lo propio de su sector (D-134). Nulo si todavía no elige sector. */
+  camposSector: CamposSectorCv | null;
   diseno: Diseno;
   visible: boolean;
   experiencias: Experiencia[];
@@ -66,6 +69,7 @@ export type CamposPerfil = Partial<
     | "sector"
     | "puestoDeseado"
     | "sinExperiencia"
+    | "camposSector"
     | "diseno"
     | "visible"
   >

@@ -23,6 +23,7 @@ const cv: Cv = {
   habilidades: ["Curaciones"],
   idiomas: [],
   resumen: null,
+  camposSector: null,
   diseno: "clasico",
   visible: true,
   experiencias: [
