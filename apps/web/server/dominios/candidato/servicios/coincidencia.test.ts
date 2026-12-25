@@ -105,10 +105,45 @@ describe("coincidencia (RF-34)", () => {
     ).toBe(80);
   });
 
-  it("si esperas más de lo que pagan, baja según la diferencia", () => {
-    const c = calcularCoincidencia(ana({ sueldoMin: 21000 }), vacante(), PESOS, HOY);
-    expect(c?.razones.find((r) => r.clave === "sueldo")).toMatchObject({ cumple: "parcial" });
-    expect(c?.porcentaje).toBe(93);
+  // Los mismos casos están en supabase/tests/72_sueldo_contra_el_minimo.test.sql: si cambias uno,
+  // cambia el otro (D-133). Lo demás del CV cumple, así que el total es 80 + lo del sueldo.
+  it.each([
+    { esperas: null, min: 10000, max: 12000, total: 100 },
+    { esperas: 9000, min: 10000, max: 12000, total: 100 },
+    { esperas: 10000, min: 10000, max: 12000, total: 100 },
+    { esperas: 10625, min: 10000, max: 12000, total: 98 },
+    { esperas: 11000, min: 10000, max: 12000, total: 96 },
+    { esperas: 12000, min: 10000, max: 12000, total: 92 },
+    { esperas: 12500, min: 10000, max: 12000, total: 90 },
+    { esperas: 15000, min: 10000, max: 12000, total: 80 },
+    { esperas: 30000, min: 10000, max: 12000, total: 80 },
+    { esperas: 25000, min: 10000, max: 30000, total: 80 },
+    { esperas: 14000, min: null, max: null, total: 100 },
+  ])("sueldo contra el mínimo del rango: esperas $esperas de $min a $max = $total %", (caso) => {
+    const v = vacante({ sueldoMin: caso.min, sueldoMax: caso.max });
+    const cv = ana({ sueldoMin: caso.esperas, sueldoMax: null });
+    expect(calcularCoincidencia(cv, v, PESOS, HOY)?.porcentaje).toBe(caso.total);
+  });
+
+  it("explica el sueldo con lo que paga la vacante", () => {
+    const sueldo = (esperas: number) =>
+      calcularCoincidencia(ana({ sueldoMin: esperas }), vacante(), PESOS, HOY)?.razones.find(
+        (r) => r.clave === "sueldo",
+      );
+    expect(sueldo(14000)).toEqual({
+      clave: "sueldo",
+      cumple: "si",
+      texto: "Paga desde $15,000, dentro de lo que buscas",
+    });
+    expect(sueldo(16000)).toMatchObject({
+      cumple: "parcial",
+      texto: "Paga de $15,000 a $18,000 y tú buscas desde $16,000",
+    });
+    expect(sueldo(21000)).toMatchObject({
+      cumple: "parcial",
+      texto: "Paga hasta $18,000 y tú buscas desde $21,000",
+    });
+    expect(sueldo(23000)?.cumple).toBe("no");
   });
 
   it("cuenta habilidades y certificaciones sin importar acentos ni mayúsculas", () => {
