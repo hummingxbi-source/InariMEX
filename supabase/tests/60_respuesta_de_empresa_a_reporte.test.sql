@@ -12,9 +12,11 @@ select pruebas.entrar_como(:'ana', 'candidato');
 select public.reportar('vacante', :v_neza, 'oferta_falsa', 'Creo que la oferta es falsa');
 select pruebas.salir();
 
--- El administrador revisa y el reporte procede (no se pausa solo; aquí solo se marca "procede").
-select pruebas.entrar_como(:'admin', 'admin');
-select id as rep from public.reportes where vacante_id = :v_neza and estado = 'abierto' limit 1 \gset
+-- El id se lee con el rol de la prueba (sin RLS), como en 46: la tabla reportes solo la lee el admin.
+select id as rep from public.reportes where reporta_id = :'ana' limit 1 \gset
+
+-- El administrador (con aal2, si no es_admin es falso) revisa y el reporte procede (no se pausa solo).
+select pruebas.entrar_como(:'admin', 'admin', 'aal2');
 select public.resolver_reporte(:'rep', true, 'Revisado por la prueba');
 select pruebas.salir();
 
