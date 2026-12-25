@@ -2,15 +2,18 @@ import { esquemaAccionDetalleVacante } from "@inarimex/esquemas";
 import { Aviso, Boton, clasesBoton, Tarjeta } from "@inarimex/ui";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import {
+  describirTiempoRespuesta,
   diasRestantes,
   estadoVisible,
   semaforo,
+  servicioDeEstadisticas,
   servicioDePostulantes,
   servicioDeVacantes,
 } from "../../../server/dominios/empresa";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
 import { Desplegable } from "../../features/formularios/Desplegable";
 import { Opciones } from "../../features/formularios/Opciones";
+import { EstadisticasVacante } from "../../features/vacantes/Estadisticas";
 import { InsigniaEstado, InsigniaVigencia } from "../../features/vacantes/Insignias";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
 import { NotaZorro } from "../../features/vacantes/NotaZorro";
@@ -55,6 +58,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     }
     const cambiosPorRevisar = await vacantes.tieneCambiosPorRevisar(v.id);
     const postulantes = (await servicioDePostulantes(acceso.sesion, env).contar([v.id]))[v.id] ?? 0;
+    const stats = await servicioDeEstadisticas(acceso.sesion, env).deVacante(v.id);
     const ahora = new Date();
     const hecho = new URL(request.url).searchParams.get("hecho") ?? "";
     return data(
@@ -63,6 +67,25 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
         hecho: MENSAJE_HECHO[hecho] ?? null,
         postulantes,
         cambiosPorRevisar,
+        estadisticas: stats
+          ? {
+              vistas: stats.vistas,
+              postulaciones: stats.postulaciones,
+              cumplenDescarte: stats.cumplenDescarte,
+              tienePreguntas: stats.tienePreguntas,
+              porEtapa: {
+                enviada: stats.porEtapa.enviada,
+                vista: stats.porEtapa.vista,
+                en_revision: stats.porEtapa.en_revision,
+                entrevista: stats.porEtapa.entrevista,
+                contratado: stats.porEtapa.contratado,
+                descartado: stats.porEtapa.descartado,
+              },
+              tiempoRespuesta: describirTiempoRespuesta(stats.minutosPrimeraRespuesta),
+              contratados: stats.contratados,
+              plazas: stats.plazas,
+            }
+          : null,
         vacante: {
           id: v.id,
           titulo: v.titulo,
@@ -251,6 +274,13 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
           </Tarjeta>
         )}
       </section>
+
+      {loaderData.estadisticas && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold text-navy">Cómo va esta vacante</h2>
+          <EstadisticasVacante stats={loaderData.estadisticas} />
+        </section>
+      )}
 
       <Desplegable titulo="Ver cómo la ve el candidato">
         <VistaPreviaVacante v={loaderData.vistaPrevia} />

@@ -737,6 +737,37 @@ export const esquemaResponderTerna = z.object({
 });
 export type DatosResponderTerna = z.output<typeof esquemaResponderTerna>;
 
+// ---------------------------------------------------------------------------------------------
+// Fase 4 · Factura (EMPRESA-CIERRE 5.3). La empresa solo elige el uso de CFDI una vez; la solicitud
+// se crea sola al pagar y Luis sube el PDF y el XML. Catálogo corto del SAT (configurable con Luis).
+// ---------------------------------------------------------------------------------------------
+export const USOS_CFDI = [
+  { clave: "G03", texto: "Gastos en general" },
+  { clave: "G01", texto: "Adquisición de mercancías" },
+  { clave: "P01", texto: "Por definir" },
+  { clave: "S01", texto: "Sin efectos fiscales" },
+] as const;
+export const CLAVES_USO_CFDI = ["G01", "G03", "P01", "S01"] as const;
+export type UsoCfdi = (typeof CLAVES_USO_CFDI)[number];
+
+/** La empresa elige el uso de CFDI de su RFC verificado. */
+export const esquemaUsoCfdi = z.object({
+  rfcId: z.uuid({ error: "No encontramos tu RFC" }),
+  uso: z.enum(CLAVES_USO_CFDI, { error: "Elige el uso de CFDI" }),
+});
+export type DatosUsoCfdi = z.output<typeof esquemaUsoCfdi>;
+
+/** La empresa responde con evidencia a un reporte que la pausó (EMPRESA-CIERRE 3.3). */
+export const esquemaResponderReporte = z.object({
+  reporteId: z.uuid({ error: "No encontramos ese reporte" }),
+  texto: z
+    .string()
+    .trim()
+    .min(1, { error: "Escribe tu respuesta" })
+    .max(2000, { error: "La respuesta puede tener hasta 2000 caracteres" }),
+});
+export type DatosResponderReporte = z.output<typeof esquemaResponderReporte>;
+
 export type DatosPerfilEmpresa = z.output<typeof esquemaPerfilEmpresa>;
 export type DatosFiscales = z.output<typeof esquemaDatosFiscales>;
 export type DatosContactoEquipo = z.output<typeof esquemaContactoEquipo>;

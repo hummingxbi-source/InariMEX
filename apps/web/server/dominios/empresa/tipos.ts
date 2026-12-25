@@ -323,6 +323,85 @@ export type ResumenTalento = {
   yaAbierto: boolean;
 };
 
+// --- Fase 4 ---
+
+/** Métricas de una vacante (EMPRESA-CIERRE 4.5). Solo conteos, nunca datos de una persona. */
+export type EstadisticasVacante = {
+  vistas: number;
+  postulaciones: number;
+  cumplenDescarte: number;
+  /** Si la vacante no tiene preguntas de descarte, el conteo de arriba no aplica. */
+  tienePreguntas: boolean;
+  porEtapa: Record<EstadoPostulacion, number>;
+  /** Minutos promedio a la primera respuesta, o null si aún no responden ninguna. */
+  minutosPrimeraRespuesta: number | null;
+  contratados: number;
+  plazas: number;
+};
+
+/** Un reporte que pausó a la empresa, como lo ve ella (EMPRESA-CIERRE 3.3). Sin quién reportó. */
+export type ReportePausa = {
+  id: string;
+  nivel: "peligro" | "engano" | "otro";
+  motivo: string;
+  afecta: "vacante" | "sucursal";
+  afectado: string;
+  estadoSeguridad: string;
+  ocurrioEn: string | null;
+  creadoEn: string;
+  respondido: boolean;
+};
+
+/** Una solicitud de factura (EMPRESA-CIERRE 5.3). La crea C al pagar; Luis sube el PDF y el XML. */
+export type SolicitudFactura = {
+  id: string;
+  estado: "pendiente" | "lista";
+  subtotalCentavos: number;
+  ivaCentavos: number;
+  creadoEn: string;
+  listaEn: string | null;
+  tienePdf: boolean;
+  tieneXml: boolean;
+};
+
+/** Los datos fiscales para la pantalla de Pagos. Solo el dueño. */
+export type DatosFactura = {
+  rfcId: string;
+  rfc: string;
+  razonSocial: string;
+  usoCfdi: string | null;
+};
+
+/** Qué tan seguido responde la empresa en 30 días (EMPRESA-CIERRE 4.5). Base de la insignia. */
+export type TasaDeRespuesta = {
+  total: number;
+  respondidas: number;
+  porcentaje: number;
+};
+
+/** Un CV abierto, en el registro del dueño (EMPRESA-CIERRE 4.4, regla 11). Sin contacto. */
+export type CvAbierto = {
+  id: number;
+  candidatoId: string;
+  candidato: string | null;
+  /** Quién lo abrió; null si esa persona ya salió de la empresa. */
+  quien: string | null;
+  sucursal: string | null;
+  origen: "postulacion" | "base";
+  fecha: string;
+};
+
+/** Un renglón del comparativo entre sucursales (EMPRESA-REGISTRO 4). Solo lo ve el dueño. */
+export type ComparativoSucursal = {
+  sucursalId: string;
+  nombreCorto: string | null;
+  municipio: string | null;
+  vacantesActivas: number;
+  postulaciones: number;
+  contratados: number;
+  minutosPrimeraRespuesta: number | null;
+};
+
 /** Una entrevista de la postulación (RF-43). Puede haber varias ("Primera", "Segunda"…). */
 export type Entrevista = {
   id: string;

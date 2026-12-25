@@ -1,9 +1,12 @@
 // Dominio empresa (Parte B). Lo que las rutas y otros dominios pueden usar.
 import { NoEncontrado, type Sesion } from "../../nucleo";
+import { crearRepositorioCvAbiertos } from "./repositorios/cv-abiertos";
 import { crearRepositorioDocumentos } from "./repositorios/documentos";
 import { crearRepositorioEmpresa } from "./repositorios/empresa";
 import { crearRepositorioEntrevistas } from "./repositorios/entrevistas";
 import { crearRepositorioEquipo } from "./repositorios/equipo";
+import { crearRepositorioEstadisticas } from "./repositorios/estadisticas";
+import { crearRepositorioFacturas } from "./repositorios/facturas";
 import { geocodificarConNominatim } from "./repositorios/geocodificador";
 import { crearRepositorioHeadhunting } from "./repositorios/headhunting";
 import { leerTextoDePdf } from "./repositorios/lector-pdf";
@@ -11,23 +14,35 @@ import { crearRepositorioLogos } from "./repositorios/logos";
 import { crearRepositorioMensajes } from "./repositorios/mensajes";
 import { crearRepositorioPlanes } from "./repositorios/planes";
 import { crearRepositorioPostulantes } from "./repositorios/postulantes";
+import { crearRepositorioReportes } from "./repositorios/reportes";
 import { crearRepositorioTalento } from "./repositorios/talento";
 import { crearRepositorioVacantes } from "./repositorios/vacantes";
 import { crearRepositorioVerificacion } from "./repositorios/verificacion";
+import { crearServicioCvAbiertos } from "./servicios/cv-abiertos";
 import { crearServicioEmpresa } from "./servicios/empresa";
 import { crearServicioEntrevistas } from "./servicios/entrevistas";
 import { crearServicioEquipo } from "./servicios/equipo";
+import { crearServicioEstadisticas } from "./servicios/estadisticas";
+import { crearServicioFacturas } from "./servicios/facturas";
 import { crearServicioHeadhunting } from "./servicios/headhunting";
 import { crearServicioMensajes } from "./servicios/mensajes";
 import { crearServicioPlanes } from "./servicios/planes";
 import { crearServicioPostulantes } from "./servicios/postulantes";
 import { crearServicioVacantesPublicadas } from "./servicios/publicadas";
+import { crearServicioReportes } from "./servicios/reportes";
 import { crearServicioTalento } from "./servicios/talento";
 import { crearServicioVacantes } from "./servicios/vacantes";
 import { crearServicioVerificacion } from "./servicios/verificacion";
 
 export { reglasEmpresa } from "./permisos";
+export type { ServicioCvAbiertos } from "./servicios/cv-abiertos";
 export type { ServicioEntrevistas } from "./servicios/entrevistas";
+export {
+  describirTasaDeRespuesta,
+  describirTiempoRespuesta,
+  type ServicioEstadisticas,
+} from "./servicios/estadisticas";
+export { type ServicioFacturas, totalConIva } from "./servicios/facturas";
 export type { ServicioHeadhunting } from "./servicios/headhunting";
 export type { ServicioMensajes } from "./servicios/mensajes";
 export type { ServicioPlanes } from "./servicios/planes";
@@ -47,6 +62,7 @@ export {
   aVacanteParaCandidato,
   type VacanteParaCandidato,
 } from "./servicios/publicadas";
+export { NIVEL_REPORTE, type ServicioReportes } from "./servicios/reportes";
 export type { ServicioTalento } from "./servicios/talento";
 export {
   diasRestantes,
@@ -66,10 +82,14 @@ export {
   TAMANO_MAXIMO_DOCUMENTO,
 } from "./servicios/verificacion";
 export type {
+  ComparativoSucursal,
   ContactoDePostulante,
+  CvAbierto,
   CvDePostulante,
+  DatosFactura,
   Empresa,
   Entrevista,
+  EstadisticasVacante,
   EstadoDelPlan,
   EstadoEntrevista,
   EstadoPostulacion,
@@ -82,9 +102,12 @@ export type {
   PerfilTerna,
   PlanDelCatalogo,
   Postulante,
+  ReportePausa,
   RespuestaDescarte,
   ResumenTalento,
+  SolicitudFactura,
   Sucursal,
+  TasaDeRespuesta,
   Vacante,
 } from "./tipos";
 export { SinEmpresa } from "./tipos";
@@ -176,6 +199,26 @@ export function servicioDeMensajes(sesion: Sesion, env: object) {
 /** Base de talentos (RF-45, RF-116), con el token de la empresa. */
 export function servicioDeTalento(sesion: Sesion, env: object) {
   return crearServicioTalento({ repo: crearRepositorioTalento(sesion, env) });
+}
+
+/** Estadísticas por vacante y comparativo de sucursales (EMPRESA-CIERRE 4.5), con su token. */
+export function servicioDeEstadisticas(sesion: Sesion, env: object) {
+  return crearServicioEstadisticas({ repo: crearRepositorioEstadisticas(sesion, env) });
+}
+
+/** Registro de quién abrió qué CV (EMPRESA-CIERRE 4.4, regla 11), solo para el dueño. */
+export function servicioDeCvAbiertos(sesion: Sesion, env: object) {
+  return crearServicioCvAbiertos({ repo: crearRepositorioCvAbiertos(sesion, env) });
+}
+
+/** Facturas del lado de la empresa (EMPRESA-CIERRE 5.3), solo para el dueño. */
+export function servicioDeFacturas(sesion: Sesion, env: object) {
+  return crearServicioFacturas({ repo: crearRepositorioFacturas(sesion, env) });
+}
+
+/** Reportes que pausaron a la empresa y su respuesta (EMPRESA-CIERRE 3.3), con su token. */
+export function servicioDeReportes(sesion: Sesion, env: object) {
+  return crearServicioReportes({ repo: crearRepositorioReportes(sesion, env) });
 }
 
 /** Planes y prueba gratis (RF-50, RF-51), con el token de la empresa. */
