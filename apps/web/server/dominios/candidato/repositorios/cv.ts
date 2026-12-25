@@ -1,4 +1,9 @@
-import { type BusquedaPrevia, esquemaBusquedaPrevia } from "@inarimex/esquemas";
+import {
+  type BusquedaPrevia,
+  type CamposSectorCv,
+  camposSectorCvDe,
+  esquemaBusquedaPrevia,
+} from "@inarimex/esquemas";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Sesion } from "../../../nucleo";
 import { clienteDeUsuario } from "../../../nucleo/supabase/usuario";
@@ -84,6 +89,7 @@ const aColumnas = (c: CamposPerfil) => {
     habilidades: c.habilidades,
     idiomas: c.idiomas,
     resumen: c.resumen,
+    campos_sector: c.camposSector,
     diseno: c.diseno,
     visible: c.visible,
   };
@@ -119,6 +125,14 @@ const renglonAColumnas = (tipo: TipoRenglon, d: RenglonSinId): Record<string, un
 
 type Fila = Record<string, unknown>;
 
+/** Lo guardado pasa por el esquema de su sector: si algo ya no cuadra, sale vacío y no falla. */
+function camposDelSector(sector: Cv["sector"], guardado: unknown): CamposSectorCv | null {
+  if (!sector) return null;
+  const esquema = camposSectorCvDe(sector);
+  const leido = esquema.safeParse(guardado ?? {});
+  return leido.success ? leido.data : esquema.parse({});
+}
+
 function aCv(fila: Fila, correo: string | null): Cv {
   const lista = (v: unknown) => (Array.isArray(v) ? (v as Fila[]) : []);
   const fecha = (v: unknown) => (typeof v === "string" ? v.slice(0, 10) : null);
@@ -143,6 +157,7 @@ function aCv(fila: Fila, correo: string | null): Cv {
     habilidades: (fila.habilidades as string[]) ?? [],
     idiomas: (fila.idiomas as string[]) ?? [],
     resumen: (fila.resumen as string | null) ?? null,
+    camposSector: camposDelSector((fila.sector as Cv["sector"]) ?? null, fila.campos_sector),
     diseno: (fila.diseno as Cv["diseno"]) ?? "clasico",
     visible: fila.visible !== false,
     experiencias: lista(fila.experiencias)
@@ -180,7 +195,7 @@ function aCv(fila: Fila, correo: string | null): Cv {
 const SELECCION = `
   perfil_id, municipio, sector, puesto_deseado, foto_path, sin_experiencia,
   sueldo_min, sueldo_max, turnos, disponibilidad, traslado_min, habilidades, idiomas, resumen,
-  diseno, visible,
+  campos_sector, diseno, visible,
   perfiles ( nombre ),
   candidato_contacto ( celular ),
   candidato_ubicacion ( codigo_postal, colonia ),

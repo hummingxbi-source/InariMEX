@@ -1,4 +1,5 @@
 import type {
+  CamposSectorCv,
   DatosCertificacion,
   DatosCvDatos,
   DatosCvPuesto,
@@ -121,9 +122,13 @@ export function crearServicioCv({ repo }: DependenciasCv) {
       if ((await repo.borrar(tipo, candidatoId, id)) === 0) throw new NoEncontrado();
     },
 
-    async guardarPuesto(candidatoId: string, datos: DatosCvPuesto) {
+    async guardarPuesto(
+      candidatoId: string,
+      datos: DatosCvPuesto,
+      camposSector: CamposSectorCv | null = null,
+    ) {
       await repo.crear(candidatoId);
-      await repo.actualizar(candidatoId, datos);
+      await repo.actualizar(candidatoId, camposSector ? { ...datos, camposSector } : datos);
     },
 
     async guardarDiseno(candidatoId: string, diseno: Diseno) {

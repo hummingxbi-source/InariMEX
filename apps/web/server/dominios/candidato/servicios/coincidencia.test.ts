@@ -43,6 +43,7 @@ function ana(cambios: Partial<Cv> = {}): Cv {
     habilidades: ["Curaciones", "Toma de signos vitales"],
     idiomas: [],
     resumen: null,
+    camposSector: null,
     diseno: "clasico",
     visible: true,
     experiencias: [

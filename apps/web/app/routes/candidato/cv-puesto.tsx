@@ -1,9 +1,16 @@
-import { DISPONIBILIDADES, esquemaCvPuesto, TRASLADOS, TURNOS } from "@inarimex/esquemas";
+import {
+  camposSectorCvDe,
+  DISPONIBILIDADES,
+  esquemaCvPuesto,
+  TRASLADOS,
+  TURNOS,
+} from "@inarimex/esquemas";
 import { Aviso, Boton, Campo } from "@inarimex/ui";
 import { useState } from "react";
 import { data, Form, redirect, useNavigation } from "react-router";
 import { calcularProgreso, servicioDeCv } from "../../../server/dominios/candidato";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
+import { CamposSectorCv } from "../../features/cv/CamposSectorCv";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PasoCv, rutaSiguiente } from "../../features/cv/PasoCv";
 import { Chips } from "../../features/cv/Seleccion";
@@ -38,6 +45,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       porcentaje: calcularProgreso(cv).porcentaje,
       pasosHechos: calcularProgreso(cv).pasos,
       sector: cv.sector,
+      camposSector: cv.camposSector,
+      tieneCedula: cv.formaciones.some((f) => f.cedula !== null),
       valores: {
         sueldoMin: conComasDeMiles(cv.sueldoMin?.toString() ?? ""),
         sueldoMax: conComasDeMiles(cv.sueldoMax?.toString() ?? ""),
@@ -65,7 +74,18 @@ export async function action({ request, context }: Route.ActionArgs) {
       ...datosDeFormulario(formulario),
       turnos: formulario.getAll("turnos"),
     });
-    await servicioDeCv(acceso.sesion, env).guardarPuesto(acceso.usuario.id, datos);
+    const servicio = servicioDeCv(acceso.sesion, env);
+    // El sector sale del CV guardado, no del formulario.
+    const { sector } = await servicio.obtener(acceso.usuario.id);
+    const camposSector = sector
+      ? validar(camposSectorCvDe(sector), {
+          ...datosDeFormulario(formulario),
+          esquemaGuardia: formulario.getAll("esquemaGuardia"),
+          area: formulario.getAll("area"),
+          nivel: formulario.getAll("nivel"),
+        })
+      : null;
+    await servicio.guardarPuesto(acceso.usuario.id, datos, camposSector);
     return redirect(rutaSiguiente("puesto"), { headers: encabezados });
   } catch (error) {
     return errorConEncabezados(error, encabezados);
@@ -145,6 +165,15 @@ export default function CvPuesto({ loaderData, actionData }: Route.ComponentProp
             marcadas={[valores.trasladoMin]}
             error={campos.trasladoMin}
           />
+
+          {loaderData.sector && (
+            <CamposSectorCv
+              sector={loaderData.sector}
+              campos={loaderData.camposSector}
+              tieneCedula={loaderData.tieneCedula}
+              errores={campos}
+            />
+          )}
 
           <Campo
             etiqueta="Habilidades (opcional)"
