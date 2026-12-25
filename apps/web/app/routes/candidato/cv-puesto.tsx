@@ -172,11 +172,16 @@ export default function CvPuesto({ loaderData, actionData }: Route.ComponentProp
               value={resumen}
               onChange={(evento) => setResumen(evento.currentTarget.value)}
               placeholder={ejemplos.resumen}
-              aria-describedby="resumen-cuenta"
+              aria-describedby="resumen-ayuda resumen-cuenta"
               className="rounded-campo border border-mist bg-paper-2 px-4 py-3 text-base text-navy placeholder:text-sky-600 placeholder:italic focus:border-navy focus:outline-none focus:ring-3 focus:ring-sky-200"
             />
-            <span id="resumen-cuenta" className="self-end text-sm text-ink-muted tabular-nums">
-              {resumen.length}/400
+            <span className="flex items-start justify-between gap-4 text-sm text-ink-muted">
+              <span id="resumen-ayuda">
+                No escribas aquí tu teléfono ni tu correo: las empresas leen este texto.
+              </span>
+              <span id="resumen-cuenta" className="tabular-nums">
+                {resumen.length}/400
+              </span>
             </span>
             {campos.resumen && (
               <span className="text-sm font-semibold text-orange-texto">{campos.resumen}</span>

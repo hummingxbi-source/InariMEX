@@ -48,6 +48,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         correo: cv.correo ?? "",
         celular: cv.celular ?? "",
         municipio: cv.municipio || previa?.municipio || "",
+        codigoPostal: cv.codigoPostal ?? "",
+        colonia: cv.colonia ?? "",
         sector: cv.sector || previa?.sector || "",
         puestoDeseado: cv.puestoDeseado || previa?.puesto || "",
       },
@@ -88,18 +90,27 @@ const CAMPO_EN: Record<string, number> = {
   nombre: 0,
   celular: 0,
   municipio: 1,
+  codigoPostal: 1,
+  colonia: 1,
   sector: 2,
   puestoDeseado: 2,
 };
 
-function faltaEn(mini: number, v: { nombre: string; celular: string; municipio: string }) {
+function faltaEn(
+  mini: number,
+  v: { nombre: string; celular: string; municipio: string; codigoPostal: string },
+) {
   if (mini === 0) {
     if (v.nombre.trim().length < 2) return { campo: "nombre", texto: "Escribe tu nombre" };
     if (v.celular.replace(/\D/g, "").replace(/^52(?=\d{10}$)/, "").length !== 10)
       return { campo: "celular", texto: "Escribe tu celular a 10 dígitos" };
   }
-  if (mini === 1 && v.municipio.trim().length < 2)
-    return { campo: "municipio", texto: "Escribe tu municipio o alcaldía" };
+  if (mini === 1) {
+    if (v.municipio.trim().length < 2)
+      return { campo: "municipio", texto: "Escribe tu municipio o alcaldía" };
+    if (v.codigoPostal && v.codigoPostal.length !== 5)
+      return { campo: "codigoPostal", texto: "El código postal tiene 5 dígitos" };
+  }
   return null;
 }
 
@@ -112,6 +123,7 @@ export default function CvDatos({ loaderData, actionData }: Route.ComponentProps
   const [nombre, setNombre] = useState(valores.nombre);
   const [celular, setCelular] = useState(valores.celular);
   const [municipio, setMunicipio] = useState(valores.municipio);
+  const [codigoPostal, setCodigoPostal] = useState(valores.codigoPostal);
   const [sector, setSector] = useState<string>(valores.sector ?? "");
   const [puesto, setPuesto] = useState(valores.puestoDeseado);
   const [faltaLocal, setFaltaLocal] = useState<{ campo: string; texto: string } | null>(null);
@@ -129,7 +141,7 @@ export default function CvDatos({ loaderData, actionData }: Route.ComponentProps
   };
 
   const seguir = () => {
-    const falta = faltaEn(mini, { nombre, celular, municipio });
+    const falta = faltaEn(mini, { nombre, celular, municipio, codigoPostal });
     setFaltaLocal(falta);
     if (!falta) setMini((m) => m + 1);
   };
@@ -222,6 +234,31 @@ export default function CvDatos({ loaderData, actionData }: Route.ComponentProps
               ayuda="CDMX y Estado de México, por ahora."
               error={campos.municipio}
             />
+            <div className="grid gap-5 sm:grid-cols-[11rem_1fr] sm:gap-4">
+              <Campo
+                etiqueta="Código postal (opcional)"
+                name="codigoPostal"
+                inputMode="numeric"
+                autoComplete="postal-code"
+                maxLength={5}
+                placeholder="Ej. 52140"
+                value={codigoPostal}
+                onChange={(e) => setCodigoPostal(e.currentTarget.value.replace(/\D/g, ""))}
+                error={campos.codigoPostal}
+              />
+              <Campo
+                etiqueta="Colonia (opcional)"
+                name="colonia"
+                autoComplete="address-level3"
+                maxLength={120}
+                defaultValue={valores.colonia}
+                error={campos.colonia}
+              />
+            </div>
+            <p className="text-sm text-ink-muted">
+              Con tu código postal y tu colonia podremos decirte a qué distancia te queda cada
+              trabajo. Las empresas no los ven, y nunca te pedimos calle ni número.
+            </p>
           </div>
 
           <div

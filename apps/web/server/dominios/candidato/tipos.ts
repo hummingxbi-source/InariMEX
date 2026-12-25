@@ -32,6 +32,9 @@ export type Cv = {
   correo: string | null;
   celular: string | null;
   municipio: string | null;
+  /** Solo para calcular la distancia (RF-108). La empresa no los ve ni salen en el CV impreso. */
+  codigoPostal: string | null;
+  colonia: string | null;
   sector: Sector | null;
   puestoDeseado: string | null;
   tieneFoto: boolean;
@@ -56,7 +59,15 @@ export type Cv = {
 export type CamposPerfil = Partial<
   Pick<
     Cv,
-    "celular" | "municipio" | "sector" | "puestoDeseado" | "sinExperiencia" | "diseno" | "visible"
+    | "celular"
+    | "municipio"
+    | "codigoPostal"
+    | "colonia"
+    | "sector"
+    | "puestoDeseado"
+    | "sinExperiencia"
+    | "diseno"
+    | "visible"
   >
 > &
   Partial<DatosCvPuesto>;

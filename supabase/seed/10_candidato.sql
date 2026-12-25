@@ -106,6 +106,10 @@ insert into public.candidato_contacto (candidato_id, celular) values
   ('55555555-5555-4555-8555-555555555555', '5500000005'),
   ('66666666-6666-4666-8666-666666666666', '5500000006');
 
+-- Dónde vive Ana (RF-108, D-132). Los demás no lo han llenado: es opcional.
+insert into public.candidato_ubicacion (candidato_id, codigo_postal, colonia) values
+  ('11111111-1111-4111-8111-111111111111', '52140', 'Colonia Ficticia');
+
 -- Fotos generadas con IA (supabase/seed/fotos-candidatos/<id>/foto.webp).
 update public.candidatos
    set foto_path = perfil_id::text || '/foto.webp'

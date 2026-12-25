@@ -11,6 +11,8 @@ function ana(cambios: Partial<Cv> = {}): Cv {
     correo: null,
     celular: null,
     municipio: "Metepec",
+    codigoPostal: null,
+    colonia: null,
     sector: "salud",
     puestoDeseado: "Enfermera",
     tieneFoto: false,
