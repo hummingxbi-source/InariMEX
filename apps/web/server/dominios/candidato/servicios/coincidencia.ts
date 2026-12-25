@@ -101,16 +101,20 @@ export function calcularCoincidencia(
           : `Es turno ${NOMBRE_TURNO[turno]}`,
   });
 
-  // Sueldo: rangos que se traslapan = 100; si esperas más que el máximo, baja según la diferencia.
+  // Sueldo: contra el mínimo del rango, que es lo que la vacante asegura (D-057, D-133). Si esperas
+  // más, baja según la diferencia: con 50 % arriba ya no cuenta.
   let tSueldo = 1;
   let textoSueldo = "El sueldo te queda";
-  if (vacante.sueldoMax === null) {
+  if (vacante.sueldoMin === null) {
     textoSueldo = "El sueldo se acuerda con la empresa";
-  } else if (cv.sueldoMin !== null && cv.sueldoMin > vacante.sueldoMax) {
-    tSueldo = Math.max(0, 1 - (cv.sueldoMin - vacante.sueldoMax) / vacante.sueldoMax / 0.5);
-    textoSueldo = `Paga hasta ${enPesos(vacante.sueldoMax)} y tú buscas desde ${enPesos(cv.sueldoMin)}`;
+  } else if (cv.sueldoMin !== null && cv.sueldoMin > vacante.sueldoMin) {
+    tSueldo = Math.max(0, 1 - (cv.sueldoMin - vacante.sueldoMin) / vacante.sueldoMin / 0.5);
+    const llega = vacante.sueldoMax !== null && vacante.sueldoMax >= cv.sueldoMin;
+    textoSueldo = llega
+      ? `Paga de ${enPesos(vacante.sueldoMin)} a ${enPesos(vacante.sueldoMax ?? 0)} y tú buscas desde ${enPesos(cv.sueldoMin)}`
+      : `Paga hasta ${enPesos(vacante.sueldoMax ?? vacante.sueldoMin)} y tú buscas desde ${enPesos(cv.sueldoMin)}`;
   } else if (cv.sueldoMin !== null) {
-    textoSueldo = `Paga hasta ${enPesos(vacante.sueldoMax)}, dentro de lo que buscas`;
+    textoSueldo = `Paga desde ${enPesos(vacante.sueldoMin)}, dentro de lo que buscas`;
   }
   razones.push({ clave: "sueldo", puntos: tSueldo, cumple: cumpleDe(tSueldo), texto: textoSueldo });
 

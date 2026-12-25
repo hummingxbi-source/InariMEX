@@ -209,7 +209,7 @@ Una persona tiene un solo rol por cuenta. Si alguien quiere ser candidato y tamb
 | Sector igual | Obligatorio | Si no coincide, no aparece en "Para ti" |
 | Distancia vs. tiempo de traslado | 25 | Distancia entre centroides de alcaldía/municipio (o coordenadas si dio dirección); 100% dentro del radio, baja lineal hasta 0 al doble |
 | Turno | 20 | Igual = 100, "mixto" = 50 |
-| Sueldo | 20 | Rangos que se traslapan = 100; si lo esperado supera el máximo, baja según la diferencia |
+| Sueldo | 20 | Lo esperado es igual o menor al mínimo del rango = 100; si lo supera, baja según la diferencia, hasta 0 con 50 % más (D-133) |
 | Habilidades y certificaciones | 20 | Proporción de requeridas que tiene |
 | Experiencia | 10 | Años en puestos del mismo sector vs. mínimo pedido |
 | Escolaridad | 5 | Cumple o no |
