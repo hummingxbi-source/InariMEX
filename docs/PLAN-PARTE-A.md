@@ -56,7 +56,7 @@ También dijo: los cursos del CV se escriben libres (ya es así) y el RFC es obl
 - `routes/candidato/postulacion.tsx`: al retirar, avisa antes: "Si te arrepientes, podrás volver a postularte en 2 días".
 - Pruebas: 47 horas no, 48 sí, descartado no, y la lista con una retirada y una activa de la misma vacante.
 
-**PR 2, rama `a/minimo-y-pesos`.**
+**PR 2, rama `a/minimo-y-pesos`.** ✅ Hecho el 25 de diciembre.
 
 - **Pesos (D-108):** lee `rpc('pesos_coincidencia')` en un repositorio con `clienteDeUsuario` y pásalos a `calcularCoincidencia`, `ordenarParaTi` y `buscarVacantes`. Se quita la constante `PESOS`. Una sola lectura por petición. Tipo `PesosCoincidencia` de `@inarimex/esquemas`.
 - **Mínimo de 40 %:** en `servicios/coincidencia.ts`:

@@ -194,6 +194,13 @@ export default function Postulacion({ loaderData, actionData }: Route.ComponentP
           </Form>
         </details>
       )}
+
+      <Link
+        to={`/reportar/vacante/${p.vacanteId}`}
+        className="inline-flex min-h-11 items-center self-center text-sm text-ink-soft underline underline-offset-4 hover:text-navy"
+      >
+        Reportar vacante
+      </Link>
     </MarcoCandidato>
   );
 }

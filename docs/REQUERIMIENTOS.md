@@ -192,7 +192,7 @@ Una persona tiene un solo rol por cuenta. Si alguien quiere ser candidato y tamb
 
 ### Módulo D · Búsqueda y postulación (candidato)
 
-**RF-30 Vacantes para ti (M).** Lista ordenada por coincidencia (RF-34), con sector, empresa, zona, distancia aproximada, sueldo, turno y etiqueta "Nueva". Desplazamiento infinito con esqueletos de carga.
+**RF-30 Vacantes para ti (M).** Lista ordenada por coincidencia (RF-34), con sector, empresa, zona, distancia aproximada, sueldo, turno y etiqueta "Nueva". Desplazamiento infinito con esqueletos de carga. Se muestran las de 40 % o más; el resto, detrás de "Ver otras vacantes" (Luis, 15 dic, D-131).
 
 **RF-31 Buscar y filtrar (M).** Por palabra clave, sector, alcaldía o municipio, distancia (5, 10, 20, 40 km), turno, rango de sueldo, tipo de contrato y "publicadas esta semana". Los filtros quedan en la URL para poder compartir la búsqueda.
 
