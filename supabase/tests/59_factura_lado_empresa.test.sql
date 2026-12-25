@@ -6,14 +6,15 @@ begin;
 \ir _organizacion.psql
 select plan(7);
 
--- La organización tiene un RFC verificado (lo captura el registro; aquí se siembra).
-\set rfc1 '''f3000000-0000-4000-8000-000000000001'''
-insert into public.organizacion_rfc (id, organizacion_id, rfc, razon_social, cp_fiscal, estado, verificado_en)
-values (:rfc1, :org, 'ABC101010AB1', 'Hospital Jardín SA de CV', '57000', 'verificado', now());
+-- La organización tiene un RFC verificado (lo captura el registro; aquí se siembra). El id sale de
+-- la base como un UUID "pelón" para pasarlo bien por format(%L) más abajo.
+insert into public.organizacion_rfc (organizacion_id, rfc, razon_social, cp_fiscal, estado, verificado_en)
+values (:org, 'ABC101010AB1', 'Hospital Jardín SA de CV', '57000', 'verificado', now())
+returning id as rfc1 \gset
 
 -- Una factura lista, como la dejaría Luis desde su panel.
 insert into public.solicitudes_factura (organizacion_id, rfc_id, pago_id, subtotal_centavos, iva_centavos, estado, pdf_path, xml_path, lista_en)
-values (:org, :rfc1, gen_random_uuid(), 99900, 15984, 'lista',
+values (:org, :'rfc1', gen_random_uuid(), 99900, 15984, 'lista',
         'f0000000-0000-4000-8000-000000000001/factura.pdf',
         'f0000000-0000-4000-8000-000000000001/factura.xml', now());
 

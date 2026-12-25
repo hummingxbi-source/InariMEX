@@ -7,8 +7,8 @@ begin;
 \ir _organizacion.psql
 select plan(9);
 
--- Bety (candidata) reporta la vacante de Neza por una razón que no exige haberse postulado.
-select pruebas.entrar_como(:'bety', 'candidato');
+-- Ana (que se postuló a la vacante de Neza) la reporta.
+select pruebas.entrar_como(:'ana', 'candidato');
 select public.reportar('vacante', :v_neza, 'oferta_falsa', 'Creo que la oferta es falsa');
 select pruebas.salir();
 
@@ -83,7 +83,7 @@ select is(
 -- Nadie escribe una respuesta directo en la tabla (solo por la función).
 select is(
   pruebas.pista(format($$ insert into public.reporte_respuestas (reporte_id, organizacion_id, texto)
-                          values (%L, %L, 'directo') $$, :'rep', :org)),
+                          values (%L, %L, 'directo') $$, :'rep', 'f0000000-0000-4000-8000-000000000001')),
   '42501',
   'no se puede escribir una respuesta directo en la tabla'
 );
