@@ -6,6 +6,7 @@ import { crearRepositorioFoto } from "./repositorios/foto";
 import { crearRepositorioGuardadas } from "./repositorios/guardadas";
 import { crearRepositorioPesos } from "./repositorios/pesos";
 import { crearRepositorioPostulaciones } from "./repositorios/postulaciones";
+import { crearRepositorioVacanteAbierta } from "./repositorios/vacante-abierta";
 import { crearServicioCv } from "./servicios/cv";
 import { crearServicioEmpresaDeVacante } from "./servicios/empresa-de-vacante";
 import { crearServicioFoto } from "./servicios/foto";
@@ -88,6 +89,11 @@ export function pesosDeCoincidencia(sesion: Sesion, env: object) {
 /** La empresa de una vacante con el token del candidato: RLS solo deja ver las publicadas (D-135). */
 export function servicioDeEmpresaDeVacante(sesion: Sesion, env: object) {
   return crearServicioEmpresaDeVacante({ repo: crearRepositorioEmpresaDeVacante(sesion, env) });
+}
+
+/** Al abrir una vacante: contar la vista y saber si está en pausa, con el token del candidato (D-136). */
+export function vacanteAbiertaPor(sesion: Sesion, env: object) {
+  return crearRepositorioVacanteAbierta(sesion, env);
 }
 
 /** Vacantes guardadas del candidato (RF-37) con su token: RLS aplica (D-030). */

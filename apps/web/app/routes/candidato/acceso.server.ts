@@ -11,6 +11,7 @@ import {
   servicioDeCv,
   servicioDeEmpresaDeVacante,
   servicioDePostulaciones,
+  vacanteAbiertaPor,
 } from "../../../server/dominios/candidato";
 import { reglasEmpresa, servicioDeVacantesPublicadas } from "../../../server/dominios/empresa";
 import { destinoTrasEntrar } from "../../../server/dominios/plataforma";
@@ -170,6 +171,12 @@ export function guardadasDelCandidato(
 export function empresaDeLaVacante(env: object, acceso: Acceso, vacanteId: string) {
   autorizar(acceso.sesion, reglasEmpresa.verVacantesPublicadas);
   return servicioDeEmpresaDeVacante(acceso.sesion, env).deVacante(vacanteId);
+}
+
+/** Contar la vista de una vacante y saber si está en pausa (D-136). */
+export function alAbrirVacante(env: object, acceso: Acceso) {
+  autorizar(acceso.sesion, reglasEmpresa.verVacantesPublicadas);
+  return vacanteAbiertaPor(acceso.sesion, env);
 }
 
 /** Respuesta de error de una action del candidato, conservando la cookie renovada. */
