@@ -8,26 +8,28 @@ import {
 } from "@inarimex/esquemas";
 import { Campo, clasesBoton } from "@inarimex/ui";
 import { data, Form, Link, useNavigation, useSubmit } from "react-router";
-import { calcularProgreso, hayFiltros } from "../../../server/dominios/candidato";
+import { calcularProgreso, type ListaDeVacantes } from "../../../server/dominios/candidato";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { Seleccion } from "../../features/cv/Seleccion";
 import { conComasDeMiles, ejemplosDe, NOMBRE_SECTOR, NOMBRE_TURNO } from "../../features/cv/textos";
 import { EsperaColita } from "../../features/recorrido/Esperas";
+import { SIN_VACANTES_PARA_TI } from "../../features/recorrido/textos";
 import { ZorroDice } from "../../features/recorrido/Zorro";
 import { urlDeLogo } from "../../features/vacantes/Marca";
 import { TarjetaParaTi } from "../../features/vacantes/ParaTi";
 import { NOMBRE_CONTRATO } from "../../features/vacantes/textos";
 import type { Route } from "./+types/vacantes";
 import {
-  buscarVacantesDelCandidato,
   encabezadosPrivados,
   entrarComoCandidato,
   guardadasDelCandidato,
+  listaDelCandidato,
 } from "./acceso.server";
 
-// RF-30 · Vacantes para ti, y RF-31 · Buscar y filtrar. Los filtros viven en la URL (formulario
-// GET) para poder compartir la búsqueda. PENDIENTE: filtro por distancia (espera el catálogo de
-// municipios con coordenadas de C) y desplazamiento infinito; hoy hay pocas vacantes.
+// RF-30 · Vacantes para ti (de 40 % o más; el resto en "Ver otras vacantes", D-131), y RF-31 ·
+// Buscar y filtrar. Los filtros viven en la URL (formulario GET) para poder compartir la búsqueda.
+// PENDIENTE: filtro por distancia (espera el catálogo de municipios con coordenadas de C) y
+// desplazamiento infinito; hoy hay pocas vacantes.
 
 export function meta() {
   return [{ title: "Vacantes para ti · InariMex" }];
@@ -41,22 +43,18 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const filtros = esquemaFiltrosVacantes.parse(
     Object.fromEntries(new URL(request.url).searchParams),
   );
-  const { cv, vacantes, municipios } = await buscarVacantesDelCandidato(
-    request,
-    env,
-    acceso,
-    filtros,
-  );
+  const { cv, lista, municipios } = await listaDelCandidato(request, env, acceso, filtros);
   const guardadas = await guardadasDelCandidato(env, acceso).ids();
   return data(
     {
       guardadas,
       filtros,
-      buscando: hayFiltros(filtros),
+      modo: lista.modo,
+      hayOtras: lista.hayOtras,
       tuSector: cv.sector,
       municipios,
       completo: calcularProgreso(cv).completo,
-      vacantes: vacantes.map((v) => ({
+      vacantes: lista.vacantes.map((v) => ({
         id: v.id,
         titulo: v.titulo,
         empresaNombre: v.empresaNombre,
@@ -82,10 +80,13 @@ function Buscador({
   filtros,
   tuSector,
   municipios,
+  esPrincipal,
 }: {
   filtros: FiltrosVacantes;
   tuSector: keyof typeof NOMBRE_SECTOR | null;
   municipios: string[];
+  /** false cuando la pantalla ya tiene otro botón principal. */
+  esPrincipal: boolean;
 }) {
   const extra = filtrosExtra(filtros);
   const navegacion = useNavigation();
@@ -184,7 +185,11 @@ function Buscador({
           </label>
         </div>
       </details>
-      <button type="submit" className={clasesBoton("principal", true)} disabled={buscandoAhora}>
+      <button
+        type="submit"
+        className={clasesBoton(esPrincipal ? "principal" : "contorno", true)}
+        disabled={buscandoAhora}
+      >
         Buscar
       </button>
       {buscandoAhora && <EsperaColita texto="Buscando vacantes…" />}
@@ -192,17 +197,41 @@ function Buscador({
   );
 }
 
+const TITULO: Record<ListaDeVacantes<unknown>["modo"], string> = {
+  busqueda: "Buscar vacantes",
+  sector: "Vacantes para ti",
+  para_ti: "Vacantes para ti",
+  otras: "Otras vacantes",
+};
+
+const VACIA: Record<ListaDeVacantes<unknown>["modo"], string> = {
+  busqueda:
+    "No encontré vacantes con esos filtros. Prueba quitando alguno o buscando en todos los sectores.",
+  sector:
+    "Por ahora no hay vacantes de tu sector. En cuanto salga una que te quede, te aviso por correo.",
+  para_ti:
+    "Por ahora no hay vacantes de tu sector. En cuanto salga una que te quede, te aviso por correo.",
+  otras: "Por ahora no hay más vacantes. Las que van contigo están en Vacantes para ti.",
+};
+
 export default function Vacantes({ loaderData }: Route.ComponentProps) {
-  const { filtros, buscando, tuSector, municipios, completo, vacantes, guardadas } = loaderData;
+  const { filtros, modo, hayOtras, tuSector, municipios, completo, vacantes, guardadas } =
+    loaderData;
+  const buscando = modo === "busqueda";
+  // Ninguna llega a 40 %: "Ver otras vacantes" es lo que sigue.
+  const soloOtras = modo === "para_ti" && vacantes.length === 0 && hayOtras;
   const guardada = new Set(guardadas);
   const sinSector = tuSector === null && !filtros.sector;
   return (
     <MarcoCandidato pestana="vacantes" amplio>
+      {modo === "otras" && (
+        <Link to="/candidato/vacantes" className="self-start text-sky-600 hover:underline">
+          ← Vacantes para ti
+        </Link>
+      )}
       <header className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-2xl font-semibold text-navy">
-            {buscando ? "Buscar vacantes" : "Vacantes para ti"}
-          </h1>
+          <h1 className="text-2xl font-semibold text-navy">{TITULO[modo]}</h1>
           <Link
             to="/candidato/vacantes/guardadas"
             className="inline-flex min-h-11 items-center font-semibold text-sky-600 hover:underline"
@@ -211,7 +240,11 @@ export default function Vacantes({ loaderData }: Route.ComponentProps) {
           </Link>
         </div>
         {!buscando && vacantes.length > 0 && (
-          <p className="text-ink-soft">Primero las que más te quedan.</p>
+          <p className="text-ink-soft">
+            {modo === "otras"
+              ? "Coinciden menos con tu CV. Primero las de tu sector."
+              : "Primero las que más te quedan."}
+          </p>
         )}
       </header>
 
@@ -227,7 +260,12 @@ export default function Vacantes({ loaderData }: Route.ComponentProps) {
       ) : (
         // En computadora, el buscador a la izquierda y los resultados a la derecha (D-037).
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-10">
-          <Buscador filtros={filtros} tuSector={tuSector} municipios={municipios} />
+          <Buscador
+            filtros={filtros}
+            tuSector={tuSector}
+            municipios={municipios}
+            esPrincipal={!soloOtras}
+          />
           <div className="flex flex-col gap-6">
             {buscando && (
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -244,17 +282,7 @@ export default function Vacantes({ loaderData }: Route.ComponentProps) {
             )}
 
             {vacantes.length === 0 ? (
-              buscando ? (
-                <ZorroDice>
-                  No encontré vacantes con esos filtros. Prueba quitando alguno o buscando en todos
-                  los sectores.
-                </ZorroDice>
-              ) : (
-                <ZorroDice>
-                  Por ahora no hay vacantes de tu sector. En cuanto salga una que te quede, te aviso
-                  por correo.
-                </ZorroDice>
-              )
+              <ZorroDice>{soloOtras ? SIN_VACANTES_PARA_TI : VACIA[modo]}</ZorroDice>
             ) : (
               <>
                 {!completo && (
@@ -270,6 +298,15 @@ export default function Vacantes({ loaderData }: Route.ComponentProps) {
                   ))}
                 </ul>
               </>
+            )}
+
+            {modo === "para_ti" && hayOtras && (
+              <Link
+                to="/candidato/vacantes?otras=1"
+                className={clasesBoton(soloOtras ? "principal" : "contorno", true)}
+              >
+                Ver otras vacantes
+              </Link>
             )}
           </div>
         </div>

@@ -1,13 +1,19 @@
-import { GRADOS, type Grado, type Sector, type Turno } from "@inarimex/esquemas";
+import {
+  GRADOS,
+  type Grado,
+  type PesosCoincidencia,
+  type Sector,
+  type Turno,
+} from "@inarimex/esquemas";
 import type { Cv } from "../tipos";
 
 /**
- * RF-34 · Coincidencia entre el CV y una vacante, de 0 a 100, con los pesos de la propuesta inicial
- * de REQUERIMIENTOS. El sector es obligatorio: si no coincide, la vacante no sale en "Para ti".
+ * RF-34 · Coincidencia entre el CV y una vacante, de 0 a 100, con los pesos que configura el admin
+ * (D-108). El sector es obligatorio: si no coincide, la vacante no sale en "Para ti".
  *
- * PENDIENTE (D-024): RF-34 pide calcularlo en la base con pesos que configure el admin. Mientras,
- * se calcula aquí con los mismos pesos. Y como aún no hay catálogo de municipios con coordenadas
- * (C), la distancia se aproxima: mismo municipio = cerca; otro municipio = a medias.
+ * Es la misma cuenta que `privado.calcular_coincidencia` hace al postularse: si cambia una, cambia
+ * la otra. PENDIENTE (D-024): como aún no hay catálogo de municipios con coordenadas (C), la
+ * distancia se aproxima: mismo municipio = cerca; otro municipio = a medias.
  */
 
 /** Lo que A necesita de una vacante publicada (B la entrega como VacanteParaCandidato). */
@@ -22,24 +28,9 @@ export type VacanteComparable = {
   escolaridadMin: Grado | null;
 };
 
-export type ClaveRazon =
-  | "zona"
-  | "turno"
-  | "sueldo"
-  | "habilidades"
-  | "experiencia"
-  | "escolaridad";
+export type ClaveRazon = keyof PesosCoincidencia;
 export type Razon = { clave: ClaveRazon; cumple: "si" | "parcial" | "no"; texto: string };
 export type Coincidencia = { porcentaje: number; razones: Razon[] };
-
-const PESOS: Record<ClaveRazon, number> = {
-  zona: 25,
-  turno: 20,
-  sueldo: 20,
-  habilidades: 20,
-  experiencia: 10,
-  escolaridad: 5,
-};
 
 const NOMBRE_TURNO: Record<Turno, string> = {
   matutino: "matutino",
@@ -51,7 +42,7 @@ const NOMBRE_TURNO: Record<Turno, string> = {
 
 const normalizar = (t: string) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 
-const pesos = (n: number) => `$${n.toLocaleString("es-MX")}`;
+const enPesos = (n: number) => `$${n.toLocaleString("es-MX")}`;
 
 function mesesEntre(inicio: string, fin: string | null, hoy: Date): number {
   const [ai, mi] = inicio.split("-").map(Number);
@@ -69,6 +60,7 @@ function cumpleDe(puntos: number): Razon["cumple"] {
 export function calcularCoincidencia(
   cv: Cv,
   vacante: VacanteComparable,
+  pesos: PesosCoincidencia,
   hoy = new Date(),
 ): Coincidencia | null {
   if (!cv.sector || cv.sector !== vacante.sector) return null;
@@ -116,9 +108,9 @@ export function calcularCoincidencia(
     textoSueldo = "El sueldo se acuerda con la empresa";
   } else if (cv.sueldoMin !== null && cv.sueldoMin > vacante.sueldoMax) {
     tSueldo = Math.max(0, 1 - (cv.sueldoMin - vacante.sueldoMax) / vacante.sueldoMax / 0.5);
-    textoSueldo = `Paga hasta ${pesos(vacante.sueldoMax)} y tú buscas desde ${pesos(cv.sueldoMin)}`;
+    textoSueldo = `Paga hasta ${enPesos(vacante.sueldoMax)} y tú buscas desde ${enPesos(cv.sueldoMin)}`;
   } else if (cv.sueldoMin !== null) {
-    textoSueldo = `Paga hasta ${pesos(vacante.sueldoMax)}, dentro de lo que buscas`;
+    textoSueldo = `Paga hasta ${enPesos(vacante.sueldoMax)}, dentro de lo que buscas`;
   }
   razones.push({ clave: "sueldo", puntos: tSueldo, cumple: cumpleDe(tSueldo), texto: textoSueldo });
 
@@ -171,7 +163,7 @@ export function calcularCoincidencia(
           : "Piden más escolaridad de la que registraste",
   });
 
-  const porcentaje = Math.round(razones.reduce((s, r) => s + r.puntos * PESOS[r.clave], 0));
+  const porcentaje = Math.round(razones.reduce((s, r) => s + r.puntos * pesos[r.clave], 0));
   return { porcentaje, razones: razones.map(({ puntos: _p, ...r }) => r) };
 }
 
@@ -179,12 +171,24 @@ export function calcularCoincidencia(
 export function ordenarParaTi<V extends VacanteComparable>(
   cv: Cv,
   vacantes: V[],
+  pesos: PesosCoincidencia,
   hoy = new Date(),
 ): Array<V & { coincidencia: Coincidencia }> {
   return vacantes
     .flatMap((v) => {
-      const coincidencia = calcularCoincidencia(cv, v, hoy);
+      const coincidencia = calcularCoincidencia(cv, v, pesos, hoy);
       return coincidencia ? [{ ...v, coincidencia }] : [];
     })
     .sort((a, b) => b.coincidencia.porcentaje - a.coincidencia.porcentaje);
+}
+
+/** Luis, 15 dic: de 40 % para arriba; lo demás va detrás de "Otras" (D-131). */
+export const MINIMO_PARA_TI = 40;
+
+export function separarPorMinimo<V extends { coincidencia: Coincidencia | null }>(vacantes: V[]) {
+  const paraTi: V[] = [];
+  const otras: V[] = [];
+  for (const v of vacantes)
+    (v.coincidencia && v.coincidencia.porcentaje >= MINIMO_PARA_TI ? paraTi : otras).push(v);
+  return { paraTi, otras };
 }
