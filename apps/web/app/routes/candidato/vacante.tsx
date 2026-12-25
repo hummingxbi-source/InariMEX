@@ -24,7 +24,7 @@ import type { Route } from "./+types/vacante";
 import {
   alAbrirVacante,
   buscarVacantesDelCandidato,
-  empresaDeLaVacante,
+  empresasDelCandidato,
   encabezadosPrivados,
   entrarComoCandidato,
   errorConEncabezados,
@@ -73,7 +73,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
       { status: 404, headers: acceso.encabezados },
     );
   }
-  const empresa = await empresaDeLaVacante(env, acceso, v.id);
+  const empresa = await empresasDelCandidato(env, acceso).deVacante(v.id);
   return data(
     {
       vacante: {
@@ -290,7 +290,12 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
         <div className="flex items-center gap-2.5">
           <LogoEmpresa empresa={v.marca} logoUrl={v.logoUrl} tamano="chico" borde />
           <p className="flex min-w-0 flex-col leading-snug">
-            <span className="font-medium break-words">{v.empresaNombre}</span>
+            <Link
+              to={`/candidato/vacantes/${loaderData.id}/empresa`}
+              className="font-medium break-words underline-offset-4 hover:underline"
+            >
+              {v.empresaNombre}
+            </Link>
             {v.verificada && (
               <span className="flex items-center gap-1 text-sm">
                 <IconoListo tamano={16} className="shrink-0" />
@@ -351,16 +356,24 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
         </section>
       )}
 
-      {v.verificada && (
-        <section className="flex flex-col gap-1">
-          <h2 className="font-semibold text-navy">Empresa verificada</h2>
+      <section className="flex flex-col gap-1">
+        <h2 className="font-semibold text-navy">
+          {v.verificada ? "Empresa verificada" : "La empresa"}
+        </h2>
+        {v.verificada && (
           <p className="text-ink-soft">
             {v.domicilioVerificado
               ? `Revisamos los datos fiscales de ${v.marca} y el domicilio de esta vacante.`
               : `Revisamos los datos fiscales de ${v.marca}.`}
           </p>
-        </section>
-      )}
+        )}
+        <Link
+          to={`/candidato/vacantes/${loaderData.id}/empresa`}
+          className="inline-flex min-h-11 items-center self-start font-semibold text-sky-600 hover:underline"
+        >
+          Ver la empresa y sus vacantes
+        </Link>
+      </section>
 
       <Postularme
         postulacion={postulacion}
