@@ -103,8 +103,8 @@ Una persona tiene un solo rol por cuenta. Si alguien quiere ser candidato y tamb
 | **RN-13** | Taxonomía: cada vacante y cada candidato tienen **un sector**; habilidades y certificaciones son etiquetas del catálogo de ese sector. El color de cada sector es fijo en el sistema de diseño. |
 | **RN-14** | Postulación en 1 clic solo con CV completo (todos los pasos obligatorios llenos). Si falta algo, el botón lleva a completar exactamente el paso faltante y regresa a la vacante. |
 | **RN-15** | Preguntas de descarte: hasta 5 por vacante, de Sí/No, cada una con respuesta esperada. Quien no cumple **no se rechaza automáticamente**: queda marcado "No cumple" y la empresa decide. Un filtro "Solo quienes cumplen" está activo por defecto en la bandeja. |
-| **RN-16** | Video de postulación: la empresa puede pedirlo por vacante (opcional) con una pregunta. Duración máxima **60 segundos**. El candidato puede repetirlo antes de enviar. Se conserva 90 días después de cerrar la vacante y luego se borra. **PENDIENTE P-04:** Luis mencionó 1 a 3 minutos; la landing promete 1 minuto. |
-| **RN-17** | Una persona solo puede postularse una vez a la misma vacante. Puede retirar su postulación mientras no esté en "Contratado". |
+| **RN-16** | Video de postulación: la empresa puede pedirlo por vacante (opcional) con una pregunta. Duración máxima **60 segundos**. El candidato puede repetirlo antes de enviar. Se conserva 90 días después de cerrar la vacante y luego se borra. Confirmado por Luis el 15 de diciembre (cierra P-04). |
+| **RN-17** | Una persona solo puede tener una postulación activa a la misma vacante. Si la retira, puede volver a postularse 2 días después (Luis, 15 dic, D-130). Puede retirar su postulación mientras no esté en "Contratado". |
 | **RN-18** | Estados de la postulación: Enviada → Vista → En revisión → Entrevista → Contratado, o Descartado en cualquier punto. El candidato ve un nombre amable de cada estado. "Descartado" se le muestra como "La empresa siguió con otros perfiles". |
 | **RN-19** | No discriminación (LFT art. 133 y Ley Federal para Prevenir y Eliminar la Discriminación): las vacantes no pueden pedir edad, sexo, estado civil, embarazo, apariencia, religión ni condiciones de salud no relacionadas con el puesto. El formulario no tiene esos campos y el texto libre pasa por un filtro de palabras que manda la vacante a revisión. |
 | **RN-20** | Moderación: la **primera vacante** de cada empresa nueva pasa por revisión de un administrador (meta: menos de 4 horas hábiles). Las siguientes se publican al instante, salvo que el filtro de RN-19 o un reporte las marque. **Cambio por aprobar con Luis (D-038):** ninguna empresa publica hasta estar verificada; ver [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md). |
@@ -638,7 +638,7 @@ La división del trabajo entre los tres socios y lo que debe estar listo en cada
 | P-01 | ¿La primera descarga del CV es gratis? ¿"CV extra" significa la segunda descarga? | 18 dic |
 | P-02 | ¿El perfil del candidato aparece en la base de talentos por defecto? (recomendado: sí, con aviso claro al terminar el CV) | 18 dic |
 | P-03 | Plan de la prueba de 14 días (recomendado: Plus) | 18 dic |
-| P-04 | Duración del video: 60 s (lo que dice la landing) o hasta 3 min | 18 dic |
+| P-04 | ~~Duración del video~~ **Resuelto (Luis, 15 dic): 60 segundos** | — |
 | P-05 | ¿El headhunting se cobra dentro de la plataforma en algún momento? | v1.1 |
 | P-06 | Tratamiento fiscal de los precios (IVA incluido) con su contador | 8 ene |
 | P-07 | Facturación CFDI automática en v1.1 (recomendado) | 8 ene |
