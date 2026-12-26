@@ -18,6 +18,7 @@ import { LogoEmpresa, urlDeLogo } from "../../features/vacantes/Marca";
 import { rangoDeSueldo } from "../../features/vacantes/textos";
 import type { Route } from "./+types/postulacion";
 import {
+  alAbrirVacante,
   encabezadosPrivados,
   entrarComoCandidato,
   errorConEncabezados,
@@ -52,6 +53,11 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   const abierta = p.vacanteAbierta
     ? (await vacantesParaTi(request, env, acceso)).vacantes.find((v) => v.id === p.vacanteId)
     : undefined;
+  // Con el proceso vivo, se dice si la vacante está en pausa (D-136).
+  const enPausa =
+    !p.vacanteAbierta &&
+    sePuedeRetirar(p.estado) &&
+    (await alAbrirVacante(env, acceso).enPausa(p.vacanteId));
   return data(
     {
       nueva: new URL(request.url).searchParams.get("nueva") === "1",
@@ -66,6 +72,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
         sueldo: rangoDeSueldo(p.sueldoMin, p.sueldoMax),
         turno: p.turno ? NOMBRE_TURNO[p.turno] : null,
         vacanteAbierta: p.vacanteAbierta,
+        enPausa,
         sePuedeRetirar: sePuedeRetirar(p.estado),
         historial: p.historial.map((e) => ({
           estado: e.estado,
@@ -163,6 +170,13 @@ export default function Postulacion({ loaderData, actionData }: Route.ComponentP
         <h2 className="text-lg font-semibold text-navy">Tu proceso</h2>
         <LineaDeTiempo pasos={p.historial} />
       </Tarjeta>
+
+      {p.enPausa && (
+        <p className="text-ink-soft">
+          <span className="font-semibold text-navy">La vacante no está disponible por ahora.</span>{" "}
+          Tu postulación sigue guardada.
+        </p>
+      )}
 
       {p.vacanteAbierta && (
         <Link

@@ -14,6 +14,7 @@ import { action as accionRetirar, loader as cargarPostulacion } from "./postulac
 import { loader as cargarPostulaciones } from "./postulaciones";
 import { action as accionPostular, loader as cargarVacante } from "./vacante";
 import { action as accionGuardar } from "./vacante-guardar";
+import { action as accionVista } from "./vacante-vista";
 import { loader as cargarVacantes } from "./vacantes";
 
 // Las rutas del candidato rechazan sin sesión, con rol equivocado, desde otro origen y con
@@ -390,5 +391,40 @@ describe("guardar vacantes (RF-37)", () => {
       ),
     )) as { init?: ResponseInit };
     expect(r.init?.status).toBe(400);
+  });
+});
+
+describe("contar la vista de una vacante (D-136)", () => {
+  const ruta = "/candidato/vacantes/e2000000-0000-4000-8000-000000000001/vista";
+
+  it("sin sesión manda a /entrar", async () => {
+    const r = (await correr(() =>
+      accionVista(argumentos(ruta, { cuerpo: formulario({}) })),
+    )) as Response;
+    expect(r.headers.get("Location")).toContain("/entrar");
+  });
+
+  it("una empresa no cuenta como vista", async () => {
+    const cookie = await cookieDe("empresa");
+    const r = (await correr(() =>
+      accionVista(argumentos(ruta, { cookie, cuerpo: formulario({}) })),
+    )) as Response;
+    expect(r.headers.get("Location")).toBe("/empresa");
+  });
+
+  it("rechaza desde otro origen (CSRF)", async () => {
+    const cookie = await cookieDe("candidato");
+    const r = (await accionVista(
+      argumentos(ruta, { cookie, cuerpo: formulario({}), origen: "https://malicioso.test" }),
+    )) as { init: ResponseInit };
+    expect(r.init.status).toBe(403);
+  });
+
+  it("un id que no es de una vacante da 404 sin llegar a la base", async () => {
+    const cookie = await cookieDe("candidato");
+    const args = argumentos("/candidato/vacantes/abc/vista", { cookie, cuerpo: formulario({}) });
+    args.params = { id: "abc" };
+    const r = (await accionVista(args)) as { init: ResponseInit };
+    expect(r.init.status).toBe(404);
   });
 });

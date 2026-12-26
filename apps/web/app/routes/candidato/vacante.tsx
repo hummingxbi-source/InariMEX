@@ -1,10 +1,12 @@
-import { esquemaFiltrosVacantes } from "@inarimex/esquemas";
+import { esquemaFiltrosVacantes, esquemaIdVacante } from "@inarimex/esquemas";
 import { clasesBoton, IconoListo, Tarjeta, unir } from "@inarimex/ui";
+import { useEffect } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { calcularProgreso, type ResultadoPostular } from "../../../server/dominios/candidato";
 import { crearLimite, DemasiadasPeticiones, verificarOrigen } from "../../../server/nucleo";
 import { FichaVacante } from "../../features/busqueda/FichaVacante";
 import { recibePropinas, renglonesDeVacante } from "../../features/busqueda/ficha";
+import { anotarVista } from "../../features/busqueda/vista";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { EstadoChip, textoDeEspera } from "../../features/postulaciones/Postulaciones";
 import { EsperaColita } from "../../features/recorrido/Esperas";
@@ -20,6 +22,7 @@ import {
 import { enQueCoincides, PorQueVaContigo } from "../../features/vacantes/ParaTi";
 import type { Route } from "./+types/vacante";
 import {
+  alAbrirVacante,
   buscarVacantesDelCandidato,
   empresaDeLaVacante,
   encabezadosPrivados,
@@ -60,12 +63,16 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
       }
     : null;
   const guardada = (await guardadasDelCandidato(env, acceso).ids()).includes(params.id);
-  // Ya cerró o venció: se explica en vez de mostrar un error.
-  if (!v)
+  // En pausa, cerrada o vencida: se explica en vez de mostrar un error.
+  if (!v) {
+    const enPausa =
+      esquemaIdVacante.safeParse(params.id).success &&
+      (await alAbrirVacante(env, acceso).enPausa(params.id));
     return data(
-      { vacante: null, coincidencia: null, postulacion, cvCompleto: true },
+      { id: params.id, vacante: null, enPausa, coincidencia: null, postulacion, cvCompleto: true },
       { status: 404, headers: acceso.encabezados },
     );
+  }
   const empresa = await empresaDeLaVacante(env, acceso, v.id);
   return data(
     {
@@ -229,11 +236,21 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
   const { vacante: v, coincidencia, postulacion, cvCompleto } = loaderData;
   const rechazo = actionData && "rechazo" in actionData ? actionData.rechazo : null;
   const esperaAlEnviar = actionData && "espera" in actionData ? actionData.espera : null;
+  // Una vez por persona: la base no cuenta dos (D-136).
+  const vista = v ? loaderData.id : null;
+  useEffect(() => {
+    if (vista) anotarVista(vista);
+  }, [vista]);
   if (!v) {
     return (
       <MarcoCandidato pestana="vacantes">
+        {loaderData.enPausa && (
+          <h1 className="text-2xl font-semibold text-navy">No disponible por ahora</h1>
+        )}
         <ZorroDice>
-          Esta vacante ya no está disponible: la cerraron o ya venció.
+          {loaderData.enPausa
+            ? "Esta vacante está en pausa. Si vuelve a abrir, la encuentras en este mismo lugar."
+            : "Esta vacante ya no está disponible: la cerraron o ya venció."}
           {postulacion ? " Tu postulación sigue guardada." : " Te muestro otras que te quedan."}
         </ZorroDice>
         <Link
