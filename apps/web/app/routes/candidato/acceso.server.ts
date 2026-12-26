@@ -167,10 +167,10 @@ export function guardadasDelCandidato(
   return guardadasDe(acceso.sesion, env);
 }
 
-/** La empresa y la sucursal de una vacante (D-135), con la misma regla que las vacantes. */
-export function empresaDeLaVacante(env: object, acceso: Acceso, vacanteId: string) {
+/** La empresa de una vacante (D-135) y su perfil (D-137), con la misma regla que las vacantes. */
+export function empresasDelCandidato(env: object, acceso: Acceso) {
   autorizar(acceso.sesion, reglasEmpresa.verVacantesPublicadas);
-  return servicioDeEmpresaDeVacante(acceso.sesion, env).deVacante(vacanteId);
+  return servicioDeEmpresaDeVacante(acceso.sesion, env);
 }
 
 /** Contar la vista de una vacante y saber si está en pausa (D-136). */
