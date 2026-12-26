@@ -1,7 +1,13 @@
+import type { RespuestaDescarte } from "@inarimex/esquemas";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Sesion } from "../../../nucleo";
 import { clienteDeUsuario } from "../../../nucleo/supabase/usuario";
-import type { EstadoPostulacion, EventoPostulacion, PostulacionResumen } from "../tipos";
+import type {
+  EstadoPostulacion,
+  EventoPostulacion,
+  PostulacionResumen,
+  PreguntaDeVacante,
+} from "../tipos";
 
 /**
  * Postulaciones del candidato (RF-33, RF-36) con su token: las funciones de C (D-026) sacan a la
@@ -14,6 +20,7 @@ export type MotivoRechazo =
   | "vacante_no_disponible"
   | "ya_postulado"
   | "transicion_invalida"
+  | "faltan_respuestas"
   | "espera_para_volver";
 
 /** `desde` solo viene con `espera_para_volver`: cuándo puede volver a postularse (ISO en UTC). */
@@ -22,7 +29,12 @@ export type RechazoAlPostular =
   | { ok: false; motivo: "espera_para_volver"; desde: string };
 
 export type RepositorioPostulaciones = {
-  postularme(vacanteId: string): Promise<{ ok: true; id: string } | RechazoAlPostular>;
+  postularme(
+    vacanteId: string,
+    respuestas: RespuestaDescarte[],
+  ): Promise<{ ok: true; id: string } | RechazoAlPostular>;
+  /** Las preguntas de Sí o No de una vacante, en su orden (RN-15). */
+  preguntas(vacanteId: string): Promise<PreguntaDeVacante[]>;
   listar(): Promise<PostulacionResumen[]>;
   eventos(postulacionIds: string[]): Promise<EventoPostulacion[]>;
   retirar(postulacionId: string): Promise<{ ok: true } | { ok: false; motivo: MotivoRechazo }>;
@@ -34,6 +46,7 @@ const MOTIVOS: readonly MotivoRechazo[] = [
   "vacante_no_disponible",
   "ya_postulado",
   "transicion_invalida",
+  "faltan_respuestas",
   "espera_para_volver",
 ];
 
@@ -74,14 +87,38 @@ export function crearRepositorioPostulaciones(
   cliente: SupabaseClient = clienteDeUsuario(sesion, env),
 ): RepositorioPostulaciones {
   return {
-    async postularme(vacanteId) {
-      const { data, error } = await cliente.rpc("postularme", { p_vacante_id: vacanteId });
+    async postularme(vacanteId, respuestas) {
+      const { data, error } = await cliente.rpc("postularme", {
+        p_vacante_id: vacanteId,
+        p_respuestas:
+          respuestas.length > 0
+            ? respuestas.map((r) => ({ pregunta_id: r.preguntaId, respuesta: r.respuesta }))
+            : null,
+      });
       if (!error) return { ok: true, id: data as string };
       const motivo = motivoDe("postularme", error);
       if (motivo !== "espera_para_volver") return { ok: false, motivo };
       const desde = error.details ?? "";
       if (Number.isNaN(Date.parse(desde))) throw new Error("Falló leer cuándo puede volver");
       return { ok: false, motivo, desde };
+    },
+
+    async preguntas(vacanteId) {
+      // `respuesta_esperada` no se pide: la base tampoco deja leerla (D-041).
+      const { data, error } = await cliente
+        .from("preguntas_descarte")
+        .select("id, texto")
+        .eq("vacante_id", vacanteId)
+        .order("orden", { ascending: true })
+        .limit(5);
+      if (error) {
+        console.error("candidato_postulacion_fallo", {
+          operacion: "preguntas",
+          codigo: error.code,
+        });
+        throw new Error("Falló leer las preguntas de la vacante");
+      }
+      return (data ?? []) as PreguntaDeVacante[];
     },
 
     async listar() {

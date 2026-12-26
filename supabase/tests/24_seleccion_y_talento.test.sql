@@ -23,7 +23,7 @@ update public.vacantes set estado = 'publicada' where id = 'f2000000-0000-4000-8
 select pruebas.salir();
 
 select pruebas.entrar_como(:'carla', 'candidato');
-select is((select count(id)::int from public.preguntas_descarte), 2, 'la candidata lee las preguntas');
+select is((select count(id)::int from public.preguntas_descarte where vacante_id = 'f2000000-0000-4000-8000-0000000000ee'), 2, 'la candidata lee las preguntas');
 select is(pruebas.pista($$ select respuesta_esperada from public.preguntas_descarte $$), '42501', 'pero no la respuesta que esperan');
 select is((select count(*)::int from public.preguntas_con_respuesta('f2000000-0000-4000-8000-0000000000ee')), 0, 'ni con la función de la empresa');
 select is(pruebas.pista($$ select public.postularme('f2000000-0000-4000-8000-0000000000ee') $$), 'faltan_respuestas', 'hay que contestarlas');
