@@ -8,12 +8,14 @@ import { enviarPostulacion } from "./postular.server";
 const base = vi.hoisted(() => ({
   vacantes: [{ id: "v1", pideVideo: false }],
   preguntas: [] as { id: string; texto: string }[],
+  hayVideo: true,
   postular: vi.fn(),
 }));
 
 vi.mock("./acceso.server", () => ({
   buscarVacantesDelCandidato: async () => ({ cv: {}, vacantes: base.vacantes }),
   postulacionesDelCandidato: () => ({
+    hayVideo: base.hayVideo,
     preguntas: async () => base.preguntas,
     postular: base.postular,
   }),
@@ -36,6 +38,8 @@ function enviar(datos: Record<string, string>, vacanteId = "v1") {
 
 beforeEach(() => {
   base.preguntas = [];
+  base.hayVideo = true;
+  base.vacantes = [{ id: "v1", pideVideo: false }];
   base.postular.mockReset().mockResolvedValue({ tipo: "enviada", id: "p9" });
 });
 
@@ -43,7 +47,7 @@ describe("enviarPostulacion", () => {
   it("sin preguntas, un toque basta", async () => {
     const r = (await enviar({})) as Response;
     expect(r.headers.get("Location")).toBe("/candidato/postulaciones/p9?nueva=1");
-    expect(base.postular).toHaveBeenCalledWith({}, base.vacantes[0], []);
+    expect(base.postular).toHaveBeenCalledWith({}, base.vacantes[0], [], null);
   });
 
   it("con preguntas y desde el detalle, lleva a contestarlas sin enviar nada", async () => {
@@ -67,15 +71,39 @@ describe("enviarPostulacion", () => {
   it("con todas contestadas, las manda", async () => {
     base.preguntas = [{ id: "a", texto: "¿Tienes cédula?" }];
     await enviar({ revision: "1", [campoDeRespuesta("a")]: "no" });
-    expect(base.postular).toHaveBeenCalledWith({}, base.vacantes[0], [
-      { preguntaId: "a", respuesta: false },
-    ]);
+    expect(base.postular).toHaveBeenCalledWith(
+      {},
+      base.vacantes[0],
+      [{ preguntaId: "a", respuesta: false }],
+      null,
+    );
   });
 
   it("si la empresa cambió sus preguntas mientras tanto, regresa a contestarlas", async () => {
     base.postular.mockResolvedValue({ tipo: "faltan_respuestas" });
     const r = (await enviar({ revision: "1" })) as Response;
     expect(r.headers.get("Location")).toBe("/candidato/vacantes/v1/postularme");
+  });
+
+  it("si pide video, desde el detalle lleva a grabarlo; donde no hay servicio, lo explica", async () => {
+    base.vacantes = [{ id: "v1", pideVideo: true }];
+    const r = (await enviar({})) as Response;
+    expect(r.headers.get("Location")).toBe("/candidato/vacantes/v1/postularme");
+    base.hayVideo = false;
+    base.postular.mockResolvedValue({ tipo: "pide_video" });
+    expect(((await enviar({})) as { data: unknown }).data).toEqual({
+      rechazo: "pide_video",
+      espera: null,
+    });
+  });
+
+  it.each([
+    ["a".repeat(32), "a".repeat(32)],
+    ["../otro", null],
+  ])("el video %s llega como %s", async (video, esperado) => {
+    base.vacantes = [{ id: "v1", pideVideo: true }];
+    await enviar({ revision: "1", video });
+    expect(base.postular).toHaveBeenCalledWith({}, base.vacantes[0], [], esperado);
   });
 
   it("una vacante que ya no se ve no se manda a la base", async () => {

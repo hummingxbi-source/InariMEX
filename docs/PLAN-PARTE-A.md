@@ -110,7 +110,7 @@ También dijo: los cursos del CV se escriben libres (ya es así) y el RFC es obl
 - ✅ (26 dic, D-138) **Un paso de revisión** antes de enviar: qué recibirá la empresa (RF-33). Si no hay preguntas ni video, sigue siendo un botón.
 - ✅ (26 dic, D-138) **Descarte:** lee `preguntas_descarte` (`id`, `orden`, `texto`) y manda `p_respuestas: [{ pregunta_id, respuesta }]`. Nunca pidas `respuesta_esperada` ni digas que no cumplió (D-041). Pista nueva: `faltan_respuestas`.
 - **Invitaciones:** lee `invitaciones`; "Postularme" usa el flujo normal y "No me interesa" llama a `rechazar_invitacion`. Enseña que vencen a los 14 días.
-- **Video (RF-35):** `MediaRecorder` con cámara frontal, cuenta regresiva y corte a los 60 segundos, repetir y ver antes de enviar. Si no se puede grabar, subir uno de la galería de máximo 60 segundos.
+- ✅ en local (26 dic, D-140; falta el servicio de C) **Video (RF-35):** `MediaRecorder` con cámara frontal, cuenta regresiva y corte a los 60 segundos, repetir y ver antes de enviar. Si no se puede grabar, subir uno de la galería de máximo 60 segundos.
   - La ruta manda su propio `Permissions-Policy: camera=(self), microphone=(self)` (`server/nucleo/encabezados.ts` lo permite). La política se fija al cargar el documento: entra a esa pantalla con `reloadDocument`.
   - El servicio de video es de C y **no existe**. Escribe la interfaz que necesitas (`crearSubida`, `confirmar`) con un simulador que solo corra en local, detrás de una bandera apagada fuera de ahí, y deja el pedido a Curiel. No contrates ni configures Stream.
   - También le toca a C que la CSP deje ver la grabación (`media-src blob:`) y subirla (`connect-src`).

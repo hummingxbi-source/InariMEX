@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { NoEncontrado, Prohibido } from "../../../nucleo";
 import type { MotivoRechazo, RepositorioPostulaciones } from "../repositorios/postulaciones";
 import type { Cv, EventoPostulacion, PostulacionResumen } from "../tipos";
@@ -134,14 +134,56 @@ describe("postularme (RF-33)", () => {
     expect(llamadas).toEqual([]);
   });
 
-  it("si la vacante pide video, todavía no se envía (RN-16 pendiente)", async () => {
-    const { repo, llamadas } = repoFalso();
-    const r = await crearServicioPostulaciones({ repo }).postular(completo, {
-      id: "v1",
-      pideVideo: true,
+  describe("si la vacante pide video (RN-16)", () => {
+    const VACANTE = { id: "v1", pideVideo: true };
+    const UID = "a".repeat(32);
+    const conVideo = (llego: boolean) => {
+      const { repo, llamadas } = repoFalso();
+      const servicio = {
+        crearSubida: vi.fn(async () => ({ uid: UID, url: "/subir" })),
+        confirmar: vi.fn(async () => llego),
+      };
+      const s = crearServicioPostulaciones({ repo, video: { servicio, candidatoId: "ana" } });
+      return { s, servicio, llamadas };
+    };
+
+    it("sin servicio de video no se envía ni se puede subir", async () => {
+      const { repo, llamadas } = repoFalso();
+      const s = crearServicioPostulaciones({ repo });
+      expect(s.hayVideo).toBe(false);
+      expect(await s.postular(completo, VACANTE, [], UID)).toEqual({ tipo: "pide_video" });
+      expect(await s.prepararVideo(VACANTE)).toBeNull();
+      expect(llamadas).toEqual([]);
     });
-    expect(r).toEqual({ tipo: "pide_video" });
-    expect(llamadas).toEqual([]);
+
+    it("sin video no se envía", async () => {
+      const { s, servicio, llamadas } = conVideo(true);
+      expect(await s.postular(completo, VACANTE)).toEqual({ tipo: "falta_video" });
+      expect(servicio.confirmar).not.toHaveBeenCalled();
+      expect(llamadas).toEqual([]);
+    });
+
+    it("con un video que no llegó, ajeno o de otra vacante, no se envía", async () => {
+      const { s, servicio, llamadas } = conVideo(false);
+      expect(await s.postular(completo, VACANTE, [], UID)).toEqual({ tipo: "falta_video" });
+      expect(servicio.confirmar).toHaveBeenCalledWith(UID, { candidatoId: "ana", vacanteId: "v1" });
+      expect(llamadas).toEqual([]);
+    });
+
+    it("con su video, se envía", async () => {
+      const { s } = conVideo(true);
+      expect(await s.postular(completo, VACANTE, [], UID)).toEqual({ tipo: "enviada", id: "p9" });
+    });
+
+    it("solo da dónde subirlo si la vacante lo pide", async () => {
+      const { s, servicio } = conVideo(true);
+      expect(await s.prepararVideo({ id: "v2", pideVideo: false })).toBeNull();
+      expect(await s.prepararVideo(VACANTE)).toEqual({ uid: UID, url: "/subir" });
+      expect(servicio.crearSubida).toHaveBeenCalledExactlyOnceWith({
+        candidatoId: "ana",
+        vacanteId: "v1",
+      });
+    });
   });
 
   it("traduce los rechazos de la base", async () => {

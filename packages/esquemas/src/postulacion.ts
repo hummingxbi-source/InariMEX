@@ -22,3 +22,11 @@ export function esquemaRespuestasDescarte(preguntaIds: string[]) {
 }
 
 export type RespuestaDescarte = { preguntaId: string; respuesta: boolean };
+
+/** RN-16 · El video de postulación dura 60 segundos como máximo (Luis, 15 dic). */
+export const SEGUNDOS_DE_VIDEO = 60;
+/** Lo más que Cloudflare Stream recibe en una subida directa sencilla. */
+export const TAMANO_MAXIMO_VIDEO = 200 * 1024 * 1024;
+
+/** El identificador que da el servicio de video, con la forma que pide `postulaciones.video_uid`. */
+export const esquemaIdVideo = z.string().regex(/^[a-f0-9]{32}$/, "Graba tu video otra vez");

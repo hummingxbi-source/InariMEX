@@ -1,4 +1,4 @@
-import { esquemaFiltrosVacantes, esquemaIdVacante } from "@inarimex/esquemas";
+import { esquemaFiltrosVacantes, esquemaIdVacante, SEGUNDOS_DE_VIDEO } from "@inarimex/esquemas";
 import { clasesBoton, IconoListo, Tarjeta, unir } from "@inarimex/ui";
 import { useEffect } from "react";
 import { data, Form, Link, useNavigation } from "react-router";
@@ -34,9 +34,8 @@ import { enviarPostulacion, errorAlPostular } from "./postular.server";
 
 // RF-32 · Detalle de una vacante con "Por qué va contigo" y todo lo que publicó la empresa (D-135),
 // y RF-33 · Postularme en un clic. Quien se retiró puede volver a los 2 días (RN-17, D-130).
-// Con preguntas de la empresa (RN-15) el botón lleva a la revisión, en /postularme (D-138).
-// PENDIENTE: video (RN-16, espera a C). Mientras, una vacante que pide video no deja postularse (el
-// zorro lo explica).
+// Con preguntas o video de la empresa (RN-15, RN-16) el botón lleva a la revisión, en /postularme
+// (D-138). Donde todavía no hay servicio de video, el zorro explica que falta poco (D-140).
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `${loaderData?.vacante?.titulo ?? "Vacante"} · InariMex` }];
@@ -98,6 +97,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
       coincidencia: v.coincidencia,
       postulacion,
       preguntas,
+      hayVideo: servicio.hayVideo,
       guardada,
       id: v.id,
       cvCompleto: calcularProgreso(cv).completo,
@@ -126,11 +126,22 @@ const RECHAZO: Record<
   cv_incompleto: "Antes de postularte, termina tu CV. Te falta poco.",
   pide_video:
     "Esta vacante pide un video corto. Muy pronto vas a poder grabarlo aquí mismo y postularte.",
+  falta_video: "Falta tu video. Toca Postularme para grabarlo.",
   no_disponible: "Esta vacante ya no recibe postulaciones. Te muestro otras que te quedan.",
   ya_postulado: "Ya te habías postulado a esta vacante.",
   muy_seguido:
     "Vas muy rápido y esta postulación no se envió. Espera un minuto y vuelve a tocar el botón.",
 };
+
+/** Lo que hay que preparar antes de postularse (RN-15, RN-16). */
+function loQuePide(preguntas: number, video: boolean): string {
+  const partes = [
+    preguntas === 1 && "te hace 1 pregunta de Sí o No",
+    preguntas > 1 && `te hace ${preguntas} preguntas de Sí o No`,
+    video && `te pide un video de hasta ${SEGUNDOS_DE_VIDEO} segundos`,
+  ].filter(Boolean);
+  return `La empresa ${partes.join(" y ")}.`;
+}
 
 /** El bloque de abajo: postularse, o qué falta para poder hacerlo. Un solo botón principal. */
 function Postularme({
@@ -138,6 +149,7 @@ function Postularme({
   postulacion,
   cvCompleto,
   pideVideo,
+  hayVideo,
   preguntas,
   rechazo,
   esperaAlEnviar,
@@ -151,6 +163,7 @@ function Postularme({
   } | null;
   cvCompleto: boolean;
   pideVideo: boolean;
+  hayVideo: boolean;
   /** Cuántas hace la empresa antes de postularse (RN-15). */
   preguntas: number;
   rechazo: keyof typeof RECHAZO | "espera" | null;
@@ -189,22 +202,22 @@ function Postularme({
       </div>
     );
   }
-  if (pideVideo || rechazo === "pide_video") {
+  if ((pideVideo && !hayVideo) || rechazo === "pide_video") {
     return <ZorroDice>{RECHAZO.pide_video}</ZorroDice>;
   }
-  if (preguntas > 0) {
+  if (preguntas > 0 || pideVideo) {
     return (
       <div className="flex flex-col gap-3">
         <Link
           to={`/candidato/vacantes/${vacanteId}/postularme`}
+          // La cámara solo se permite si esa pantalla se carga completa (Permissions-Policy).
+          reloadDocument={pideVideo}
           className={clasesBoton("principal", true)}
         >
           {retirada ? "Volver a postularme" : "Postularme"}
         </Link>
         <p className="text-center text-sm text-ink-muted">
-          {preguntas === 1
-            ? "La empresa te hace 1 pregunta de Sí o No. Antes de enviar, ves lo que va a recibir."
-            : `La empresa te hace ${preguntas} preguntas de Sí o No. Antes de enviar, ves lo que va a recibir.`}
+          {loQuePide(preguntas, pideVideo)} Antes de enviar, ves lo que va a recibir.
         </p>
       </div>
     );
@@ -365,6 +378,7 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
         vacanteId={loaderData.id}
         postulacion={postulacion}
         preguntas={loaderData.preguntas}
+        hayVideo={loaderData.hayVideo}
         cvCompleto={cvCompleto}
         pideVideo={v.pideVideo}
         rechazo={rechazo}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { videoSimulado } from "../../../server/dominios/candidato/repositorios/video-simulado";
 import { cookieDeSesion, sesionDesdeTokens } from "../../../server/nucleo";
 import { entornoDePrueba, ID_ANA, tokensDe } from "../../../server/nucleo/pruebas/apoyo";
 import { loader as cargarBienvenida } from "../inicio";
@@ -15,8 +16,10 @@ import { loader as cargarPostulaciones } from "./postulaciones";
 import { action as accionPostular, loader as cargarVacante } from "./vacante";
 import { action as accionGuardar } from "./vacante-guardar";
 import { action as accionEnviarRevision, loader as cargarRevision } from "./vacante-postularme";
+import { action as accionPedirSubida } from "./vacante-video";
 import { action as accionVista } from "./vacante-vista";
 import { loader as cargarVacantes } from "./vacantes";
+import { action as accionRecibirVideo } from "./video-simulado";
 
 // Las rutas del candidato rechazan sin sesión, con rol equivocado, desde otro origen y con
 // entrada inválida, antes de llegar a la base (CONTRIBUTING 6).
@@ -290,6 +293,8 @@ describe("postularme y retirar (RF-33, RF-36)", () => {
   it.each([
     ["/candidato/vacantes/abc", accionPostular],
     ["/candidato/vacantes/abc/postularme", accionEnviarRevision],
+    ["/candidato/vacantes/abc/video", accionPedirSubida],
+    ["/candidato/video-simulado/abc", accionRecibirVideo],
     ["/candidato/postulaciones/abc", accionRetirar],
   ] as const)("%s rechaza desde otro origen (CSRF)", async (ruta, accion) => {
     const cookie = await cookieDe("candidato");
@@ -304,6 +309,8 @@ describe("postularme y retirar (RF-33, RF-36)", () => {
   it.each([
     ["/candidato/vacantes/abc", accionPostular],
     ["/candidato/vacantes/abc/postularme", accionEnviarRevision],
+    ["/candidato/vacantes/abc/video", accionPedirSubida],
+    ["/candidato/video-simulado/abc", accionRecibirVideo],
     ["/candidato/postulaciones/abc", accionRetirar],
   ] as const)("%s con rol de empresa manda a /empresa", async (ruta, accion) => {
     const cookie = await cookieDe("empresa");
@@ -342,6 +349,54 @@ describe("postularme y retirar (RF-33, RF-36)", () => {
     args.params = { id: "abc" };
     const r = (await correr(() => accionRetirar(args))) as { init?: { status?: number } };
     expect(r.init?.status).toBe(404);
+  });
+});
+
+describe("recibir el video en local (D-140)", () => {
+  const uidDe = async () =>
+    (await videoSimulado.crearSubida({ candidatoId: ID_ANA, vacanteId: "v1" })).uid;
+  const mandar = async (uid: string, archivo: Blob | null, ambiente = "local") => {
+    const cuerpo = formulario({});
+    if (archivo) cuerpo.append("file", archivo, "video");
+    const args = argumentos(`/candidato/video-simulado/${uid}`, {
+      cookie: await cookieDe("candidato"),
+      cuerpo,
+    });
+    args.params = { uid };
+    args.context.cloudflare.env = { ...entornoDePrueba, AMBIENTE: ambiente };
+    const r = (await correr(() => accionRecibirVideo(args))) as Response & { init?: ResponseInit };
+    return r.init?.status ?? r.status;
+  };
+  const video = new Blob([new Uint8Array(10)], { type: "video/webm" });
+
+  it("recibe un video una sola vez, y entonces queda confirmado", async () => {
+    const uid = await uidDe();
+    const dueno = { candidatoId: ID_ANA, vacanteId: "v1" };
+    expect(await videoSimulado.confirmar(uid, dueno)).toBe(false);
+    expect(await mandar(uid, video)).toBe(200);
+    expect(await videoSimulado.confirmar(uid, dueno)).toBe(true);
+    expect(await videoSimulado.confirmar(uid, { ...dueno, vacanteId: "v2" })).toBe(false);
+    expect(await videoSimulado.confirmar(uid, { ...dueno, candidatoId: "otra" })).toBe(false);
+    expect(await mandar(uid, video)).toBe(404);
+  });
+
+  it.each([
+    ["sin archivo", null],
+    ["vacío", new Blob([], { type: "video/mp4" })],
+    ["que no es video", new Blob(["hola"], { type: "text/plain" })],
+  ])("%s se rechaza", async (_n, archivo) => {
+    expect(await mandar(await uidDe(), archivo)).toBe(400);
+  });
+
+  it("no recibe el de otra persona, uno que no se pidió ni un id inválido", async () => {
+    const { uid } = await videoSimulado.crearSubida({ candidatoId: "otra", vacanteId: "v1" });
+    expect(await mandar(uid, video)).toBe(404);
+    expect(await mandar("f".repeat(32), video)).toBe(404);
+    expect(await mandar("abc", video)).toBe(404);
+  });
+
+  it.each(["staging", "produccion"])("en %s no existe", async (ambiente) => {
+    expect(await mandar(await uidDe(), video, ambiente)).toBe(404);
   });
 });
 
