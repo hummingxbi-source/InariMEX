@@ -118,6 +118,18 @@ export type EventoPostulacion = {
   fecha: string;
 };
 
+/** Una invitación a postularse, sin contestar y sin vencer, tal como la guarda B (RF-116). */
+export type DatosDeLaInvitacion = Pick<
+  DatosDeLaEmpresa,
+  "nombreComercial" | "nombreCorto" | "nombrePropio"
+> & {
+  id: string;
+  vacanteId: string;
+  titulo: string;
+  tieneLogo: boolean;
+  venceEn: string;
+};
+
 /** La empresa y la sucursal de una vacante, tal como las guarda B (D-061). */
 export type DatosDeLaEmpresa = {
   nombreComercial: string;

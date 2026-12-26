@@ -4,12 +4,14 @@ import { crearRepositorioCv } from "./repositorios/cv";
 import { crearRepositorioEmpresaDeVacante } from "./repositorios/empresa-de-vacante";
 import { crearRepositorioFoto } from "./repositorios/foto";
 import { crearRepositorioGuardadas } from "./repositorios/guardadas";
+import { crearRepositorioInvitaciones } from "./repositorios/invitaciones";
 import { crearRepositorioPesos } from "./repositorios/pesos";
 import { crearRepositorioPostulaciones } from "./repositorios/postulaciones";
 import { crearRepositorioVacanteAbierta } from "./repositorios/vacante-abierta";
 import { crearServicioCv } from "./servicios/cv";
 import { crearServicioEmpresaDeVacante } from "./servicios/empresa-de-vacante";
 import { crearServicioFoto } from "./servicios/foto";
+import { crearServicioInvitaciones } from "./servicios/invitaciones";
 import { crearServicioPostulaciones } from "./servicios/postulaciones";
 
 export { reglasCandidato } from "./permisos";
@@ -44,6 +46,7 @@ export {
 export type { EmpresaDeVacante } from "./servicios/empresa-de-vacante";
 export { TAMANO_MAXIMO_FOTO } from "./servicios/foto";
 export { atajosDeBusqueda, elegirParaInicio } from "./servicios/inicio";
+export type { Invitacion } from "./servicios/invitaciones";
 export { aDatosPlantilla } from "./servicios/plantilla";
 export {
   esFinal,
@@ -79,6 +82,11 @@ export function servicioDeFoto(sesion: Sesion, env: object) {
 /** Postulaciones del candidato con su token: las funciones de C y RLS aplican (D-026, D-027). */
 export function servicioDePostulaciones(sesion: Sesion, env: object) {
   return crearServicioPostulaciones({ repo: crearRepositorioPostulaciones(sesion, env) });
+}
+
+/** Invitaciones a postularse del candidato con su token: RLS aplica (RF-116, D-139). */
+export function servicioDeInvitaciones(sesion: Sesion, env: object) {
+  return crearServicioInvitaciones({ repo: crearRepositorioInvitaciones(sesion, env) });
 }
 
 /** Los pesos de la coincidencia que valen hoy (D-108), con el token del candidato. */

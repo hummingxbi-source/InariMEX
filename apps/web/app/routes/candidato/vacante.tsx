@@ -8,6 +8,7 @@ import { FichaVacante } from "../../features/busqueda/FichaVacante";
 import { recibePropinas, renglonesDeVacante } from "../../features/busqueda/ficha";
 import { anotarVista } from "../../features/busqueda/vista";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
+import { aResumenInvitacion, NoMeInteresa } from "../../features/postulaciones/Invitaciones";
 import { EstadoChip, textoDeEspera } from "../../features/postulaciones/Postulaciones";
 import { EsperaColita } from "../../features/recorrido/Esperas";
 import { ZorroDice } from "../../features/recorrido/Zorro";
@@ -29,6 +30,7 @@ import {
   entrarComoCandidato,
   errorConEncabezados,
   guardadasDelCandidato,
+  invitacionesDelCandidato,
   postulacionesDelCandidato,
 } from "./acceso.server";
 
@@ -63,13 +65,22 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
       }
     : null;
   const guardada = (await guardadasDelCandidato(env, acceso).ids()).includes(params.id);
+  const invitacion = v && !tuya && (await invitacionesDelCandidato(env, acceso).deVacante(v.id));
   // En pausa, cerrada o vencida: se explica en vez de mostrar un error.
   if (!v) {
     const enPausa =
       esquemaIdVacante.safeParse(params.id).success &&
       (await alAbrirVacante(env, acceso).enPausa(params.id));
     return data(
-      { id: params.id, vacante: null, enPausa, coincidencia: null, postulacion, cvCompleto: true },
+      {
+        id: params.id,
+        vacante: null,
+        enPausa,
+        coincidencia: null,
+        postulacion,
+        invitacion: null,
+        cvCompleto: true,
+      },
       { status: 404, headers: acceso.encabezados },
     );
   }
@@ -95,6 +106,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
       },
       coincidencia: v.coincidencia,
       postulacion,
+      invitacion: invitacion ? aResumenInvitacion(invitacion) : null,
       guardada,
       id: v.id,
       cvCompleto: calcularProgreso(cv).completo,
@@ -233,7 +245,7 @@ function Postularme({
 }
 
 export default function Vacante({ loaderData, actionData }: Route.ComponentProps) {
-  const { vacante: v, coincidencia, postulacion, cvCompleto } = loaderData;
+  const { vacante: v, coincidencia, postulacion, invitacion, cvCompleto } = loaderData;
   const rechazo = actionData && "rechazo" in actionData ? actionData.rechazo : null;
   const esperaAlEnviar = actionData && "espera" in actionData ? actionData.espera : null;
   // Una vez por persona: la base no cuenta dos (D-136).
@@ -311,6 +323,15 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
         </div>
       </header>
 
+      {invitacion && (
+        <section className="flex flex-col gap-1 rounded-tarjeta bg-orange-200 p-4 text-navy">
+          <h2 className="font-semibold">{invitacion.empresaNombre} te invita a postularte</h2>
+          <p className="text-sm">
+            {invitacion.vence}. Postularte no comparte tu celular ni tu correo.
+          </p>
+        </section>
+      )}
+
       {coincidencia ? (
         <details className="rounded-[16px] bg-navy-900 text-paper [&_summary::-webkit-details-marker]:hidden">
           <summary className="flex cursor-pointer items-center gap-3 px-4 py-3">
@@ -370,6 +391,11 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
         esperaAlEnviar={esperaAlEnviar}
         cuentaGeneral={v.cuentaGeneral}
       />
+      {invitacion && (
+        <div className="self-center">
+          <NoMeInteresa id={invitacion.id} titulo={v.titulo} />
+        </div>
+      )}
 
       <Link
         to={`/reportar/vacante/${loaderData.id}`}

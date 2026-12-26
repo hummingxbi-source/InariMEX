@@ -10,6 +10,7 @@ import {
   reglasCandidato,
   servicioDeCv,
   servicioDeEmpresaDeVacante,
+  servicioDeInvitaciones,
   servicioDePostulaciones,
   vacanteAbiertaPor,
 } from "../../../server/dominios/candidato";
@@ -156,6 +157,12 @@ export function postulacionesDelCandidato(
 ) {
   autorizar(acceso.sesion, reglasCandidato.misPostulaciones);
   return servicioDePostulaciones(acceso.sesion, env);
+}
+
+/** RF-116 · Las invitaciones a postularse, con la misma regla que las postulaciones. */
+export function invitacionesDelCandidato(env: object, acceso: Acceso) {
+  autorizar(acceso.sesion, reglasCandidato.misPostulaciones);
+  return servicioDeInvitaciones(acceso.sesion, env);
 }
 
 /** RF-37 · Las vacantes guardadas, después de `autorizar`. RLS repite la regla (D-030). */

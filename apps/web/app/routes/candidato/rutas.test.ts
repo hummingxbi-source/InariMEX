@@ -9,6 +9,7 @@ import { loader as cargarListo } from "./cv-listo";
 import { action as accionPuesto } from "./cv-puesto";
 import { loader as cargarGuardadas } from "./guardadas";
 import { loader as cargarInicio } from "./inicio";
+import { action as accionRechazar } from "./invitacion-rechazar";
 import { loader as cargarMiCv } from "./mi-cv";
 import { action as accionRetirar, loader as cargarPostulacion } from "./postulacion";
 import { loader as cargarPostulaciones } from "./postulaciones";
@@ -391,6 +392,41 @@ describe("guardar vacantes (RF-37)", () => {
       ),
     )) as { init?: ResponseInit };
     expect(r.init?.status).toBe(400);
+  });
+});
+
+describe("No me interesa en una invitación (RF-116)", () => {
+  const ruta = "/candidato/invitaciones/e2000000-0000-4000-8000-000000000001/rechazar";
+
+  it("sin sesión manda a /entrar", async () => {
+    const r = (await correr(() =>
+      accionRechazar(argumentos(ruta, { cuerpo: formulario({}) })),
+    )) as Response;
+    expect(r.headers.get("Location")).toContain("/entrar");
+  });
+
+  it("una empresa no contesta invitaciones", async () => {
+    const cookie = await cookieDe("empresa");
+    const r = (await correr(() =>
+      accionRechazar(argumentos(ruta, { cookie, cuerpo: formulario({}) })),
+    )) as Response;
+    expect(r.headers.get("Location")).toBe("/empresa");
+  });
+
+  it("desde otro origen se rechaza (CSRF)", async () => {
+    const cookie = await cookieDe("candidato");
+    const r = (await accionRechazar(
+      argumentos(ruta, { cookie, cuerpo: formulario({}), origen: "https://malicioso.test" }),
+    )) as { init: ResponseInit };
+    expect(r.init.status).toBe(403);
+  });
+
+  it("un id que no es válido da 404 sin llegar a la base", async () => {
+    const cookie = await cookieDe("candidato");
+    const args = argumentos(ruta, { cookie, cuerpo: formulario({}) });
+    args.params = { id: "abc" };
+    const r = (await accionRechazar(args)) as { init: ResponseInit };
+    expect(r.init.status).toBe(404);
   });
 });
 
