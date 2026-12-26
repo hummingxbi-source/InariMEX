@@ -1,9 +1,9 @@
 import { esquemaFiltrosVacantes, esquemaIdVacante } from "@inarimex/esquemas";
 import { clasesBoton, IconoListo, Tarjeta, unir } from "@inarimex/ui";
 import { useEffect } from "react";
-import { data, Form, Link, redirect, useNavigation } from "react-router";
+import { data, Form, Link, useNavigation } from "react-router";
 import { calcularProgreso, type ResultadoPostular } from "../../../server/dominios/candidato";
-import { crearLimite, DemasiadasPeticiones, verificarOrigen } from "../../../server/nucleo";
+import { verificarOrigen } from "../../../server/nucleo";
 import { FichaVacante } from "../../features/busqueda/FichaVacante";
 import { recibePropinas, renglonesDeVacante } from "../../features/busqueda/ficha";
 import { anotarVista } from "../../features/busqueda/vista";
@@ -27,15 +27,16 @@ import {
   empresaDeLaVacante,
   encabezadosPrivados,
   entrarComoCandidato,
-  errorConEncabezados,
   guardadasDelCandidato,
   postulacionesDelCandidato,
 } from "./acceso.server";
+import { enviarPostulacion, errorAlPostular } from "./postular.server";
 
 // RF-32 · Detalle de una vacante con "Por qué va contigo" y todo lo que publicó la empresa (D-135),
 // y RF-33 · Postularme en un clic. Quien se retiró puede volver a los 2 días (RN-17, D-130).
-// PENDIENTE: preguntas de descarte (RN-15, esperan a B) y video (RN-16, espera a C). Mientras, una
-// vacante que pide video no deja postularse (el zorro lo explica).
+// Con preguntas de la empresa (RN-15) el botón lleva a la revisión, en /postularme (D-138).
+// PENDIENTE: video (RN-16, espera a C). Mientras, una vacante que pide video no deja postularse (el
+// zorro lo explica).
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `${loaderData?.vacante?.titulo ?? "Vacante"} · InariMex` }];
@@ -74,6 +75,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     );
   }
   const empresa = await empresaDeLaVacante(env, acceso, v.id);
+  const preguntas = (await servicio.preguntas(v.id)).length;
   return data(
     {
       vacante: {
@@ -95,6 +97,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
       },
       coincidencia: v.coincidencia,
       postulacion,
+      preguntas,
       guardada,
       id: v.id,
       cvCompleto: calcularProgreso(cv).completo,
@@ -110,40 +113,14 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     verificarOrigen(request);
     const acceso = await entrarComoCandidato(request, env);
     encabezados = acceso.encabezados;
-    // Un freno contra programas automáticos, no un tope de postulaciones (ADR-016, D-090).
-    await crearLimite(env.LIMITE_POSTULAR, "postular")(acceso.usuario.id);
-    const todos = esquemaFiltrosVacantes.parse({ sector: "todos" });
-    const { cv, vacantes } = await buscarVacantesDelCandidato(request, env, acceso, todos);
-    const v = vacantes.find((x) => x.id === params.id);
-    const resultado: ResultadoPostular = v
-      ? await postulacionesDelCandidato(env, acceso).postular(cv, v)
-      : { tipo: "no_disponible" };
-    if (resultado.tipo === "enviada") {
-      return redirect(`/candidato/postulaciones/${resultado.id}?nueva=1`, {
-        headers: encabezados,
-      });
-    }
-    return data(
-      {
-        rechazo: resultado.tipo,
-        espera: resultado.tipo === "espera" ? textoDeEspera(resultado.desde) : null,
-      },
-      { status: 409, headers: encabezados },
-    );
+    return await enviarPostulacion(request, env, acceso, params.id);
   } catch (error) {
-    if (error instanceof DemasiadasPeticiones && encabezados) {
-      encabezados.set("Retry-After", String(error.reintentarEnSegundos));
-      return data(
-        { rechazo: "muy_seguido" as const, espera: null },
-        { status: error.estado, headers: encabezados },
-      );
-    }
-    return errorConEncabezados(error, encabezados);
+    return errorAlPostular(error, encabezados);
   }
 }
 
 const RECHAZO: Record<
-  Exclude<ResultadoPostular["tipo"], "enviada" | "espera"> | "muy_seguido",
+  Exclude<ResultadoPostular["tipo"], "enviada" | "espera" | "faltan_respuestas"> | "muy_seguido",
   string
 > = {
   cv_incompleto: "Antes de postularte, termina tu CV. Te falta poco.",
@@ -157,13 +134,16 @@ const RECHAZO: Record<
 
 /** El bloque de abajo: postularse, o qué falta para poder hacerlo. Un solo botón principal. */
 function Postularme({
+  vacanteId,
   postulacion,
   cvCompleto,
   pideVideo,
+  preguntas,
   rechazo,
   esperaAlEnviar,
   cuentaGeneral,
 }: {
+  vacanteId: string;
   postulacion: {
     id: string;
     estado: Parameters<typeof EstadoChip>[0]["estado"];
@@ -171,6 +151,8 @@ function Postularme({
   } | null;
   cvCompleto: boolean;
   pideVideo: boolean;
+  /** Cuántas hace la empresa antes de postularse (RN-15). */
+  preguntas: number;
   rechazo: keyof typeof RECHAZO | "espera" | null;
   esperaAlEnviar: string | null;
   cuentaGeneral: string | null;
@@ -209,6 +191,23 @@ function Postularme({
   }
   if (pideVideo || rechazo === "pide_video") {
     return <ZorroDice>{RECHAZO.pide_video}</ZorroDice>;
+  }
+  if (preguntas > 0) {
+    return (
+      <div className="flex flex-col gap-3">
+        <Link
+          to={`/candidato/vacantes/${vacanteId}/postularme`}
+          className={clasesBoton("principal", true)}
+        >
+          {retirada ? "Volver a postularme" : "Postularme"}
+        </Link>
+        <p className="text-center text-sm text-ink-muted">
+          {preguntas === 1
+            ? "La empresa te hace 1 pregunta de Sí o No. Antes de enviar, ves lo que va a recibir."
+            : `La empresa te hace ${preguntas} preguntas de Sí o No. Antes de enviar, ves lo que va a recibir.`}
+        </p>
+      </div>
+    );
   }
   return (
     <Form method="post" className="flex flex-col gap-3">
@@ -363,7 +362,9 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
       )}
 
       <Postularme
+        vacanteId={loaderData.id}
         postulacion={postulacion}
+        preguntas={loaderData.preguntas}
         cvCompleto={cvCompleto}
         pideVideo={v.pideVideo}
         rechazo={rechazo}

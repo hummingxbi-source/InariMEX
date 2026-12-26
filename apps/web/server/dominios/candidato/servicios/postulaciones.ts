@@ -1,12 +1,20 @@
+import type { RespuestaDescarte } from "@inarimex/esquemas";
 import { NoEncontrado, Prohibido } from "../../../nucleo";
 import type { RepositorioPostulaciones } from "../repositorios/postulaciones";
-import type { Cv, EstadoPostulacion, EventoPostulacion, PostulacionResumen } from "../tipos";
+import type {
+  Cv,
+  EstadoPostulacion,
+  EventoPostulacion,
+  PostulacionResumen,
+  PreguntaDeVacante,
+} from "../tipos";
 import { calcularProgreso } from "./cv";
 
 /**
  * RF-33 · Postularme y RF-36 · Mis postulaciones (Parte A), sobre las funciones de C (D-026).
- * La base ya valida quién, la vacante, "una sola activa" y la espera para volver; aquí van las reglas que la base todavía
- * no tiene: el CV completo (RN-14) y el video que pide la vacante (RN-16, aún no se puede grabar).
+ * La base ya valida quién, la vacante, "una sola activa", la espera para volver y que se contesten
+ * todas las preguntas; aquí van las reglas que la base todavía no tiene: el CV completo (RN-14) y el
+ * video que pide la vacante (RN-16, aún no se puede grabar).
  */
 export type DependenciasPostulaciones = { repo: RepositorioPostulaciones };
 
@@ -16,6 +24,7 @@ export type ResultadoPostular =
   | { tipo: "pide_video" }
   | { tipo: "no_disponible" }
   | { tipo: "ya_postulado" }
+  | { tipo: "faltan_respuestas" }
   | { tipo: "espera"; desde: string };
 
 export type PostulacionConHistorial = PostulacionResumen & { historial: EventoPostulacion[] };
@@ -55,13 +64,14 @@ export function crearServicioPostulaciones({ repo }: DependenciasPostulaciones) 
     async postular(
       cv: Cv,
       vacante: { id: string; pideVideo: boolean },
+      respuestas: RespuestaDescarte[] = [],
     ): Promise<ResultadoPostular> {
       if (!calcularProgreso(cv).completo) return { tipo: "cv_incompleto" };
       // PENDIENTE (RN-16): grabar el video con Cloudflare Stream (C). Mientras, no se envía una
       // postulación a la que le faltaría lo que la empresa pidió.
       if (vacante.pideVideo) return { tipo: "pide_video" };
 
-      const r = await repo.postularme(vacante.id);
+      const r = await repo.postularme(vacante.id, respuestas);
       if (r.ok) return { tipo: "enviada", id: r.id };
       switch (r.motivo) {
         case "cv_incompleto":
@@ -70,11 +80,18 @@ export function crearServicioPostulaciones({ repo }: DependenciasPostulaciones) 
           return { tipo: "ya_postulado" };
         case "vacante_no_disponible":
           return { tipo: "no_disponible" };
+        case "faltan_respuestas":
+          return { tipo: "faltan_respuestas" };
         case "espera_para_volver":
           return { tipo: "espera", desde: r.desde };
         default:
           throw new Prohibido();
       }
+    },
+
+    /** Lo que la empresa pregunta antes de postularse (RN-15). */
+    async preguntas(vacanteId: string): Promise<PreguntaDeVacante[]> {
+      return repo.preguntas(vacanteId);
     },
 
     /** Todas, de la que cambió más reciente a la más vieja. */

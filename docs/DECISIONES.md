@@ -7,7 +7,7 @@
 - **Pedidos a otra parte:** se anotan en la sección de esa persona. Quien lo atiende lo marca con ✅, fecha y PR. No se borra.
 - **Agentes de IA:** si tu tarea toca algo de esta lista, síguelo; si vas a contradecirlo, avísale a la persona antes de escribir código.
 
-Última actualización: 25 dic 2026 (D-136: vacante en pausa y vistas; D-135: detalle completo de la vacante; D-134: campos por sector en el CV; D-133: sueldo contra el mínimo del rango; D-132: código postal y colonia en el CV; D-131: mínimo de 40 % en "Vacantes para ti"; D-130: volver a postularse a los 2 días). Antes: 24 dic 2026 (D-116: Fase 4 de la Parte B — estadísticas, tasa de respuesta, quién abrió qué CV, factura, recorrido de talento y respuesta a reportes; toca `reportes` y Storage de C). Antes: D-114: permisos en toda ruta; D-113: manual de operación; D-112: páginas de error; D-111: vista previa pública; D-110: sucursales en el correo de invitación; D-109: pruebas de punta a punta; D-108: pesos de la coincidencia; D-101 a D-106: cierre de la Fase 1 y Fase 2 de vacantes de la Parte B; D-078 a D-100: panel, avisos y correos de la Parte C; D-072 a D-077: rediseño del registro y del panel de empresa). El cierre de la parte Empresa está en [`EMPRESA-CIERRE.md`](EMPRESA-CIERRE.md) y lo que cambia para A y C en [`PEDIDOS-DE-B-PARA-A-Y-C.md`](PEDIDOS-DE-B-PARA-A-Y-C.md).
+Última actualización: 26 dic 2026 (D-138: preguntas de la empresa y revisión antes de postularse; D-136: vacante en pausa y vistas; D-135: detalle completo de la vacante; D-134: campos por sector en el CV; D-133: sueldo contra el mínimo del rango; D-132: código postal y colonia en el CV; D-131: mínimo de 40 % en "Vacantes para ti"; D-130: volver a postularse a los 2 días). Antes: 24 dic 2026 (D-116: Fase 4 de la Parte B — estadísticas, tasa de respuesta, quién abrió qué CV, factura, recorrido de talento y respuesta a reportes; toca `reportes` y Storage de C). Antes: D-114: permisos en toda ruta; D-113: manual de operación; D-112: páginas de error; D-111: vista previa pública; D-110: sucursales en el correo de invitación; D-109: pruebas de punta a punta; D-108: pesos de la coincidencia; D-101 a D-106: cierre de la Fase 1 y Fase 2 de vacantes de la Parte B; D-078 a D-100: panel, avisos y correos de la Parte C; D-072 a D-077: rediseño del registro y del panel de empresa). El cierre de la parte Empresa está en [`EMPRESA-CIERRE.md`](EMPRESA-CIERRE.md) y lo que cambia para A y C en [`PEDIDOS-DE-B-PARA-A-Y-C.md`](PEDIDOS-DE-B-PARA-A-Y-C.md).
 
 ---
 
@@ -27,6 +27,7 @@
 
 | ID | Fecha | Quién | Decisión | Dónde |
 |---|---|---|---|---|
+| D-138 | 26 dic | Emmanuel (A), a pedido de Juan Pablo (pedido 5, RN-15); **Curiel revisa `packages/esquemas`** | **Si la empresa hace preguntas, se contestan antes de postularse (RF-33).** "Postularme" abre `/candidato/vacantes/:id/postularme`: las preguntas de Sí o No y lo que va a recibir la empresa, en una sola pantalla.<br>• **Sin preguntas sigue siendo un botón**, sin pantalla de más.<br>• **Hay que contestarlas todas.** No cumplir no impide postularse, y nunca se le dice al candidato: la respuesta esperada no se lee ni llega a su navegador (D-041).<br>• **Antes de enviar** se le dice que su celular y su correo los ve la empresa hasta que confirme una entrevista (RN-29). Si cambia lo que falta decidir del contacto, cambia este texto en `Revision.tsx`.<br>• **Semilla:** `44_preguntas_de_descarte.sql` pone 3 preguntas en una vacante de Laura | `a/revision-y-descarte` |
 | D-136 | 25 dic | Emmanuel (A), a pedido de Juan Pablo (pedido 14, D-063); **Curiel y Juan Pablo revisan (migración)** | **Una vacante en pausa dice "No disponible por ahora", y al abrir una se cuenta la vista.**<br>• **En pausa:** la pausó la empresa, un reporte o el plan vencido. Para el candidato se ven igual y nunca se dice el motivo. Quien tiene su postulación viva también lo ve en ella. Si cerró, venció o la empresa fue suspendida, dice que ya no está disponible.<br>• **`vacante_en_pausa(id)`** es una función nueva que solo contesta sí o no, porque RLS esconde la vacante en los dos casos. No cambia tablas ni políticas. pgTAP `74`.<br>• **Vista:** una por persona en `vacante_vistas`, desde la action `/candidato/vacantes/:id/vista`. La empresa solo ve el número.<br>• **Falta (C):** avisar de no acudir a quien tenía entrevista | `a/vista-y-pausa` |
 | D-135 | 25 dic | Emmanuel (A), a pedido de Juan Pablo (D-057, pedidos 6 y 12); **Juan Pablo revisa** | **El detalle de la vacante enseña todo lo que publicó la empresa (RF-32).** Área, jornada y horas, lo propio de cada sector (guardias, cédula, propinas, turno partido, nivel, materia…), "Antes de impuestos" y "+ propinas" junto al sueldo.<br>• **Sucursal:** "Hospital Jardín Neza" y su **domicilio exacto**, leído de `sucursales` con el token del candidato. Se enseña siempre (EMPRESA-CIERRE 1, decisión 3), aunque la empresa no marque "Mostrar la dirección a los candidatos": esa casilla es de antes.<br>• **Honorarios:** "Sin prestaciones de ley. Tú emites recibo."<br>• **Empresa verificada** dice solo lo que se revisó: datos fiscales y domicilio. Falta que Luis y el abogado aprueben el texto (SEGURIDAD-EMPRESAS 9, tema 8).<br>• **Cuenta general:** si la empresa tiene sucursales, antes de postularse avisa que quien la administra puede ver la postulación.<br>• **Semilla:** `43_campos_por_sector.sql` llena lo propio de cada sector en 6 vacantes de prueba | `a/vacante-completa` |
 | D-134 | 25 dic | Emmanuel (A), a pedido de Juan Pablo (D-052); **Curiel revisa `packages/esquemas`; Curiel y Juan Pablo, la migración** | **El CV pide lo propio de cada sector, en "Lo que buscas".** Todo es opcional y no cambia el avance.<br>• **Salud:** guardias (12 x 24, 12 x 36, otra) y áreas. **Restaurantes:** apertura, cierre, turno partido y áreas. **Escuelas:** niveles, materias y horas libres a la semana.<br>• **Se guarda en `candidatos.campos_sector`** con las mismas claves que la vacante (`guardias`, `esquemaGuardia`, `turnoPartido`, `nivel`, `materia`). Donde la vacante pide un valor, el candidato puede dar varios.<br>• **La cédula** no se pide otra vez: es la de Formación.<br>• **Al cambiar de sector** se vacían, porque los del anterior ya no aplican.<br>• **Todavía no mueven el porcentaje.** Falta decidir cuánto pesan; al hacerlo cambian a la vez `servicios/coincidencia.ts` y `privado.calcular_coincidencia`. Tampoco salen en el CV impreso ni los ve la empresa | `a/campos-sector-cv` |
@@ -169,6 +170,8 @@
 
 ### Para Curiel (C)
 
+- [ ] **Preguntas al postularse (D-138):** revisa `packages/esquemas/src/postulacion.ts`, el esquema nuevo de las respuestas. (Emmanuel, 26 dic)
+
 - [ ] **Vacante en pausa (D-136):** revisa `20261226160000_vacante_en_pausa.sql`, una función nueva que solo contesta sí o no. (Emmanuel, 25 dic)
 
 - [ ] **Campos por sector en el CV (D-134):** revisa `candidato-sector.ts` en `packages/esquemas` y `20261226150000_campos_por_sector_del_cv.sql`. Falta decidir contigo si estos campos cuentan en la coincidencia y con qué peso. (Emmanuel, 25 dic)
@@ -300,6 +303,8 @@
 
 ### Para Juan Pablo (B)
 
+- [ ] **Preguntas de descarte (D-138):** el candidato ya las contesta y te llegan en el postulante. Toqué una línea de tu prueba `24_seleccion_y_talento`: cuenta solo las preguntas de su vacante, porque ahora la semilla también trae. (Emmanuel, 26 dic)
+
 - [ ] **Vacante en pausa (D-136):** revisa `20261226160000_vacante_en_pausa.sql`; lee `vacantes`, `sucursales` y `organizaciones`, y no las cambia. "Personas que la vieron" ya cuenta. (Emmanuel, 25 dic)
 
 - [ ] **Campos por sector en el CV (D-134):** ya existen en `candidatos.campos_sector`, con las mismas claves que tu vacante. Para verlos en el postulante y en la base de talentos hay que agregar la columna a `abrir_cv` y `abrir_cv_de_la_base`; no llevan datos de contacto. Revisa también `20261226150000_campos_por_sector_del_cv.sql`. (Emmanuel, 25 dic)
@@ -360,7 +365,7 @@
 - [ ] **Fase 0 de B (D-061 a D-063): cambió una tabla tuya.** (Juan Pablo, 19 dic)
   - **Celular:** pasó de `candidatos.celular` a `candidato_contacto`. Ya ajusté `repositorios/cv.ts`; tus pantallas y servicios no cambian. La empresa lo ve hasta que el candidato confirma una entrevista. Ojo: alguien puede escribir su número en "Sobre mí"; conviene avisarle ahí.
   - **Entrevistas:** lee `entrevistas` con el token del candidato y contesta con `rpc('responder_entrevista', { p_id, p_respuesta, p_nota })`, donde la respuesta es `confirmada`, `cambio_pedido` o `cancelada`.
-  - **Descarte:** lee `preguntas_descarte` (`id`, `orden`, `texto`) y manda `p_respuestas: [{ pregunta_id, respuesta }]` en `postularme`. Pista nueva: `faltan_respuestas`.
+  - **Descarte:** lee `preguntas_descarte` (`id`, `orden`, `texto`) y manda `p_respuestas: [{ pregunta_id, respuesta }]` en `postularme`. Pista nueva: `faltan_respuestas`. **→ (26 dic, D-138)** Hecho.
   - **Invitaciones:** lee `invitaciones`; "No me interesa" es `rechazar_invitacion`. Al postularse se marca aceptada sola.
   - **Domicilio:** lee `sucursales` desde la vacante (`sucursal_id`). `mis_postulaciones` ya trae el nombre con su sucursal y no marca como abierta una vacante en pausa.
   - **Vistas:** al abrir una vacante, inserta en `vacante_vistas` (`vacante_id`, `candidato_id`). **→ (25 dic, D-136)** Hecho. También el domicilio (D-135).
@@ -394,6 +399,7 @@
 | `/reportar/vacante/:id`, `/reportar/postulacion/:id` | C | `c/reportes` (D-096) |
 | `/candidato/cv` (Mi CV), `/candidato/cv/listo` | A | #16 |
 | `/candidato/vacantes` (con filtros en la URL), `/candidato/vacantes/:id` | A | #30 (D-024), `a/buscar-filtrar` (D-025) |
+| `/candidato/vacantes/:id/postularme` (preguntas y revisión) | A | `a/revision-y-descarte` (D-138) |
 | `/candidato/vacantes/:id/vista` (solo action: cuenta la vista) | A | `a/vista-y-pausa` (D-136) |
 | `/candidato/postulaciones`, `/candidato/postulaciones/:id` | A | `a/postulaciones` (D-027) |
 | `/empresa` (inicio), `/empresa/vacantes`, `/empresa/sucursales`, `/empresa/mis-datos`, `/empresa/verificacion/{contacto,revisar}` | B | `b/equipo-y-acceso` (D-073, D-076) |
