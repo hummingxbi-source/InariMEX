@@ -139,3 +139,42 @@ test("si la empresa se pausa, avisa de no acudir, y al reactivarla avisa que sig
     await borrarEmpresa(empresa);
   }
 });
+
+test("si la persona borra su cuenta, la empresa sabe que no va a llegar", async ({
+  page,
+  browser,
+  request,
+  cuentas,
+}) => {
+  test.setTimeout(90_000);
+  const [deAna, deLaura] = [await cuentas.crear("candidato"), await cuentas.crear("empresa")];
+  const [ana, laura] = [await comoPersona(deAna), await comoPersona(deLaura)];
+  const empresa = randomUUID();
+  try {
+    const { postulacion, vacante } = await preparar(empresa, ana, laura);
+    await laura.llamar("agendar_entrevista", {
+      p_postulacion_id: postulacion,
+      p_modalidad: "llamada",
+      p_inicia_en: new Date(Date.now() + 72 * 3_600_000).toISOString(),
+    });
+
+    await entrar(page, deAna, "/cuenta/borrar");
+    await page.getByLabel("Tu contraseña").fill(deAna.contrasena);
+    await page.getByText("Entiendo que mis datos no se pueden recuperar").click();
+    await page.getByRole("button", { name: "Borrar mi cuenta" }).click();
+    await expect(page).not.toHaveURL(/\/cuenta\/borrar/);
+
+    const aviso = await correoDe(request, deLaura.correo, /^Se canceló la entrevista/);
+    expect(aviso.texto).toContain("No la esperes");
+    expect(aviso.calendario).toContain("STATUS:CANCELLED");
+    const contexto = await browser.newContext();
+    const deEmpresa = await contexto.newPage();
+    await entrar(deEmpresa, deLaura, "/avisos");
+    await deEmpresa.getByRole("link", { name: /Se canceló la entrevista/ }).click();
+    await expect(deEmpresa).toHaveURL(new RegExp(`/empresa/vacantes/${vacante}$`));
+    await expect(deEmpresa.getByRole("heading", { level: 1 })).toBeVisible();
+    await contexto.close();
+  } finally {
+    await borrarEmpresa(empresa);
+  }
+});

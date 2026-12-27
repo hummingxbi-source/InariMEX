@@ -627,6 +627,8 @@ const entrevista = z
       "confirmo",
       "pidio_cambio",
       "cancelo",
+      // Borró su cuenta (D-148).
+      "sin_cuenta",
     ]),
     inicia_en: z.iso.datetime({ offset: true }),
     duracion_min: z.number().int().positive(),
@@ -642,7 +644,7 @@ const entrevista = z
   .transform((d): Contenido => {
     const inicio = new Date(d.inicia_en);
     const cuando = DIA_Y_HORA.format(inicio);
-    const cancelado = d.momento === "cancelada" || d.momento === "cancelo";
+    const cancelado = ["cancelada", "cancelo", "sin_cuenta"].includes(d.momento);
     const enLaEmpresa = {
       boton: {
         texto: "Ver la postulación",
@@ -690,6 +692,20 @@ const entrevista = z
         ...(d.indicaciones ? [d.indicaciones] : []),
       ],
     };
+    if (d.momento === "sin_cuenta") {
+      return {
+        asunto: `Se canceló la entrevista para ${d.titulo}`,
+        titulo: "Se canceló una entrevista",
+        parrafos: [
+          `La persona de la entrevista del ${cuando} ya no tiene cuenta en InariMex. No la esperes.`,
+          "Si la agregaste a tu calendario, abre el archivo adjunto para quitarla.",
+        ],
+        evento,
+        // Su postulación ya no existe.
+        boton: { texto: "Ver la vacante", ruta: `/empresa/vacantes/${d.vacante}` },
+        pie: PIE_CUENTA,
+      };
+    }
     if (d.momento === "cancelo") {
       return {
         asunto: `Cancelaron la entrevista para ${d.titulo}`,
