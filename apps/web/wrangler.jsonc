@@ -22,6 +22,7 @@
   },
   // Límites de peticiones dentro del Worker (ADR-016). Se suman a la regla de Cloudflare.
   // LIMITE_POSTULAR es por persona: lo conecta A al postularse (D-090).
+  // LIMITE_MEDICION es por IP; también cuida "Vacantes cerca de ti", con su propia cuenta (D-149).
   "ratelimits": [
     { "name": "LIMITE_ACCESO", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
     { "name": "LIMITE_POSTULAR", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },

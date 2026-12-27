@@ -492,6 +492,7 @@ const reporte = z.object({ vacante: nombre.nullable(), mensaje: nombre }).transf
 const PENDIENTE = {
   reporte_peligro: "reporte de peligro",
   reporte: "reporte por revisar",
+  respuesta_reporte: "contestó un reporte",
   empresa: "empresa por verificar",
   sucursal: "sucursal nueva por revisar",
   rfc: "RFC nuevo por revisar",
@@ -514,6 +515,7 @@ const pendientes = z
             "lista_69b",
             "reporte_peligro",
             "reporte",
+            "respuesta_reporte",
           ]),
           empresa: nombre,
         }),
@@ -524,7 +526,7 @@ const pendientes = z
   .transform(({ nuevas, total }): Contenido => {
     const enLaLista = nuevas.filter((n) => n.tipo === "lista_69b");
     const peligro = nuevas.filter((n) => n.tipo === "reporte_peligro");
-    const sinPlazo = ["lista_69b", "reporte_peligro", "reporte"];
+    const sinPlazo = ["lista_69b", "reporte_peligro", "reporte", "respuesta_reporte"];
     const primera = nuevas[0]?.empresa;
     return {
       asunto:
@@ -621,6 +623,12 @@ const entrevista = z
       "recordatorio",
       "en_pausa",
       "reactivada",
+      // Lo que respondió el candidato. Le llegan a la empresa (NT-42).
+      "confirmo",
+      "pidio_cambio",
+      "cancelo",
+      // Borró su cuenta (D-148).
+      "sin_cuenta",
     ]),
     inicia_en: z.iso.datetime({ offset: true }),
     duracion_min: z.number().int().positive(),
@@ -636,7 +644,14 @@ const entrevista = z
   .transform((d): Contenido => {
     const inicio = new Date(d.inicia_en);
     const cuando = DIA_Y_HORA.format(inicio);
-    const cancelado = d.momento === "cancelada";
+    const cancelado = ["cancelada", "cancelo", "sin_cuenta"].includes(d.momento);
+    const enLaEmpresa = {
+      boton: {
+        texto: "Ver la postulación",
+        ruta: `/empresa/vacantes/${d.vacante}/postulantes/${d.id}`,
+      },
+      pie: PIE_CUENTA,
+    };
     // Sin decir por qué ni acusar a nadie (SEGURIDAD-EMPRESAS, sección 5).
     if (d.momento === "en_pausa") {
       return {
@@ -648,6 +663,17 @@ const entrevista = z
         ],
         boton: botonDePostulacion(d.id),
         pie: PIE_CANDIDATO,
+      };
+    }
+    if (d.momento === "pidio_cambio") {
+      return {
+        asunto: `Te piden otro horario para la entrevista de ${d.titulo}`,
+        titulo: "Te piden otro horario",
+        parrafos: [
+          `La persona pidió cambiar la entrevista del ${cuando}.`,
+          "Entra a su postulación para ver si te dejó un mensaje y proponerle otra hora.",
+        ],
+        ...enLaEmpresa,
       };
     }
     const deEmpresa = d.para === "empresa";
@@ -666,6 +692,32 @@ const entrevista = z
         ...(d.indicaciones ? [d.indicaciones] : []),
       ],
     };
+    if (d.momento === "sin_cuenta") {
+      return {
+        asunto: `Se canceló la entrevista para ${d.titulo}`,
+        titulo: "Se canceló una entrevista",
+        parrafos: [
+          `La persona de la entrevista del ${cuando} ya no tiene cuenta en InariMex. No la esperes.`,
+          "Si la agregaste a tu calendario, abre el archivo adjunto para quitarla.",
+        ],
+        evento,
+        // Su postulación ya no existe.
+        boton: { texto: "Ver la vacante", ruta: `/empresa/vacantes/${d.vacante}` },
+        pie: PIE_CUENTA,
+      };
+    }
+    if (d.momento === "cancelo") {
+      return {
+        asunto: `Cancelaron la entrevista para ${d.titulo}`,
+        titulo: "Se canceló una entrevista",
+        parrafos: [
+          `La persona canceló la entrevista del ${cuando}. No la esperes.`,
+          "Si la agregaste a tu calendario, abre el archivo adjunto para quitarla.",
+        ],
+        evento,
+        ...enLaEmpresa,
+      };
+    }
     if (cancelado) {
       return {
         asunto: `${d.empresa} canceló tu entrevista`,
@@ -691,6 +743,17 @@ const entrevista = z
       cita: d.indicaciones ? { etiqueta: "Indicaciones", texto: d.indicaciones } : undefined,
       evento,
     };
+    if (d.momento === "confirmo") {
+      return {
+        asunto: `Confirmaron la entrevista para ${d.titulo}: ${cuando}`,
+        titulo: "Ya confirmaron la entrevista",
+        parrafos: [
+          "La persona confirmó su entrevista. Ya puedes ver su contacto en su postulación.",
+        ],
+        ...detalles,
+        ...enLaEmpresa,
+      };
+    }
     if (deEmpresa) {
       return {
         asunto: `Entrevista para ${d.titulo}: ${cuando}`,
@@ -701,11 +764,7 @@ const entrevista = z
             : "La persona todavía no confirma. Puedes escribirle desde su postulación.",
         ],
         ...detalles,
-        boton: {
-          texto: "Ver la postulación",
-          ruta: `/empresa/vacantes/${d.vacante}/postulantes/${d.id}`,
-        },
-        pie: PIE_CUENTA,
+        ...enLaEmpresa,
       };
     }
     const { asunto, titulo } = {
@@ -725,7 +784,7 @@ const entrevista = z
         asunto: `Tu entrevista con ${d.empresa}: ${cuando}`,
         titulo: "Tu entrevista es pronto",
       },
-    }[d.momento as Exclude<typeof d.momento, "cancelada" | "en_pausa">];
+    }[d.momento as "agendada" | "cambiada" | "reactivada" | "recordatorio"];
     return {
       asunto,
       titulo,

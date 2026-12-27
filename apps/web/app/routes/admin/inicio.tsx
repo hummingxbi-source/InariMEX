@@ -63,7 +63,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
           ...moderacion.map((m) => ({ ...m, ruta: `/admin/revisiones/${m.tipo}/${m.id}` })),
           ...reportes.map((r) => ({
             ...r,
-            tipo: `reporte_${r.nivel}` as const,
+            tipo:
+              r.tipo === "respuesta"
+                ? ("respuesta_reporte" as const)
+                : (`reporte_${r.nivel}` as const),
             ruta: `/admin/reportes/${r.id}`,
           })),
         ].sort(

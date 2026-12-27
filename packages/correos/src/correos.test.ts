@@ -114,6 +114,14 @@ describe("armarCorreo", () => {
     expect(c.texto).not.toContain("1 día hábil");
   });
 
+  it("avisa al administrador que una empresa contestó un reporte", () => {
+    const nuevas = [{ tipo: "respuesta_reporte", empresa: "Hospital Jardín" }];
+    const c = armar("pendientes_admin", { nuevas, total: 1 });
+    expect(c.asunto).toBe("Hospital Jardín espera tu revisión");
+    expect(c.texto).toContain("Hospital Jardín: contestó un reporte");
+    expect(c.texto).not.toContain("1 día hábil");
+  });
+
   it("le cuenta a la empresa cómo quedó un reporte", () => {
     const c = armar("reporte_resuelto", { vacante: "Enfermera", mensaje: "Cuiden el trato" });
     expect(c.asunto).toBe("Revisamos un reporte sobre Enfermera");

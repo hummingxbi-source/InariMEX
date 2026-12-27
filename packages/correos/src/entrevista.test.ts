@@ -86,6 +86,35 @@ describe("correo de entrevista", () => {
     );
   });
 
+  it.each([
+    ["confirmo", /^Confirmaron la entrevista para Enfermería: martes/, "ver su contacto"],
+    ["pidio_cambio", /^Te piden otro horario/, "proponerle otra hora"],
+    ["cancelo", /^Cancelaron la entrevista para Enfermería/, "No la esperes"],
+  ])("le dice a la empresa lo que respondió la persona: %s", (momento, asunto, texto) => {
+    const c = armar({ para: "empresa", momento });
+    expect(c.asunto).toMatch(asunto);
+    expect(c.texto).toContain(texto);
+    expect(c.texto).toContain(`${URL_APP}/empresa/vacantes/${VACANTE}/postulantes/${POSTULACION}`);
+    expect(c.texto).not.toContain("Nadie debe cobrarte");
+  });
+
+  it("si confirma le manda el archivo a la empresa; si cancela, el que lo quita", () => {
+    expect(armar({ para: "empresa", momento: "confirmo" }).corrido).toContain("STATUS:CONFIRMED");
+    const cancelo = armar({ para: "empresa", momento: "cancelo" }).corrido;
+    expect(cancelo).toContain("STATUS:CANCELLED");
+    expect(cancelo).toContain("SEQUENCE:1\r\n");
+    expect(armar({ para: "empresa", momento: "pidio_cambio" }).adjuntos).toBeUndefined();
+  });
+
+  it("si la persona borró su cuenta, lleva a la vacante y no a su postulación", () => {
+    const c = armar({ para: "empresa", momento: "sin_cuenta" });
+    expect(c.asunto).toBe("Se canceló la entrevista para Enfermería");
+    expect(c.texto).toContain("No la esperes");
+    expect(c.html).toContain(`${URL_APP}/empresa/vacantes/${VACANTE}"`);
+    expect(`${c.html}${c.corrido}`).not.toContain(POSTULACION);
+    expect(c.corrido).toContain("STATUS:CANCELLED");
+  });
+
   it("también se arma para la lista de la app", () => {
     expect(resumirAviso("entrevista", datos)).toEqual({
       titulo: "Clínica Prueba te invita a una entrevista",
