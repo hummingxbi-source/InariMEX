@@ -1,4 +1,4 @@
-import { esquemaFiltrosVacantes, esquemaIdVacante, SEGUNDOS_DE_VIDEO } from "@inarimex/esquemas";
+import { esquemaFiltrosVacantes, esquemaIdVacante } from "@inarimex/esquemas";
 import { clasesBoton, IconoListo, Tarjeta, unir } from "@inarimex/ui";
 import { useEffect } from "react";
 import { data, Form, Link, useNavigation } from "react-router";
@@ -9,6 +9,7 @@ import { recibePropinas, renglonesDeVacante } from "../../features/busqueda/fich
 import { anotarVista } from "../../features/busqueda/vista";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { EstadoChip, textoDeEspera } from "../../features/postulaciones/Postulaciones";
+import { SEGUNDOS_DE_VIDEO } from "../../features/postulaciones/video";
 import { EsperaColita } from "../../features/recorrido/Esperas";
 import { ZorroDice } from "../../features/recorrido/Zorro";
 import { BotonGuardar } from "../../features/vacantes/Guardar";
@@ -35,7 +36,7 @@ import { enviarPostulacion, errorAlPostular } from "./postular.server";
 // RF-32 · Detalle de una vacante con "Por qué va contigo" y todo lo que publicó la empresa (D-135),
 // y RF-33 · Postularme en un clic. Quien se retiró puede volver a los 2 días (RN-17, D-130).
 // Con preguntas o video de la empresa (RN-15, RN-16) el botón lleva a la revisión, en /postularme
-// (D-138). Donde todavía no hay servicio de video, el zorro explica que falta poco (D-140).
+// (D-138). Donde todavía no se reciben videos, el zorro explica que falta poco (D-140).
 
 export function meta({ loaderData }: Route.MetaArgs) {
   return [{ title: `${loaderData?.vacante?.titulo ?? "Vacante"} · InariMex` }];

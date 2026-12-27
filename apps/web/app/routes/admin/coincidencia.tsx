@@ -51,7 +51,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 const TEXTOS: Record<ClavePeso, { etiqueta: string; ayuda: string }> = {
   zona: { etiqueta: "Zona", ayuda: "Completo en el mismo municipio; la mitad en otro." },
   turno: { etiqueta: "Turno", ayuda: "Completo si es el que busca; la mitad si es mixto." },
-  sueldo: { etiqueta: "Sueldo", ayuda: "Baja si espera más de lo que paga la vacante." },
+  sueldo: { etiqueta: "Sueldo", ayuda: "Baja si espera más que el mínimo que ofrece la vacante." },
   habilidades: {
     etiqueta: "Habilidades y certificaciones",
     ayuda: "Según cuántas tiene de las que piden.",
@@ -77,8 +77,8 @@ export default function Coincidencia({ loaderData, actionData }: Route.Component
     >
       {guardados && !actionData && <Aviso tono="exito">Guardé los pesos.</Aviso>}
       <Aviso tono="atencion" titulo="Antes de cambiarlos">
-        Por ahora solo cambian el porcentaje que ve la empresa en las postulaciones nuevas. El de
-        "Vacantes para ti" sigue con los pesos de inicio, así que pueden no coincidir.
+        "Vacantes para ti" cambia enseguida. Las postulaciones que ya llegaron conservan el
+        porcentaje que tenían.
       </Aviso>
       <Form method="post" noValidate className="flex flex-col items-start gap-5 [&>*]:w-full">
         {errorGeneral && <Aviso tono="error">{actionData.error}</Aviso>}

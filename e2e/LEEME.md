@@ -29,3 +29,7 @@ test("mi flujo", async ({ page, cuentas }) => {
 - **Correos:** `codigoDelCorreo(correo)` y `enlaceDelCorreo(correo)`, de `apoyo/correo`.
 - **Busca por lo que la persona ve** (`getByRole`, `getByLabel`), no por clases.
 - **Sin esperas fijas ni reintentos.** `expect` ya espera; si una prueba falla a veces, hay algo que arreglar.
+
+## Accesibilidad
+
+`problemasDeAccesibilidad(page)`, de `apoyo/accesibilidad.ts`, revisa la pantalla abierta y devuelve los problemas, uno por renglón. Hay ejemplos en `plataforma/accesibilidad.spec.ts`. Si agregas una pantalla de C, agrega ahí su dirección.

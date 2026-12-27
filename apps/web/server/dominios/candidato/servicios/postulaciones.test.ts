@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { NoEncontrado, Prohibido } from "../../../nucleo";
 import type { MotivoRechazo, RepositorioPostulaciones } from "../repositorios/postulaciones";
 import type { Cv, EventoPostulacion, PostulacionResumen } from "../tipos";
@@ -91,6 +91,9 @@ function repoFalso(
     async eventos(ids) {
       return eventos.filter((e) => ids.includes(e.postulacionId));
     },
+    async tieneVideo(id) {
+      return id === "p2";
+    },
     async retirar(id) {
       llamadas.push(`retirar:${id}`);
       return opciones.retirar ? { ok: false, motivo: opciones.retirar } : { ok: true };
@@ -136,53 +139,30 @@ describe("postularme (RF-33)", () => {
 
   describe("si la vacante pide video (RN-16)", () => {
     const VACANTE = { id: "v1", pideVideo: true };
-    const UID = "a".repeat(32);
-    const conVideo = (llego: boolean) => {
-      const { repo, llamadas } = repoFalso();
-      const servicio = {
-        crearSubida: vi.fn(async () => ({ uid: UID, url: "/subir" })),
-        confirmar: vi.fn(async () => llego),
-      };
-      const s = crearServicioPostulaciones({ repo, video: { servicio, candidatoId: "ana" } });
-      return { s, servicio, llamadas };
-    };
 
-    it("sin servicio de video no se envía ni se puede subir", async () => {
+    it("donde no se reciben videos, no se envía", async () => {
       const { repo, llamadas } = repoFalso();
       const s = crearServicioPostulaciones({ repo });
       expect(s.hayVideo).toBe(false);
-      expect(await s.postular(completo, VACANTE, [], UID)).toEqual({ tipo: "pide_video" });
-      expect(await s.prepararVideo(VACANTE)).toBeNull();
+      expect(await s.postular(completo, VACANTE)).toEqual({ tipo: "pide_video" });
       expect(llamadas).toEqual([]);
     });
 
-    it("sin video no se envía", async () => {
-      const { s, servicio, llamadas } = conVideo(true);
-      expect(await s.postular(completo, VACANTE)).toEqual({ tipo: "falta_video" });
-      expect(servicio.confirmar).not.toHaveBeenCalled();
-      expect(llamadas).toEqual([]);
-    });
-
-    it("con un video que no llegó, ajeno o de otra vacante, no se envía", async () => {
-      const { s, servicio, llamadas } = conVideo(false);
-      expect(await s.postular(completo, VACANTE, [], UID)).toEqual({ tipo: "falta_video" });
-      expect(servicio.confirmar).toHaveBeenCalledWith(UID, { candidatoId: "ana", vacanteId: "v1" });
-      expect(llamadas).toEqual([]);
-    });
-
-    it("con su video, se envía", async () => {
-      const { s } = conVideo(true);
-      expect(await s.postular(completo, VACANTE, [], UID)).toEqual({ tipo: "enviada", id: "p9" });
-    });
-
-    it("solo da dónde subirlo si la vacante lo pide", async () => {
-      const { s, servicio } = conVideo(true);
-      expect(await s.prepararVideo({ id: "v2", pideVideo: false })).toBeNull();
-      expect(await s.prepararVideo(VACANTE)).toEqual({ uid: UID, url: "/subir" });
-      expect(servicio.crearSubida).toHaveBeenCalledExactlyOnceWith({
-        candidatoId: "ana",
-        vacanteId: "v1",
-      });
+    it("la base decide si ya llegó", async () => {
+      const con = repoFalso();
+      expect(
+        await crearServicioPostulaciones({ repo: con.repo, hayVideo: true }).postular(
+          completo,
+          VACANTE,
+        ),
+      ).toEqual({ tipo: "enviada", id: "p9" });
+      const sin = repoFalso({ postular: "falta_video" });
+      expect(
+        await crearServicioPostulaciones({ repo: sin.repo, hayVideo: true }).postular(
+          completo,
+          VACANTE,
+        ),
+      ).toEqual({ tipo: "falta_video" });
     });
   });
 
@@ -282,6 +262,7 @@ describe("mis postulaciones (RF-36)", () => {
     const d = await crearServicioPostulaciones({ repo }).detalle("p1");
     expect(d.titulo).toBe("Auxiliar de enfermería");
     expect(d.historial.map((e) => e.estado)).toEqual(["enviada", "vista"]);
+    expect(d.tieneVideo).toBe(false);
   });
 
   it("una postulación ajena o que no existe da 404", async () => {

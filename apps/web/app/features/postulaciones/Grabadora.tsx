@@ -1,7 +1,12 @@
-import { SEGUNDOS_DE_VIDEO } from "@inarimex/esquemas";
 import { Aviso, Boton } from "@inarimex/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CORTE_MS, formatoDeGrabacion, minutosYSegundos, problemaDelArchivo } from "./video";
+import {
+  CORTE_MS,
+  formatoDeGrabacion,
+  minutosYSegundos,
+  problemaDelArchivo,
+  SEGUNDOS_DE_VIDEO,
+} from "./video";
 
 // RF-35 · Grabar el video de una postulación: cámara frontal, cuenta regresiva de 60 segundos, verlo y
 // repetirlo antes de enviar. Se carga aparte, solo cuando la vacante pide video (RNF-11).

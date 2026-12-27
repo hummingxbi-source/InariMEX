@@ -6,13 +6,8 @@ import {
   reglasPlataforma,
   servicioDeSegundoFactor,
 } from "../../../server/dominios/plataforma";
-import {
-  cookieDeSesion,
-  datosDeFormulario,
-  leerEntorno,
-  validar,
-  verificarOrigen,
-} from "../../../server/nucleo";
+import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
+import { abrirSesion } from "../../abrir-sesion.server";
 import { ClaveNueva } from "../../features/admin/ClaveNueva";
 import { MarcoAcceso } from "../../features/auth/MarcoAcceso";
 import type { Route } from "./+types/segundo-factor";
@@ -68,7 +63,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     );
     // Solo la cookie nueva: la renovada de antes ya no sirve.
     return redirect(destino(request), {
-      headers: { "Set-Cookie": await cookieDeSesion(nueva, leerEntorno(env).SESION_SECRETO) },
+      headers: await abrirSesion(request, nueva, env),
     });
   } catch (error) {
     return errorConEncabezados(error, encabezados);

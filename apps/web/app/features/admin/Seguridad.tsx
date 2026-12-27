@@ -7,7 +7,8 @@ import { type EstadoSeguridad, fechaHora, NOMBRE_SEGURIDAD } from "./textos";
 const PAUSAR: Opcion = {
   valor: "pausada",
   texto: "Pausar",
-  detalle: "Mientras revisas algo. Sus vacantes se ocultan y no ve a sus postulantes",
+  detalle:
+    "Mientras revisas algo. Sus vacantes se ocultan, no ve a sus postulantes y a quien tiene entrevista le aviso que no vaya",
 };
 const SUSPENDER: Opcion = {
   valor: "suspendida",

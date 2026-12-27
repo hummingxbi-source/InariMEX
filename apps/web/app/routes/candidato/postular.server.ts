@@ -1,8 +1,4 @@
-import {
-  esquemaFiltrosVacantes,
-  esquemaIdVideo,
-  esquemaRespuestasDescarte,
-} from "@inarimex/esquemas";
+import { esquemaFiltrosVacantes, esquemaRespuestasDescarte } from "@inarimex/esquemas";
 import { data, redirect } from "react-router";
 import type { ResultadoPostular } from "../../../server/dominios/candidato";
 import {
@@ -28,8 +24,8 @@ export const CON_CAMARA = PERMISOS_POR_DEFECTO.replace("camera=()", "camera=(sel
 
 /**
  * RF-33 · Enviar una postulación, ya con el origen y el permiso revisados por la ruta. La usan el
- * detalle (un solo botón) y la revisión, que manda `revision`, las respuestas y el video. Si la
- * empresa pide algo de eso y todavía no va, lleva a la revisión.
+ * detalle (un solo botón) y la revisión, que manda `revision` y las respuestas, ya con el
+ * video arriba (D-129). Si la empresa pide algo de eso y todavía no va, lleva a la revisión.
  */
 export async function enviarPostulacion(
   request: Request,
@@ -54,13 +50,7 @@ export async function enviarPostulacion(
       resultado = { tipo: "faltan_respuestas" };
     } else {
       const esquema = esquemaRespuestasDescarte(preguntas.map((p) => p.id));
-      const video = esquemaIdVideo.safeParse(formulario.video);
-      resultado = await servicio.postular(
-        cv,
-        v,
-        validar(esquema, formulario),
-        video.success ? video.data : null,
-      );
+      resultado = await servicio.postular(cv, v, validar(esquema, formulario));
     }
   }
 

@@ -1,5 +1,6 @@
 // Dominio candidato (Parte A). Lo que las rutas y otros dominios pueden usar.
-import { leerEntorno, type Sesion } from "../../nucleo";
+import type { Sesion } from "../../nucleo";
+import { crearVideos } from "../../nucleo/video";
 import { crearRepositorioCv } from "./repositorios/cv";
 import { crearRepositorioEmpresaDeVacante } from "./repositorios/empresa-de-vacante";
 import { crearRepositorioFoto } from "./repositorios/foto";
@@ -7,16 +8,13 @@ import { crearRepositorioGuardadas } from "./repositorios/guardadas";
 import { crearRepositorioPesos } from "./repositorios/pesos";
 import { crearRepositorioPostulaciones } from "./repositorios/postulaciones";
 import { crearRepositorioVacanteAbierta } from "./repositorios/vacante-abierta";
-import { videoSimulado } from "./repositorios/video-simulado";
 import { crearServicioCv } from "./servicios/cv";
 import { crearServicioEmpresaDeVacante } from "./servicios/empresa-de-vacante";
 import { crearServicioFoto } from "./servicios/foto";
 import { crearServicioPostulaciones } from "./servicios/postulaciones";
-import type { ServicioDeVideo } from "./servicios/video";
 
 export { reglasCandidato } from "./permisos";
 export { busquedaDelToken } from "./repositorios/cv";
-export { recibirVideoSimulado } from "./repositorios/video-simulado";
 export {
   buscarVacantes,
   hayFiltros,
@@ -82,19 +80,11 @@ export function servicioDeFoto(sesion: Sesion, env: object) {
 
 /** Postulaciones del candidato con su token: las funciones de C y RLS aplican (D-026, D-027). */
 export function servicioDePostulaciones(sesion: Sesion, env: object) {
-  const servicio = servicioDeVideo(env);
   return crearServicioPostulaciones({
     repo: crearRepositorioPostulaciones(sesion, env),
-    video: servicio && { servicio, candidatoId: sesion.usuarioId },
+    // Subirlo, verlo y borrarlo es de C (D-129): aquí solo importa si este ambiente recibe videos.
+    hayVideo: crearVideos(env) !== null,
   });
-}
-
-/**
- * El video de las postulaciones (RF-35, D-140). Apagado fuera de local: cuando exista el servicio de C,
- * aquí se cambia el simulador por el real.
- */
-export function servicioDeVideo(env: object): ServicioDeVideo | null {
-  return leerEntorno(env).AMBIENTE === "local" ? videoSimulado : null;
 }
 
 /** Los pesos de la coincidencia que valen hoy (D-108), con el token del candidato. */

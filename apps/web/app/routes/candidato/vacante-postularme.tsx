@@ -1,4 +1,4 @@
-import { campoDeRespuesta, esquemaFiltrosVacantes, SEGUNDOS_DE_VIDEO } from "@inarimex/esquemas";
+import { campoDeRespuesta, esquemaFiltrosVacantes } from "@inarimex/esquemas";
 import { Aviso, clasesBoton } from "@inarimex/ui";
 import { type FormEvent, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { data, Form, Link, redirect, useNavigation, useSubmit } from "react-router";
@@ -6,8 +6,9 @@ import { calcularProgreso } from "../../../server/dominios/candidato";
 import { verificarOrigen } from "../../../server/nucleo";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { LoQueRecibe, PreguntaSiNo } from "../../features/postulaciones/Revision";
-import { subirVideo } from "../../features/postulaciones/video";
+import { SEGUNDOS_DE_VIDEO } from "../../features/postulaciones/video";
 import { EsperaColita } from "../../features/recorrido/Esperas";
+import { subirVideo } from "../../features/video/subirVideo";
 import type { Route } from "./+types/vacante-postularme";
 import {
   buscarVacantesDelCandidato,
@@ -89,8 +90,10 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
 const MUY_SEGUIDO =
   "Vas muy rápido y esta postulación no se envió. Espera un minuto y vuelve a tocar el botón.";
-const SIN_SUBIR =
-  "No pude subir tu video y tu postulación no se envió. Revisa tu internet y vuelve a tocar el botón; no tienes que grabarlo otra vez.";
+
+const FALTA_VIDEO = "Graba tu video para enviar tu postulación.";
+const NO_SE_PIERDE =
+  "Tu postulación no se envió; al volver a tocar el botón se manda este mismo video.";
 
 export default function Postularme({ loaderData, actionData }: Route.ComponentProps) {
   const { id, titulo, empresaNombre, cuentaGeneral, preguntas, pideVideo } = loaderData;
@@ -102,17 +105,17 @@ export default function Postularme({ loaderData, actionData }: Route.ComponentPr
 
   const video = useRef<Blob | null>(null);
   /** El que ya se subió: si el envío falla por otra cosa, no se sube dos veces. */
-  const subido = useRef<{ video: Blob; uid: string } | null>(null);
+  const subido = useRef<Blob | null>(null);
   const seccionVideo = useRef<HTMLElement>(null);
   const [subiendo, setSubiendo] = useState<number | null>(null);
-  const [avisoVideo, setAvisoVideo] = useState<"falta" | "sin_subir" | null>(null);
+  const [avisoVideo, setAvisoVideo] = useState<string | null>(null);
   // La grabadora solo existe en el navegador.
   const [enNavegador, setEnNavegador] = useState(false);
   useEffect(() => setEnNavegador(true), []);
   useEffect(() => {
     if (rechazo !== "falta_video") return;
     subido.current = null;
-    setAvisoVideo("falta");
+    setAvisoVideo(FALTA_VIDEO);
   }, [rechazo]);
 
   async function alEnviar(e: FormEvent<HTMLFormElement>) {
@@ -122,23 +125,23 @@ export default function Postularme({ loaderData, actionData }: Route.ComponentPr
     const datos = new FormData(e.currentTarget);
     const listo = video.current;
     if (!listo) {
-      setAvisoVideo("falta");
+      setAvisoVideo(FALTA_VIDEO);
       seccionVideo.current?.scrollIntoView({ block: "center" });
       return;
     }
     setAvisoVideo(null);
-    if (subido.current?.video !== listo) {
+    if (subido.current !== listo) {
       setSubiendo(0);
-      try {
-        subido.current = { video: listo, uid: await subirVideo(id, listo, setSubiendo) };
-      } catch {
-        setAvisoVideo("sin_subir");
+      const r = await subirVideo({ vacanteId: id, video: listo, alAvanzar: setSubiendo });
+      setSubiendo(null);
+      if (!r.ok) {
+        // Lo grabado se queda en la pantalla: con internet otra vez, solo hay que volver a tocar.
+        const sigue = r.motivo === "sin_conexion" ? ` ${NO_SE_PIERDE}` : "";
+        setAvisoVideo(`${r.mensaje}${sigue}`);
         return;
-      } finally {
-        setSubiendo(null);
       }
+      subido.current = listo;
     }
-    datos.set("video", subido.current.uid);
     enviar(datos, { method: "post" });
   }
 
@@ -148,9 +151,7 @@ export default function Postularme({ loaderData, actionData }: Route.ComponentPr
       ? "Contesta todas las preguntas para enviar tu postulación."
       : rechazo === "muy_seguido"
         ? MUY_SEGUIDO
-        : avisoVideo === "sin_subir"
-          ? SIN_SUBIR
-          : error;
+        : error;
   return (
     <MarcoCandidato>
       <Link to={`/candidato/vacantes/${id}`} className="self-start text-sky-600 hover:underline">
@@ -203,9 +204,7 @@ export default function Postularme({ loaderData, actionData }: Route.ComponentPr
                 />
               </Suspense>
             )}
-            {avisoVideo === "falta" && (
-              <Aviso tono="error">Graba tu video para enviar tu postulación.</Aviso>
-            )}
+            {avisoVideo && <Aviso tono="error">{avisoVideo}</Aviso>}
           </section>
         )}
 

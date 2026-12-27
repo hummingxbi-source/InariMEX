@@ -47,7 +47,7 @@ describe("enviarPostulacion", () => {
   it("sin preguntas, un toque basta", async () => {
     const r = (await enviar({})) as Response;
     expect(r.headers.get("Location")).toBe("/candidato/postulaciones/p9?nueva=1");
-    expect(base.postular).toHaveBeenCalledWith({}, base.vacantes[0], [], null);
+    expect(base.postular).toHaveBeenCalledWith({}, base.vacantes[0], []);
   });
 
   it("con preguntas y desde el detalle, lleva a contestarlas sin enviar nada", async () => {
@@ -71,12 +71,9 @@ describe("enviarPostulacion", () => {
   it("con todas contestadas, las manda", async () => {
     base.preguntas = [{ id: "a", texto: "¿Tienes cédula?" }];
     await enviar({ revision: "1", [campoDeRespuesta("a")]: "no" });
-    expect(base.postular).toHaveBeenCalledWith(
-      {},
-      base.vacantes[0],
-      [{ preguntaId: "a", respuesta: false }],
-      null,
-    );
+    expect(base.postular).toHaveBeenCalledWith({}, base.vacantes[0], [
+      { preguntaId: "a", respuesta: false },
+    ]);
   });
 
   it("si la empresa cambió sus preguntas mientras tanto, regresa a contestarlas", async () => {
@@ -97,13 +94,18 @@ describe("enviarPostulacion", () => {
     });
   });
 
-  it.each([
-    ["a".repeat(32), "a".repeat(32)],
-    ["../otro", null],
-  ])("el video %s llega como %s", async (video, esperado) => {
+  it("con el video arriba se envía, y el navegador no dice cuál es (D-129)", async () => {
     base.vacantes = [{ id: "v1", pideVideo: true }];
-    await enviar({ revision: "1", video });
-    expect(base.postular).toHaveBeenCalledWith({}, base.vacantes[0], [], esperado);
+    await enviar({ revision: "1", video: "a".repeat(32) });
+    expect(base.postular).toHaveBeenCalledExactlyOnceWith({}, base.vacantes[0], []);
+  });
+
+  it("si la base no encuentra el video, lo explica sin salir de la revisión", async () => {
+    base.vacantes = [{ id: "v1", pideVideo: true }];
+    base.postular.mockResolvedValue({ tipo: "falta_video" });
+    const r = (await enviar({ revision: "1" })) as { data: unknown; init: ResponseInit };
+    expect(r.init.status).toBe(409);
+    expect(r.data).toEqual({ rechazo: "falta_video", espera: null });
   });
 
   it("una vacante que ya no se ve no se manda a la base", async () => {

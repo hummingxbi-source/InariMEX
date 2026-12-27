@@ -31,7 +31,8 @@ export async function action({ params, context }: Route.ActionArgs) {
 
 export default function Baja({ loaderData, actionData }: Route.ComponentProps) {
   const enviando = useNavigation().state === "submitting";
-  const enlace = "text-sky-600 underline-offset-4 hover:underline";
+  const enlace =
+    "inline-flex min-h-11 items-center text-sky-600 underline-offset-4 hover:underline";
 
   if (actionData?.listo) {
     return (
