@@ -30,6 +30,7 @@ function preparar({
     situacion: vi.fn(async () => "si" as const),
     correo: vi.fn(async () => "ana@prueba.test"),
     correoPorConfirmar: vi.fn(async (): Promise<string | null> => "nueva@prueba.test"),
+    misDatos: vi.fn(async () => [{ titulo: "Tu cuenta", filas: [{ Nombre: "Ana" }] }]),
     borrarFoto: vi.fn(async () => {
       pasos.push("foto");
     }),
@@ -43,11 +44,18 @@ function preparar({
   const cambiarContrasena = vi.fn(async () => cambio);
   const pedirCambioDeCorreo = vi.fn(async () => pedido);
   const confirmarCambioDeCorreo = vi.fn(async () => codigo);
+  const cerrarSesion = vi.fn(async () => {});
   const limitar = vi.fn(async () => {});
   const servicio = crearServicioCuenta({
     sesion: { usuarioId: ID_ANA, rol, recordar: true },
     repo,
-    auth: { entrarConContrasena, cambiarContrasena, pedirCambioDeCorreo, confirmarCambioDeCorreo },
+    auth: {
+      cerrarSesion,
+      entrarConContrasena,
+      cambiarContrasena,
+      pedirCambioDeCorreo,
+      confirmarCambioDeCorreo,
+    },
     limitar,
   });
   return {
@@ -58,6 +66,7 @@ function preparar({
     cambiarContrasena,
     pedirCambioDeCorreo,
     confirmarCambioDeCorreo,
+    cerrarSesion,
     limitar,
   };
 }
@@ -164,6 +173,23 @@ describe("cambiar el correo", () => {
       servicio.confirmarCodigoDeCorreo({ buzon: "nuevo", codigo: "123456" }),
     ).rejects.toBeInstanceOf(EntradaInvalida);
     expect(confirmarCambioDeCorreo).not.toHaveBeenCalled();
+  });
+});
+
+describe("descargar mis datos", () => {
+  it("comprueba la contraseña, no deja otra sesión abierta y arma el archivo", async () => {
+    const { servicio, entrarConContrasena, cerrarSesion } = preparar();
+    expect(await servicio.descargarDatos({ contrasena: "una-clave" })).toContain("Nombre: Ana");
+    expect(entrarConContrasena).toHaveBeenCalledWith("ana@prueba.test", "una-clave");
+    expect(cerrarSesion).toHaveBeenCalledOnce();
+  });
+
+  it("con otra contraseña no lee nada", async () => {
+    const { servicio, repo } = preparar({ entrada: { ok: false, motivo: "credenciales" } });
+    await expect(servicio.descargarDatos({ contrasena: "x" })).rejects.toBeInstanceOf(
+      EntradaInvalida,
+    );
+    expect(repo.misDatos).not.toHaveBeenCalled();
   });
 });
 

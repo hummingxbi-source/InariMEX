@@ -120,6 +120,10 @@ export const esquemaCodigoDeCorreo = z.object({
   codigo: codigoDe6,
 });
 
+/** RF-06: descargar mis datos. */
+export const esquemaDescargarDatos = esquemaBorrarCuenta.pick({ contrasena: true });
+
+export type DatosDescargar = z.infer<typeof esquemaDescargarDatos>;
 export type DatosCambiarCorreo = z.infer<typeof esquemaCambiarCorreo>;
 export type DatosCodigoDeCorreo = z.infer<typeof esquemaCodigoDeCorreo>;
 export type DatosCambiarContrasena = z.infer<typeof esquemaCambiarContrasena>;

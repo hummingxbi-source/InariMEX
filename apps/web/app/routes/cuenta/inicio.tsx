@@ -55,6 +55,11 @@ const OPCIONES = [
     detalle: "Los importantes sobre tu cuenta llegan siempre.",
   },
   {
+    a: "/cuenta/datos",
+    titulo: "Descargar mis datos",
+    detalle: "Un archivo con tu cuenta y lo que has hecho aquí.",
+  },
+  {
     a: "/cuenta/borrar",
     titulo: "Borrar mi cuenta",
     detalle: "Se borran tus datos y no se pueden recuperar.",

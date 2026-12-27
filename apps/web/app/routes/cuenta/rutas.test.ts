@@ -4,6 +4,8 @@ import { entornoDePrueba, tokensDe } from "../../../server/nucleo/pruebas/apoyo"
 import { action, loader } from "./borrar";
 import * as contrasena from "./contrasena";
 import * as correo from "./correo";
+import * as datos from "./datos";
+import * as archivo from "./datos-archivo";
 import * as inicio from "./inicio";
 
 // Quién llega a borrar su cuenta y qué se rechaza. Ninguna de estas pruebas llega a la base.
@@ -64,6 +66,7 @@ describe.each([
   ["/cuenta", inicio.loader],
   ["/cuenta/correo", correo.loader],
   ["/cuenta/contrasena", contrasena.loader],
+  ["/cuenta/datos", datos.loader],
 ])("%s", (ruta, cargar) => {
   it.each([
     ["sin sesión", undefined, `/entrar?siguiente=${encodeURIComponent(ruta)}`],
@@ -117,5 +120,22 @@ describe("cambiar el correo", () => {
       data: { campos: { [campo]: expect.any(String) } },
       init: { status: 400 },
     });
+  });
+});
+
+describe("descargar mis datos", () => {
+  const pedir = async (rol?: "candidato" | "admin", cuerpo = {}, origen = ORIGEN) =>
+    archivo
+      .action(await argumentos(rol, cuerpo, origen, "/cuenta/datos/archivo"))
+      .catch((e: unknown) => e) as Promise<Response>;
+
+  it.each([
+    ["sin contraseña", "candidato" as const, ORIGEN, "/cuenta/datos?error=contrasena"],
+    ["desde otro sitio", "candidato" as const, "https://malo.test", "/cuenta/datos?error=fallo"],
+    ["un administrador", "admin" as const, ORIGEN, "/admin"],
+  ])("%s no hay archivo", async (_, rol, origen, destino) => {
+    const r = await pedir(rol, { contrasena: "" }, origen);
+    expect(r.headers.get("Location")).toBe(destino);
+    expect(r.headers.get("Content-Disposition")).toBeNull();
   });
 });

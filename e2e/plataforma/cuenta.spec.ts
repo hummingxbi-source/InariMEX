@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { otroDispositivo } from "../apoyo/base";
 import { codigoDelCorreo } from "../apoyo/correo";
 import { entrar, expect, test } from "../apoyo/prueba";
@@ -61,4 +62,20 @@ test("cambiar el correo con un código en cada buzón", async ({ page, cuentas }
   await expect(page.getByText("El correo o la contraseña no coinciden")).toBeVisible();
   await entrar(page, nueva, "/cuenta");
   await expect(page).toHaveURL("/cuenta");
+});
+
+test("descargar mis datos", async ({ page, cuentas }) => {
+  const cuenta = await cuentas.crear("candidato");
+  await entrar(page, cuenta, "/cuenta/datos");
+  const boton = page.getByRole("button", { name: "Descargar mis datos" });
+  await page.getByLabel("Tu contraseña").fill("esta-no-es-la-buena");
+  await boton.click();
+  await expect(page.getByText("Esa no es tu contraseña. Vuelve a intentar")).toBeVisible();
+
+  await page.getByLabel("Tu contraseña").fill(cuenta.contrasena);
+  const [descarga] = await Promise.all([page.waitForEvent("download"), boton.click()]);
+  expect(descarga.suggestedFilename()).toBe("mis-datos-inarimex.txt");
+  const texto = await readFile(await descarga.path(), "utf8");
+  expect(texto).toContain(`Correo: ${cuenta.correo}`);
+  expect(texto).toContain("TUS POSTULACIONES\r\n  Nada guardado.");
 });

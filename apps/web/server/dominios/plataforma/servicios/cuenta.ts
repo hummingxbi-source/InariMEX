@@ -3,6 +3,7 @@ import type {
   DatosCambiarContrasena,
   DatosCambiarCorreo,
   DatosCodigoDeCorreo,
+  DatosDescargar,
 } from "@inarimex/esquemas";
 import {
   DemasiadasPeticiones,
@@ -13,13 +14,18 @@ import {
 import type { RepositorioAuth } from "../repositorios/auth";
 import type { RepositorioCuenta } from "../repositorios/cuenta";
 import { MENSAJES_ACCESO } from "./acceso";
+import { escribirMisDatos } from "./mis-datos";
 
 export type DependenciasCuenta = {
   sesion: Pick<Sesion, "usuarioId" | "rol" | "recordar">;
   repo: RepositorioCuenta;
   auth: Pick<
     RepositorioAuth,
-    "entrarConContrasena" | "cambiarContrasena" | "pedirCambioDeCorreo" | "confirmarCambioDeCorreo"
+    | "entrarConContrasena"
+    | "cerrarSesion"
+    | "cambiarContrasena"
+    | "pedirCambioDeCorreo"
+    | "confirmarCambioDeCorreo"
   >;
   limitar: (clave: string) => Promise<void>;
 };
@@ -28,6 +34,18 @@ const NO_ES_TU_CONTRASENA = "Esa no es tu contraseña. Vuelve a intentar";
 const UNICO_DUENO = "Antes de borrar tu cuenta, deja a otra persona como dueña de la empresa.";
 
 export function crearServicioCuenta({ sesion, repo, auth, limitar }: DependenciasCuenta) {
+  /** Pide la contraseña otra vez: una sesión abierta en un celular prestado no basta. */
+  async function comprobarContrasena(contrasena: string): Promise<void> {
+    await limitar(`usuario:${sesion.usuarioId}`);
+    const entrada = await auth.entrarConContrasena(await repo.correo(), contrasena);
+    if (entrada.ok) return auth.cerrarSesion(entrada.tokens.access_token);
+    if (entrada.motivo === "credenciales") {
+      throw new EntradaInvalida({ contrasena: NO_ES_TU_CONTRASENA });
+    }
+    if (entrada.motivo === "limite") throw new DemasiadasPeticiones(60);
+    throw new Error("No se pudo comprobar la contraseña");
+  }
+
   return {
     situacion: () => repo.situacion(),
     correo: () => repo.correo(),
@@ -94,17 +112,14 @@ export function crearServicioCuenta({ sesion, repo, auth, limitar }: Dependencia
       return nueva;
     },
 
-    /** Pide la contraseña otra vez: una sesión abierta en un celular prestado no basta. */
+    /** El archivo con todo lo suyo. */
+    async descargarDatos({ contrasena }: DatosDescargar): Promise<string> {
+      await comprobarContrasena(contrasena);
+      return escribirMisDatos(await repo.misDatos());
+    },
+
     async borrar({ contrasena }: DatosBorrarCuenta): Promise<void> {
-      await limitar(`usuario:${sesion.usuarioId}`);
-      const entrada = await auth.entrarConContrasena(await repo.correo(), contrasena);
-      if (!entrada.ok) {
-        if (entrada.motivo === "credenciales") {
-          throw new EntradaInvalida({ contrasena: NO_ES_TU_CONTRASENA });
-        }
-        if (entrada.motivo === "limite") throw new DemasiadasPeticiones(60);
-        throw new Error("No se pudo comprobar la contraseña");
-      }
+      await comprobarContrasena(contrasena);
       // Se revisa antes de tocar la foto; la base lo repite al borrar.
       if ((await repo.situacion()) === "unico_dueno") {
         throw new EntradaInvalida({ formulario: UNICO_DUENO });
