@@ -4,7 +4,7 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 // Lo que una pantalla usa de `server/` viaja completo al navegador: React Router solo quita lo que
-// usan `loader`, `action` y `headers`. En /entrar, un solo texto metía 65 KB de más (D-115).
+// usan `loader`, `action` y `headers`. En /entrar, un solo texto metía 65 KB de más (D-127).
 //
 // ¿Falló con tu pantalla? Calcula el valor en el loader o la action y mándalo como dato, o pasa la
 // constante a `packages/esquemas`. Los tipos (`import type`) no pesan y sí se pueden usar.

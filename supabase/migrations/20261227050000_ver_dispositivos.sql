@@ -51,7 +51,7 @@ revoke all on function public.mis_sesiones(), public.cerrar_mis_sesiones(uuid)
   from public, anon, authenticated, service_role;
 grant execute on function public.mis_sesiones(), public.cerrar_mis_sesiones(uuid) to authenticated;
 
--- Igual que en 20261224010000, más el paso que cierra la sesión anterior del mismo navegador.
+-- Igual que en 20261227040000, más el paso que cierra la sesión anterior del mismo navegador.
 create or replace function public.registrar_dispositivo(p_huella text, p_nombre text)
 returns void
 language plpgsql

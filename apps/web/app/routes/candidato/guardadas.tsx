@@ -14,7 +14,7 @@ import {
 } from "./acceso.server";
 
 // RF-37 · Guardadas: las vacantes con corazón, de la más reciente a la más vieja. Las que ya
-// cerraron no se pueden leer (política de B), así que solo se cuentan.
+// cerraron o están en pausa no se pueden leer (política de B), así que solo se cuentan.
 
 export function meta() {
   return [{ title: "Guardadas · InariMex" }];
@@ -67,7 +67,7 @@ export default function Guardadas({ loaderData }: Route.ComponentProps) {
         <div className="flex flex-col gap-4">
           <ZorroDice>
             {cerradas > 0
-              ? "Las vacantes que guardaste ya cerraron. Toca el corazón en otras para tenerlas aquí."
+              ? "Las vacantes que guardaste cerraron o están en pausa. Toca el corazón en otras para tenerlas aquí."
               : "Todavía no guardas ninguna. Toca el corazón en una vacante y la tienes aquí."}
           </ZorroDice>
           <Link to="/candidato/vacantes" className={clasesBoton("principal", true)}>
@@ -86,8 +86,8 @@ export default function Guardadas({ loaderData }: Route.ComponentProps) {
           {cerradas > 0 && (
             <p className="text-sm text-ink-muted">
               {cerradas === 1
-                ? "1 vacante que guardaste ya cerró."
-                : `${cerradas} vacantes que guardaste ya cerraron.`}
+                ? "1 vacante que guardaste cerró o está en pausa."
+                : `${cerradas} vacantes que guardaste cerraron o están en pausa.`}
             </p>
           )}
         </>

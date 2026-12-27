@@ -1,12 +1,14 @@
-import type { DatosMoverPostulante } from "@inarimex/esquemas";
+import type { DatosDescartar, DatosMoverPostulante, MotivoDescarte } from "@inarimex/esquemas";
 import { EntradaInvalida, NoEncontrado } from "../../../nucleo";
 import { mesesEntre, type RepositorioPostulantes } from "../repositorios/postulantes";
 import type {
   ContactoDePostulante,
   CvDePostulante,
   EstadoPostulacion,
+  NotaInterna,
   PasoDelProceso,
   Postulante,
+  RespuestaDescarte,
   Vacante,
 } from "../tipos";
 
@@ -87,6 +89,12 @@ export type DetallePostulante = {
   contacto: ContactoDePostulante | null;
   historial: PasoDelProceso[];
   siguientes: Siguientes;
+  /** RN-15: si cumple las preguntas de descarte y qué contestó (RF-41). */
+  descarte: { cumple: boolean | null; respuestas: RespuestaDescarte[] };
+  /** Id del video en Stream desde "En revisión" (RF-41), o null. */
+  videoUid: string | null;
+  /** Notas internas del equipo (RF-41). */
+  notas: NotaInterna[];
 };
 
 export function crearServicioPostulantes({ repo, vacantePropia }: DependenciasPostulantes) {
@@ -130,10 +138,13 @@ export function crearServicioPostulantes({ repo, vacantePropia }: DependenciasPo
         const r = await repo.cambiarEstado(p.postulacionId, "vista", null);
         if (r.ok) estado = "vista";
       }
-      const [cv, contacto, historial] = await Promise.all([
+      const [cv, contacto, historial, descarte, videoUid, notas] = await Promise.all([
         repo.cv(p.postulacionId),
         repo.contacto(p.postulacionId),
         repo.historial(p.postulacionId),
+        repo.descarte(vacante.id, p.candidatoId),
+        repo.video(p.postulacionId),
+        repo.notas(p.postulacionId, usuarioId),
       ]);
       if (!cv) throw new NoEncontrado();
       return {
@@ -157,6 +168,9 @@ export function crearServicioPostulantes({ repo, vacantePropia }: DependenciasPo
         contacto,
         historial,
         siguientes: siguientes(estado),
+        descarte,
+        videoUid,
+        notas,
       };
     },
 
@@ -201,6 +215,91 @@ export function crearServicioPostulantes({ repo, vacantePropia }: DependenciasPo
         });
       }
       throw new NoEncontrado();
+    },
+
+    /**
+     * Descartar a un postulante (RF-42): lo pasa a "descartado" con la nota que verá el candidato y,
+     * aparte, guarda el motivo interno (opcional, lista cerrada; el candidato no lo ve).
+     */
+    async descartar(
+      usuarioId: string,
+      vacanteId: string,
+      postulacionId: string,
+      datos: DatosDescartar,
+    ): Promise<void> {
+      const { p } = await propia(usuarioId, vacanteId, postulacionId);
+      if (!siguientes(p.estado).puedeDescartar) {
+        throw new EntradaInvalida({
+          formulario:
+            "Ya no se puede descartar a esta persona. Recarga para ver cómo va el proceso.",
+        });
+      }
+      const r = await repo.cambiarEstado(p.postulacionId, "descartado", datos.nota);
+      if (!r.ok) {
+        if (r.motivo === "solo_lectura") {
+          throw new EntradaInvalida({
+            formulario: "Tu plan terminó. Puedes ver a tus postulantes, pero ya no moverlos.",
+          });
+        }
+        throw new EntradaInvalida({
+          formulario: "Ese cambio ya no se puede hacer. Recarga para ver cómo va el proceso.",
+        });
+      }
+      if (datos.motivo) await repo.guardarMotivoDescarte(p.postulacionId, datos.motivo);
+    },
+
+    /** Mover a varios a la vez (RF-42). Devuelve cuántos sí se movieron. */
+    async moverVarios(
+      usuarioId: string,
+      vacanteId: string,
+      postulacionIds: string[],
+      datos:
+        | { a: Exclude<DatosMoverPostulante["a"], "descartado">; motivo?: MotivoDescarte }
+        | DatosDescartar,
+    ): Promise<{ movidos: number; total: number }> {
+      await vacantePropia(usuarioId, vacanteId);
+      const esDescarte = "motivo" in datos && !("a" in datos);
+      let movidos = 0;
+      for (const id of [...new Set(postulacionIds)].slice(0, 100)) {
+        const p = await repo.obtener(id);
+        if (!p || p.vacanteId !== vacanteId) continue;
+        if (esDescarte) {
+          if (!siguientes(p.estado).puedeDescartar) continue;
+          const d = datos as DatosDescartar;
+          const r = await repo.cambiarEstado(id, "descartado", d.nota);
+          if (!r.ok) continue;
+          if (d.motivo) await repo.guardarMotivoDescarte(id, d.motivo);
+        } else {
+          const avance = (datos as { a: Exclude<DatosMoverPostulante["a"], "descartado"> }).a;
+          if (siguientes(p.estado).avanzar !== avance) continue;
+          const r = await repo.cambiarEstado(id, avance, null);
+          if (!r.ok) continue;
+        }
+        movidos += 1;
+      }
+      return { movidos, total: postulacionIds.length };
+    },
+
+    /** Nota interna del equipo (RF-41). */
+    async agregarNota(
+      usuarioId: string,
+      vacanteId: string,
+      postulacionId: string,
+      texto: string,
+    ): Promise<void> {
+      const { p } = await propia(usuarioId, vacanteId, postulacionId);
+      await repo.agregarNota(p.postulacionId, texto);
+    },
+
+    async borrarNota(
+      usuarioId: string,
+      vacanteId: string,
+      postulacionId: string,
+      notaId: string,
+    ): Promise<void> {
+      await propia(usuarioId, vacanteId, postulacionId);
+      const ok = await repo.borrarNota(notaId);
+      if (!ok) throw new NoEncontrado();
     },
   };
 }

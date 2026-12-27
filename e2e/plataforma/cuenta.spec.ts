@@ -102,7 +102,7 @@ test("un correo que rebota se avisa en la cuenta y se puede reintentar", async (
   await expect(page).toHaveURL("/cuenta");
   await expect(page.getByText("Tu buzón me regresó un correo.")).toBeVisible();
   const problemas = await problemasDeAccesibilidad(page);
-  // El logo es de A y ya tiene su pedido (D-116).
+  // El logo es de A y ya tiene su pedido (D-128).
   expect(problemas.filter((p) => !p.includes("Ir a mi inicio"))).toEqual([]);
   await page.getByRole("button", { name: "Volver a escribirme" }).click();
   await expect(page.getByText("Listo, vuelvo a escribirte a este correo.")).toBeVisible();
