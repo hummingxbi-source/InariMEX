@@ -2,6 +2,7 @@
 export * from "./acceso";
 export * from "./busqueda";
 export * from "./candidato";
+export * from "./candidato-sector";
 export * from "./comunes";
 export * from "./empresa";
 export * from "./plataforma";

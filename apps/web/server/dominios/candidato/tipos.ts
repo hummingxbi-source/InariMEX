@@ -1,4 +1,5 @@
 import type {
+  CamposSectorCv,
   DatosCertificacion,
   DatosCvPuesto,
   DatosExperiencia,
@@ -32,6 +33,9 @@ export type Cv = {
   correo: string | null;
   celular: string | null;
   municipio: string | null;
+  /** Solo para calcular la distancia (RF-108). La empresa no los ve ni salen en el CV impreso. */
+  codigoPostal: string | null;
+  colonia: string | null;
   sector: Sector | null;
   puestoDeseado: string | null;
   tieneFoto: boolean;
@@ -46,6 +50,8 @@ export type Cv = {
   habilidades: string[];
   idiomas: string[];
   resumen: string | null;
+  /** Lo propio de su sector (D-134). Nulo si todavía no elige sector. */
+  camposSector: CamposSectorCv | null;
   diseno: Diseno;
   visible: boolean;
   experiencias: Experiencia[];
@@ -56,7 +62,16 @@ export type Cv = {
 export type CamposPerfil = Partial<
   Pick<
     Cv,
-    "celular" | "municipio" | "sector" | "puestoDeseado" | "sinExperiencia" | "diseno" | "visible"
+    | "celular"
+    | "municipio"
+    | "codigoPostal"
+    | "colonia"
+    | "sector"
+    | "puestoDeseado"
+    | "sinExperiencia"
+    | "camposSector"
+    | "diseno"
+    | "visible"
   >
 > &
   Partial<DatosCvPuesto>;
@@ -101,4 +116,17 @@ export type EventoPostulacion = {
   nota: string | null;
   porEmpresa: boolean;
   fecha: string;
+};
+
+/** La empresa y la sucursal de una vacante, tal como las guarda B (D-061). */
+export type DatosDeLaEmpresa = {
+  nombreComercial: string;
+  /** "Neza". null mientras la empresa tiene un solo local. */
+  nombreCorto: string | null;
+  /** "Señor Frog's", cuando la sucursal no se llama como la organización. */
+  nombrePropio: string | null;
+  domicilio: string | null;
+  verificada: boolean;
+  /** Luis ya revisó el domicilio de esa sucursal (RN-28). */
+  domicilioVerificado: boolean;
 };

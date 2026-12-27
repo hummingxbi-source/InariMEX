@@ -8,7 +8,7 @@
 --   * Notas internas, motivos de descarte y ternas: son de la empresa o de InariMex. Tampoco si
 --     cumplió las preguntas de la vacante (D-041).
 --   * Quién abrió su CV: hoy no se le enseña en la app.
--- ¿Tabla nueva con datos de personas? 56_descargar_mis_datos.test.sql pide decidir si va aquí.
+-- ¿Tabla nueva con datos de personas? 64_descargar_mis_datos.test.sql pide decidir si va aquí.
 create function public.mis_datos()
 returns json
 language plpgsql
@@ -40,14 +40,21 @@ begin
     union all
     select 3, 'candidato', 'Tu CV', (select json_agg(t) from (
       select c.puesto_deseado as "Puesto que buscas", c.sector as "Sector", c.municipio as "Municipio",
-             k.celular as "Celular", c.resumen as "Sobre ti", c.sueldo_min as "Sueldo desde", c.sueldo_max as "Sueldo hasta",
+             d.codigo_postal as "Código postal", d.colonia as "Colonia", k.celular as "Celular", c.resumen as "Sobre ti", c.sueldo_min as "Sueldo desde", c.sueldo_max as "Sueldo hasta",
              (select array_agg(replace(x, '_', ' ')) from unnest(c.turnos) x) as "Turnos",
              replace(c.disponibilidad, '_', ' ') as "Cuándo puedes empezar",
              c.traslado_min as "Minutos de traslado", c.habilidades as "Habilidades", c.idiomas as "Idiomas",
+             (select array_agg(replace(x, '_', ' ')) from jsonb_array_elements_text(coalesce(c.campos_sector -> 'esquemaGuardia', '[]')) x) as "Guardias",
+             (select array_agg(replace(x, '_', ' ')) from jsonb_array_elements_text(coalesce(c.campos_sector -> 'area', '[]')) x) as "Áreas",
+             (c.campos_sector ->> 'apertura')::boolean as "Puedes abrir", (c.campos_sector ->> 'cierre')::boolean as "Puedes cerrar",
+             (c.campos_sector ->> 'turnoPartido')::boolean as "Turno partido",
+             (select array_agg(replace(x, '_', ' ')) from jsonb_array_elements_text(coalesce(c.campos_sector -> 'nivel', '[]')) x) as "Niveles", (select array_agg(replace(x, '_', ' ')) from jsonb_array_elements_text(coalesce(c.campos_sector -> 'materia', '[]')) x) as "Materias",
+             c.campos_sector ->> 'horasLibres' as "Horas libres a la semana",
              c.sin_experiencia as "Sin experiencia", c.visible as "Las empresas te pueden encontrar",
              c.foto_path is not null as "Tienes foto guardada",
              (c.actualizado_en at time zone zona)::date as "Último cambio"
         from public.candidatos c left join public.candidato_contacto k on k.candidato_id = c.perfil_id
+        left join public.candidato_ubicacion d on d.candidato_id = c.perfil_id
        where c.perfil_id = yo) t)
     union all
     select 4, 'candidato', 'Tu experiencia', (select json_agg(t) from (
@@ -120,6 +127,27 @@ begin
     select 15, null, 'Correos que elegiste', (select json_agg(t) from (
       select a.categoria as "Correos de", a.frecuencia as "Cada cuándo"
         from public.preferencias_aviso a where a.perfil_id = yo order by a.categoria) t)
+    union all
+    select 17, 'candidato', 'Tus mensajes con empresas', (select json_agg(t) from (
+      select v.titulo as "Vacante", o.nombre_comercial as "Empresa",
+             case x.autor_rol when 'candidato' then 'tú' else 'la empresa' end as "Quién escribió",
+             (x.creado_en at time zone zona)::date as "Fecha", x.texto as "Mensaje"
+        from public.mensajes x
+        join public.postulaciones p on p.id = x.postulacion_id
+        join public.vacantes v on v.id = p.vacante_id
+        join public.organizaciones o on o.id = p.organizacion_id
+       where p.candidato_id = yo order by p.creado_en desc, x.creado_en, x.id) t)
+    union all
+    select 18, 'empresa', 'Mensajes que escribiste', (select json_agg(t) from (
+      select v.titulo as "Vacante", (x.creado_en at time zone zona)::date as "Fecha", x.texto as "Mensaje"
+        from public.mensajes x
+        join public.postulaciones p on p.id = x.postulacion_id
+        join public.vacantes v on v.id = p.vacante_id
+       where x.autor_id = yo order by x.creado_en, x.id) t)
+    union all
+    select 19, 'empresa', 'Respuestas que diste a un reporte', (select json_agg(t) from (
+      select (x.creado_en at time zone zona)::date as "Fecha", x.texto as "Lo que contestaste"
+        from public.reporte_respuestas x where x.creado_por = yo order by x.creado_en, x.id) t)
   )
   select json_agg(json_build_object('titulo', s.titulo, 'filas', coalesce(s.filas, '[]'::json)) order by s.orden)
     into r from secciones s where s.para is null or s.para = mi_rol;
