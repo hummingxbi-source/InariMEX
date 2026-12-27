@@ -1,7 +1,9 @@
-import { clasesBoton, unir } from "@inarimex/ui";
+import { Aviso, clasesBoton, unir } from "@inarimex/ui";
 import { data, Link } from "react-router";
 import {
+  describirTasaDeRespuesta,
   servicioDeEquipo,
+  servicioDeEstadisticas,
   servicioDeVacantes,
   servicioDeVerificacion,
 } from "../../../server/dominios/empresa";
@@ -45,6 +47,17 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     const vacantes = await servicioDeVacantes(acceso.sesion, env).listarMias(acceso.usuario.id);
     const { activas, borradores } = resumirVacantes(vacantes);
     const esDueno = empresa.rol === "dueno";
+
+    // Qué tan seguido responde la empresa (EMPRESA-CIERRE 4.5). Solo si ya está verificada y tiene
+    // suficientes postulaciones para que el porcentaje signifique algo.
+    let tasa: { frase: string; respondeMayoria: boolean } | null = null;
+    if (empresa.estadoVerificacion === "verificada") {
+      const t = await servicioDeEstadisticas(acceso.sesion, env).tasaDeRespuesta();
+      if (t) {
+        const d = describirTasaDeRespuesta(t);
+        if (d.suficiente) tasa = { frase: d.frase, respondeMayoria: d.respondeMayoria };
+      }
+    }
 
     // Lo que le falta a una empresa que todavía se registra (solo lo ve el dueño).
     let pasos: PasoInicial[] | null = null;
@@ -102,6 +115,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         esDueno,
         pasos,
         motivo,
+        tasa,
         pidenEntrar: await servicioDeEquipo(acceso.sesion, env).solicitudesPendientes(empresa),
         avanceGuardado: parametros.get("avance") === "guardado",
         activas: activas.slice(0, EN_INICIO),
@@ -167,6 +181,12 @@ export default function InicioEmpresa({ loaderData: d }: Route.ComponentProps) {
         </>
       ) : (
         <EstadoEmpresa estado={d.estado} esDueno={d.esDueno} />
+      )}
+
+      {d.tasa && (
+        <Aviso tono={d.tasa.respondeMayoria ? "exito" : "info"} titulo="Qué tan rápido respondes">
+          {d.tasa.frase}
+        </Aviso>
       )}
 
       <section className="flex flex-col gap-3">

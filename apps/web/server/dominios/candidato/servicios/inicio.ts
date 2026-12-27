@@ -23,7 +23,8 @@ export function elegirParaInicio<V extends VacanteConCoincidencia>(
   vacantes: V[],
   yaPostuladas: ReadonlySet<string>,
 ): SeleccionDeInicio<V> {
-  // A una vacante solo se postula una vez (RN-17): recomendarla de nuevo no lleva a nada.
+  // Con una postulación activa no hay nada que hacer ahí, y la que retiró ya la descartó: aunque
+  // pueda volver (RN-17, D-130), no se le recomienda de nuevo.
   const abiertas = vacantes.filter((v) => !yaPostuladas.has(v.id));
   const [principal = null, ...resto] = abiertas;
   return { principal, siguientes: resto.slice(0, MAXIMO_EN_LISTA), total: abiertas.length };

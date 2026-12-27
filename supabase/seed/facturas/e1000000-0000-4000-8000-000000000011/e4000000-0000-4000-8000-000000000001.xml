@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Factura de EJEMPLO para datos semilla de InariMex. No es un CFDI real ni de una empresa real
+     (CONTRIBUTING 7.7). Solo sirve para probar la descarga en /empresa/pagos. -->
+<Comprobante Version="4.0" TipoDeComprobante="I" Moneda="MXN" SubTotal="999.00" Total="1158.84" UsoCFDI="G03">
+  <Emisor Rfc="EJEMPLO010101AAA" Nombre="Emisor de Ejemplo" />
+  <Receptor Rfc="HFJ010101AA1" Nombre="Hospital Ficticio Jardin de Prueba SA de CV" UsoCFDI="G03" />
+  <Conceptos>
+    <Concepto Descripcion="Plan InariMex (ejemplo)" Importe="999.00" />
+  </Conceptos>
+</Comprobante>

@@ -1,11 +1,14 @@
-import { esquemaFiltrosVacantes } from "@inarimex/esquemas";
-import { clasesBoton, Tarjeta, unir } from "@inarimex/ui";
+import { esquemaFiltrosVacantes, esquemaIdVacante } from "@inarimex/esquemas";
+import { clasesBoton, IconoListo, Tarjeta, unir } from "@inarimex/ui";
+import { useEffect } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { calcularProgreso, type ResultadoPostular } from "../../../server/dominios/candidato";
-import { verificarOrigen } from "../../../server/nucleo";
+import { crearLimite, DemasiadasPeticiones, verificarOrigen } from "../../../server/nucleo";
+import { FichaVacante } from "../../features/busqueda/FichaVacante";
+import { recibePropinas, renglonesDeVacante } from "../../features/busqueda/ficha";
+import { anotarVista } from "../../features/busqueda/vista";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
-import { NOMBRE_GRADO, NOMBRE_TURNO } from "../../features/cv/textos";
-import { EstadoChip } from "../../features/postulaciones/Postulaciones";
+import { EstadoChip, textoDeEspera } from "../../features/postulaciones/Postulaciones";
 import { EsperaColita } from "../../features/recorrido/Esperas";
 import { ZorroDice } from "../../features/recorrido/Zorro";
 import { BotonGuardar } from "../../features/vacantes/Guardar";
@@ -17,15 +20,11 @@ import {
   urlDeLogo,
 } from "../../features/vacantes/Marca";
 import { enQueCoincides, PorQueVaContigo } from "../../features/vacantes/ParaTi";
-import {
-  NOMBRE_CONTRATO,
-  NOMBRE_EXPERIENCIA,
-  NOMBRE_PRESTACION,
-  rangoDeSueldo,
-} from "../../features/vacantes/textos";
 import type { Route } from "./+types/vacante";
 import {
+  alAbrirVacante,
   buscarVacantesDelCandidato,
+  empresaDeLaVacante,
   encabezadosPrivados,
   entrarComoCandidato,
   errorConEncabezados,
@@ -33,7 +32,8 @@ import {
   postulacionesDelCandidato,
 } from "./acceso.server";
 
-// RF-32 · Detalle de una vacante con "Por qué va contigo", y RF-33 · Postularme en un clic.
+// RF-32 · Detalle de una vacante con "Por qué va contigo" y todo lo que publicó la empresa (D-135),
+// y RF-33 · Postularme en un clic. Quien se retiró puede volver a los 2 días (RN-17, D-130).
 // PENDIENTE: preguntas de descarte (RN-15, esperan a B) y video (RN-16, espera a C). Mientras, una
 // vacante que pide video no deja postularse (el zorro lo explica).
 
@@ -50,34 +50,47 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   const todos = esquemaFiltrosVacantes.parse({ sector: "todos" });
   const { cv, vacantes } = await buscarVacantesDelCandidato(request, env, acceso, todos);
   const v = vacantes.find((x) => x.id === params.id);
-  const tuya = await postulacionesDelCandidato(env, acceso).deVacante(params.id);
-  const postulacion = tuya ? { id: tuya.id, estado: tuya.estado } : null;
+  const servicio = postulacionesDelCandidato(env, acceso);
+  const tuya = await servicio.deVacante(params.id);
+  const vuelveDesde = tuya && (await servicio.vuelveDesde(tuya));
+  const postulacion = tuya
+    ? {
+        id: tuya.id,
+        estado: tuya.estado,
+        // RN-17: mientras no pasen los 2 días, cuándo puede volver.
+        espera:
+          vuelveDesde && Date.parse(vuelveDesde) > Date.now() ? textoDeEspera(vuelveDesde) : null,
+      }
+    : null;
   const guardada = (await guardadasDelCandidato(env, acceso).ids()).includes(params.id);
-  // Ya cerró o venció: se explica en vez de mostrar un error.
-  if (!v)
+  // En pausa, cerrada o vencida: se explica en vez de mostrar un error.
+  if (!v) {
+    const enPausa =
+      esquemaIdVacante.safeParse(params.id).success &&
+      (await alAbrirVacante(env, acceso).enPausa(params.id));
     return data(
-      { vacante: null, coincidencia: null, postulacion, cvCompleto: true },
+      { id: params.id, vacante: null, enPausa, coincidencia: null, postulacion, cvCompleto: true },
       { status: 404, headers: acceso.encabezados },
     );
+  }
+  const empresa = await empresaDeLaVacante(env, acceso, v.id);
   return data(
     {
       vacante: {
         titulo: v.titulo,
-        empresaNombre: v.empresaNombre,
-        municipio: v.municipio,
-        direccion: v.direccion,
-        sueldo: rangoDeSueldo(v.sueldoMin, v.sueldoMax),
+        // El color y las iniciales salen de la organización, para que sean los mismos que en las listas.
+        marca: v.empresaNombre,
+        empresaNombre: empresa?.nombre ?? v.empresaNombre,
+        verificada: empresa?.verificada ?? false,
+        domicilioVerificado: empresa?.domicilioVerificado ?? false,
+        cuentaGeneral: empresa?.cuentaGeneral ?? null,
+        renglones: renglonesDeVacante(v, empresa?.domicilio ?? v.direccion),
+        honorarios: v.contrato === "honorarios",
+        propinas: recibePropinas(v),
         sueldoCorto: sueldoCorto(v.sueldoMin, v.sueldoMax),
         logoUrl: urlDeLogo(v.id, v.empresaTieneLogo),
-        turno: v.turno ? NOMBRE_TURNO[v.turno] : null,
-        horario: v.horario,
-        contrato: v.contrato ? NOMBRE_CONTRATO[v.contrato] : null,
-        prestaciones: v.prestaciones.map((p) => NOMBRE_PRESTACION[p]),
         descripcion: v.descripcion,
-        experiencia: NOMBRE_EXPERIENCIA[v.experienciaMinMeses] ?? null,
-        escolaridad: v.escolaridadMin ? NOMBRE_GRADO[v.escolaridadMin] : null,
         habilidades: v.habilidades,
-        plazas: v.plazas,
         pideVideo: v.pideVideo,
       },
       coincidencia: v.coincidencia,
@@ -97,6 +110,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     verificarOrigen(request);
     const acceso = await entrarComoCandidato(request, env);
     encabezados = acceso.encabezados;
+    // Un freno contra programas automáticos, no un tope de postulaciones (ADR-016, D-090).
+    await crearLimite(env.LIMITE_POSTULAR, "postular")(acceso.usuario.id);
     const todos = esquemaFiltrosVacantes.parse({ sector: "todos" });
     const { cv, vacantes } = await buscarVacantesDelCandidato(request, env, acceso, todos);
     const v = vacantes.find((x) => x.id === params.id);
@@ -108,18 +123,36 @@ export async function action({ request, params, context }: Route.ActionArgs) {
         headers: encabezados,
       });
     }
-    return data({ rechazo: resultado.tipo }, { status: 409, headers: encabezados });
+    return data(
+      {
+        rechazo: resultado.tipo,
+        espera: resultado.tipo === "espera" ? textoDeEspera(resultado.desde) : null,
+      },
+      { status: 409, headers: encabezados },
+    );
   } catch (error) {
+    if (error instanceof DemasiadasPeticiones && encabezados) {
+      encabezados.set("Retry-After", String(error.reintentarEnSegundos));
+      return data(
+        { rechazo: "muy_seguido" as const, espera: null },
+        { status: error.estado, headers: encabezados },
+      );
+    }
     return errorConEncabezados(error, encabezados);
   }
 }
 
-const RECHAZO: Record<Exclude<ResultadoPostular["tipo"], "enviada">, string> = {
+const RECHAZO: Record<
+  Exclude<ResultadoPostular["tipo"], "enviada" | "espera"> | "muy_seguido",
+  string
+> = {
   cv_incompleto: "Antes de postularte, termina tu CV. Te falta poco.",
   pide_video:
     "Esta vacante pide un video corto. Muy pronto vas a poder grabarlo aquí mismo y postularte.",
   no_disponible: "Esta vacante ya no recibe postulaciones. Te muestro otras que te quedan.",
   ya_postulado: "Ya te habías postulado a esta vacante.",
+  muy_seguido:
+    "Vas muy rápido y esta postulación no se envió. Espera un minuto y vuelve a tocar el botón.",
 };
 
 /** El bloque de abajo: postularse, o qué falta para poder hacerlo. Un solo botón principal. */
@@ -128,20 +161,33 @@ function Postularme({
   cvCompleto,
   pideVideo,
   rechazo,
+  esperaAlEnviar,
+  cuentaGeneral,
 }: {
-  postulacion: { id: string; estado: Parameters<typeof EstadoChip>[0]["estado"] } | null;
+  postulacion: {
+    id: string;
+    estado: Parameters<typeof EstadoChip>[0]["estado"];
+    espera: string | null;
+  } | null;
   cvCompleto: boolean;
   pideVideo: boolean;
-  rechazo: keyof typeof RECHAZO | null;
+  rechazo: keyof typeof RECHAZO | "espera" | null;
+  esperaAlEnviar: string | null;
+  cuentaGeneral: string | null;
 }) {
   const enviando = useNavigation().state === "submitting";
-  if (postulacion) {
+  const retirada = postulacion?.estado === "retirada";
+  const espera = postulacion?.espera ?? esperaAlEnviar;
+  if (postulacion && (!retirada || espera)) {
     return (
       <Tarjeta className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-lg font-semibold text-navy">Ya te postulaste</h2>
-          <EstadoChip estado={postulacion.estado} />
+          <h2 className="text-lg font-semibold text-navy">
+            {retirada ? "Retiraste tu postulación" : "Ya te postulaste"}
+          </h2>
+          {!retirada && <EstadoChip estado={postulacion.estado} />}
         </div>
+        {espera && <p className="text-ink-soft">{espera}</p>}
         <Link
           to={`/candidato/postulaciones/${postulacion.id}`}
           className={clasesBoton("principal", true)}
@@ -166,48 +212,45 @@ function Postularme({
   }
   return (
     <Form method="post" className="flex flex-col gap-3">
-      {rechazo && <ZorroDice>{RECHAZO[rechazo]}</ZorroDice>}
+      {rechazo && <ZorroDice>{rechazo === "espera" ? espera : RECHAZO[rechazo]}</ZorroDice>}
       <button type="submit" className={clasesBoton("principal", true)} disabled={enviando}>
-        Postularme
+        {retirada ? "Volver a postularme" : "Postularme"}
       </button>
       {enviando && <EsperaColita texto="Enviando tu postulación…" />}
       <p className="text-center text-sm text-ink-muted">
-        La empresa verá tu CV. En Postulaciones ves en qué va tu proceso.
+        {retirada
+          ? "Es una postulación nueva: la empresa verá tu CV y empiezas desde el principio."
+          : "La empresa verá tu CV. En Postulaciones ves en qué va tu proceso."}
       </p>
+      {cuentaGeneral && (
+        <p className="text-center text-sm text-ink-soft">
+          Esta vacante es de {cuentaGeneral}. Quien administra la cuenta general puede ver tu
+          postulación.
+        </p>
+      )}
     </Form>
-  );
-}
-
-/** Un renglón de la ficha: la etiqueta a la izquierda y el dato a la derecha. */
-function Renglon({
-  etiqueta,
-  valor,
-  detalle,
-}: {
-  etiqueta: string;
-  valor: string | null;
-  detalle?: string | null;
-}) {
-  if (!valor) return null;
-  return (
-    <div className="flex items-baseline justify-between gap-4 border-b border-mist py-3.5">
-      <dt className="text-xs font-semibold tracking-wide text-ink-muted uppercase">{etiqueta}</dt>
-      <dd className="text-right">
-        <span className="text-[17px] font-semibold text-navy">{valor}</span>
-        {detalle && <span className="block text-sm text-ink-soft">{detalle}</span>}
-      </dd>
-    </div>
   );
 }
 
 export default function Vacante({ loaderData, actionData }: Route.ComponentProps) {
   const { vacante: v, coincidencia, postulacion, cvCompleto } = loaderData;
   const rechazo = actionData && "rechazo" in actionData ? actionData.rechazo : null;
+  const esperaAlEnviar = actionData && "espera" in actionData ? actionData.espera : null;
+  // Una vez por persona: la base no cuenta dos (D-136).
+  const vista = v ? loaderData.id : null;
+  useEffect(() => {
+    if (vista) anotarVista(vista);
+  }, [vista]);
   if (!v) {
     return (
       <MarcoCandidato pestana="vacantes">
+        {loaderData.enPausa && (
+          <h1 className="text-2xl font-semibold text-navy">No disponible por ahora</h1>
+        )}
         <ZorroDice>
-          Esta vacante ya no está disponible: la cerraron o ya venció.
+          {loaderData.enPausa
+            ? "Esta vacante está en pausa. Si vuelve a abrir, la encuentras en este mismo lugar."
+            : "Esta vacante ya no está disponible: la cerraron o ya venció."}
           {postulacion ? " Tu postulación sigue guardada." : " Te muestro otras que te quedan."}
         </ZorroDice>
         <Link
@@ -225,7 +268,7 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
       <header
         className={unir(
           "relative isolate -mx-4 -mt-6 flex flex-col gap-3 overflow-hidden px-5 pt-3 pb-6 sm:-mt-10 sm:rounded-b-[24px]",
-          claseMarca(v.empresaNombre),
+          claseMarca(v.marca),
         )}
       >
         <FondoMarca logoUrl={v.logoUrl} />
@@ -245,16 +288,27 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
           />
         </div>
         <div className="flex items-center gap-2.5">
-          <LogoEmpresa empresa={v.empresaNombre} logoUrl={v.logoUrl} tamano="chico" borde />
-          <span className="font-medium">{v.empresaNombre}</span>
+          <LogoEmpresa empresa={v.marca} logoUrl={v.logoUrl} tamano="chico" borde />
+          <p className="flex min-w-0 flex-col leading-snug">
+            <span className="font-medium break-words">{v.empresaNombre}</span>
+            {v.verificada && (
+              <span className="flex items-center gap-1 text-sm">
+                <IconoListo tamano={16} className="shrink-0" />
+                Empresa verificada
+              </span>
+            )}
+          </p>
         </div>
         <h1 className="text-[1.9rem] leading-[1.1] font-semibold tracking-tight">{v.titulo}</h1>
-        <p className="flex items-baseline gap-2">
-          <span className="text-[2.5rem] leading-none font-semibold tracking-tight tabular-nums">
-            {v.sueldoCorto}
-          </span>
-          <span className="opacity-90">al mes</span>
-        </p>
+        <div className="flex flex-col gap-1">
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <span className="text-[2.5rem] leading-none font-semibold tracking-tight tabular-nums">
+              {v.sueldoCorto}
+            </span>
+            <span className="opacity-90">al mes{v.propinas && " + propinas"}</span>
+          </p>
+          <p className="text-sm opacity-90">Antes de impuestos</p>
+        </div>
       </header>
 
       {coincidencia ? (
@@ -282,21 +336,7 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
         </ZorroDice>
       )}
 
-      <dl className="-mt-2 flex flex-col">
-        <Renglon etiqueta="Turno" valor={v.turno} detalle={v.horario} />
-        <Renglon etiqueta="Lugar" valor={v.municipio} detalle={v.direccion} />
-        <Renglon
-          etiqueta="Contrato"
-          valor={v.contrato}
-          detalle={v.prestaciones.length > 0 ? v.prestaciones.join(", ") : null}
-        />
-        <Renglon
-          etiqueta="Piden"
-          valor={v.escolaridad ?? v.experiencia}
-          detalle={v.escolaridad ? v.experiencia : null}
-        />
-        {v.plazas > 1 && <Renglon etiqueta="Plazas" valor={String(v.plazas)} />}
-      </dl>
+      <FichaVacante renglones={v.renglones} honorarios={v.honorarios} />
 
       {v.descripcion && (
         <section className="flex flex-col gap-1">
@@ -311,12 +351,32 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
         </section>
       )}
 
+      {v.verificada && (
+        <section className="flex flex-col gap-1">
+          <h2 className="font-semibold text-navy">Empresa verificada</h2>
+          <p className="text-ink-soft">
+            {v.domicilioVerificado
+              ? `Revisamos los datos fiscales de ${v.marca} y el domicilio de esta vacante.`
+              : `Revisamos los datos fiscales de ${v.marca}.`}
+          </p>
+        </section>
+      )}
+
       <Postularme
         postulacion={postulacion}
         cvCompleto={cvCompleto}
         pideVideo={v.pideVideo}
         rechazo={rechazo}
+        esperaAlEnviar={esperaAlEnviar}
+        cuentaGeneral={v.cuentaGeneral}
       />
+
+      <Link
+        to={`/reportar/vacante/${loaderData.id}`}
+        className="inline-flex min-h-11 items-center self-center text-sm text-ink-soft underline underline-offset-4 hover:text-navy"
+      >
+        Reportar vacante
+      </Link>
     </MarcoCandidato>
   );
 }
