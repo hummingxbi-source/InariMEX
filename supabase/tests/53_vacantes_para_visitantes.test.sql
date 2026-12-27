@@ -35,8 +35,8 @@ select is(pruebas.visibles(), 'ninguna', 'ni las pausadas');
 update public.vacantes set estado = 'publicada', estado_seguridad = 'pausada' where id = :v_neza;
 select is(pruebas.visibles(), 'ninguna', 'ni las pausadas por seguridad');
 
-select ok(not has_function_privilege('anon', 'public.vacantes_para_visitantes(int)', 'execute'), 'nadie la llama sin pasar por el Worker');
-select ok(not has_function_privilege('authenticated', 'public.vacantes_para_visitantes(int)', 'execute'), 'tampoco con sesión');
-select ok(has_function_privilege('service_role', 'public.vacantes_para_visitantes(int)', 'execute'), 'solo el Worker');
+select ok(not has_function_privilege('anon', 'public.vacantes_para_visitantes(int, text, text[])', 'execute'), 'nadie la llama sin pasar por el Worker');
+select ok(not has_function_privilege('authenticated', 'public.vacantes_para_visitantes(int, text, text[])', 'execute'), 'tampoco con sesión');
+select ok(has_function_privilege('service_role', 'public.vacantes_para_visitantes(int, text, text[])', 'execute'), 'solo el Worker');
 select * from finish();
 rollback;
