@@ -3,7 +3,7 @@ import { clienteDeServicio } from "../../../nucleo/supabase/servicio";
 /**
  * Cola de correos (`correo_outbox`). Usa la llave de servicio porque la vacía una tarea programada,
  * sin sesión de nadie, y porque la baja se hace desde el correo y los rebotes los avisa Resend, sin
- * entrar. Solo llama a cinco funciones de la base; no lee ni escribe tablas.
+ * entrar. Solo llama a seis funciones de la base; no lee ni escribe tablas.
  * REQUIERE APROBACIÓN DE C (AGENTS.md, regla 4).
  */
 export type CorreoTomado = {
@@ -22,6 +22,8 @@ export type RepositorioCorreos = {
   fallido(id: string, error: string, definitivo: boolean): Promise<void>;
   /** Ya no se le escribe a esa dirección. */
   rebotado(proveedorId: string, correo: string, motivo: "rebote" | "queja"): Promise<void>;
+  /** Encola los recordatorios de las entrevistas de las próximas 24 horas (NT-06). */
+  recordarEntrevistas(): Promise<number>;
   /** Apaga la categoría de esa llave. Falso si la llave no existe. */
   darDeBaja(llave: string): Promise<boolean>;
 };
@@ -49,6 +51,7 @@ export function crearRepositorioCorreos(env: object): RepositorioCorreos {
         p_motivo: motivo,
       });
     },
+    recordarEntrevistas: async () => (await llamar("recordar_entrevistas", {})) as number,
     darDeBaja: async (llave) => (await llamar("baja_de_avisos", { p_baja: llave })) !== null,
   };
 }

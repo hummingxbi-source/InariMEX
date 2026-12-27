@@ -1,0 +1,140 @@
+import { describe, expect, it } from "vitest";
+import { enCalendario } from "./calendario";
+import { armarCorreo, resumirAviso } from "./index";
+
+const URL_APP = "https://app.prueba.test";
+const POSTULACION = "0b9d8c7e-1a2b-4c3d-8e9f-a0b1c2d3e4f5";
+const VACANTE = "1b9d8c7e-1a2b-4c3d-8e9f-a0b1c2d3e4f5";
+const ENTREVISTA = "2b9d8c7e-1a2b-4c3d-8e9f-a0b1c2d3e4f5";
+const datos = {
+  id: POSTULACION,
+  entrevista: ENTREVISTA,
+  vacante: VACANTE,
+  titulo: "Enfermería",
+  empresa: "Clínica Prueba",
+  para: "candidato",
+  momento: "agendada",
+  // 10:00 en el centro de México.
+  inicia_en: "2027-01-05T16:00:00+00:00",
+  duracion_min: 45,
+  modalidad: "presencial",
+  domicilio: "Calle Uno 1, Toluca, CP 50000",
+  enlace: null,
+  quien_recibe: "Laura Prueba",
+  indicaciones: "Trae tu INE",
+  confirmada: false,
+  cambios: 0,
+  emitido: "2026-12-27T18:00:00.123456+00:00",
+};
+
+function armar(cambios: object = {}) {
+  const c = armarCorreo("entrevista", { ...datos, ...cambios }, URL_APP);
+  if (!c) throw new Error("No se armó el correo");
+  const calendario = c.adjuntos?.[0]?.contenido ?? "";
+  // Sin los dobleces, para buscar textos completos.
+  return { ...c, calendario, corrido: calendario.replaceAll("\r\n ", "") };
+}
+
+describe("correo de entrevista", () => {
+  it("dice cuándo, dónde y con quién, y pide confirmar", () => {
+    const c = armar();
+    expect(c.asunto).toBe("Clínica Prueba te invita a una entrevista");
+    expect(c.texto).toMatch(/martes,? 5 de enero.*10:00/);
+    for (const dato of ["45 minutos", "Calle Uno 1", "Recibe: Laura Prueba", "Trae tu INE"]) {
+      expect(c.texto).toContain(dato);
+    }
+    expect(c.texto).toContain("para confirmar o pedir otro horario");
+    expect(c.texto).toContain("Nadie debe cobrarte");
+    expect(c.texto).toContain(`${URL_APP}/candidato/postulaciones/${POSTULACION}`);
+  });
+
+  it.each([
+    [{ momento: "cambiada" }, "Clínica Prueba cambió la hora de tu entrevista"],
+    [{ momento: "cancelada" }, "Clínica Prueba canceló tu entrevista"],
+  ])("%j", (cambios, asunto) => {
+    expect(armar(cambios).asunto).toBe(asunto);
+  });
+
+  it("el recordatorio no pide confirmar a quien ya confirmó", () => {
+    const c = armar({ momento: "recordatorio", confirmada: true });
+    expect(c.asunto).toMatch(/^Tu entrevista con Clínica Prueba: martes/);
+    expect(c.texto).not.toContain("para confirmar");
+  });
+
+  it("a la empresa le dice si ya confirmó y la lleva a la postulación", () => {
+    const c = armar({ para: "empresa", momento: "recordatorio" });
+    expect(c.texto).toContain("todavía no confirma");
+    expect(c.texto).toContain(`${URL_APP}/empresa/vacantes/${VACANTE}/postulantes/${POSTULACION}`);
+    expect(c.texto).not.toContain("Nadie debe cobrarte");
+    expect(armar({ para: "empresa", momento: "recordatorio", confirmada: true }).texto).toContain(
+      "ya confirmó",
+    );
+  });
+
+  it("también se arma para la lista de la app", () => {
+    expect(resumirAviso("entrevista", datos)).toEqual({
+      titulo: "Clínica Prueba te invita a una entrevista",
+      nota: "Trae tu INE",
+      ruta: `/candidato/postulaciones/${POSTULACION}`,
+    });
+  });
+});
+
+describe("archivo de calendario", () => {
+  it("trae la hora, el lugar y el mismo identificador siempre", () => {
+    const { adjuntos, corrido } = armar();
+    expect(adjuntos).toHaveLength(1);
+    expect(adjuntos?.[0]).toMatchObject({ nombre: "entrevista.ics" });
+    for (const renglon of [
+      `UID:${ENTREVISTA}@inarimex.com`,
+      "SEQUENCE:0",
+      "DTSTAMP:20261227T180000Z",
+      "DTSTART:20270105T160000Z",
+      "DTEND:20270105T164500Z",
+      "STATUS:CONFIRMED",
+      "SUMMARY:Entrevista con Clínica Prueba",
+      "LOCATION:Calle Uno 1\\, Toluca\\, CP 50000",
+    ]) {
+      expect(corrido.split("\r\n")).toContain(renglon);
+    }
+  });
+
+  it("un cambio y una cancelación reemplazan al evento anterior", () => {
+    expect(armar({ momento: "cambiada", cambios: 1 }).corrido).toContain("SEQUENCE:1\r\n");
+    const cancelada = armar({ momento: "cancelada", cambios: 1 }).corrido;
+    expect(cancelada).toContain("SEQUENCE:2\r\n");
+    expect(cancelada).toContain("STATUS:CANCELLED");
+    expect(cancelada).toContain(`UID:${ENTREVISTA}@inarimex.com`);
+  });
+
+  it("la videollamada lleva su enlace como lugar", () => {
+    const enlace = "https://meet.google.com/abc-defg-hij";
+    const c = armar({ modalidad: "videollamada", domicilio: null, enlace });
+    expect(c.corrido).toContain(`LOCATION:${enlace}`);
+    expect(c.texto).toContain(enlace);
+  });
+
+  it("lo que escribe una persona no puede agregar campos", () => {
+    const { calendario } = armar({ indicaciones: "Hola\r\nEND:VEVENT\nATTACH:https://malo.test" });
+    expect(calendario.match(/^(END:VEVENT|ATTACH)/gm)).toEqual(["END:VEVENT"]);
+  });
+
+  it("ningún renglón pasa de 75 bytes ni parte una letra", () => {
+    const titulo = "ñandú 🦊 ".repeat(30);
+    const salida = enCalendario({
+      id: "x",
+      version: 0,
+      cancelado: false,
+      emitido: new Date(0),
+      inicio: new Date(0),
+      minutos: 10,
+      titulo,
+      lugar: null,
+      notas: [],
+      enlace: URL_APP,
+    });
+    const medir = new TextEncoder();
+    for (const r of salida.split("\r\n")) expect(medir.encode(r).length).toBeLessThanOrEqual(75);
+    expect(salida.replaceAll("\r\n ", "")).toContain(titulo);
+  });
+});
