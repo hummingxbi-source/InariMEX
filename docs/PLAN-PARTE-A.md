@@ -101,7 +101,7 @@ También dijo: los cursos del CV se escriben libres (ya es así) y el RFC es obl
 - ✅ (25 dic, D-135) Detalle (`PEDIDOS-DE-B-PARA-A-Y-C.md`, sección 3, puntos 6, 12 y 14): sucursal y domicilio, "antes de impuestos", propinas, guardias, jornada, aviso de honorarios, "Empresa verificada" y aviso de cuenta general.
 - ✅ (25 dic, D-136) En pausa: "No disponible por ahora".
 - ✅ (25 dic, D-136) Al abrirla, inserta en `vacante_vistas` una sola vez por persona. Un `GET` no cambia datos: hazlo desde una action.
-- Perfil de la empresa del lado del candidato (punto 13): logo, descripción, sucursales y vacantes abiertas. La frase de respuesta espera la función de Juan Pablo.
+- ✅ (25 dic, D-137) Perfil de la empresa del lado del candidato (punto 13): logo, descripción, sucursales y vacantes abiertas. La frase de respuesta espera la función de Juan Pablo.
 
 **Lista cuando** las vacantes de los tres sectores de la semilla enseñan sus campos propios.
 

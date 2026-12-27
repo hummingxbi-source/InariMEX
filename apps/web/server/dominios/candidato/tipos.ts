@@ -130,3 +130,32 @@ export type DatosDeLaEmpresa = {
   /** Luis ya revisó el domicilio de esa sucursal (RN-28). */
   domicilioVerificado: boolean;
 };
+
+/** La empresa de una vacante con todo lo que tiene abierto, tal como lo guarda B (D-137). */
+export type DatosDelPerfil = {
+  nombreComercial: string;
+  sector: Sector;
+  descripcion: string | null;
+  tieneLogo: boolean;
+  verificada: boolean;
+  /** La sucursal de la vacante desde la que se abrió el perfil. */
+  sucursalId: string;
+  sucursales: {
+    id: string;
+    nombreCorto: string | null;
+    nombrePropio: string | null;
+    domicilio: string | null;
+    municipio: string | null;
+    domicilioVerificado: boolean;
+  }[];
+  vacantes: (VacanteDelPerfil & { sucursalId: string })[];
+};
+
+export type VacanteDelPerfil = {
+  id: string;
+  titulo: string;
+  municipio: string | null;
+  sueldoMin: number | null;
+  sueldoMax: number | null;
+  turno: Turno | null;
+};

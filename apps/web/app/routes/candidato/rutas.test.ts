@@ -13,6 +13,7 @@ import { loader as cargarMiCv } from "./mi-cv";
 import { action as accionRetirar, loader as cargarPostulacion } from "./postulacion";
 import { loader as cargarPostulaciones } from "./postulaciones";
 import { action as accionPostular, loader as cargarVacante } from "./vacante";
+import { loader as cargarEmpresa } from "./vacante-empresa";
 import { action as accionGuardar } from "./vacante-guardar";
 import { action as accionVista } from "./vacante-vista";
 import { loader as cargarVacantes } from "./vacantes";
@@ -243,6 +244,7 @@ describe("recorrido del candidato", () => {
     ["/candidato/cv/listo", cargarListo],
     ["/candidato/vacantes", cargarVacantes],
     ["/candidato/vacantes/abc", cargarVacante],
+    ["/candidato/vacantes/abc/empresa", cargarEmpresa],
     ["/candidato/postulaciones", cargarPostulaciones],
     ["/candidato/postulaciones/abc", cargarPostulacion],
     ["/candidato/vacantes/guardadas", cargarGuardadas],
@@ -257,6 +259,7 @@ describe("recorrido del candidato", () => {
     ["/candidato/cv/listo", cargarListo],
     ["/candidato/vacantes", cargarVacantes],
     ["/candidato/vacantes/abc", cargarVacante],
+    ["/candidato/vacantes/abc/empresa", cargarEmpresa],
     ["/candidato/postulaciones", cargarPostulaciones],
     ["/candidato/postulaciones/abc", cargarPostulacion],
   ] as const)("%s con rol de empresa manda a /empresa", async (ruta, cargar) => {
