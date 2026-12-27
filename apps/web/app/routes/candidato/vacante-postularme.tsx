@@ -9,7 +9,7 @@ import { EsperaColita } from "../../features/recorrido/Esperas";
 import type { Route } from "./+types/vacante-postularme";
 import {
   buscarVacantesDelCandidato,
-  empresaDeLaVacante,
+  empresasDelCandidato,
   encabezadosPrivados,
   entrarComoCandidato,
   postulacionesDelCandidato,
@@ -48,7 +48,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   if (!puede) {
     throw redirect(`/candidato/vacantes/${params.id}`, { headers: acceso.encabezados });
   }
-  const empresa = await empresaDeLaVacante(env, acceso, v.id);
+  const empresa = await empresasDelCandidato(env, acceso).deVacante(v.id);
   return data(
     {
       id: v.id,

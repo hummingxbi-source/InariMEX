@@ -47,6 +47,7 @@ export default [
     route("vacantes/:id", "routes/candidato/vacante.tsx"),
     route("vacantes/guardadas", "routes/candidato/guardadas.tsx"),
     route("vacantes/:id/guardar", "routes/candidato/vacante-guardar.tsx"),
+    route("vacantes/:id/empresa", "routes/candidato/vacante-empresa.tsx"),
     route("vacantes/:id/postularme", "routes/candidato/vacante-postularme.tsx"),
     route("vacantes/:id/vista", "routes/candidato/vacante-vista.ts"),
     route("postulaciones", "routes/candidato/postulaciones.tsx"),
