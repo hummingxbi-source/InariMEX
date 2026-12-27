@@ -9,7 +9,6 @@ import { useEffect, useState } from "react";
 import { Form, Link, redirect, useNavigation, useSearchParams } from "react-router";
 import { destinoTrasEntrar, servicioDeAcceso } from "../../../server/dominios/plataforma";
 import {
-  cookieDeSesion,
   datosDeFormulario,
   errorDeFormulario,
   ipDe,
@@ -18,6 +17,7 @@ import {
   validar,
   verificarOrigen,
 } from "../../../server/nucleo";
+import { abrirSesion } from "../../abrir-sesion.server";
 import { MarcoAcceso } from "../../features/auth/MarcoAcceso";
 import { RevisaTuCorreo } from "../../features/auth/RevisaTuCorreo";
 import { Turnstile } from "../../features/auth/Turnstile";
@@ -53,7 +53,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       const destino =
         sesion.rol === "candidato" ? "/candidato/cv/datos" : destinoTrasEntrar(sesion.rol);
       return redirect(destino, {
-        headers: { "Set-Cookie": await cookieDeSesion(sesion, leerEntorno(env).SESION_SECRETO) },
+        headers: await abrirSesion(request, sesion, env),
       });
     }
 

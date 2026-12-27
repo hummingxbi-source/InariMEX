@@ -227,6 +227,16 @@ describe("armarCorreo", () => {
   });
 });
 
+it("avisa de un dispositivo nuevo con la hora de México", () => {
+  const c = armar("acceso_nuevo", {
+    dispositivo: "Chrome en Android",
+    cuando: "2026-12-24T03:19:53.549807+00:00",
+  });
+  expect(c.asunto).toBe("Entraron a tu cuenta desde Chrome en Android");
+  expect(c.texto).toMatch(/23 de diciembre de 2026.*9:19/);
+  expect(c.texto).toContain(`${URL_APP}/recuperar`);
+});
+
 describe("resumirAviso", () => {
   it("dice en la app lo mismo que el asunto del correo", () => {
     expect(resumirAviso("verificacion_resuelta", verificacion)).toEqual({

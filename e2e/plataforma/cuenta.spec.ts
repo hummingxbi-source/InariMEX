@@ -108,3 +108,22 @@ test("un correo que rebota se avisa en la cuenta y se puede reintentar", async (
   await expect(page.getByText("Listo, vuelvo a escribirte a este correo.")).toBeVisible();
   await expect(page.getByText("Tu buzón me regresó un correo.")).toBeHidden();
 });
+
+test("entrar desde un dispositivo nuevo avisa; desde el mismo, no", async ({ page, cuentas }) => {
+  const cuenta = await cuentas.crear("candidato");
+  const aviso = page.getByText(/Entraron a tu cuenta desde Chrome/);
+  const salir = () => page.context().clearCookies({ name: "__Host-sesion" });
+
+  await entrar(page, cuenta, "/avisos");
+  await expect(page).toHaveURL("/avisos");
+  await expect(aviso).toHaveCount(0);
+  await salir();
+  await entrar(page, cuenta, "/avisos");
+  await expect(page).toHaveURL("/avisos");
+  await expect(aviso).toHaveCount(0);
+
+  await page.context().clearCookies();
+  await entrar(page, cuenta, "/avisos");
+  await expect(page).toHaveURL("/avisos");
+  await expect(aviso).toHaveCount(1);
+});
