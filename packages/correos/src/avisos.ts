@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Evento } from "./calendario";
 
 /** Lo que dice un correo. El HTML y el texto plano salen de aquí, así nunca dicen cosas distintas. */
 export type Contenido = {
@@ -10,6 +11,8 @@ export type Contenido = {
   /** Texto que escribió una persona (por ejemplo, el motivo). Va aparte para que se note. */
   cita?: { etiqueta: string; texto: string };
   boton: { texto: string; ruta: string };
+  /** Se adjunta como archivo de calendario. */
+  evento?: Omit<Evento, "enlace">;
   /** Por qué le llegó. */
   pie: string;
 };
@@ -409,6 +412,70 @@ const cuenta = z
     };
   });
 
+const CUANDO = new Intl.DateTimeFormat("es-MX", {
+  dateStyle: "long",
+  timeStyle: "short",
+  timeZone: "America/Mexico_City",
+});
+
+const accesoNuevo = z
+  .object({ dispositivo: nombre, cuando: z.iso.datetime({ offset: true }) })
+  .transform(
+    (d): Contenido => ({
+      asunto: `Entraron a tu cuenta desde ${d.dispositivo}`,
+      titulo: "Entraron desde un dispositivo nuevo",
+      parrafos: [
+        `Fue desde ${d.dispositivo}, el ${CUANDO.format(new Date(d.cuando))} (hora del centro de México).`,
+        "Si fuiste tú, no tienes que hacer nada.",
+        "Si no fuiste tú, crea una contraseña nueva ahora mismo con el botón. Así, quien haya entrado tendrá que salir.",
+      ],
+      boton: { texto: "No fui yo", ruta: "/recuperar" },
+      pie: "Te escribimos para cuidar tu cuenta de InariMex. Nunca te pediremos tu contraseña.",
+    }),
+  );
+
+/** Solo se ve en la app: por correo no le llegaría (D-122). */
+const correoNoLlega = z.object({ motivo: z.enum(["rebote", "queja"]) }).transform(
+  ({ motivo }): Contenido => ({
+    asunto:
+      motivo === "queja"
+        ? "Dejé de escribirte porque marcaste un correo como no deseado"
+        : "No te llegan mis correos. Revisa tu dirección",
+    titulo: "No te llegan mis correos",
+    parrafos: ["Entra a tu cuenta para revisarlo."],
+    boton: { texto: "Ir a mi cuenta", ruta: "/cuenta" },
+    pie: "Te aviso porque tienes una cuenta en InariMex.",
+  }),
+);
+
+const accesoCambiado = z
+  .object({ que: z.enum(["contrasena", "correo"]) })
+  .transform(({ que }): Contenido => {
+    const pie =
+      "Te escribimos para cuidar tu cuenta de InariMex. Nunca te pediremos tu contraseña.";
+    return que === "contrasena"
+      ? {
+          asunto: "Cambió la contraseña de tu cuenta de InariMex",
+          titulo: "Cambió tu contraseña",
+          parrafos: [
+            "Si fuiste tú, no tienes que hacer nada.",
+            "Si no fuiste tú, crea una nueva ahora mismo con el botón. Así, quien haya entrado tendrá que salir.",
+          ],
+          boton: { texto: "No fui yo", ruta: "/recuperar" },
+          pie,
+        }
+      : {
+          asunto: "Tu cuenta de InariMex ya usa otro correo",
+          titulo: "Cambió el correo de tu cuenta",
+          parrafos: [
+            "Desde ahora se entra con el correo nuevo y ahí llegan los avisos. A este ya no te escribiremos.",
+            "Para hacerlo se usó un código que llegó a este buzón. Si no fuiste tú, alguien más puede leerlo: cambia la contraseña de tu correo.",
+          ],
+          boton: { texto: "Ir a InariMex", ruta: "/" },
+          pie,
+        };
+  });
+
 const reporte = z.object({ vacante: nombre.nullable(), mensaje: nombre }).transform(
   (d): Contenido => ({
     asunto: `Revisamos un reporte sobre ${d.vacante ?? "una de tus vacantes"}`,
@@ -523,6 +590,156 @@ const mensaje = z
     };
   });
 
+const DIA_Y_HORA = new Intl.DateTimeFormat("es-MX", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "America/Mexico_City",
+});
+
+const MODALIDAD = {
+  presencial: "En persona",
+  llamada: "Por llamada: te marcan al celular de tu CV",
+  videollamada: "Por videollamada",
+};
+
+// NT-05, NT-06 (D-142) y no acudir si está en pausa (D-143). A la empresa, sin el nombre del candidato, como los demás avisos (D-083).
+const entrevista = z
+  .object({
+    id: z.uuid(),
+    entrevista: z.uuid(),
+    vacante: z.uuid(),
+    titulo: nombre,
+    empresa: nombre,
+    para: z.enum(["candidato", "empresa"]),
+    momento: z.enum([
+      "agendada",
+      "cambiada",
+      "cancelada",
+      "recordatorio",
+      "en_pausa",
+      "reactivada",
+    ]),
+    inicia_en: z.iso.datetime({ offset: true }),
+    duracion_min: z.number().int().positive(),
+    modalidad: z.enum(["presencial", "llamada", "videollamada"]),
+    domicilio: nombre.nullable(),
+    enlace: nombre.nullable(),
+    quien_recibe: nombre.nullable(),
+    indicaciones: nombre.nullable(),
+    confirmada: z.boolean(),
+    cambios: z.number().int().min(0),
+    emitido: z.iso.datetime({ offset: true }),
+  })
+  .transform((d): Contenido => {
+    const inicio = new Date(d.inicia_en);
+    const cuando = DIA_Y_HORA.format(inicio);
+    const cancelado = d.momento === "cancelada";
+    // Sin decir por qué ni acusar a nadie (SEGURIDAD-EMPRESAS, sección 5).
+    if (d.momento === "en_pausa") {
+      return {
+        asunto: `Tu entrevista con ${d.empresa} está en pausa. No vayas por ahora`,
+        titulo: "No vayas a tu entrevista por ahora",
+        parrafos: [
+          `Pusimos en pausa la entrevista del ${cuando} para ${d.titulo}. No es por ti ni por tu CV.`,
+          "Te aviso si se reactiva. Mientras no te llegue ese aviso, no vayas, aunque la empresa te lo pida.",
+        ],
+        boton: botonDePostulacion(d.id),
+        pie: PIE_CANDIDATO,
+      };
+    }
+    const deEmpresa = d.para === "empresa";
+    const evento = {
+      id: d.entrevista,
+      version: d.cambios + (cancelado ? 1 : 0),
+      cancelado,
+      emitido: new Date(d.emitido),
+      inicio,
+      minutos: d.duracion_min,
+      titulo: deEmpresa ? `Entrevista para ${d.titulo}` : `Entrevista con ${d.empresa}`,
+      lugar: d.domicilio ?? d.enlace,
+      notas: [
+        ...(deEmpresa ? [] : [d.titulo]),
+        ...(d.quien_recibe ? [`Recibe: ${d.quien_recibe}`] : []),
+        ...(d.indicaciones ? [d.indicaciones] : []),
+      ],
+    };
+    if (cancelado) {
+      return {
+        asunto: `${d.empresa} canceló tu entrevista`,
+        titulo: "Se canceló tu entrevista",
+        parrafos: [
+          `${d.empresa} canceló la entrevista del ${cuando} para ${d.titulo}. No tienes que ir.`,
+          "Si la agregaste a tu calendario, abre el archivo adjunto para quitarla.",
+        ],
+        evento,
+        boton: botonDePostulacion(d.id),
+        pie: PIE_CANDIDATO,
+      };
+    }
+    const detalles = {
+      lista: [
+        `${cuando} (hora del centro de México)`,
+        `Dura ${d.duracion_min} minutos`,
+        deEmpresa && d.modalidad === "llamada" ? "Por llamada" : MODALIDAD[d.modalidad],
+        ...(d.domicilio ? [d.domicilio] : []),
+        ...(d.enlace ? [d.enlace] : []),
+        ...(d.quien_recibe ? [`Recibe: ${d.quien_recibe}`] : []),
+      ],
+      cita: d.indicaciones ? { etiqueta: "Indicaciones", texto: d.indicaciones } : undefined,
+      evento,
+    };
+    if (deEmpresa) {
+      return {
+        asunto: `Entrevista para ${d.titulo}: ${cuando}`,
+        titulo: "Tienes una entrevista pronto",
+        parrafos: [
+          d.confirmada
+            ? "La persona ya confirmó."
+            : "La persona todavía no confirma. Puedes escribirle desde su postulación.",
+        ],
+        ...detalles,
+        boton: {
+          texto: "Ver la postulación",
+          ruta: `/empresa/vacantes/${d.vacante}/postulantes/${d.id}`,
+        },
+        pie: PIE_CUENTA,
+      };
+    }
+    const { asunto, titulo } = {
+      agendada: {
+        asunto: `${d.empresa} te invita a una entrevista`,
+        titulo: "¡Tienes entrevista!",
+      },
+      cambiada: {
+        asunto: `${d.empresa} cambió la hora de tu entrevista`,
+        titulo: "Tu entrevista cambió de hora",
+      },
+      reactivada: {
+        asunto: `Tu entrevista con ${d.empresa} sigue en pie`,
+        titulo: "Tu entrevista ya no está en pausa",
+      },
+      recordatorio: {
+        asunto: `Tu entrevista con ${d.empresa}: ${cuando}`,
+        titulo: "Tu entrevista es pronto",
+      },
+    }[d.momento as Exclude<typeof d.momento, "cancelada" | "en_pausa">];
+    return {
+      asunto,
+      titulo,
+      parrafos: [
+        `Es con ${d.empresa}, para ${d.titulo}.`,
+        ...(d.confirmada ? [] : ["Entra a tu postulación para confirmar o pedir otro horario."]),
+        "Nadie debe cobrarte por una entrevista. Si algo no te da confianza, no vayas y repórtalo en la app.",
+      ],
+      ...detalles,
+      boton: botonDePostulacion(d.id),
+      pie: PIE_CANDIDATO,
+    };
+  });
+
 /** Cada tipo que acepta `correo_outbox.tipo`. Para agregar uno: aquí y en una migración. */
 export const AVISOS = {
   verificacion_resuelta: verificacion,
@@ -538,5 +755,9 @@ export const AVISOS = {
   revision_resuelta: revision,
   cuenta_cambiada: cuenta,
   reporte_resuelto: reporte,
+  acceso_cambiado: accesoCambiado,
+  acceso_nuevo: accesoNuevo,
+  correo_no_llega: correoNoLlega,
   mensaje_nuevo: mensaje,
+  entrevista,
 };

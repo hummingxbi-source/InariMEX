@@ -141,6 +141,8 @@ function Preguntas({
         )}
         <PuntosMiniPaso actual={paso} total={3} oscuro />
       </nav>
+      {/* La pregunta la dice el zorro y cambia; quien usa lector de pantalla necesita un título fijo. */}
+      <h1 className="sr-only">Busca vacantes cerca de ti</h1>
 
       {/* Celular: el zorro arriba y la pregunta abajo. Computadora: el zorro grande a la
           izquierda y la pregunta a la derecha, centrados en la pantalla. */}

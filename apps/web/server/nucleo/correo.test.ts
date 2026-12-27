@@ -46,6 +46,24 @@ describe("crearCorreo", () => {
     });
   });
 
+  it("manda los adjuntos con sus acentos, igual en Resend y en local", async () => {
+    const adjuntos = [{ nombre: "a.ics", tipo: "text/calendar", contenido: "Clínica" }];
+    const content = Buffer.from("Clínica").toString("base64");
+    const { pedir, correo } = conRespuesta(200, { id: "r1" });
+    await correo.enviar({ ...mensaje, adjuntos });
+    expect(JSON.parse(String(pedir.mock.calls[0]?.[1]?.body)).attachments).toEqual([
+      { filename: "a.ics", content_type: "text/calendar", content },
+    ]);
+    const local = vi.fn<typeof fetch>(async () => Response.json({ ID: "m1" }));
+    await crearCorreo({ ...produccion, AMBIENTE: "local" }, local)?.enviar({
+      ...mensaje,
+      adjuntos,
+    });
+    expect(JSON.parse(String(local.mock.calls[0]?.[1]?.body)).Attachments).toEqual([
+      { Filename: "a.ics", ContentType: "text/calendar", Content: content },
+    ]);
+  });
+
   it.each([
     [422, "validation_error", true],
     [409, "invalid_idempotent_request", true],

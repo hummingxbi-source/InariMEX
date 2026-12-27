@@ -4,7 +4,8 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "main": "./workers/app.ts",
-  "observability": { "enabled": true },
+  // Sin lo que va después del "?" en las direcciones: puede traer un correo o la llave de un enlace (D-118).
+  "observability": { "enabled": true, "redact_query_string": true },
   // Tareas programadas (workers/tareas.ts), en hora UTC: cada minuto, la cola de correos; a las 13:00
   // (7:00 del centro de México), las vacantes; a las 9:00 (3:00), la limpieza de datos;
   // los lunes a las 10:00 (4:00), la lista 69-B del SAT; cada hora de 14:00 a 2:00 (8:00 a 20:00),
@@ -23,8 +24,13 @@
   // LIMITE_POSTULAR es por persona: lo conecta A al postularse (D-090).
   "ratelimits": [
     { "name": "LIMITE_ACCESO", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
-    { "name": "LIMITE_POSTULAR", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } }
+    { "name": "LIMITE_POSTULAR", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
+    { "name": "LIMITE_MEDICION", "namespace_id": "1003", "simple": { "limit": 60, "period": 60 } }
   ],
+  // Solo en local: donde el simulador guarda los videos (.wrangler, en tu computadora).
+  "r2_buckets": [{ "binding": "VIDEOS_LOCALES", "bucket_name": "videos-locales" }],
+  // PENDIENTE (C): al contratar Cloudflare Stream, agregar en staging y producción
+  // "stream": { "binding": "STREAM" }. Sin eso, la app dice que por ahora no recibe videos.
   "env": {
     "staging": {
       "name": "inarimex-app-staging",
@@ -41,6 +47,11 @@
           "name": "LIMITE_POSTULAR",
           "namespace_id": "1002",
           "simple": { "limit": 10, "period": 60 }
+        },
+        {
+          "name": "LIMITE_MEDICION",
+          "namespace_id": "1003",
+          "simple": { "limit": 60, "period": 60 }
         }
       ]
     },
@@ -57,6 +68,11 @@
           "name": "LIMITE_POSTULAR",
           "namespace_id": "1002",
           "simple": { "limit": 10, "period": 60 }
+        },
+        {
+          "name": "LIMITE_MEDICION",
+          "namespace_id": "1003",
+          "simple": { "limit": 60, "period": 60 }
         }
       ]
     }

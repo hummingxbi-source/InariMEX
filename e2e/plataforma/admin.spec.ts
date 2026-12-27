@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { entrar, expect, test } from "../apoyo/prueba";
 import { codigoTotp } from "../apoyo/segundoFactor";
 
@@ -35,4 +36,44 @@ test("un candidato no llega al panel ni pidiéndolo por su dirección", async ({
   await expect(page).toHaveURL(/\/candidato/);
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/candidato/);
+});
+
+test("la velocidad y los errores del navegador llegan a la salud de la app", async ({
+  page,
+  cuentas,
+}) => {
+  await entrar(page, await cuentas.crear("admin"));
+  await page.getByRole("button", { name: "Ya la tengo, seguir" }).click();
+  await page.getByText("No puedo escanearlo").click();
+  const clave = ((await page.locator("code").textContent()) ?? "").trim();
+  await page.getByLabel("Código de 6 números").fill(codigoTotp(clave));
+  await page.getByRole("button", { name: "Activar y entrar" }).click();
+  await expect(page).toHaveURL("/admin");
+
+  // Una pantalla que falla al pintarse, con un correo en el mensaje.
+  const falla = `Prueba ${randomUUID()}`;
+  await page.route(/\/assets\/tablero-[^/]+\.js$/, (ruta) =>
+    ruta.fulfill({
+      contentType: "text/javascript",
+      body: `export default function T() { throw new Error("${falla} de ana@correo.test"); }`,
+    }),
+  );
+  const anotado = page.waitForResponse("**/api/medicion");
+  await page.getByRole("link", { name: "Ver el tablero" }).click();
+  await expect(page.getByRole("heading", { name: "Algo salió mal" })).toBeVisible();
+  expect((await anotado).status()).toBe(204);
+
+  await page.goto("/admin/salud");
+  const renglon = page.getByRole("listitem").filter({ hasText: falla });
+  await expect(renglon).toContainText(`${falla} de [correo]`);
+  await expect(renglon).toContainText("admin/tablero · /assets/tablero-");
+  await expect(renglon).toContainText("1 vez");
+  // Al salir de cada pantalla se mandó cuánto tardó.
+  await expect(async () => {
+    await page.reload();
+    await expect(page.getByRole("listitem").filter({ hasText: "Tarda en aparecer" })).toContainText(
+      / s(Dentro|Fuera) de la meta/,
+      { timeout: 1000 },
+    );
+  }).toPass();
 });

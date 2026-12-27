@@ -130,7 +130,7 @@ export function cookieDeCierre(): string {
   return `${NOMBRE_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 }
 
-function leerCookie(encabezado: string | null, nombre: string): string | null {
+export function leerCookie(encabezado: string | null, nombre: string): string | null {
   if (!encabezado) return null;
   for (const parte of encabezado.split(";")) {
     const [clave, ...valor] = parte.trim().split("=");

@@ -130,6 +130,18 @@ describe("armarCorreo", () => {
     expect(c.texto).toContain("Motivo: Datos falsos");
   });
 
+  it("avisa que cambió la contraseña y qué hacer si no fue la persona", () => {
+    const c = armar("acceso_cambiado", { que: "contrasena" });
+    expect(c.asunto).toBe("Cambió la contraseña de tu cuenta de InariMex");
+    expect(c.html).toContain("/recuperar");
+  });
+
+  it("avisa al correo anterior que la cuenta ya usa otro", () => {
+    const c = armar("acceso_cambiado", { que: "correo" });
+    expect(c.asunto).toBe("Tu cuenta de InariMex ya usa otro correo");
+    expect(c.html).not.toContain("/recuperar");
+  });
+
   it("distingue la solicitud de su recordatorio", () => {
     const datos = { empresa: "Clínica", persona: "Ana Prueba", recordatorio: false };
     expect(armar("acceso_solicitado", datos).asunto).toBe("Ana Prueba pide entrar a Clínica");
@@ -213,6 +225,16 @@ describe("armarCorreo", () => {
     expect(armarCorreo("invitacion_equipo", {}, URL_APP)).toBeNull();
     expect(armarCorreo("toString", {}, URL_APP)).toBeNull();
   });
+});
+
+it("avisa de un dispositivo nuevo con la hora de México", () => {
+  const c = armar("acceso_nuevo", {
+    dispositivo: "Chrome en Android",
+    cuando: "2026-12-24T03:19:53.549807+00:00",
+  });
+  expect(c.asunto).toBe("Entraron a tu cuenta desde Chrome en Android");
+  expect(c.texto).toMatch(/23 de diciembre de 2026.*9:19/);
+  expect(c.texto).toContain(`${URL_APP}/recuperar`);
 });
 
 describe("resumirAviso", () => {

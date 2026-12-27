@@ -67,3 +67,71 @@ export async function borrarCuenta({ correo }: Cuenta): Promise<void> {
   const { users } = (await respuesta.json()) as { users: { id: string; email: string }[] };
   for (const { id } of users.filter((u) => u.email === correo)) await auth("DELETE", `users/${id}`);
 }
+
+/** Otro dispositivo con la cuenta abierta. Devuelve si todavía puede seguir dentro. */
+export async function otroDispositivo(cuenta: Cuenta): Promise<() => Promise<boolean>> {
+  const pedir = (tipo: string, cuerpo: object) =>
+    fetch(new URL(`/auth/v1/token?grant_type=${tipo}`, url), {
+      method: "POST",
+      headers: { apikey: variable("SUPABASE_LLAVE_SERVICIO"), "Content-Type": "application/json" },
+      body: JSON.stringify(cuerpo),
+    });
+  const entrada = await pedir("password", { email: cuenta.correo, password: cuenta.contrasena });
+  if (!entrada.ok) throw new Error(`No se pudo entrar: ${entrada.status}`);
+  const { refresh_token } = (await entrada.json()) as { refresh_token: string };
+  return async () => (await pedir("refresh_token", { refresh_token })).ok;
+}
+
+/** Datos que la app todavía no deja preparar desde la pantalla. Con la llave de servicio. */
+export async function guardar(tabla: string, renglon: object): Promise<void> {
+  await rest("POST", tabla, { apikey: variable("SUPABASE_LLAVE_SERVICIO") }, renglon);
+}
+
+/** Borra los videos que creó una prueba. Los archivos se quedan en `.wrangler`. */
+export async function borrarVideos(uids: string[]): Promise<void> {
+  const llaves = { apikey: variable("SUPABASE_LLAVE_SERVICIO") };
+  await rest("POST", "rpc/videos_borrados", llaves, { p_uids: uids });
+}
+
+/** Borra la empresa que creó una prueba, con sus vacantes y postulaciones. */
+export async function borrarEmpresa(id: string): Promise<void> {
+  const consulta = `organizaciones?id=eq.${encodeURIComponent(id)}&nombre_comercial=like.E2E%20*`;
+  await rest("DELETE", consulta, { apikey: variable("SUPABASE_LLAVE_SERVICIO") });
+}
+
+/** `apikey` es la que decide el permiso, salvo que venga la sesión de una persona. */
+async function rest(
+  metodo: string,
+  ruta: string,
+  { apikey, sesion = apikey }: { apikey: string; sesion?: string },
+  cuerpo?: object,
+) {
+  const respuesta = await fetch(new URL(`/rest/v1/${ruta}`, url), {
+    method: metodo,
+    headers: {
+      apikey,
+      Authorization: `Bearer ${sesion}`,
+      "Content-Type": "application/json",
+    },
+    ...(cuerpo ? { body: JSON.stringify(cuerpo) } : {}),
+  });
+  const texto = await respuesta.text();
+  if (!respuesta.ok) throw new Error(`${metodo} ${ruta.split("?")[0]}: ${texto}`);
+  return texto ? (JSON.parse(texto) as unknown) : null;
+}
+
+/** Llama a una función de la base como esa persona, para los pasos que no son los de la prueba. */
+export async function comoPersona(cuenta: Cuenta) {
+  const entrada = await fetch(new URL("/auth/v1/token?grant_type=password", url), {
+    method: "POST",
+    headers: { apikey: variable("SUPABASE_LLAVE_PUBLICA"), "Content-Type": "application/json" },
+    body: JSON.stringify({ email: cuenta.correo, password: cuenta.contrasena }),
+  });
+  if (!entrada.ok) throw new Error(`No se pudo entrar: ${entrada.status}`);
+  const datos = (await entrada.json()) as { access_token: string; user: { id: string } };
+  const llaves = { apikey: variable("SUPABASE_LLAVE_PUBLICA"), sesion: datos.access_token };
+  return {
+    id: datos.user.id,
+    llamar: (rpc: string, args: object) => rest("POST", `rpc/${rpc}`, llaves, args),
+  };
+}

@@ -81,6 +81,18 @@ export const ACCIONES: Record<Tema, Record<string, Texto>> = {
   cuentas: {
     "cuenta.estado": (d) => (d.estado === "activo" ? "Reactivó la cuenta" : "Suspendió la cuenta"),
     "cuenta.borrar": "Borró la cuenta",
+    "cuenta.contrasena": "Se cambió la contraseña",
+    "cuenta.datos": "Descargó sus datos",
+    "cuenta.correo": "Se cambió el correo de la cuenta",
+    "cuenta.sesiones_cerradas": (d) =>
+      d.cuantas === 1
+        ? "Cerró su cuenta en otro dispositivo"
+        : `Cerró su cuenta en otros ${d.cuantas} dispositivos`,
+    "cuenta.dispositivo_nuevo": "Entró desde un dispositivo nuevo",
+    "cuenta.correo_no_llega": (d) =>
+      d.motivo === "queja"
+        ? "Marcó un correo como no deseado: ya no se le escribe"
+        : "Rebotó su correo: ya no se le escribe",
     "equipo.asignar": (d) => `Cambió su lugar en el equipo: ${nombre(ROL, d.rol)}`,
     "equipo.quitar": "Quitó a alguien del equipo",
   },
@@ -111,6 +123,7 @@ export const ACCIONES: Record<Tema, Record<string, Texto>> = {
     "lista_69b.cargar": (d) =>
       `Actualizó la lista 69-B: ${Number(d.registros).toLocaleString("es-MX")} RFC`,
     "limpieza.archivos": (d) => `Borró archivos abandonados: ${d.borrados}`,
+    "limpieza.videos": (d) => `Borró videos de postulación: ${d.borrados}`,
   },
 };
 

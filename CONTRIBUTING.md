@@ -92,7 +92,7 @@ Las pruebas no usan servicios reales: usan los simuladores de pagos, correo y vi
 3. **Validación.** Toda entrada pasa por un esquema Zod en el servidor. Toda salida pasa por un esquema que deja fuera lo que ese rol no debe ver.
 4. **RLS.** Toda tabla nueva lleva RLS activado y su prueba pgTAP en el mismo PR.
 5. **Llave de servicio.** Solo vía `clienteDeServicio()`, solo en `plataforma/` y `nucleo/`, con aprobación de C.
-6. **Secretos.** Ninguno en el repo, en un issue, en un PR ni en un chat con un agente. Van en variables cifradas de Cloudflare. Si uno se filtra: se rota de inmediato y se avisa a C.
+6. **Secretos.** `pnpm secretos` los busca en los archivos y en todo el historial, y corre en cada PR. Ninguno en el repo, en un issue, en un PR ni en un chat con un agente. Van en variables cifradas de Cloudflare. Si uno se filtra: se rota de inmediato y se avisa a C.
 7. **Datos personales.** No se escriben en registros ni en Sentry. No se usan datos de personas reales en local, en pruebas ni en capturas.
 8. **Dinero.** Montos y precios salen del servidor. Los webhooks verifican firma y son idempotentes.
 9. **Dependencias.** Agregar un paquete nuevo se justifica en el PR: qué hace, quién lo mantiene y por qué no basta lo que ya hay.

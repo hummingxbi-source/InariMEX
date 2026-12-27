@@ -3,14 +3,13 @@ import { Aviso, Boton } from "@inarimex/ui";
 import { Form, Link, redirect, useNavigation } from "react-router";
 import { destinoTrasEntrar, servicioDeAcceso } from "../../../server/dominios/plataforma";
 import {
-  cookieDeSesion,
   datosDeFormulario,
   errorDeFormulario,
   ipDe,
-  leerEntorno,
   validar,
   verificarOrigen,
 } from "../../../server/nucleo";
+import { abrirSesion } from "../../abrir-sesion.server";
 import { MarcoAcceso } from "../../features/auth/MarcoAcceso";
 import type { Route } from "./+types/confirmar";
 
@@ -34,7 +33,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       ipDe(request),
     );
     return redirect(destinoTrasEntrar(sesion.rol), {
-      headers: { "Set-Cookie": await cookieDeSesion(sesion, leerEntorno(env).SESION_SECRETO) },
+      headers: await abrirSesion(request, sesion, env),
     });
   } catch (error) {
     return errorDeFormulario(error);
@@ -65,7 +64,10 @@ export default function Confirmar({ loaderData, actionData }: Route.ComponentPro
         </Aviso>
       )}
 
-      <Link to="/entrar" className="text-sky-600 underline-offset-4 hover:underline">
+      <Link
+        to="/entrar"
+        className="inline-flex min-h-11 items-center text-sky-600 underline-offset-4 hover:underline"
+      >
         Ir a iniciar sesión
       </Link>
     </MarcoAcceso>

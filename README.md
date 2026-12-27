@@ -24,6 +24,7 @@ Antes del primer `pnpm dev`, copia `apps/web/.dev.vars.example` como `apps/web/.
 | `pnpm capas` | Revisa las reglas de capas de `docs/ARQUITECTURA.md`, sección 3 |
 | `pnpm test` | Pruebas con Vitest |
 | `pnpm build` | Build de producción del Worker |
+| `pnpm peso` | Después del build: cuánto JavaScript baja cada pantalla (tope de 170 KB). Con `--todas`, la lista completa |
 | `pnpm e2e` | Pruebas de punta a punta con Playwright ([`e2e/LEEME.md`](e2e/LEEME.md)) |
 
 El CI corre los primeros cinco en cada PR (`.github/workflows/ci.yml`) y `pnpm e2e` en cada fusión a `main`.
