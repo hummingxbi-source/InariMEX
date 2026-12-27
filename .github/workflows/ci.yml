@@ -19,6 +19,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Con todo el historial, para buscar secretos también en los commits.
+          fetch-depth: 0
 
       - uses: pnpm/action-setup@v6
 
@@ -29,6 +32,9 @@ jobs:
 
       - name: Instalar dependencias (lockfile congelado)
         run: pnpm install --frozen-lockfile
+
+      - name: Secretos en archivos e historial
+        run: pnpm secretos
 
       - name: Lint y formato (Biome)
         run: pnpm lint
