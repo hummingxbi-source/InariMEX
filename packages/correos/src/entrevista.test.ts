@@ -55,6 +55,21 @@ describe("correo de entrevista", () => {
     expect(armar(cambios).asunto).toBe(asunto);
   });
 
+  it("en pausa pide no ir, sin motivo, sin lugar y sin archivo", () => {
+    const c = armar({ momento: "en_pausa" });
+    expect(c.asunto).toBe("Tu entrevista con Clínica Prueba está en pausa. No vayas por ahora");
+    expect(c.texto).toContain("aunque la empresa te lo pida");
+    expect(c.texto).not.toContain("Calle Uno");
+    expect(c.adjuntos).toBeUndefined();
+  });
+
+  it("al reactivarse repite cuándo y dónde, con su archivo", () => {
+    const c = armar({ momento: "reactivada" });
+    expect(c.asunto).toBe("Tu entrevista con Clínica Prueba sigue en pie");
+    expect(c.texto).toContain("Calle Uno 1");
+    expect(c.corrido).toContain("STATUS:CONFIRMED");
+  });
+
   it("el recordatorio no pide confirmar a quien ya confirmó", () => {
     const c = armar({ momento: "recordatorio", confirmada: true });
     expect(c.asunto).toMatch(/^Tu entrevista con Clínica Prueba: martes/);

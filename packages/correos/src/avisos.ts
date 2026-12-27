@@ -605,7 +605,7 @@ const MODALIDAD = {
   videollamada: "Por videollamada",
 };
 
-// NT-05 y NT-06 (D-142). A la empresa, sin el nombre del candidato, como los demás avisos (D-083).
+// NT-05, NT-06 (D-142) y no acudir si está en pausa (D-143). A la empresa, sin el nombre del candidato, como los demás avisos (D-083).
 const entrevista = z
   .object({
     id: z.uuid(),
@@ -614,7 +614,14 @@ const entrevista = z
     titulo: nombre,
     empresa: nombre,
     para: z.enum(["candidato", "empresa"]),
-    momento: z.enum(["agendada", "cambiada", "cancelada", "recordatorio"]),
+    momento: z.enum([
+      "agendada",
+      "cambiada",
+      "cancelada",
+      "recordatorio",
+      "en_pausa",
+      "reactivada",
+    ]),
     inicia_en: z.iso.datetime({ offset: true }),
     duracion_min: z.number().int().positive(),
     modalidad: z.enum(["presencial", "llamada", "videollamada"]),
@@ -630,6 +637,19 @@ const entrevista = z
     const inicio = new Date(d.inicia_en);
     const cuando = DIA_Y_HORA.format(inicio);
     const cancelado = d.momento === "cancelada";
+    // Sin decir por qué ni acusar a nadie (SEGURIDAD-EMPRESAS, sección 5).
+    if (d.momento === "en_pausa") {
+      return {
+        asunto: `Tu entrevista con ${d.empresa} está en pausa. No vayas por ahora`,
+        titulo: "No vayas a tu entrevista por ahora",
+        parrafos: [
+          `Pusimos en pausa la entrevista del ${cuando} para ${d.titulo}. No es por ti ni por tu CV.`,
+          "Te aviso si se reactiva. Mientras no te llegue ese aviso, no vayas, aunque la empresa te lo pida.",
+        ],
+        boton: botonDePostulacion(d.id),
+        pie: PIE_CANDIDATO,
+      };
+    }
     const deEmpresa = d.para === "empresa";
     const evento = {
       id: d.entrevista,
@@ -697,11 +717,15 @@ const entrevista = z
         asunto: `${d.empresa} cambió la hora de tu entrevista`,
         titulo: "Tu entrevista cambió de hora",
       },
+      reactivada: {
+        asunto: `Tu entrevista con ${d.empresa} sigue en pie`,
+        titulo: "Tu entrevista ya no está en pausa",
+      },
       recordatorio: {
         asunto: `Tu entrevista con ${d.empresa}: ${cuando}`,
         titulo: "Tu entrevista es pronto",
       },
-    }[d.momento as Exclude<typeof d.momento, "cancelada">];
+    }[d.momento as Exclude<typeof d.momento, "cancelada" | "en_pausa">];
     return {
       asunto,
       titulo,
