@@ -26,6 +26,7 @@ const postulante = (id: string, estado: EstadoPostulacion, coincidencia = 80): P
   ultimaExperiencia: null,
   mesesExperiencia: 0,
   sinExperiencia: true,
+  cumpleDescarte: null,
 });
 
 const cv = { nombre: "Ana Ficticia", experiencias: [] } as unknown as CvDePostulante;
@@ -77,6 +78,24 @@ function armar(
     async cambiarEstado(id, a, nota) {
       cambios.push(`${id}:${a}:${nota ?? ""}`);
       return opciones.rechazo ? { ok: false, motivo: opciones.rechazo } : { ok: true };
+    },
+    async descarte() {
+      return { cumple: null, respuestas: [] };
+    },
+    async guardarMotivoDescarte(id, motivo) {
+      cambios.push(`motivo:${id}:${motivo}`);
+    },
+    async video() {
+      return null;
+    },
+    async notas() {
+      return [];
+    },
+    async agregarNota(id, texto) {
+      cambios.push(`nota:${id}:${texto}`);
+    },
+    async borrarNota() {
+      return true;
     },
   };
   const servicio = crearServicioPostulantes({
@@ -185,6 +204,32 @@ describe("mover en el embudo (RF-42)", () => {
     await expect(
       armar({ estado: "vista", rechazo: "transicion_invalida" }).servicio.mover("u", "v1", "p1", {
         a: "en_revision",
+        nota: null,
+      }),
+    ).rejects.toBeInstanceOf(EntradaInvalida);
+  });
+});
+
+describe("descartar con motivo (RF-42)", () => {
+  it("pasa a descartado y guarda el motivo interno", async () => {
+    const { servicio, cambios } = armar({ estado: "en_revision" });
+    await servicio.descartar("u", "v1", "p1", { motivo: "experiencia_insuficiente", nota: null });
+    expect(cambios).toEqual(["p1:descartado:", "motivo:p1:experiencia_insuficiente"]);
+  });
+
+  it("sin motivo solo descarta", async () => {
+    const { servicio, cambios } = armar({ estado: "vista" });
+    await servicio.descartar("u", "v1", "p1", {
+      motivo: undefined,
+      nota: "Gracias por participar",
+    });
+    expect(cambios).toEqual(["p1:descartado:Gracias por participar"]);
+  });
+
+  it("no descarta a quien ya terminó", async () => {
+    await expect(
+      armar({ estado: "contratado" }).servicio.descartar("u", "v1", "p1", {
+        motivo: undefined,
         nota: null,
       }),
     ).rejects.toBeInstanceOf(EntradaInvalida);

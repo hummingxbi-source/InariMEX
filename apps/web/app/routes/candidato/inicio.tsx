@@ -5,6 +5,7 @@ import {
   calcularProgreso,
   elegirParaInicio,
   pasoDelProceso,
+  separarPorMinimo,
 } from "../../../server/dominios/candidato";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PASOS } from "../../features/cv/textos";
@@ -12,6 +13,7 @@ import { useMensajesNuevos } from "../../features/postulaciones/vistos";
 import { CabeceraInicio } from "../../features/recorrido/CabeceraInicio";
 import { CarruselBienvenida } from "../../features/recorrido/CarruselBienvenida";
 import { InvitacionInstalar } from "../../features/recorrido/InvitacionInstalar";
+import { SIN_VACANTES_PARA_TI } from "../../features/recorrido/textos";
 import { ZorroDice } from "../../features/recorrido/Zorro";
 import { BuscadorInicio } from "../../features/vacantes/BuscadorInicio";
 import { LogoEmpresa, urlDeLogo } from "../../features/vacantes/Marca";
@@ -34,7 +36,7 @@ import {
 // - Primera vez (CV en 0%): carrusel de bienvenida con el zorro; al final, "Empezar mi CV".
 // - CV a medias: lo que le falta, con un solo botón para seguir, y abajo vacantes de su sector.
 // - CV listo: buscar, el mensaje de una empresa si hay, la vacante que más le queda y unas cuantas
-//   más hacia abajo. La lista completa está en la pestaña Vacantes.
+//   más hacia abajo, de 40 % o más (D-131). La lista completa está en la pestaña Vacantes.
 
 export function meta(_: Route.MetaArgs) {
   return [{ title: "Mi inicio · InariMex" }];
@@ -45,14 +47,16 @@ export const headers = encabezadosPrivados;
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const acceso = await entrarComoCandidato(request, env);
-  const { cv, vacantes } = await vacantesParaTi(request, env, acceso);
+  const { cv, vacantes, publicadas } = await vacantesParaTi(request, env, acceso);
   const progreso = calcularProgreso(cv);
+  // De 40 % para arriba (D-131). Con el CV a medias no hay mínimo: se enseñan las de su sector.
+  const recomendadas = progreso.completo ? separarPorMinimo(vacantes).paraTi : vacantes;
   const [guardadas, postulaciones] = await Promise.all([
     guardadasDelCandidato(env, acceso).ids(),
     progreso.completo ? postulacionesDelCandidato(env, acceso).conMensajes() : [],
   ]);
   const { principal, siguientes, total } = elegirParaInicio(
-    vacantes,
+    recomendadas,
     new Set(postulaciones.map((p) => p.vacanteId)),
   );
   const resumen = (v: (typeof vacantes)[number]): ResumenParaTi & { guardada: boolean } => ({
@@ -82,6 +86,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       },
       siguientes: siguientes.map(resumen),
       total,
+      sinRecomendadas: recomendadas.length === 0,
+      hayOtras: publicadas > recomendadas.length,
       atajos: atajosDeBusqueda(cv, vacantes),
       guardadas: guardadas.length,
       mensajes: postulaciones.flatMap((p) =>
@@ -121,10 +127,11 @@ function AvisoMensaje({ m }: { m: Mensaje }) {
 }
 
 const enlaceTodas = unir(clasesBoton("contorno", true), "presionable");
+const OTRAS = "/candidato/vacantes?otras=1";
 
 export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
-  const { nombre, tieneFoto, progreso, principal, siguientes, total, atajos, guardadas, mensajes } =
-    loaderData;
+  const { nombre, tieneFoto, progreso, principal, siguientes, total } = loaderData;
+  const { sinRecomendadas, hayOtras, atajos, guardadas, mensajes } = loaderData;
   const primerNombre = nombre?.split(" ")[0] ?? null;
   const saludo = primerNombre ? `Hola, ${primerNombre}.` : "Hola.";
   const siguiente = PASOS.find((p) => p.clave === progreso.siguiente) ?? PASOS[0];
@@ -238,7 +245,7 @@ export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
                 ))}
               </ul>
               <Link to="/candidato/vacantes" className={enlaceTodas}>
-                Ver todas las vacantes
+                Ver vacantes para ti
               </Link>
             </section>
           )}
@@ -246,13 +253,25 @@ export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
       ) : (
         <div className="flex flex-col gap-4">
           <ZorroDice>
-            Por ahora no tengo vacantes nuevas de tu sector. En cuanto salga una, te aviso por
-            correo.
+            {sinRecomendadas && hayOtras
+              ? SIN_VACANTES_PARA_TI
+              : "Por ahora no tengo vacantes nuevas para ti. En cuanto salga una, te aviso por correo."}
           </ZorroDice>
-          <Link to="/candidato/vacantes?sector=todos" className={enlaceTodas}>
-            Ver otros sectores
-          </Link>
+          {hayOtras && (
+            <Link to={OTRAS} className={unir(clasesBoton("principal", true), "presionable")}>
+              Ver otras vacantes
+            </Link>
+          )}
         </div>
+      )}
+
+      {principal && hayOtras && (
+        <Link
+          to={OTRAS}
+          className="inline-flex min-h-11 items-center self-center font-semibold text-sky-600 hover:underline"
+        >
+          Ver otras vacantes
+        </Link>
       )}
 
       {/* RF-91: siempre disponible aquí mientras no esté instalada, aunque antes dijera "Ahora no". */}
