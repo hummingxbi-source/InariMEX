@@ -84,7 +84,10 @@ export default function Restablecer({ loaderData, actionData }: Route.ComponentP
         </Aviso>
       )}
 
-      <Link to="/recuperar" className="text-sky-600 underline-offset-4 hover:underline">
+      <Link
+        to="/recuperar"
+        className="inline-flex min-h-11 items-center text-sky-600 underline-offset-4 hover:underline"
+      >
         Pedir un enlace nuevo
       </Link>
     </MarcoAcceso>

@@ -138,7 +138,7 @@ export default function Registro({ loaderData, actionData }: Route.ComponentProp
           </div>
           <Link
             to={`/vacantes-cerca?${new URLSearchParams({ ...busqueda, editar: "1" })}`}
-            className="shrink-0 text-sm text-sky-600 underline-offset-4 hover:underline"
+            className="-my-2 inline-flex min-h-11 shrink-0 items-center text-sm text-sky-600 underline-offset-4 hover:underline"
           >
             Cambiar
           </Link>
@@ -256,7 +256,10 @@ export default function Registro({ loaderData, actionData }: Route.ComponentProp
 
       <footer className="flex flex-wrap items-center gap-2 border-t border-mist pt-6">
         <p className="text-ink-soft">¿Ya tienes cuenta?</p>
-        <Link to="/entrar" className="text-sky-600 underline-offset-4 hover:underline">
+        <Link
+          to="/entrar"
+          className="inline-flex min-h-11 items-center text-sky-600 underline-offset-4 hover:underline"
+        >
           Inicia sesión
         </Link>
       </footer>
