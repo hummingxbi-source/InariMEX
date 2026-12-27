@@ -9,7 +9,6 @@ import { useEffect, useState } from "react";
 import { Form, Link, redirect, useNavigation, useSearchParams } from "react-router";
 import { destinoTrasEntrar, servicioDeAcceso } from "../../../server/dominios/plataforma";
 import {
-  cookieDeSesion,
   datosDeFormulario,
   errorDeFormulario,
   ipDe,
@@ -18,6 +17,7 @@ import {
   validar,
   verificarOrigen,
 } from "../../../server/nucleo";
+import { abrirSesion } from "../../abrir-sesion.server";
 import { MarcoAcceso } from "../../features/auth/MarcoAcceso";
 import { RevisaTuCorreo } from "../../features/auth/RevisaTuCorreo";
 import { Turnstile } from "../../features/auth/Turnstile";
@@ -53,7 +53,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       const destino =
         sesion.rol === "candidato" ? "/candidato/cv/datos" : destinoTrasEntrar(sesion.rol);
       return redirect(destino, {
-        headers: { "Set-Cookie": await cookieDeSesion(sesion, leerEntorno(env).SESION_SECRETO) },
+        headers: await abrirSesion(request, sesion, env),
       });
     }
 
@@ -138,7 +138,7 @@ export default function Registro({ loaderData, actionData }: Route.ComponentProp
           </div>
           <Link
             to={`/vacantes-cerca?${new URLSearchParams({ ...busqueda, editar: "1" })}`}
-            className="shrink-0 text-sm text-sky-600 underline-offset-4 hover:underline"
+            className="-my-2 inline-flex min-h-11 shrink-0 items-center text-sm text-sky-600 underline-offset-4 hover:underline"
           >
             Cambiar
           </Link>
@@ -184,7 +184,7 @@ export default function Registro({ loaderData, actionData }: Route.ComponentProp
               ))}
             </div>
             {campos.rol && (
-              <p id="error-rol" className="text-sm text-no-cumple">
+              <p id="error-rol" className="text-sm font-semibold text-orange-texto">
                 {campos.rol}
               </p>
             )}
@@ -227,7 +227,7 @@ export default function Registro({ loaderData, actionData }: Route.ComponentProp
             etiqueta="Acepto el Aviso de privacidad y los Términos"
           />
           {campos.aceptaLegales && (
-            <p id="error-legales" className="text-sm text-no-cumple">
+            <p id="error-legales" className="text-sm font-semibold text-orange-texto">
               {campos.aceptaLegales}
             </p>
           )}
@@ -238,7 +238,7 @@ export default function Registro({ loaderData, actionData }: Route.ComponentProp
             etiqueta="Soy mayor de 18 años"
           />
           {campos.mayorDeEdad && (
-            <p id="error-edad" className="text-sm text-no-cumple">
+            <p id="error-edad" className="text-sm font-semibold text-orange-texto">
               {campos.mayorDeEdad}
             </p>
           )}
@@ -256,7 +256,10 @@ export default function Registro({ loaderData, actionData }: Route.ComponentProp
 
       <footer className="flex flex-wrap items-center gap-2 border-t border-mist pt-6">
         <p className="text-ink-soft">¿Ya tienes cuenta?</p>
-        <Link to="/entrar" className="text-sky-600 underline-offset-4 hover:underline">
+        <Link
+          to="/entrar"
+          className="inline-flex min-h-11 items-center text-sky-600 underline-offset-4 hover:underline"
+        >
           Inicia sesión
         </Link>
       </footer>

@@ -28,8 +28,15 @@ export function politicaDeContenido(nonce: string, ambiente: Ambiente): string {
     "img-src": ["'self'", "data:", "blob:"],
     "font-src": ["'self'"],
     // El navegador solo habla con el Worker (ADR-003). En local, Vite usa WebSocket para recargar.
-    "connect-src": local ? ["'self'", "ws://localhost:*", "ws://127.0.0.1:*"] : ["'self'"],
-    "frame-src": ["https://challenges.cloudflare.com"],
+    // La única excepción: el video de la postulación va directo a Cloudflare Stream (ADR-008).
+    "connect-src": [
+      "'self'",
+      "https://upload.videodelivery.net",
+      ...(local ? ["ws://localhost:*", "ws://127.0.0.1:*"] : []),
+    ],
+    // blob: es para que la persona vea su video antes de mandarlo.
+    "media-src": ["'self'", "blob:"],
+    "frame-src": ["https://challenges.cloudflare.com", "https://*.cloudflarestream.com"],
     "worker-src": ["'self'"],
     "manifest-src": ["'self'"],
     "form-action": ["'self'"],

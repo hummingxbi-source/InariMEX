@@ -10,6 +10,7 @@ export type Mensaje = {
   asunto: string;
   html: string;
   texto: string;
+  adjuntos?: { nombre: string; tipo: string; contenido: string }[] | undefined;
   /** Página de baja. Con ella, Gmail y otros muestran su propio botón (RFC 8058). */
   urlBaja?: string | undefined;
 };
@@ -37,6 +38,21 @@ const esquema = z.discriminatedUnion("AMBIENTE", [
   }),
 ]);
 
+/** En local solo sirve para las pruebas: nada de afuera llega a tu computadora. */
+const SECRETO_LOCAL = `whsec_${btoa("solo-para-pruebas-en-local")}`;
+
+/** Con qué se comprueba la firma de Resend, o `null` si falta el secreto en este ambiente. */
+export function secretoDeRebotes(env: object): string | null {
+  const { AMBIENTE, RESEND_WEBHOOK_SECRETO: secreto } = env as Record<string, unknown>;
+  if (AMBIENTE === "local") return SECRETO_LOCAL;
+  return (
+    z
+      .string()
+      .regex(/^whsec_[A-Za-z0-9+/]{16,}={0,2}$/)
+      .safeParse(secreto).data ?? null
+  );
+}
+
 /** `null` si este ambiente todavía no puede mandar correos: se quedan en la cola. */
 export function crearCorreo(env: object, pedir: typeof fetch = fetch): Correo | null {
   const leido = esquema.safeParse(env);
@@ -57,6 +73,11 @@ export function crearCorreo(env: object, pedir: typeof fetch = fetch): Correo | 
               HTML: m.html,
               Text: m.texto,
               Headers: encabezadosDeBaja(m.urlBaja),
+              Attachments: m.adjuntos?.map((a) => ({
+                Filename: a.nombre,
+                ContentType: a.tipo,
+                Content: enBase64(a.contenido),
+              })),
             },
           )
         : mandar(
@@ -71,10 +92,17 @@ export function crearCorreo(env: object, pedir: typeof fetch = fetch): Correo | 
               html: m.html,
               text: m.texto,
               headers: encabezadosDeBaja(m.urlBaja),
+              attachments: m.adjuntos?.map((a) => ({
+                filename: a.nombre,
+                content_type: a.tipo,
+                content: enBase64(a.contenido),
+              })),
             },
           ),
   };
 }
+
+const enBase64 = (texto: string) => btoa(String.fromCharCode(...new TextEncoder().encode(texto)));
 
 const encabezadosDeBaja = (url: string | undefined) =>
   url && {

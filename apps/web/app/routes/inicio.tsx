@@ -13,7 +13,7 @@ import type { Route } from "./+types/inicio";
 //
 // NOTA (demo-luis-11-dic-diseno, D-035): de fondo van los volcanes de noche de inarimex.com
 // (el paisaje de la marca, IDENTIDAD.md) en lugar de la ciudad. El zorro cae del cielo y se queda
-// sobre el pasto. Pendiente el OK de Curiel antes de pasar a main.
+// sobre el pasto. Curiel dio el visto bueno (D-149).
 
 export function meta(_: Route.MetaArgs) {
   return [

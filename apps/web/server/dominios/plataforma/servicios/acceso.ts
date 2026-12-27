@@ -2,6 +2,8 @@ import type {
   DatosConfirmar,
   DatosConfirmarCodigo,
   DatosEntrar,
+  DatosEntrarConCodigo,
+  DatosPedirCodigo,
   DatosRecuperar,
   DatosReenviarConfirmacion,
   DatosRegistro,
@@ -16,6 +18,7 @@ import {
   sesionDesdeTokens,
 } from "../../../nucleo";
 import type { RepositorioAuth } from "../repositorios/auth";
+import type { RepositorioCodigos } from "../repositorios/codigos";
 
 /**
  * Reglas del acceso: registrarse, confirmar el correo, entrar, recuperar y restablecer
@@ -26,6 +29,7 @@ export type DependenciasAcceso = {
   auth: RepositorioAuth;
   verificarHumano: (token: string, ip: string | null) => Promise<boolean>;
   limitar: (clave: string) => Promise<void>;
+  codigos: RepositorioCodigos;
   /** Origen de la app, para armar el enlace del correo de recuperación. */
   urlBase: string;
 };
@@ -36,6 +40,7 @@ export const MENSAJES_ACCESO = {
   humano: "No pudimos confirmar que eres una persona. Intenta de nuevo.",
   enlaceInvalido: "Este enlace ya se usó o venció. Pide uno nuevo.",
   codigoInvalido: "Ese código no coincide o ya venció. Revísalo o pide uno nuevo.",
+  muchosCodigos: "Llevas varios intentos. Espera una hora y pide otro código.",
   confirmacionInvalida:
     "Este enlace ya se usó o venció. Si ya confirmaste tu correo, inicia sesión.",
   contrasenaDebil: "Esa contraseña es muy fácil de adivinar. Usa una más larga o distinta.",
@@ -78,6 +83,23 @@ export function crearServicioAcceso(deps: DependenciasAcceso) {
     if (!(await deps.verificarHumano(token, ip))) {
       throw new EntradaInvalida({ formulario: MENSAJES_ACCESO.humano });
     }
+  }
+
+  /** El código abre la sesión. Todos los códigos pasan por aquí: así ninguno se puede adivinar. */
+  async function abrirConCodigo(
+    { correo, codigo }: DatosConfirmarCodigo,
+    recordar: boolean,
+    ip: string | null,
+  ): Promise<Sesion> {
+    await deps.limitar(`ip:${ip ?? "sin-ip"}`);
+    await deps.limitar(`correo:${await huella(correo)}`);
+    if (!(await deps.codigos.contar(correo, "intento"))) {
+      throw new EntradaInvalida({ codigo: MENSAJES_ACCESO.muchosCodigos });
+    }
+    const resultado = await deps.auth.confirmarConCodigo(correo, codigo);
+    const sesion = resultado.ok ? sesionDesdeTokens(resultado.tokens, { recordar }) : null;
+    if (!sesion) throw new EntradaInvalida({ codigo: MENSAJES_ACCESO.codigoInvalido });
+    return sesion;
   }
 
   return {
@@ -128,14 +150,27 @@ export function crearServicioAcceso(deps: DependenciasAcceso) {
     },
 
     /** El código de 6 números del correo abre la sesión sin salir de la app. */
-    async confirmarConCodigo(datos: DatosConfirmarCodigo, ip: string | null): Promise<Sesion> {
+    confirmarConCodigo: (datos: DatosConfirmarCodigo, ip: string | null) =>
+      abrirConCodigo(datos, true, ip),
+
+    /** Manda un código para entrar sin contraseña. Responde igual exista o no la cuenta. */
+    async pedirCodigo({ correo, tokenHumano }: DatosPedirCodigo, ip: string | null): Promise<void> {
       await deps.limitar(`ip:${ip ?? "sin-ip"}`);
-      await deps.limitar(`correo:${await huella(datos.correo)}`);
-      const resultado = await deps.auth.confirmarConCodigo(datos.correo, datos.codigo);
-      const sesion = resultado.ok ? sesionDesdeTokens(resultado.tokens, { recordar: true }) : null;
-      if (!sesion) throw new EntradaInvalida({ codigo: MENSAJES_ACCESO.codigoInvalido });
-      return sesion;
+      await deps.limitar(`correo:${await huella(correo)}`);
+      await exigirHumano(tokenHumano, ip);
+      if (!(await deps.codigos.contar(correo, "envio"))) {
+        throw new EntradaInvalida({ formulario: MENSAJES_ACCESO.muchosCodigos });
+      }
+      if (await deps.codigos.faltaConfirmar(correo)) {
+        // Con `pedirCodigo` Supabase le cambiaría la contraseña. Este correo trae un código que sirve igual.
+        await deps.auth.reenviarConfirmacion(correo, `${deps.urlBase}/confirmar`);
+      } else {
+        await deps.auth.pedirCodigo(correo);
+      }
     },
+
+    entrarConCodigo: (datos: DatosEntrarConCodigo, ip: string | null) =>
+      abrirConCodigo(datos, datos.recordar, ip),
 
     /** Responde igual exista o no la cuenta (ARQUITECTURA 9.1). */
     async reenviarConfirmacion(datos: DatosReenviarConfirmacion, ip: string | null): Promise<void> {

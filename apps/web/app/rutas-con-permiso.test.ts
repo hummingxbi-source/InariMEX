@@ -30,6 +30,8 @@ const SIN_PERMISO: Record<string, string> = {
   "(publico)/confirmar.tsx#action": "Enlace del correo",
   "(publico)/entrar.tsx#loader": "Iniciar sesión",
   "(publico)/entrar.tsx#action": "Iniciar sesión",
+  "(publico)/entrar-codigo.tsx#loader": "Iniciar sesión con un código",
+  "(publico)/entrar-codigo.tsx#action": "Iniciar sesión con un código",
   "(publico)/recuperar.tsx#loader": "Recuperar la contraseña",
   "(publico)/recuperar.tsx#action": "Recuperar la contraseña",
   "(publico)/restablecer.tsx#loader": "Contraseña nueva: el permiso es el enlace del correo",
@@ -41,13 +43,19 @@ const SIN_PERMISO: Record<string, string> = {
   "avisos/baja.tsx#action": "Baja de correos: el permiso es la llave del enlace",
   "empresa/mapa.ts#loader": "Mosaicos del mapa: no toca datos (D-074)",
   "admin/exportar-lista.ts#loader": "Solo manda a /admin/exportar; la descarga es la action",
+  "cuenta/datos-archivo.ts#loader": "Solo manda a /cuenta/datos; la descarga es la action",
+  "api/correos.ts#action": "Webhook de Resend: el permiso es su firma",
+  "api/medicion.ts#action": "Velocidad y errores: también se mide a quien no tiene cuenta",
   "api/salud.ts#loader": "Revisión de vida",
+  "video/simulador.ts#loader": "Solo en local: hace de Cloudflare Stream",
+  "video/simulador.ts#action": "Solo en local: hace de Cloudflare Stream",
   "dev/ui.tsx#loader": "Solo en desarrollo",
 };
 
 /** No comprueban el origen a propósito. */
 const SIN_ORIGEN: Record<string, string> = {
   "avisos/baja.tsx#action": "Gmail y Outlook mandan el POST desde sus servidores (RFC 8058)",
+  "api/correos.ts#action": "Lo manda Resend desde sus servidores, con firma",
 };
 
 /** Lo que toca datos: servicios de los dominios y clientes de Supabase. */

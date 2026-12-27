@@ -1,5 +1,5 @@
 import { Aviso, Boton, unir } from "@inarimex/ui";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Form, Link, useNavigation } from "react-router";
 import { AvisoZorro, Zorro } from "../recorrido/Zorro";
 
@@ -34,12 +34,25 @@ export function RevisaTuCorreo({
   error,
   reenviado,
   corregir,
+  titulo = "Te mandé un código",
+  texto,
+  confirmar = "Confirmar y seguir",
+  reenviar,
+  ocultos = {},
 }: {
   correo: string;
   errorCodigo?: string | undefined;
   error?: string | undefined;
   reenviado: boolean;
   corregir: string;
+  titulo?: string;
+  /** En vez de "Llegó a… y seguimos con tu CV". */
+  texto?: ReactNode;
+  confirmar?: string;
+  /** A dónde ir por otro código. Sin esto se reenvía desde aquí. */
+  reenviar?: string;
+  /** Lo que debe viajar junto con el código. */
+  ocultos?: Record<string, string>;
 }) {
   const navegacion = useNavigation();
   const intento = navegacion.formData?.get("intento");
@@ -90,10 +103,14 @@ export function RevisaTuCorreo({
     <div className="flex flex-col gap-6">
       <header className="zorro-asoma flex flex-col items-center gap-4 text-center">
         <SobreConZorro />
-        <h1 className="text-3xl font-semibold">Te mandé un código</h1>
+        <h1 className="text-3xl font-semibold">{titulo}</h1>
         <p className="text-lg text-ink-soft">
-          Llegó a <strong className="break-all text-navy">{correo}</strong>. Escríbelo aquí y
-          seguimos con tu CV.
+          {texto ?? (
+            <>
+              Llegó a <strong className="break-all text-navy">{correo}</strong>. Escríbelo aquí y
+              seguimos con tu CV.
+            </>
+          )}
         </p>
       </header>
 
@@ -105,6 +122,9 @@ export function RevisaTuCorreo({
       <Form method="post" ref={formulario} className="flex flex-col gap-4">
         <input type="hidden" name="intento" value="codigo" />
         <input type="hidden" name="correo" value={correo} />
+        {Object.entries(ocultos).map(([nombre, valor]) => (
+          <input key={nombre} type="hidden" name={nombre} value={valor} />
+        ))}
         <label htmlFor="codigo" className="text-sm font-medium text-ink-soft">
           Código de 6 números
         </label>
@@ -133,7 +153,7 @@ export function RevisaTuCorreo({
           </p>
         )}
         <Boton type="submit" anchoCompleto cargando={confirmando} disabled={codigo.length < 6}>
-          Confirmar y seguir
+          {confirmar}
         </Boton>
       </Form>
 
@@ -151,21 +171,30 @@ export function RevisaTuCorreo({
       <div className="flex flex-col gap-3 border-t border-mist pt-5 text-ink-soft">
         <p>¿No llega? Revisa en spam o promociones. Puede tardar un par de minutos.</p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <Form method="post">
-            <input type="hidden" name="intento" value="reenviar" />
-            <input type="hidden" name="correo" value={correo} />
-            <button
-              type="submit"
-              disabled={espera > 0 || reenviando}
-              className="min-h-11 font-medium text-sky-600 underline-offset-4 hover:underline disabled:text-ink-muted disabled:no-underline"
+          {reenviar ? (
+            <Link
+              to={reenviar}
+              className="min-h-11 content-center font-medium text-sky-600 underline-offset-4 hover:underline"
             >
-              {espera > 0
-                ? `Reenviar en ${espera} s`
-                : reenviando
-                  ? "Enviando…"
-                  : "Reenviar código"}
-            </button>
-          </Form>
+              Pedir otro código
+            </Link>
+          ) : (
+            <Form method="post">
+              <input type="hidden" name="intento" value="reenviar" />
+              <input type="hidden" name="correo" value={correo} />
+              <button
+                type="submit"
+                disabled={espera > 0 || reenviando}
+                className="min-h-11 font-medium text-sky-600 underline-offset-4 hover:underline disabled:text-ink-muted disabled:no-underline"
+              >
+                {espera > 0
+                  ? `Reenviar en ${espera} s`
+                  : reenviando
+                    ? "Enviando…"
+                    : "Reenviar código"}
+              </button>
+            </Form>
+          )}
           <Link
             to={corregir}
             className="min-h-11 content-center text-sky-600 underline-offset-4 hover:underline"

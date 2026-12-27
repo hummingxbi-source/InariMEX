@@ -63,7 +63,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
           ...moderacion.map((m) => ({ ...m, ruta: `/admin/revisiones/${m.tipo}/${m.id}` })),
           ...reportes.map((r) => ({
             ...r,
-            tipo: `reporte_${r.nivel}` as const,
+            tipo:
+              r.tipo === "respuesta"
+                ? ("respuesta_reporte" as const)
+                : (`reporte_${r.nivel}` as const),
             ruta: `/admin/reportes/${r.id}`,
           })),
         ].sort(
@@ -154,7 +157,10 @@ export default function ColaDeVerificacion({ loaderData, actionData }: Route.Com
           <ul className="mt-1">
             {porBorrar.map((e) => (
               <li key={e.id}>
-                <Link to={`/admin/empresas/${e.id}`} className="underline underline-offset-4">
+                <Link
+                  to={`/admin/empresas/${e.id}`}
+                  className="inline-flex min-h-11 items-center underline underline-offset-4"
+                >
                   {e.nombre}
                 </Link>
               </li>
@@ -170,7 +176,7 @@ export default function ColaDeVerificacion({ loaderData, actionData }: Route.Com
               <li key={`${e.empresaId}-${e.rfc}`}>
                 <Link
                   to={`/admin/empresas/${e.empresaId}`}
-                  className="underline underline-offset-4"
+                  className="inline-flex min-h-11 items-center underline underline-offset-4"
                 >
                   {e.empresa}
                 </Link>
@@ -262,6 +268,17 @@ export default function ColaDeVerificacion({ loaderData, actionData }: Route.Com
           className="inline-flex min-h-11 items-center self-start text-sky-600 underline underline-offset-4"
         >
           Ver el tablero
+        </Link>
+      </section>
+
+      <section className="flex flex-col items-start gap-1">
+        <h2 className="text-xl font-semibold">Salud de la app</h2>
+        <p className="text-ink-soft">Qué tan rápida es para las personas y qué les falla.</p>
+        <Link
+          to="/admin/salud"
+          className="inline-flex min-h-11 items-center self-start text-sky-600 underline underline-offset-4"
+        >
+          Ver la salud
         </Link>
       </section>
 

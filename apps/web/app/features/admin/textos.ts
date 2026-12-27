@@ -9,6 +9,7 @@ export const NOMBRE_REVISION = {
   reporte_peligro: "Reporte de peligro",
   reporte_engano: "Reporte de engaño",
   reporte_otro: "Reporte",
+  respuesta_reporte: "Contestó un reporte",
 } as const;
 
 export const NOMBRE_ESTADO_REPORTE = {

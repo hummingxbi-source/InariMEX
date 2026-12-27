@@ -73,6 +73,15 @@ const codigoDe6 = z
 /** Código de 6 dígitos del correo de confirmación (se escribe sin salir de la app). */
 export const esquemaConfirmarCodigo = z.object({ correo, codigo: codigoDe6 });
 
+/** RF-03: entrar con un código por correo, sin contraseña. Primero se pide y luego se escribe. */
+export const esquemaPedirCodigo = esquemaEntrar.omit({ contrasena: true });
+export const esquemaEntrarConCodigo = esquemaConfirmarCodigo.extend({
+  recordar: casilla,
+  siguiente: z.string().max(500).optional(),
+});
+export type DatosPedirCodigo = z.infer<typeof esquemaPedirCodigo>;
+export type DatosEntrarConCodigo = z.infer<typeof esquemaEntrarConCodigo>;
+
 /** RF-05: código de la app autenticadora de un administrador. */
 export const esquemaSegundoFactor = z.object({ codigo: codigoDe6 });
 
@@ -92,6 +101,47 @@ export const esquemaBorrarCuenta = z.object({
   confirmo: obligatoria("Marca la casilla para confirmar"),
 });
 
+/** RF-06: cambiar la contraseña desde la cuenta. */
+export const esquemaCambiarContrasena = z
+  .object({
+    actual: z
+      .string({ error: "Escribe tu contraseña actual" })
+      .min(1, "Escribe tu contraseña actual")
+      .max(200, "Usa 200 caracteres o menos"),
+    contrasena: contrasenaNueva,
+    confirmacion: z.string({ error: "Repite tu contraseña nueva" }),
+  })
+  .refine((datos) => datos.contrasena === datos.confirmacion, {
+    path: ["confirmacion"],
+    message: "Las contraseñas no coinciden",
+  });
+
+/** RF-06: cambiar el correo. Primero se piden los códigos y luego se escriben, uno por buzón. */
+export const esquemaCambiarCorreo = z.object({
+  correo,
+  contrasena: z
+    .string({ error: "Escribe tu contraseña" })
+    .min(1, "Escribe tu contraseña")
+    .max(200, "Usa 200 caracteres o menos"),
+});
+export const esquemaCodigoDeCorreo = z.object({
+  buzon: z.enum(["actual", "nuevo"]),
+  codigo: codigoDe6,
+});
+
+/** RF-06: descargar mis datos. */
+export const esquemaDescargarDatos = esquemaBorrarCuenta.pick({ contrasena: true });
+
+/** RF-06: cerrar un dispositivo, o todos menos el que se está usando. */
+export const esquemaCerrarDispositivo = z.object({
+  id: z.union([z.literal("todos"), z.uuid()], { error: "Elige cuál quieres cerrar" }),
+});
+
+export type DatosCerrarDispositivo = z.infer<typeof esquemaCerrarDispositivo>;
+export type DatosDescargar = z.infer<typeof esquemaDescargarDatos>;
+export type DatosCambiarCorreo = z.infer<typeof esquemaCambiarCorreo>;
+export type DatosCodigoDeCorreo = z.infer<typeof esquemaCodigoDeCorreo>;
+export type DatosCambiarContrasena = z.infer<typeof esquemaCambiarContrasena>;
 export type DatosBorrarCuenta = z.infer<typeof esquemaBorrarCuenta>;
 export type DatosEntrar = z.infer<typeof esquemaEntrar>;
 export type DatosRecuperar = z.infer<typeof esquemaRecuperar>;

@@ -8,6 +8,7 @@ export default [
   route("registro", "routes/(publico)/registro.tsx"),
   route("confirmar", "routes/(publico)/confirmar.tsx"),
   route("entrar", "routes/(publico)/entrar.tsx"),
+  route("entrar/codigo", "routes/(publico)/entrar-codigo.tsx"),
   route("recuperar", "routes/(publico)/recuperar.tsx"),
   route("restablecer", "routes/(publico)/restablecer.tsx"),
   route("vacantes-cerca", "routes/(publico)/vacantes-cerca.tsx"),
@@ -20,11 +21,22 @@ export default [
   route("avisos/baja/:llave", "routes/avisos/baja.tsx"),
 
   // Parte C · mi cuenta
+  route("cuenta", "routes/cuenta/inicio.tsx"),
+  route("cuenta/correo", "routes/cuenta/correo.tsx"),
+  route("cuenta/contrasena", "routes/cuenta/contrasena.tsx"),
+  route("cuenta/dispositivos", "routes/cuenta/dispositivos.tsx"),
+  route("cuenta/datos", "routes/cuenta/datos.tsx"),
+  route("cuenta/datos/archivo", "routes/cuenta/datos-archivo.ts"),
   route("cuenta/borrar", "routes/cuenta/borrar.tsx"),
   route("cuenta/borrada", "routes/cuenta/borrada.tsx"),
 
   // Parte C · reportar una vacante o a quien se postuló
   route("reportar/:tipo/:id", "routes/reportar/reportar.tsx"),
+
+  // Parte C · video de la postulación
+  route("video/subir", "routes/video/subir.ts"),
+  route("video/simulador/:uid", "routes/video/simulador.ts"),
+  route("video/:id", "routes/video/ver.tsx"),
 
   // Parte A · candidato
   ...prefix("candidato", [
@@ -103,6 +115,7 @@ export default [
     index("routes/admin/inicio.tsx"),
     route("segundo-factor", "routes/admin/segundo-factor.tsx"),
     route("tablero", "routes/admin/tablero.tsx"),
+    route("salud", "routes/admin/salud.tsx"),
     route("coincidencia", "routes/admin/coincidencia.tsx"),
     route("pre-registros", "routes/admin/pre-registros.tsx"),
     route("exportar", "routes/admin/exportar.tsx"),
@@ -116,6 +129,8 @@ export default [
     route("empresas/:id/documento/:documento", "routes/admin/documento.ts"),
   ]),
 
+  route("api/correos", "routes/api/correos.ts"),
+  route("api/medicion", "routes/api/medicion.ts"),
   route("api/salud", "routes/api/salud.ts"),
   route("dev/ui", "routes/dev/ui.tsx"),
 ] satisfies RouteConfig;

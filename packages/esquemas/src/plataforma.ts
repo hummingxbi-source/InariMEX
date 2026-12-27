@@ -162,12 +162,15 @@ export const esquemaReporte = z.object({
   ),
 });
 
-/** Cerrar un reporte. `nota` es interna; `mensaje` le llega a la empresa. */
+/** Cerrar un reporte o corregir su resultado. `nota` es interna; `mensaje` le llega a la empresa. */
 export const esquemaResolverReporte = z.object({
   resultado: z.enum(["procede", "no_procede"], { error: "Elige qué decidiste" }),
   nota: nota.refine((v) => v !== "", { error: "Escribe qué revisaste y qué decidiste" }),
   mensaje: nota,
 });
+
+/** Marcar como leída la respuesta de una empresa a un reporte. */
+export const esquemaRevisarRespuesta = z.object({ respuesta: z.uuid() });
 
 /** Pausar o reactivar la vacante o la sucursal de un reporte. */
 export const esquemaPausa = z

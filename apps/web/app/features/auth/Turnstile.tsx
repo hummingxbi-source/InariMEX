@@ -74,7 +74,7 @@ export function Turnstile({ llave, reiniciarCon, error }: Props) {
     <div className="flex min-h-[65px] flex-col gap-1.5">
       <div ref={contenedor} />
       {error && (
-        <p role="alert" className="text-sm text-no-cumple">
+        <p role="alert" className="text-sm font-semibold text-orange-texto">
           {error}
         </p>
       )}

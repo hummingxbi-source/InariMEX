@@ -7,15 +7,24 @@ import { MarcoEmpresa } from "../vacantes/MarcoEmpresa";
 export function MarcoCuenta({
   rol,
   titulo,
+  regresar = "inicio",
   children,
 }: {
   rol: "candidato" | "empresa";
   titulo: string;
+  /** Las pantallas de un solo cambio regresan a la lista de Mi cuenta. */
+  regresar?: "inicio" | "cuenta";
   children: ReactNode;
 }) {
+  const aCuenta = regresar === "cuenta";
   if (rol === "empresa") {
     return (
-      <MarcoEmpresa titulo={titulo} regresar={{ a: "/empresa", texto: "Mi empresa" }}>
+      <MarcoEmpresa
+        titulo={titulo}
+        regresar={
+          aCuenta ? { a: "/cuenta", texto: "Mi cuenta" } : { a: "/empresa", texto: "Mi empresa" }
+        }
+      >
         {children}
       </MarcoEmpresa>
     );
@@ -24,8 +33,11 @@ export function MarcoCuenta({
     <MarcoCandidato>
       <h1 className="text-2xl font-semibold text-navy sm:text-3xl">{titulo}</h1>
       {children}
-      <Link to="/candidato" className="text-sky-600 underline-offset-4 hover:underline">
-        Volver a mi inicio
+      <Link
+        to={aCuenta ? "/cuenta" : "/candidato"}
+        className="inline-flex min-h-11 items-center text-sky-600 underline-offset-4 hover:underline"
+      >
+        {aCuenta ? "Volver a mi cuenta" : "Volver a mi inicio"}
       </Link>
     </MarcoCandidato>
   );
