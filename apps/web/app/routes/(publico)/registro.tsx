@@ -184,7 +184,7 @@ export default function Registro({ loaderData, actionData }: Route.ComponentProp
               ))}
             </div>
             {campos.rol && (
-              <p id="error-rol" className="text-sm text-no-cumple">
+              <p id="error-rol" className="text-sm font-semibold text-orange-texto">
                 {campos.rol}
               </p>
             )}
@@ -227,7 +227,7 @@ export default function Registro({ loaderData, actionData }: Route.ComponentProp
             etiqueta="Acepto el Aviso de privacidad y los Términos"
           />
           {campos.aceptaLegales && (
-            <p id="error-legales" className="text-sm text-no-cumple">
+            <p id="error-legales" className="text-sm font-semibold text-orange-texto">
               {campos.aceptaLegales}
             </p>
           )}
@@ -238,7 +238,7 @@ export default function Registro({ loaderData, actionData }: Route.ComponentProp
             etiqueta="Soy mayor de 18 años"
           />
           {campos.mayorDeEdad && (
-            <p id="error-edad" className="text-sm text-no-cumple">
+            <p id="error-edad" className="text-sm font-semibold text-orange-texto">
               {campos.mayorDeEdad}
             </p>
           )}

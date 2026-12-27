@@ -280,10 +280,13 @@ export async function tareaLista69b(env: object) {
   console.info("lista_69b", registros === null ? "sin cambios" : { registros });
 }
 
-/** "Vacantes cerca de ti" sin cuenta (vista previa pública, solo lectura). */
-export function servicioDeVistaPrevia(env: object & { LIMITE_ACCESO?: Limitador }) {
+/**
+ * "Vacantes cerca de ti" sin cuenta (vista previa pública, solo lectura). Usa el límite holgado:
+ * con el de acceso (5 por minuto), varias personas en el mismo wifi se bloqueaban por mirar (D-149).
+ */
+export function servicioDeVistaPrevia(env: object & { LIMITE_MEDICION?: Limitador }) {
   return crearServicioVistaPrevia({
     repo: crearRepositorioVistaPrevia(env),
-    limitar: crearLimite(env.LIMITE_ACCESO, "vista-previa"),
+    limitar: crearLimite(env.LIMITE_MEDICION, "vista-previa"),
   });
 }

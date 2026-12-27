@@ -118,7 +118,9 @@ export default function BorrarCuenta({ loaderData, actionData }: Route.Component
             required
             etiqueta="Entiendo que mis datos no se pueden recuperar"
           />
-          {campos.confirmo && <p className="text-sm text-no-cumple">{campos.confirmo}</p>}
+          {campos.confirmo && (
+            <p className="text-sm font-semibold text-orange-texto">{campos.confirmo}</p>
+          )}
         </div>
         <Boton type="submit" anchoCompleto cargando={enviando}>
           Borrar mi cuenta

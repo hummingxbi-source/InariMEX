@@ -87,6 +87,16 @@ export async function guardar(tabla: string, renglon: object): Promise<void> {
   await rest("POST", tabla, { apikey: variable("SUPABASE_LLAVE_SERVICIO") }, renglon);
 }
 
+/** Cuántas vacantes de ese sector ve quien no tiene cuenta, según la base. */
+export async function vacantesSinCuenta(sector: string): Promise<number> {
+  const llaves = { apikey: variable("SUPABASE_LLAVE_SERVICIO") };
+  const conteo = (await rest("POST", "rpc/conteo_para_visitantes", llaves, {})) as {
+    sector: string;
+    total: number;
+  }[];
+  return conteo.filter((c) => c.sector === sector).reduce((suma, c) => suma + c.total, 0);
+}
+
 /** Borra los videos que creó una prueba. Los archivos se quedan en `.wrangler`. */
 export async function borrarVideos(uids: string[]): Promise<void> {
   const llaves = { apikey: variable("SUPABASE_LLAVE_SERVICIO") };
