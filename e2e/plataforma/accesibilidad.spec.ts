@@ -6,7 +6,7 @@ import { codigoTotp } from "../apoyo/segundoFactor";
 // Parte C: accesibilidad de acceso, avisos, cuenta y administración (RNF-06).
 // A y B: copien una de estas con sus direcciones.
 
-/** Es de A y tiene el pedido en DECISIONES.md (D-116). No agregues más. */
+/** Es de A y tiene el pedido en DECISIONES.md (D-128). No agregues más. */
 const PENDIENTES = [/^difícil de tocar: a "Ir a mi inicio"/];
 
 async function revisar(page: Page, direcciones: string[]) {

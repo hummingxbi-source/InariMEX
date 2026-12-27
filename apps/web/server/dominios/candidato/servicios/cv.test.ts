@@ -13,6 +13,8 @@ function cvVacio(id = ANA): Cv {
     correo: "ana@prueba.test",
     celular: null,
     municipio: null,
+    codigoPostal: null,
+    colonia: null,
     sector: null,
     puestoDeseado: null,
     tieneFoto: false,
@@ -26,6 +28,7 @@ function cvVacio(id = ANA): Cv {
     habilidades: [],
     idiomas: [],
     resumen: null,
+    camposSector: null,
     diseno: "clasico",
     visible: true,
     experiencias: [],
@@ -128,6 +131,20 @@ describe("calcularProgreso", () => {
     expect(p).toMatchObject({ porcentaje: 100, completo: true, siguiente: "diseno" });
   });
 
+  it("el código postal y la colonia son opcionales: no cambian el avance (D-132)", () => {
+    const datos = {
+      ...cvVacio(),
+      celular: "5512345678",
+      municipio: "Toluca",
+      sector: "salud" as const,
+      puestoDeseado: "Enfermera",
+    };
+    expect(calcularProgreso(datos).pasos.datos).toBe(true);
+    expect(calcularProgreso({ ...datos, codigoPostal: "50000" }).porcentaje).toBe(
+      calcularProgreso(datos).porcentaje,
+    );
+  });
+
   it("puesto incompleto si falta el traslado", () => {
     const p = calcularProgreso({ ...cvVacio(), turnos: ["mixto"], disponibilidad: "1_mes" });
     expect(p.pasos.puesto).toBe(false);
@@ -162,10 +179,43 @@ describe("servicio de CV", () => {
       nombre: "Ana López",
       celular: "5512345678",
       municipio: "Metepec",
+      codigoPostal: "52140",
+      colonia: null,
       sector: "salud",
       puestoDeseado: "Enfermera",
     });
-    expect(f.cv()).toMatchObject({ nombre: "Ana López", municipio: "Metepec" });
+    expect(f.cv()).toMatchObject({
+      nombre: "Ana López",
+      municipio: "Metepec",
+      codigoPostal: "52140",
+      colonia: null,
+    });
+  });
+
+  it("guarda lo propio del sector junto con el paso 4 (D-134)", async () => {
+    const f = repoFalso({ ...cvVacio(), sector: "escuelas" });
+    const servicio = crearServicioCv(f);
+    const puesto = {
+      sueldoMin: null,
+      sueldoMax: null,
+      turnos: ["matutino" as const],
+      disponibilidad: "inmediata" as const,
+      trasladoMin: 30,
+      habilidades: [],
+      idiomas: [],
+      resumen: null,
+    };
+    const camposSector = { nivel: ["primaria" as const], materia: ["Inglés"], horasLibres: 20 };
+    await servicio.guardarPuesto(ANA, puesto, camposSector);
+    expect(f.cv()?.camposSector).toEqual(camposSector);
+    // Sin sector todavía no hay campos: no toca lo guardado.
+    await servicio.guardarPuesto(ANA, puesto);
+    expect(f.cv()?.camposSector).toEqual(camposSector);
+  });
+
+  it("los campos del sector son opcionales: no cambian el avance", () => {
+    const listo = { ...cvVacio(), turnos: ["mixto" as const], disponibilidad: "1_mes" as const };
+    expect(calcularProgreso({ ...listo, trasladoMin: 15 }).pasos.puesto).toBe(true);
   });
 
   it("agregar experiencia quita 'sin experiencia'", async () => {

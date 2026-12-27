@@ -94,6 +94,20 @@ export const esquemaCvDatos = z.object({
     .transform((v) => v.replace(/[\s\-().]/g, "").replace(/^\+?52/, ""))
     .pipe(z.string().regex(/^[0-9]{10}$/, "Escribe tu celular a 10 dígitos")),
   municipio: texto("tu municipio o alcaldía", 2, 120),
+  /** RF-108: para la distancia. Opcionales, y la empresa no los ve (D-132). */
+  codigoPostal: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v : null))
+    .refine((v) => v === null || /^[0-9]{5}$/.test(v), "El código postal tiene 5 dígitos"),
+  colonia: z
+    .string()
+    .trim()
+    .max(120, "Usa 120 caracteres o menos")
+    .optional()
+    .transform((v) => (v ? v : null))
+    .refine((v) => v === null || v.length >= 2, "Escribe al menos 2 caracteres"),
   sector: z.enum(SECTORES, { error: "Elige tu sector" }),
   puestoDeseado: texto("el puesto que buscas", 2, 120),
 });
