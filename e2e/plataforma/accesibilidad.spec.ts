@@ -93,6 +93,7 @@ for (const rol of ["candidato", "empresa"] as const) {
       "/avisos",
       "/avisos/preferencias",
       "/cuenta",
+      "/cuenta/correo",
       "/cuenta/contrasena",
       "/cuenta/borrar",
     ]);

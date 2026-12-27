@@ -136,6 +136,12 @@ describe("armarCorreo", () => {
     expect(c.html).toContain("/recuperar");
   });
 
+  it("avisa al correo anterior que la cuenta ya usa otro", () => {
+    const c = armar("acceso_cambiado", { que: "correo" });
+    expect(c.asunto).toBe("Tu cuenta de InariMex ya usa otro correo");
+    expect(c.html).not.toContain("/recuperar");
+  });
+
   it("distingue la solicitud de su recordatorio", () => {
     const datos = { empresa: "Clínica", persona: "Ana Prueba", recordatorio: false };
     expect(armar("acceso_solicitado", datos).asunto).toBe("Ana Prueba pide entrar a Clínica");

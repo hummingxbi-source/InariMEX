@@ -107,6 +107,21 @@ export const esquemaCambiarContrasena = z
     message: "Las contraseñas no coinciden",
   });
 
+/** RF-06: cambiar el correo. Primero se piden los códigos y luego se escriben, uno por buzón. */
+export const esquemaCambiarCorreo = z.object({
+  correo,
+  contrasena: z
+    .string({ error: "Escribe tu contraseña" })
+    .min(1, "Escribe tu contraseña")
+    .max(200, "Usa 200 caracteres o menos"),
+});
+export const esquemaCodigoDeCorreo = z.object({
+  buzon: z.enum(["actual", "nuevo"]),
+  codigo: codigoDe6,
+});
+
+export type DatosCambiarCorreo = z.infer<typeof esquemaCambiarCorreo>;
+export type DatosCodigoDeCorreo = z.infer<typeof esquemaCodigoDeCorreo>;
 export type DatosCambiarContrasena = z.infer<typeof esquemaCambiarContrasena>;
 export type DatosBorrarCuenta = z.infer<typeof esquemaBorrarCuenta>;
 export type DatosEntrar = z.infer<typeof esquemaEntrar>;

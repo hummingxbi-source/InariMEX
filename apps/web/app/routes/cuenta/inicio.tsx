@@ -15,6 +15,7 @@ export function meta(_: Route.MetaArgs) {
 export const headers = encabezadosPrivados;
 
 const HECHO: Record<string, string> = {
+  correo: "Listo, ya cambiaste tu correo. Desde ahora entras con el nuevo.",
   contrasena:
     "Listo, ya cambiaste tu contraseña. En tus demás dispositivos la sesión se cierra en menos de una hora.",
 };
@@ -38,6 +39,11 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 }
 
 const OPCIONES = [
+  {
+    a: "/cuenta/correo",
+    titulo: "Cambiar mi correo",
+    detalle: "Te mando un código al de siempre y otro al nuevo.",
+  },
   {
     a: "/cuenta/contrasena",
     titulo: "Cambiar mi contraseña",

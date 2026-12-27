@@ -409,18 +409,33 @@ const cuenta = z
     };
   });
 
-const accesoCambiado = z.object({ que: z.enum(["contrasena"]) }).transform(
-  (): Contenido => ({
-    asunto: "Cambió la contraseña de tu cuenta de InariMex",
-    titulo: "Cambió tu contraseña",
-    parrafos: [
-      "Si fuiste tú, no tienes que hacer nada.",
-      "Si no fuiste tú, crea una nueva ahora mismo con el botón. Así, quien haya entrado tendrá que salir.",
-    ],
-    boton: { texto: "No fui yo", ruta: "/recuperar" },
-    pie: "Te escribimos para cuidar tu cuenta de InariMex. Nunca te pediremos tu contraseña.",
-  }),
-);
+const accesoCambiado = z
+  .object({ que: z.enum(["contrasena", "correo"]) })
+  .transform(({ que }): Contenido => {
+    const pie =
+      "Te escribimos para cuidar tu cuenta de InariMex. Nunca te pediremos tu contraseña.";
+    return que === "contrasena"
+      ? {
+          asunto: "Cambió la contraseña de tu cuenta de InariMex",
+          titulo: "Cambió tu contraseña",
+          parrafos: [
+            "Si fuiste tú, no tienes que hacer nada.",
+            "Si no fuiste tú, crea una nueva ahora mismo con el botón. Así, quien haya entrado tendrá que salir.",
+          ],
+          boton: { texto: "No fui yo", ruta: "/recuperar" },
+          pie,
+        }
+      : {
+          asunto: "Tu cuenta de InariMex ya usa otro correo",
+          titulo: "Cambió el correo de tu cuenta",
+          parrafos: [
+            "Desde ahora se entra con el correo nuevo y ahí llegan los avisos. A este ya no te escribiremos.",
+            "Para hacerlo se usó un código que llegó a este buzón. Si no fuiste tú, alguien más puede leerlo: cambia la contraseña de tu correo.",
+          ],
+          boton: { texto: "Ir a InariMex", ruta: "/" },
+          pie,
+        };
+  });
 
 const reporte = z.object({ vacante: nombre.nullable(), mensaje: nombre }).transform(
   (d): Contenido => ({

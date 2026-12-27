@@ -312,6 +312,11 @@
         "confirmation": {
           "subject": "Confirma tu correo de InariMex",
           "content_path": "./supabase/templates/confirmar.html"
+        },
+        // RF-06: el mismo texto llega al correo actual y al nuevo, cada uno con su código.
+        "email_change": {
+          "subject": "Tu código para cambiar de correo en InariMex",
+          "content_path": "./supabase/templates/cambiar-correo.html"
         }
       }
 

@@ -3,6 +3,7 @@ import { cookieDeSesion, sesionDesdeTokens } from "../../../server/nucleo";
 import { entornoDePrueba, tokensDe } from "../../../server/nucleo/pruebas/apoyo";
 import { action, loader } from "./borrar";
 import * as contrasena from "./contrasena";
+import * as correo from "./correo";
 import * as inicio from "./inicio";
 
 // Quién llega a borrar su cuenta y qué se rechaza. Ninguna de estas pruebas llega a la base.
@@ -61,6 +62,7 @@ describe("/cuenta/borrar", () => {
 
 describe.each([
   ["/cuenta", inicio.loader],
+  ["/cuenta/correo", correo.loader],
   ["/cuenta/contrasena", contrasena.loader],
 ])("%s", (ruta, cargar) => {
   it.each([
@@ -90,6 +92,27 @@ describe("cambiar la contraseña", () => {
       "confirmacion",
     ],
   ])("no la cambia %s", async (_, cuerpo, campo) => {
+    expect(await enviar(cuerpo)).toMatchObject({
+      data: { campos: { [campo]: expect.any(String) } },
+      init: { status: 400 },
+    });
+  });
+});
+
+describe("cambiar el correo", () => {
+  const enviar = async (cuerpo: object, origen = ORIGEN) =>
+    correo.action(await argumentos("candidato", cuerpo, origen, "/cuenta/correo"));
+
+  it("rechaza lo que viene de otro sitio", async () => {
+    const cuerpo = { correo: "otra@prueba.test", contrasena: "x" };
+    expect(await enviar(cuerpo, "https://malo.test")).toMatchObject({ init: { status: 403 } });
+  });
+
+  it.each([
+    ["sin contraseña", { correo: "otra@prueba.test" }, "contrasena"],
+    ["con un correo mal escrito", { correo: "otra", contrasena: "x" }, "correo"],
+    ["con un código corto", { buzon: "nuevo", codigo: "123" }, "codigo"],
+  ])("no sigue %s", async (_, cuerpo, campo) => {
     expect(await enviar(cuerpo)).toMatchObject({
       data: { campos: { [campo]: expect.any(String) } },
       init: { status: 400 },

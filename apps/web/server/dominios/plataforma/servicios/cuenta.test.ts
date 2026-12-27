@@ -7,22 +7,29 @@ import { crearServicioCuenta, type DependenciasCuenta } from "./cuenta";
 const EXP = Math.floor(Date.now() / 1000) + 3600;
 type Entrada = Awaited<ReturnType<DependenciasCuenta["auth"]["entrarConContrasena"]>>;
 type Cambio = Awaited<ReturnType<DependenciasCuenta["auth"]["cambiarContrasena"]>>;
+type Pedido = Awaited<ReturnType<DependenciasCuenta["auth"]["pedirCambioDeCorreo"]>>;
+type Codigo = Awaited<ReturnType<DependenciasCuenta["auth"]["confirmarCambioDeCorreo"]>>;
 
 function preparar({
   rol = "candidato",
   entrada = { ok: true, tokens: tokensDe({ rol: "candidato", exp: EXP }) },
   cambio = { ok: true, tokens: tokensDe({ rol: "candidato", exp: EXP }) },
+  pedido = { ok: true },
+  codigo = { ok: true, tokens: null },
   cambios = {},
 }: {
   rol?: "candidato" | "empresa";
   entrada?: Entrada;
   cambio?: Cambio;
+  pedido?: Pedido;
+  codigo?: Codigo;
   cambios?: Partial<RepositorioCuenta>;
 } = {}) {
   const pasos: string[] = [];
   const repo = {
     situacion: vi.fn(async () => "si" as const),
     correo: vi.fn(async () => "ana@prueba.test"),
+    correoPorConfirmar: vi.fn(async (): Promise<string | null> => "nueva@prueba.test"),
     borrarFoto: vi.fn(async () => {
       pasos.push("foto");
     }),
@@ -34,14 +41,25 @@ function preparar({
   };
   const entrarConContrasena = vi.fn(async () => entrada);
   const cambiarContrasena = vi.fn(async () => cambio);
+  const pedirCambioDeCorreo = vi.fn(async () => pedido);
+  const confirmarCambioDeCorreo = vi.fn(async () => codigo);
   const limitar = vi.fn(async () => {});
   const servicio = crearServicioCuenta({
     sesion: { usuarioId: ID_ANA, rol, recordar: true },
     repo,
-    auth: { entrarConContrasena, cambiarContrasena },
+    auth: { entrarConContrasena, cambiarContrasena, pedirCambioDeCorreo, confirmarCambioDeCorreo },
     limitar,
   });
-  return { servicio, repo, pasos, entrarConContrasena, cambiarContrasena, limitar };
+  return {
+    servicio,
+    repo,
+    pasos,
+    entrarConContrasena,
+    cambiarContrasena,
+    pedirCambioDeCorreo,
+    confirmarCambioDeCorreo,
+    limitar,
+  };
 }
 
 const datos = { contrasena: "una-clave", confirmo: true };
@@ -85,6 +103,67 @@ describe("cambiar la contraseña", () => {
     limitar.mockRejectedValueOnce(new DemasiadasPeticiones(60));
     await expect(servicio.cambiarContrasena(nuevos)).rejects.toBeInstanceOf(DemasiadasPeticiones);
     expect(cambiarContrasena).not.toHaveBeenCalled();
+  });
+});
+
+describe("cambiar el correo", () => {
+  const pedir = { correo: "nueva@prueba.test", contrasena: "una-clave" };
+
+  it("pide los códigos con el correo de la cuenta", async () => {
+    const { servicio, pedirCambioDeCorreo, limitar } = preparar();
+    await servicio.pedirCambioDeCorreo(pedir);
+    expect(limitar).toHaveBeenCalledWith(`usuario:${ID_ANA}`);
+    expect(pedirCambioDeCorreo).toHaveBeenCalledWith(
+      "ana@prueba.test",
+      "una-clave",
+      "nueva@prueba.test",
+    );
+  });
+
+  it("no pide nada si es el mismo", async () => {
+    const { servicio, pedirCambioDeCorreo } = preparar();
+    await expect(
+      servicio.pedirCambioDeCorreo({ ...pedir, correo: "ana@prueba.test" }),
+    ).rejects.toMatchObject({ campos: { correo: expect.any(String) } });
+    expect(pedirCambioDeCorreo).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["credenciales" as const, "contrasena"],
+    ["ocupado" as const, "correo"],
+  ])("dice en qué campo está el error (%s)", async (motivo, campo) => {
+    const { servicio } = preparar({ pedido: { ok: false, motivo } });
+    await expect(servicio.pedirCambioDeCorreo(pedir)).rejects.toMatchObject({
+      campos: { [campo]: expect.any(String) },
+    });
+  });
+
+  it.each([
+    ["actual" as const, "ana@prueba.test"],
+    ["nuevo" as const, "nueva@prueba.test"],
+  ])("el código del buzón %s se revisa con la dirección de la cuenta", async (buzon, correo) => {
+    const { servicio, confirmarCambioDeCorreo } = preparar();
+    expect(await servicio.confirmarCodigoDeCorreo({ buzon, codigo: "123456" })).toBeNull();
+    expect(confirmarCambioDeCorreo).toHaveBeenCalledWith(correo, "123456");
+  });
+
+  it("con el segundo código da la sesión nueva", async () => {
+    const { servicio } = preparar({
+      codigo: { ok: true, tokens: tokensDe({ rol: "candidato", exp: EXP }) },
+    });
+    expect(
+      await servicio.confirmarCodigoDeCorreo({ buzon: "nuevo", codigo: "123456" }),
+    ).toMatchObject({ usuarioId: ID_ANA, recordar: true });
+  });
+
+  it("si ya venció no prueba el código", async () => {
+    const { servicio, confirmarCambioDeCorreo } = preparar({
+      cambios: { correoPorConfirmar: async () => null },
+    });
+    await expect(
+      servicio.confirmarCodigoDeCorreo({ buzon: "nuevo", codigo: "123456" }),
+    ).rejects.toBeInstanceOf(EntradaInvalida);
+    expect(confirmarCambioDeCorreo).not.toHaveBeenCalled();
   });
 });
 
