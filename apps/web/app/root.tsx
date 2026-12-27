@@ -3,6 +3,7 @@ import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
 import type { Route } from "./+types/root";
 import estilos from "./app.css?url";
 import { PantallaDeError } from "./features/errores/PantallaDeError";
+import { AnotarFalla, Medicion } from "./medicion/Medicion";
 import { useNonce } from "./nonce";
 import { AvisosPwa } from "./pwa/AvisosPwa";
 import { COLOR_TEMA } from "./pwa/manifiesto";
@@ -44,6 +45,7 @@ export function Layout({ children }: { children: ReactNode }) {
 export default function App() {
   return (
     <>
+      <Medicion />
       <AvisosPwa />
       <Outlet />
     </>
@@ -51,5 +53,10 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  return <PantallaDeError error={error} />;
+  return (
+    <>
+      <AnotarFalla error={error} />
+      <PantallaDeError error={error} />
+    </>
+  );
 }

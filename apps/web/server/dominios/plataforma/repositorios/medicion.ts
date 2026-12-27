@@ -1,0 +1,51 @@
+import type { Sesion } from "../../../nucleo";
+import { clienteDeServicio } from "../../../nucleo/supabase/servicio";
+import { clienteDeUsuario } from "../../../nucleo/supabase/usuario";
+import { fallo } from "./verificacion";
+
+export type Medida = { que: "LCP" | "INP" | "CLS"; valor: number };
+export type Medicion = {
+  /** La pantalla ("candidato/vacantes"), nunca la dirección: esa trae identificadores. */
+  ruta: string;
+  medidas: Medida[];
+  error: { texto: string; donde: string | null } | null;
+};
+
+export type Salud = {
+  /** `p75` es null si todavía no hay medidas. LCP e INP en milisegundos. */
+  velocidad: { que: Medida["que"]; p75: number | null; cuantas: number }[];
+  lentas: { ruta: string; p75: number; cuantas: number }[];
+  errores: {
+    ruta: string;
+    texto: string;
+    donde: string | null;
+    cuantos: number;
+    ultima_vez: string;
+  }[];
+  correos: {
+    atrasados: number;
+    fallidos: { motivo: string; cuantos: number }[];
+    bloqueados: number;
+  };
+};
+
+/**
+ * Usa la llave de servicio porque también se mide a quien no tiene cuenta. Solo llama a una función.
+ * REQUIERE APROBACIÓN DE C (AGENTS.md, regla 4).
+ */
+export async function anotarEnLaBase(env: object, { ruta, medidas, error }: Medicion) {
+  const r = await clienteDeServicio(env).rpc("anotar_medicion", {
+    p_ruta: ruta,
+    p_medidas: medidas,
+    p_texto: error?.texto ?? null,
+    p_donde: error?.donde ?? null,
+  });
+  if (r.error) throw new Error(`Falló anotar_medicion: ${r.error.code}`);
+}
+
+/** Con el token del administrador: la base exige su segundo factor. */
+export async function leerSalud(sesion: Sesion, env: object): Promise<Salud> {
+  const { data, error } = await clienteDeUsuario(sesion, env).rpc("salud_admin");
+  if (error) fallo("salud_admin", error);
+  return data as Salud;
+}
