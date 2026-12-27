@@ -6,7 +6,8 @@ import {
   type Sesion,
   verificarTurnstile,
 } from "../../nucleo";
-import { crearCorreo } from "../../nucleo/correo";
+import { crearCorreo, secretoDeRebotes } from "../../nucleo/correo";
+import { firmaValida } from "../../nucleo/firma";
 import { crearRepositorioAuth } from "./repositorios/auth";
 import { crearRepositorioAvisos } from "./repositorios/avisos";
 import { avisarAdministradores } from "./repositorios/avisos-admin";
@@ -38,6 +39,7 @@ import { actualizarLista69b } from "./servicios/lista-69b";
 import { crearServicioModeracion } from "./servicios/moderacion";
 import { crearServicioPreferencias } from "./servicios/preferencias";
 import { crearServicioPreregistros } from "./servicios/preregistros";
+import { anotarRebote } from "./servicios/rebotes";
 import { crearServicioReportes } from "./servicios/reportes";
 import { crearServicioSegundoFactor } from "./servicios/segundo-factor";
 import { crearServicioVerificaciones } from "./servicios/verificacion";
@@ -133,6 +135,28 @@ export async function tareaCorreos(env: object) {
   }
   const resultado = await vaciarCorreos(crearRepositorioCorreos(env), correo);
   if (resultado.enviados + resultado.fallidos > 0) console.info("correos", resultado);
+}
+
+/** Lo que avisa Resend de un correo que ya salió. Falso si la firma no es suya. */
+export async function recibirAvisoDeCorreo(
+  env: object,
+  encabezados: Headers,
+  cuerpo: string,
+): Promise<boolean> {
+  const secreto = secretoDeRebotes(env);
+  if (!secreto) console.error("rebotes_sin_configurar");
+  if (!secreto || !(await firmaValida(encabezados, cuerpo, secreto))) return false;
+  const motivo = await anotarRebote(crearRepositorioCorreos(env), leerJson(cuerpo));
+  if (motivo) console.warn("correo_rebotado", { motivo });
+  return true;
+}
+
+function leerJson(texto: string): unknown {
+  try {
+    return JSON.parse(texto);
+  } catch {
+    return null;
+  }
 }
 
 /** Baja con el enlace del correo, sin entrar: la llave es el permiso. */

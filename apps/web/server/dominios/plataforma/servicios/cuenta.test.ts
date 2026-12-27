@@ -30,6 +30,8 @@ function preparar({
     situacion: vi.fn(async () => "si" as const),
     correo: vi.fn(async () => "ana@prueba.test"),
     correoPorConfirmar: vi.fn(async (): Promise<string | null> => "nueva@prueba.test"),
+    correoNoLlega: vi.fn(async () => null),
+    volverAEscribirme: vi.fn(async () => {}),
     misDatos: vi.fn(async () => [{ titulo: "Tu cuenta", filas: [{ Nombre: "Ana" }] }]),
     borrarFoto: vi.fn(async () => {
       pasos.push("foto");

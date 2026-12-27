@@ -50,6 +50,13 @@ export function crearServicioCuenta({ sesion, repo, auth, limitar }: Dependencia
     situacion: () => repo.situacion(),
     correo: () => repo.correo(),
     correoPorConfirmar: () => repo.correoPorConfirmar(),
+    correoNoLlega: () => repo.correoNoLlega(),
+
+    /** Quita el bloqueo. Si vuelve a rebotar, se bloquea otra vez. */
+    async volverAEscribirme(): Promise<void> {
+      await limitar(`usuario:${sesion.usuarioId}`);
+      await repo.volverAEscribirme();
+    },
 
     async pedirCambioDeCorreo({ correo: nuevo, contrasena }: DatosCambiarCorreo): Promise<void> {
       await limitar(`usuario:${sesion.usuarioId}`);

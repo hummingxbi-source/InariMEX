@@ -34,6 +34,7 @@ Borrar el commit **no** sirve: el repo es público y la llave ya se pudo copiar.
 | `SUPABASE_LLAVE_SERVICIO` | **Leer y cambiar todo**, sin RLS | Supabase, *Settings > API Keys*: crea una llave secreta nueva y borra la vieja | Nada |
 | `SESION_SECRETO` | Leer y fabricar cookies de sesión | Genera otro con `openssl rand -base64 32` | Todos vuelven a entrar |
 | `RESEND_LLAVE` | Mandar correos a nuestro nombre | Resend: crea otra y borra la vieja | Los correos se atrasan unos minutos |
+| `RESEND_WEBHOOK_SECRETO` | Hacer que dejemos de escribirle a quien quiera | Resend, *Webhooks*: cambia el secreto de firma | Nada |
 | `TURNSTILE_SECRETO` | Saltarse la revisión de robots | Cloudflare, *Turnstile*: cambia el secreto del widget | Nada |
 | `SUPABASE_LLAVE_PUBLICA` | Poco: RLS sigue protegiendo | Igual que la de servicio | Nada |
 | Contraseña de la base | **Todo**, sin RLS | Supabase, *Settings > Database* | Nada: la app no la usa |
