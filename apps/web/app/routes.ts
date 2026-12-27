@@ -33,6 +33,11 @@ export default [
   // Parte C · reportar una vacante o a quien se postuló
   route("reportar/:tipo/:id", "routes/reportar/reportar.tsx"),
 
+  // Parte C · video de la postulación
+  route("video/subir", "routes/video/subir.ts"),
+  route("video/simulador/:uid", "routes/video/simulador.ts"),
+  route("video/:id", "routes/video/ver.tsx"),
+
   // Parte A · candidato
   ...prefix("candidato", [
     index("routes/candidato/inicio.tsx"),

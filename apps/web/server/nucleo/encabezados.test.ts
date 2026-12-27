@@ -36,13 +36,19 @@ describe("politicaDeContenido", () => {
     }
   });
 
-  it("el navegador no habla con Supabase ni con nadie más", () => {
-    expect(csp).toContain("connect-src 'self';");
+  it("el navegador no habla con Supabase: solo con el Worker y, para subir su video, con Stream", () => {
+    expect(csp).toContain("connect-src 'self' https://upload.videodelivery.net;");
     expect(csp).not.toContain("supabase");
   });
 
-  it("solo Turnstile puede ir en un iframe", () => {
-    expect(csp).toContain("frame-src https://challenges.cloudflare.com");
+  it("solo Turnstile y el reproductor de Stream pueden ir en un iframe", () => {
+    expect(csp).toContain(
+      "frame-src https://challenges.cloudflare.com https://*.cloudflarestream.com;",
+    );
+  });
+
+  it("deja ver el video recién grabado, y ninguno de otro sitio", () => {
+    expect(csp).toContain("media-src 'self' blob:;");
   });
 
   it("en local permite el WebSocket de Vite y no fuerza HTTPS", () => {

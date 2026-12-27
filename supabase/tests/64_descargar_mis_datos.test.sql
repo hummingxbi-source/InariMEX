@@ -61,7 +61,7 @@ select set_eq(
     'postulacion_eventos.postulacion_id', 'postulaciones.candidato_id', 'preferencias_aviso.perfil_id',
     'preregistros_importados.usuario_id', 'reporte_respuestas.creado_por', 'reportes.candidato_id', 'reportes.reporta_id', 'reportes.resuelto_por',
     'seguridad_eventos.actor_id', 'solicitudes_acceso.perfil_id', 'vacante_vistas.candidato_id',
-    'vacantes_guardadas.candidato_id', 'verificaciones.revisor_id', 'vistas_perfil.candidato_id',
+    'vacantes_guardadas.candidato_id', 'verificaciones.revisor_id', 'videos.candidato_id', 'vistas_perfil.candidato_id',
     'vistas_perfil.postulacion_id', 'vistas_perfil.usuario_id'],
   'cada tabla ligada a una persona ya se decidió si va en la descarga');
 

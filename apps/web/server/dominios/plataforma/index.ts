@@ -8,6 +8,7 @@ import {
 } from "../../nucleo";
 import { crearCorreo, secretoDeRebotes } from "../../nucleo/correo";
 import { firmaValida } from "../../nucleo/firma";
+import { crearVideos } from "../../nucleo/video";
 import { crearRepositorioAuth } from "./repositorios/auth";
 import { crearRepositorioAvisos } from "./repositorios/avisos";
 import { avisarAdministradores } from "./repositorios/avisos-admin";
@@ -30,6 +31,7 @@ import { crearRepositorioSegundoFactor } from "./repositorios/segundo-factor";
 import { crearRepositorioTablero } from "./repositorios/tablero";
 import { correrTareasDeVacantes } from "./repositorios/tareas-vacantes";
 import { crearRepositorioVerificaciones } from "./repositorios/verificacion";
+import { crearRepositorioVideo, crearRepositorioVideosVencidos } from "./repositorios/video";
 import { crearRepositorioVistaPrevia } from "./repositorios/vista-previa";
 import { crearServicioAcceso } from "./servicios/acceso";
 import { crearServicioAvisos } from "./servicios/avisos";
@@ -48,7 +50,10 @@ import { anotarRebote } from "./servicios/rebotes";
 import { crearServicioReportes } from "./servicios/reportes";
 import { crearServicioSegundoFactor } from "./servicios/segundo-factor";
 import { crearServicioVerificaciones } from "./servicios/verificacion";
+import { borrarVideosVencidos, crearServicioVideo } from "./servicios/video";
 
+export { recibirEnSimulador, verEnSimulador } from "../../nucleo/video-simulado";
+export type { EnlaceDeVideo } from "../../nucleo/video-tipos";
 export type { EnCola } from "./repositorios/verificacion";
 export type { VacantePublica } from "./repositorios/vista-previa";
 export type { ExpedienteDeEmpresa } from "./servicios/verificacion";
@@ -233,8 +238,29 @@ export async function tareaVacantes(env: object) {
   console.info("vacantes", await correrTareasDeVacantes(env));
 }
 
+/** El video de la postulación: subirlo y verlo. */
+export function servicioDeVideo(sesion: Sesion, env: object & { LIMITE_POSTULAR?: Limitador }) {
+  return crearServicioVideo({
+    sesion,
+    repo: crearRepositorioVideo(sesion, env),
+    videos: crearVideos(env),
+    limitar: crearLimite(env.LIMITE_POSTULAR, "video"),
+  });
+}
+
 /** Tarea diaria: archivos y empresas que ya no se deben guardar. Las reglas viven en la base. */
 export async function tareaLimpieza(env: object) {
+  // Primero los videos: una empresa cerrada no se borra mientras tenga alguno.
+  try {
+    const { videos, completa } = await borrarVideosVencidos(
+      crearRepositorioVideosVencidos(env),
+      crearVideos(env),
+    );
+    if (!completa) console.error("limpieza_videos", { videos, completa });
+    else console.info("limpieza_videos", { videos });
+  } catch (error) {
+    console.error("limpieza_videos", error);
+  }
   const resultado = await limpiarDatos(crearRepositorioLimpieza(env));
   if (resultado.fallidas > 0 || !resultado.completa) console.error("limpieza", resultado);
   else console.info("limpieza", resultado);

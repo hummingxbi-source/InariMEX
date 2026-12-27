@@ -7,6 +7,9 @@ const NORMAS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa
 const TOQUE = 44;
 const TURNSTILE = 'iframe[src*="challenges.cloudflare.com"]';
 
+/** Es de A y tiene el pedido en DECISIONES.md (D-128). No agregues más. */
+export const PENDIENTES = [/^difícil de tocar: a "Ir a mi inicio"/];
+
 /**
  * Problemas de accesibilidad de la pantalla abierta, uno por renglón: lo que mide axe, los controles
  * difíciles de tocar, lo que se sale a lo ancho y lo que no se ve al llegar con el teclado.
