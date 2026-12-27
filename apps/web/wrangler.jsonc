@@ -4,7 +4,8 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "main": "./workers/app.ts",
-  "observability": { "enabled": true },
+  // Sin lo que va después del "?" en las direcciones: puede traer un correo o la llave de un enlace (D-118).
+  "observability": { "enabled": true, "redact_query_string": true },
   // Tareas programadas (workers/tareas.ts), en hora UTC: cada minuto, la cola de correos; a las 13:00
   // (7:00 del centro de México), las vacantes; a las 9:00 (3:00), la limpieza de datos;
   // los lunes a las 10:00 (4:00), la lista 69-B del SAT; cada hora de 14:00 a 2:00 (8:00 a 20:00),
