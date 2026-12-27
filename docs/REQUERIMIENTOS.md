@@ -103,8 +103,8 @@ Una persona tiene un solo rol por cuenta. Si alguien quiere ser candidato y tamb
 | **RN-13** | Taxonomía: cada vacante y cada candidato tienen **un sector**; habilidades y certificaciones son etiquetas del catálogo de ese sector. El color de cada sector es fijo en el sistema de diseño. |
 | **RN-14** | Postulación en 1 clic solo con CV completo (todos los pasos obligatorios llenos). Si falta algo, el botón lleva a completar exactamente el paso faltante y regresa a la vacante. |
 | **RN-15** | Preguntas de descarte: hasta 5 por vacante, de Sí/No, cada una con respuesta esperada. Quien no cumple **no se rechaza automáticamente**: queda marcado "No cumple" y la empresa decide. Un filtro "Solo quienes cumplen" está activo por defecto en la bandeja. |
-| **RN-16** | Video de postulación: la empresa puede pedirlo por vacante (opcional) con una pregunta. Duración máxima **60 segundos**. El candidato puede repetirlo antes de enviar. Se conserva 90 días después de cerrar la vacante y luego se borra. **PENDIENTE P-04:** Luis mencionó 1 a 3 minutos; la landing promete 1 minuto. |
-| **RN-17** | Una persona solo puede postularse una vez a la misma vacante. Puede retirar su postulación mientras no esté en "Contratado". |
+| **RN-16** | Video de postulación: la empresa puede pedirlo por vacante (opcional) con una pregunta. Duración máxima **60 segundos**. El candidato puede repetirlo antes de enviar. Se conserva 90 días después de cerrar la vacante y luego se borra. Confirmado por Luis el 15 de diciembre (cierra P-04). |
+| **RN-17** | Una persona solo puede tener una postulación activa a la misma vacante. Si la retira, puede volver a postularse 2 días después (Luis, 15 dic, D-130). Puede retirar su postulación mientras no esté en "Contratado". |
 | **RN-18** | Estados de la postulación: Enviada → Vista → En revisión → Entrevista → Contratado, o Descartado en cualquier punto. El candidato ve un nombre amable de cada estado. "Descartado" se le muestra como "La empresa siguió con otros perfiles". |
 | **RN-19** | No discriminación (LFT art. 133 y Ley Federal para Prevenir y Eliminar la Discriminación): las vacantes no pueden pedir edad, sexo, estado civil, embarazo, apariencia, religión ni condiciones de salud no relacionadas con el puesto. El formulario no tiene esos campos y el texto libre pasa por un filtro de palabras que manda la vacante a revisión. |
 | **RN-20** | Moderación: la **primera vacante** de cada empresa nueva pasa por revisión de un administrador (meta: menos de 4 horas hábiles). Las siguientes se publican al instante, salvo que el filtro de RN-19 o un reporte las marque. **Cambio por aprobar con Luis (D-038):** ninguna empresa publica hasta estar verificada; ver [`SEGURIDAD-EMPRESAS.md`](SEGURIDAD-EMPRESAS.md). |
@@ -148,10 +148,10 @@ Una persona tiene un solo rol por cuenta. Si alguien quiere ser candidato y tamb
 ### Módulo B · Perfil y CV del candidato (diseñado para celular)
 
 **RF-10 Asistente de CV en 5 pasos (M).** Cada paso es una pantalla con encabezado del paso, campos mínimos y un solo botón principal ("Guardar y seguir"). Se guarda solo al salir de cada campo.
-1. **Datos:** nombre, foto opcional, municipio o alcaldía, celular y correo (ya prellenados), sector, puesto deseado.
+1. **Datos:** nombre, foto opcional, municipio o alcaldía, código postal y colonia opcionales (RF-108, D-132), celular y correo (ya prellenados), sector, puesto deseado.
 2. **Experiencia:** puestos anteriores (puesto, empresa, fechas, actividades) o casilla "Aún no tengo experiencia".
 3. **Formación:** último grado de estudios, escuela, cursos y certificaciones sugeridas por sector (Salud: cédula profesional, cursos de primeros auxilios, RPBI; Restaurantes: manejo higiénico de alimentos; Escuelas: título, certificaciones docentes).
-4. **Puesto:** sueldo esperado (rango), turno (matutino, vespertino, nocturno, mixto, fines de semana), disponibilidad (inmediata, 15 días, 1 mes), tiempo máximo de traslado (15, 30, 45, 60 min), habilidades (chips del sector y libres), idiomas, resumen personal (máx. 400 caracteres con ejemplo sugerido por puesto).
+4. **Puesto:** sueldo esperado (rango), turno (matutino, vespertino, nocturno, mixto, fines de semana), disponibilidad (inmediata, 15 días, 1 mes), tiempo máximo de traslado (15, 30, 45, 60 min), habilidades (chips del sector y libres), idiomas, resumen personal (máx. 400 caracteres con ejemplo sugerido por puesto). Opcional, lo propio del sector: guardias, áreas, niveles, materias (D-134).
 5. **Diseño:** elegir Clásico, Moderno o Compacto con vista previa A4 al instante.
 - CA: barra de avance con porcentaje ("80% de tu perfil").
 - CA: funciona en pantalla de 360 px de ancho sin desplazamiento horizontal.
@@ -192,11 +192,11 @@ Una persona tiene un solo rol por cuenta. Si alguien quiere ser candidato y tamb
 
 ### Módulo D · Búsqueda y postulación (candidato)
 
-**RF-30 Vacantes para ti (M).** Lista ordenada por coincidencia (RF-34), con sector, empresa, zona, distancia aproximada, sueldo, turno y etiqueta "Nueva". Desplazamiento infinito con esqueletos de carga.
+**RF-30 Vacantes para ti (M).** Lista ordenada por coincidencia (RF-34), con sector, empresa, zona, distancia aproximada, sueldo, turno y etiqueta "Nueva". Desplazamiento infinito con esqueletos de carga. Se muestran las de 40 % o más; el resto, detrás de "Ver otras vacantes" (Luis, 15 dic, D-131).
 
 **RF-31 Buscar y filtrar (M).** Por palabra clave, sector, alcaldía o municipio, distancia (5, 10, 20, 40 km), turno, rango de sueldo, tipo de contrato y "publicadas esta semana". Los filtros quedan en la URL para poder compartir la búsqueda.
 
-**RF-32 Detalle de vacante con "Por qué va contigo" (M).** Bloque que explica la coincidencia: sector, distancia, turno, sueldo, requisitos que cumples y que no.
+**RF-32 Detalle de vacante con "Por qué va contigo" (M).** Bloque que explica la coincidencia: sector, distancia, turno, sueldo, requisitos que cumples y que no. Además, todo lo que publicó la empresa: sucursal con su domicilio, jornada, lo propio del sector y los avisos de honorarios y de cuenta general (D-135).
 
 **RF-33 Postularme en un clic (M).** Si el CV está completo: responde preguntas de descarte (si hay), graba video (si la vacante lo pide), confirma y envía. Si no hay preguntas ni video, es literalmente un botón.
 - CA: el candidato ve un resumen de lo que la empresa recibirá antes de enviar.
@@ -209,7 +209,7 @@ Una persona tiene un solo rol por cuenta. Si alguien quiere ser candidato y tamb
 | Sector igual | Obligatorio | Si no coincide, no aparece en "Para ti" |
 | Distancia vs. tiempo de traslado | 25 | Distancia entre centroides de alcaldía/municipio (o coordenadas si dio dirección); 100% dentro del radio, baja lineal hasta 0 al doble |
 | Turno | 20 | Igual = 100, "mixto" = 50 |
-| Sueldo | 20 | Rangos que se traslapan = 100; si lo esperado supera el máximo, baja según la diferencia |
+| Sueldo | 20 | Lo esperado es igual o menor al mínimo del rango = 100; si lo supera, baja según la diferencia, hasta 0 con 50 % más (D-133) |
 | Habilidades y certificaciones | 20 | Proporción de requeridas que tiene |
 | Experiencia | 10 | Años en puestos del mismo sector vs. mínimo pedido |
 | Escolaridad | 5 | Cumple o no |
@@ -638,7 +638,7 @@ La división del trabajo entre los tres socios y lo que debe estar listo en cada
 | P-01 | ¿La primera descarga del CV es gratis? ¿"CV extra" significa la segunda descarga? | 18 dic |
 | P-02 | ¿El perfil del candidato aparece en la base de talentos por defecto? (recomendado: sí, con aviso claro al terminar el CV) | 18 dic |
 | P-03 | Plan de la prueba de 14 días (recomendado: Plus) | 18 dic |
-| P-04 | Duración del video: 60 s (lo que dice la landing) o hasta 3 min | 18 dic |
+| P-04 | ~~Duración del video~~ **Resuelto (Luis, 15 dic): 60 segundos** | — |
 | P-05 | ¿El headhunting se cobra dentro de la plataforma en algún momento? | v1.1 |
 | P-06 | Tratamiento fiscal de los precios (IVA incluido) con su contador | 8 ene |
 | P-07 | Facturación CFDI automática en v1.1 (recomendado) | 8 ene |

@@ -1,10 +1,33 @@
-import { esquemaIdVacante, esquemaMoverPostulante } from "@inarimex/esquemas";
+import {
+  esquemaAgendarEntrevista,
+  esquemaDescartar,
+  esquemaEnviarMensaje,
+  esquemaIdEntrevista,
+  esquemaIdVacante,
+  esquemaMoverPostulante,
+  esquemaNotaInterna,
+  esquemaReprogramarEntrevista,
+  esquemaTerminarEntrevista,
+} from "@inarimex/esquemas";
 import { Aviso, Boton, IconoRegresar, Tarjeta } from "@inarimex/ui";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
-import { coincideEn, servicioDePostulantes } from "../../../server/dominios/empresa";
+import {
+  coincideEn,
+  servicioDeEntrevistas,
+  servicioDeMensajes,
+  servicioDePostulantes,
+} from "../../../server/dominios/empresa";
 import { datosDeFormulario, NoEncontrado, validar, verificarOrigen } from "../../../server/nucleo";
 import { sueldoCorto } from "../../features/vacantes/Marca";
 import { MarcoEmpresa } from "../../features/vacantes/MarcoEmpresa";
+import {
+  Entrevistas,
+  FormDescartar,
+  Hilo,
+  NotasInternas,
+  RespuestasDescarte,
+  VideoPresentacion,
+} from "../../features/vacantes/PanelDePostulante";
 import { ACCION_AVANZAR, NOMBRE_ESTADO_POSTULANTE } from "../../features/vacantes/Postulantes";
 import { NOMBRE_GRADO, NOMBRE_TURNO, rangoDeSueldo } from "../../features/vacantes/textos";
 import type { Route } from "./+types/postulante";
@@ -36,9 +59,15 @@ function idDePostulacion(params: { postulacionId?: string }) {
 
 const MENSAJE_HECHO: Record<string, string> = {
   en_revision: "Lo pasaste a revisión.",
-  entrevista: "Lo invitaste a entrevista. Ya lo ve en su proceso.",
+  entrevista: "Lo pasaste a la etapa de entrevista. Agenda abajo cuándo será.",
   contratado: "Lo marcaste como contratado.",
   descartado: "Lo descartaste. Verá que la empresa siguió con otros perfiles.",
+  nota: "Guardaste la nota.",
+  nota_borrada: "Borraste la nota.",
+  entrevista_agendada:
+    "Agendaste la entrevista. Le avisamos para que confirme o pida otro horario.",
+  entrevista_cambiada: "Propusiste un nuevo horario. Le avisamos.",
+  entrevista_terminada: "Actualizaste la entrevista.",
 };
 
 const mesAnio = (iso: string) =>
@@ -65,11 +94,17 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const acceso = await entrarComoEmpresa(request, env);
   const empresa = await empresaDeLaSesion(acceso, env);
   try {
+    const vacanteId = idDeVacante(params);
+    const postulacionId = idDePostulacion(params);
     const d = await servicioDePostulantes(acceso.sesion, env).ver(
       acceso.usuario.id,
-      idDeVacante(params),
-      idDePostulacion(params),
+      vacanteId,
+      postulacionId,
     );
+    const [entrevistas, mensajes] = await Promise.all([
+      servicioDeEntrevistas(acceso.sesion, env).listar(postulacionId),
+      servicioDeMensajes(acceso.sesion, env).hilo(acceso.usuario.id, vacanteId, postulacionId),
+    ]);
     const hecho = new URL(request.url).searchParams.get("hecho") ?? "";
     const meses = d.cv.experiencias.reduce((t, e) => t + mesesEntreFechas(e.inicio, e.fin), 0);
     return data(
@@ -99,6 +134,36 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
           fecha: fechaCorta(h.fecha),
         })),
         contacto: d.contacto,
+        descarte: d.descarte,
+        videoUid: d.videoUid,
+        notas: d.notas.map((n) => ({
+          id: n.id,
+          texto: n.texto,
+          autor: n.autor,
+          mia: n.mia,
+          fecha: fechaCorta(n.creadoEn),
+        })),
+        entrevistas: entrevistas.map((e) => ({
+          id: e.id,
+          numero: e.numero,
+          modalidad: e.modalidad,
+          iniciaEn: e.iniciaEn,
+          duracionMin: e.duracionMin,
+          enlace: e.enlace,
+          quienRecibe: e.quienRecibe,
+          indicaciones: e.indicaciones,
+          estado: e.estado,
+          respuesta: e.respuesta,
+          cambiosHorario: e.cambiosHorario,
+        })),
+        mensajes: mensajes.map((m) => ({
+          id: m.id,
+          mio: m.mio,
+          autorRol: m.autorRol,
+          texto: m.texto,
+          alertaContacto: m.alertaContacto,
+          hora: fechaCorta(m.creadoEn),
+        })),
         cv: {
           nombre: d.cv.nombre,
           municipio: d.cv.municipio,
@@ -132,6 +197,12 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   }
 }
 
+function idDeEntrevista(valor: FormDataEntryValue | null): string {
+  const r = esquemaIdEntrevista.safeParse(valor);
+  if (!r.success) throw new NoEncontrado();
+  return r.data;
+}
+
 export async function action({ request, context, params }: Route.ActionArgs) {
   const env = context.cloudflare.env;
   let encabezados: Headers | null = null;
@@ -141,14 +212,91 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     encabezados = acceso.encabezados;
     const vacanteId = idDeVacante(params);
     const postulacionId = idDePostulacion(params);
-    const datos = validar(esquemaMoverPostulante, datosDeFormulario(await request.formData()));
-    const nuevo = await servicioDePostulantes(acceso.sesion, env).mover(
-      acceso.usuario.id,
-      vacanteId,
-      postulacionId,
-      datos,
-    );
-    return redirect(`/empresa/vacantes/${vacanteId}/postulantes/${postulacionId}?hecho=${nuevo}`, {
+    const form = await request.formData();
+    const intent = String(form.get("intent") ?? "mover");
+    const uid = acceso.usuario.id;
+    const postulantes = servicioDePostulantes(acceso.sesion, env);
+    let hecho = "";
+
+    switch (intent) {
+      case "mover": {
+        hecho = await postulantes.mover(
+          uid,
+          vacanteId,
+          postulacionId,
+          validar(esquemaMoverPostulante, datosDeFormulario(form)),
+        );
+        break;
+      }
+      case "descartar": {
+        await postulantes.descartar(
+          uid,
+          vacanteId,
+          postulacionId,
+          validar(esquemaDescartar, datosDeFormulario(form)),
+        );
+        hecho = "descartado";
+        break;
+      }
+      case "nota": {
+        const { texto } = validar(esquemaNotaInterna, datosDeFormulario(form));
+        await postulantes.agregarNota(uid, vacanteId, postulacionId, texto);
+        hecho = "nota";
+        break;
+      }
+      case "borrar_nota": {
+        await postulantes.borrarNota(
+          uid,
+          vacanteId,
+          postulacionId,
+          idDeEntrevista(form.get("notaId")),
+        );
+        hecho = "nota_borrada";
+        break;
+      }
+      case "mensaje": {
+        const { texto } = validar(esquemaEnviarMensaje, datosDeFormulario(form));
+        await servicioDeMensajes(acceso.sesion, env).enviar(uid, vacanteId, postulacionId, texto);
+        break;
+      }
+      case "agendar": {
+        await servicioDeEntrevistas(acceso.sesion, env).agendar(
+          uid,
+          vacanteId,
+          postulacionId,
+          validar(esquemaAgendarEntrevista, datosDeFormulario(form)),
+        );
+        hecho = "entrevista_agendada";
+        break;
+      }
+      case "reprogramar": {
+        const { iniciaEn } = validar(esquemaReprogramarEntrevista, datosDeFormulario(form));
+        await servicioDeEntrevistas(acceso.sesion, env).reprogramar(
+          uid,
+          vacanteId,
+          idDeEntrevista(form.get("entrevistaId")),
+          iniciaEn,
+        );
+        hecho = "entrevista_cambiada";
+        break;
+      }
+      case "terminar": {
+        const { estado } = validar(esquemaTerminarEntrevista, datosDeFormulario(form));
+        await servicioDeEntrevistas(acceso.sesion, env).terminar(
+          uid,
+          vacanteId,
+          idDeEntrevista(form.get("entrevistaId")),
+          estado,
+        );
+        hecho = "entrevista_terminada";
+        break;
+      }
+      default:
+        throw new NoEncontrado();
+    }
+
+    const sufijo = hecho ? `?hecho=${hecho}` : "";
+    return redirect(`/empresa/vacantes/${vacanteId}/postulantes/${postulacionId}${sufijo}`, {
       headers: encabezados,
     });
   } catch (error) {
@@ -166,7 +314,19 @@ function Seccion({ titulo, children }: { titulo: string; children: React.ReactNo
 }
 
 export default function Postulante({ loaderData, actionData }: Route.ComponentProps) {
-  const { vacante, postulacion, siguientes, historial, cv, hecho } = loaderData;
+  const {
+    vacante,
+    postulacion,
+    siguientes,
+    historial,
+    cv,
+    hecho,
+    descarte,
+    videoUid,
+    notas,
+    entrevistas,
+    mensajes,
+  } = loaderData;
   const navegacion = useNavigation();
   const enviando = (a: string) =>
     navegacion.state === "submitting" && navegacion.formData?.get("a") === a;
@@ -260,6 +420,9 @@ export default function Postulante({ loaderData, actionData }: Route.ComponentPr
         </section>
       )}
 
+      <RespuestasDescarte cumple={descarte.cumple} respuestas={descarte.respuestas} />
+      {videoUid && <VideoPresentacion uid={videoUid} />}
+
       {cv.experiencias.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="text-xs font-semibold tracking-wide text-ink-muted uppercase">
@@ -297,6 +460,7 @@ export default function Postulante({ loaderData, actionData }: Route.ComponentPr
       {siguientes.avanzar && (
         // key: al cambiar de estado, el formulario se arma de nuevo y el mensaje queda vacío.
         <Form key={postulacion.estado} method="post" className="flex flex-col gap-3">
+          <input type="hidden" name="intent" value="mover" />
           <input type="hidden" name="a" value={siguientes.avanzar} />
           <label className="flex flex-col gap-1.5">
             <span className="font-medium text-navy">Mensaje para el candidato (opcional)</span>
@@ -386,32 +550,22 @@ export default function Postulante({ loaderData, actionData }: Route.ComponentPr
         </ol>
       </Tarjeta>
 
-      {siguientes.puedeDescartar && (
-        <details className="flex flex-col gap-3 border-t border-mist pt-4">
-          <summary className="flex min-h-11 cursor-pointer items-center font-medium text-orange-texto">
-            Descartar
-          </summary>
-          <Form method="post" className="mt-3 flex flex-col gap-3">
-            <p className="text-ink-soft">
-              Verá que la empresa siguió con otros perfiles. Ya no se puede deshacer.
-            </p>
-            <input type="hidden" name="a" value="descartado" />
-            <label className="flex flex-col gap-1.5">
-              <span className="font-medium text-navy">Mensaje para el candidato (opcional)</span>
-              <textarea
-                name="nota"
-                maxLength={500}
-                rows={2}
-                placeholder="Ej. Gracias por tu interés; buscamos a alguien con más experiencia."
-                className="rounded-campo border border-mist bg-paper-2 px-3 py-2 text-navy"
-              />
-            </label>
-            <Boton type="submit" variante="secundario" cargando={enviando("descartado")}>
-              Sí, descartar
-            </Boton>
-          </Form>
-        </details>
+      {(entrevistas.length > 0 ||
+        ["en_revision", "entrevista", "contratado"].includes(postulacion.estado)) && (
+        <Tarjeta className="flex flex-col gap-3">
+          <Entrevistas entrevistas={entrevistas} sucursalDeLaVacante={null} />
+        </Tarjeta>
       )}
+
+      <Tarjeta className="flex flex-col gap-3">
+        <Hilo mensajes={mensajes} />
+      </Tarjeta>
+
+      <Tarjeta className="flex flex-col gap-3">
+        <NotasInternas notas={notas} />
+      </Tarjeta>
+
+      {siguientes.puedeDescartar && <FormDescartar />}
     </MarcoEmpresa>
   );
 }
