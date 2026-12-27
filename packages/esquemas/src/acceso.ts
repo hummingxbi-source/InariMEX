@@ -73,6 +73,15 @@ const codigoDe6 = z
 /** Código de 6 dígitos del correo de confirmación (se escribe sin salir de la app). */
 export const esquemaConfirmarCodigo = z.object({ correo, codigo: codigoDe6 });
 
+/** RF-03: entrar con un código por correo, sin contraseña. Primero se pide y luego se escribe. */
+export const esquemaPedirCodigo = esquemaEntrar.omit({ contrasena: true });
+export const esquemaEntrarConCodigo = esquemaConfirmarCodigo.extend({
+  recordar: casilla,
+  siguiente: z.string().max(500).optional(),
+});
+export type DatosPedirCodigo = z.infer<typeof esquemaPedirCodigo>;
+export type DatosEntrarConCodigo = z.infer<typeof esquemaEntrarConCodigo>;
+
 /** RF-05: código de la app autenticadora de un administrador. */
 export const esquemaSegundoFactor = z.object({ codigo: codigoDe6 });
 

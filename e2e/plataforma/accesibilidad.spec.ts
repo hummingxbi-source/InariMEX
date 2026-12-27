@@ -63,6 +63,7 @@ test("las pantallas sin cuenta son accesibles", async ({ page }) => {
     "/registro",
     "/registro?sector=salud&puesto=Enfermera&municipio=Toluca",
     "/entrar",
+    "/entrar/codigo",
     "/recuperar",
     "/restablecer",
     "/confirmar",

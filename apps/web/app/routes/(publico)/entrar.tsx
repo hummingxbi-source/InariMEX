@@ -148,6 +148,15 @@ export default function Entrar({ loaderData, actionData }: Route.ComponentProps)
         <Boton type="submit" anchoCompleto cargando={enviando}>
           Entrar
         </Boton>
+        <Link
+          to={`/entrar/codigo?${new URLSearchParams({
+            correo: correo.includes("@") ? correo : "",
+            siguiente: parametros.get("siguiente") ?? "",
+          })}`}
+          className={clasesBoton("contorno", true)}
+        >
+          Entrar con un código por correo
+        </Link>
       </Form>
 
       <footer className="flex flex-col gap-6 border-t border-mist pt-6">

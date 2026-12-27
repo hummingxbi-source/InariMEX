@@ -317,6 +317,11 @@
         "email_change": {
           "subject": "Tu código para cambiar de correo en InariMex",
           "content_path": "./supabase/templates/cambiar-correo.html"
+        },
+        // RF-03: entrar con un código, sin contraseña.
+        "magic_link": {
+          "subject": "Tu código para entrar a InariMex",
+          "content_path": "./supabase/templates/entrar.html"
         }
       }
 

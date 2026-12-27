@@ -11,7 +11,7 @@ import {
 
 const EXP = Math.floor(Date.now() / 1000) + 3600;
 
-function preparar(cambios: Partial<RepositorioAuth> = {}, humano = true) {
+function preparar(cambios: Partial<RepositorioAuth> = {}, humano = true, codigo = {}) {
   const auth: RepositorioAuth = {
     entrarConContrasena: vi.fn(async () => ({
       ok: true as const,
@@ -34,18 +34,25 @@ function preparar(cambios: Partial<RepositorioAuth> = {}, humano = true) {
       ok: true as const,
       tokens: tokensDe({ rol: "candidato", exp: EXP }),
     })),
+    pedirCodigo: vi.fn(async () => undefined),
     reenviarConfirmacion: vi.fn(async () => ({ ok: true })),
     cerrarSesion: vi.fn(async () => undefined),
     ...cambios,
   };
   const limitar = vi.fn(async (_clave: string) => undefined);
+  const codigos = {
+    contar: vi.fn(async () => true),
+    faltaConfirmar: vi.fn(async () => false),
+    ...codigo,
+  };
   const servicio = crearServicioAcceso({
     auth,
     limitar,
+    codigos,
     verificarHumano: async () => humano,
     urlBase: "https://app.inarimex.test",
   });
-  return { auth, limitar, servicio };
+  return { auth, limitar, codigos, servicio };
 }
 
 const entrada = {
@@ -292,6 +299,45 @@ describe("confirmar con código", () => {
     expect(
       await mensajeDe(servicio.confirmarConCodigo({ correo: "a@b.test", codigo: "000000" }, null)),
     ).toEqual({ codigo: MENSAJES_ACCESO.codigoInvalido });
+  });
+});
+
+describe("entrar con un código", () => {
+  const pedido = { correo: "ana@correo.test", recordar: true, tokenHumano: "t" };
+  const codigo = { correo: "ana@correo.test", codigo: "123456", recordar: false };
+
+  it("manda el código y con él abre la sesión, recordada o no", async () => {
+    const { servicio, auth, codigos } = preparar();
+    await servicio.pedirCodigo(pedido, null);
+    expect(auth.pedirCodigo).toHaveBeenCalledWith("ana@correo.test");
+    expect(await servicio.entrarConCodigo(codigo, null)).toMatchObject({ recordar: false });
+    expect(codigos.contar.mock.calls).toEqual([
+      ["ana@correo.test", "envio"],
+      ["ana@correo.test", "intento"],
+    ]);
+  });
+
+  it("a quien no ha confirmado su correo le manda otra vez la confirmación", async () => {
+    const { servicio, auth } = preparar({}, true, { faltaConfirmar: async () => true });
+    await servicio.pedirCodigo(pedido, null);
+    expect(auth.pedirCodigo).not.toHaveBeenCalled();
+    expect(auth.reenviarConfirmacion).toHaveBeenCalledOnce();
+  });
+
+  it("no manda nada si no es una persona", async () => {
+    const { servicio, auth } = preparar({}, false);
+    expect(await mensajeDe(servicio.pedirCodigo(pedido, null))).toHaveProperty("formulario");
+    expect(auth.pedirCodigo).not.toHaveBeenCalled();
+  });
+
+  it("después de varios intentos ya no prueba códigos, tampoco los del registro", async () => {
+    const { servicio, auth } = preparar({}, true, { contar: async () => false });
+    const aviso = { codigo: MENSAJES_ACCESO.muchosCodigos };
+    expect(await mensajeDe(servicio.entrarConCodigo(codigo, null))).toEqual(aviso);
+    expect(await mensajeDe(servicio.confirmarConCodigo(codigo, null))).toEqual(aviso);
+    expect(auth.confirmarConCodigo).not.toHaveBeenCalled();
+    expect(await mensajeDe(servicio.pedirCodigo(pedido, null))).toHaveProperty("formulario");
+    expect(auth.pedirCodigo).not.toHaveBeenCalled();
   });
 });
 
