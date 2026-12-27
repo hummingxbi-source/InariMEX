@@ -1,9 +1,11 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { AVISOS, type Contenido } from "./avisos";
+import { enCalendario } from "./calendario";
 
 // Correos de aviso (Parte C; A y B escriben los textos de los suyos en avisos.ts).
 
-export type Correo = { asunto: string; html: string; texto: string };
+export type Adjunto = { nombre: string; tipo: string; contenido: string };
+export type Correo = { asunto: string; html: string; texto: string; adjuntos?: Adjunto[] };
 
 const FIRMA = "Cada talento tiene su lugar.";
 const BAJA = "Dejar de recibir estos correos";
@@ -25,6 +27,15 @@ export function armarCorreo(
     asunto: enUnaLinea(c.asunto),
     html: `<!doctype html>${renderToStaticMarkup(<Plantilla contenido={c} enlace={enlace} urlBaja={urlBaja} />)}`,
     texto: enTexto(c, enlace, urlBaja),
+    ...(c.evento && {
+      adjuntos: [
+        {
+          nombre: "entrevista.ics",
+          tipo: "text/calendar; charset=utf-8; method=PUBLISH",
+          contenido: enCalendario({ ...c.evento, enlace }),
+        },
+      ],
+    }),
   };
 }
 

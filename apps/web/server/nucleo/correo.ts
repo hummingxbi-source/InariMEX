@@ -10,6 +10,7 @@ export type Mensaje = {
   asunto: string;
   html: string;
   texto: string;
+  adjuntos?: { nombre: string; tipo: string; contenido: string }[] | undefined;
   /** Página de baja. Con ella, Gmail y otros muestran su propio botón (RFC 8058). */
   urlBaja?: string | undefined;
 };
@@ -72,6 +73,11 @@ export function crearCorreo(env: object, pedir: typeof fetch = fetch): Correo | 
               HTML: m.html,
               Text: m.texto,
               Headers: encabezadosDeBaja(m.urlBaja),
+              Attachments: m.adjuntos?.map((a) => ({
+                Filename: a.nombre,
+                ContentType: a.tipo,
+                Content: enBase64(a.contenido),
+              })),
             },
           )
         : mandar(
@@ -86,10 +92,17 @@ export function crearCorreo(env: object, pedir: typeof fetch = fetch): Correo | 
               html: m.html,
               text: m.texto,
               headers: encabezadosDeBaja(m.urlBaja),
+              attachments: m.adjuntos?.map((a) => ({
+                filename: a.nombre,
+                content_type: a.tipo,
+                content: enBase64(a.contenido),
+              })),
             },
           ),
   };
 }
+
+const enBase64 = (texto: string) => btoa(String.fromCharCode(...new TextEncoder().encode(texto)));
 
 const encabezadosDeBaja = (url: string | undefined) =>
   url && {

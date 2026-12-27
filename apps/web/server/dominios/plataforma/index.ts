@@ -137,14 +137,22 @@ export function servicioDeModeracion(sesion: Sesion, env: object) {
   return crearServicioModeracion(crearRepositorioModeracion(sesion, env));
 }
 
-/** Tarea de cada minuto: manda los correos que esperan en la cola. */
+/** Tarea de cada minuto: encola los recordatorios y manda los correos que esperan en la cola. */
 export async function tareaCorreos(env: object) {
+  const repositorio = crearRepositorioCorreos(env);
+  // Aunque no haya correo: el recordatorio también se ve en la app. Y si falla, los demás salen igual.
+  try {
+    const entrevistas = await repositorio.recordarEntrevistas();
+    if (entrevistas > 0) console.info("recordatorios", { entrevistas });
+  } catch (error) {
+    console.error("recordatorios", error);
+  }
   const correo = crearCorreo(env);
   if (!correo) {
     console.error("correo_sin_configurar");
     return;
   }
-  const resultado = await vaciarCorreos(crearRepositorioCorreos(env), correo);
+  const resultado = await vaciarCorreos(repositorio, correo);
   if (resultado.enviados + resultado.fallidos > 0) console.info("correos", resultado);
 }
 
