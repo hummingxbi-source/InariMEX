@@ -47,6 +47,8 @@ const SIN_PERMISO: Record<string, string> = {
   "api/correos.ts#action": "Webhook de Resend: el permiso es su firma",
   "api/medicion.ts#action": "Velocidad y errores: también se mide a quien no tiene cuenta",
   "api/salud.ts#loader": "Revisión de vida",
+  "video/simulador.ts#loader": "Solo en local: hace de Cloudflare Stream",
+  "video/simulador.ts#action": "Solo en local: hace de Cloudflare Stream",
   "dev/ui.tsx#loader": "Solo en desarrollo",
 };
 

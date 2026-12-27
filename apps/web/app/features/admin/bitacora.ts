@@ -123,6 +123,7 @@ export const ACCIONES: Record<Tema, Record<string, Texto>> = {
     "lista_69b.cargar": (d) =>
       `Actualizó la lista 69-B: ${Number(d.registros).toLocaleString("es-MX")} RFC`,
     "limpieza.archivos": (d) => `Borró archivos abandonados: ${d.borrados}`,
+    "limpieza.videos": (d) => `Borró videos de postulación: ${d.borrados}`,
   },
 };
 

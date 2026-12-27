@@ -27,6 +27,10 @@
     { "name": "LIMITE_POSTULAR", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
     { "name": "LIMITE_MEDICION", "namespace_id": "1003", "simple": { "limit": 60, "period": 60 } }
   ],
+  // Solo en local: donde el simulador guarda los videos (.wrangler, en tu computadora).
+  "r2_buckets": [{ "binding": "VIDEOS_LOCALES", "bucket_name": "videos-locales" }],
+  // PENDIENTE (C): al contratar Cloudflare Stream, agregar en staging y producción
+  // "stream": { "binding": "STREAM" }. Sin eso, la app dice que por ahora no recibe videos.
   "env": {
     "staging": {
       "name": "inarimex-app-staging",
