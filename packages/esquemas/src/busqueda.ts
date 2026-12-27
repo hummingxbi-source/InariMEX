@@ -45,6 +45,12 @@ export const esquemaFiltrosVacantes = z.object({
     .transform(() => true)
     .catch(false)
     .default(false),
+  /** "Ver otras vacantes": las que quedan debajo del mínimo de "Vacantes para ti" (D-131). */
+  otras: z
+    .literal("1")
+    .transform(() => true)
+    .catch(false)
+    .default(false),
 });
 
 export type FiltrosVacantes = z.output<typeof esquemaFiltrosVacantes>;
