@@ -70,6 +70,13 @@ export type Reporte = {
   descartadosDeQuienReporta: number;
   /** De la primera a la última. */
   respuestas: RespuestaDeEmpresa[];
+  /** Cambios al resultado después de cerrarlo. `nota` es la de la primera decisión. */
+  correcciones: {
+    id: number;
+    estado: Exclude<EstadoReporte, "abierto">;
+    nota: string;
+    fecha: string;
+  }[];
 };
 
 const MAXIMO_EN_COLA = 100;
@@ -217,6 +224,11 @@ export function crearRepositorioReportes(
           fecha: a.creado_en,
           nueva: a.nueva,
         })),
+        correcciones: (
+          data.correcciones as (Omit<Reporte["correcciones"][number], "fecha"> & {
+            creado_en: string;
+          })[]
+        ).map((c) => ({ id: c.id, estado: c.estado, nota: c.nota, fecha: c.creado_en })),
       };
     },
 
@@ -228,6 +240,16 @@ export function crearRepositorioReportes(
         p_mensaje: mensaje || null,
       });
       if (error) fallo("resolver_reporte", error);
+    },
+
+    async corregir(id: string, procede: boolean, nota: string, mensaje: string): Promise<void> {
+      const { error } = await cliente.rpc("corregir_reporte", {
+        p_id: id,
+        p_procede: procede,
+        p_nota: nota,
+        p_mensaje: mensaje || null,
+      });
+      if (error) fallo("corregir_reporte", error);
     },
 
     async cambiarSeguridad(
