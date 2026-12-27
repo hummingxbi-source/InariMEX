@@ -169,6 +169,9 @@ export const esquemaResolverReporte = z.object({
   mensaje: nota,
 });
 
+/** Marcar como leída la respuesta de una empresa a un reporte. */
+export const esquemaRevisarRespuesta = z.object({ respuesta: z.uuid() });
+
 /** Pausar o reactivar la vacante o la sucursal de un reporte. */
 export const esquemaPausa = z
   .object({

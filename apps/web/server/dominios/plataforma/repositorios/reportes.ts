@@ -28,6 +28,18 @@ export type ReporteEnCola = {
   desde: string;
 };
 
+/** Una empresa contestó un reporte ya cerrado y nadie ha leído lo que dijo. */
+export type RespuestaEnCola = Omit<ReporteEnCola, "tipo" | "nivel"> & { tipo: "respuesta" };
+
+export type RespuestaDeEmpresa = {
+  id: string;
+  texto: string;
+  /** Null si quien la escribió ya borró su cuenta. */
+  nombre: string | null;
+  fecha: string;
+  nueva: boolean;
+};
+
 export type ReporteResumido = {
   id: string;
   motivo: string;
@@ -56,6 +68,8 @@ export type Reporte = {
   /** Otras personas que reportaron lo mismo en 90 días. */
   otros: number;
   descartadosDeQuienReporta: number;
+  /** De la primera a la última. */
+  respuestas: RespuestaDeEmpresa[];
 };
 
 const MAXIMO_EN_COLA = 100;
@@ -140,6 +154,34 @@ export function crearRepositorioReportes(
       });
     },
 
+    async respuestas(): Promise<RespuestaEnCola[]> {
+      const { data, error } = await cliente.rpc("respuestas_por_revisar");
+      if (error) fallo("respuestas_por_revisar", error);
+      type Fila = {
+        id: string;
+        empresa_id: string;
+        empresa: string;
+        motivo: string;
+        desde: string;
+      };
+      return ((data ?? []) as Fila[]).map((r) => ({
+        tipo: "respuesta",
+        id: r.id,
+        empresaId: r.empresa_id,
+        empresa: r.empresa,
+        detalle: r.motivo,
+        desde: r.desde,
+      }));
+    },
+
+    async revisarRespuesta(id: string, respuestaId: string): Promise<void> {
+      const { error } = await cliente.rpc("revisar_respuesta", {
+        p_reporte_id: id,
+        p_respuesta_id: respuestaId,
+      });
+      if (error) fallo("revisar_respuesta", error);
+    },
+
     /** De sus vacantes, no los que ella hizo. */
     deEmpresa: (id: string) => historial("organizacion_id", id),
     deCandidato: (id: string) => historial("candidato_id", id),
@@ -166,6 +208,15 @@ export function crearRepositorioReportes(
         reporta: data.reporta,
         otros: data.otros,
         descartadosDeQuienReporta: data.descartados_de_quien_reporta,
+        respuestas: (
+          data.respuestas as (Omit<RespuestaDeEmpresa, "fecha"> & { creado_en: string })[]
+        ).map((a) => ({
+          id: a.id,
+          texto: a.texto,
+          nombre: a.nombre,
+          fecha: a.creado_en,
+          nueva: a.nueva,
+        })),
       };
     },
 
