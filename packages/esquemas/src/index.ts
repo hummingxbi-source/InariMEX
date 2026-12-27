@@ -6,3 +6,4 @@ export * from "./candidato-sector";
 export * from "./comunes";
 export * from "./empresa";
 export * from "./plataforma";
+export * from "./postulacion";

@@ -73,12 +73,15 @@ function repoFalso(
     },
   ];
   const repo: RepositorioPostulaciones = {
-    async postularme(id) {
-      llamadas.push(`postularme:${id}`);
+    async postularme(id, respuestas) {
+      llamadas.push([`postularme:${id}`, ...respuestas.map((r) => r.respuesta)].join(","));
       if (opciones.espera) {
         return { ok: false, motivo: "espera_para_volver", desde: opciones.espera };
       }
       return opciones.postular ? { ok: false, motivo: opciones.postular } : { ok: true, id: "p9" };
+    },
+    async preguntas() {
+      return [{ id: "a", texto: "¿Tienes cédula?" }];
     },
     async listar() {
       return (
@@ -107,6 +110,20 @@ describe("postularme (RF-33)", () => {
     expect(llamadas).toEqual(["postularme:v1"]);
   });
 
+  it("manda las respuestas a las preguntas de la empresa (RN-15)", async () => {
+    const { repo, llamadas } = repoFalso();
+    const r = await crearServicioPostulaciones({ repo }).postular(
+      completo,
+      { id: "v1", pideVideo: false },
+      [
+        { preguntaId: "a", respuesta: true },
+        { preguntaId: "b", respuesta: false },
+      ],
+    );
+    expect(r.tipo).toBe("enviada");
+    expect(llamadas).toEqual(["postularme:v1,true,false"]);
+  });
+
   it("con el CV incompleto ni siquiera llama a la base", async () => {
     const { repo, llamadas } = repoFalso();
     const r = await crearServicioPostulaciones({ repo }).postular(
@@ -132,6 +149,7 @@ describe("postularme (RF-33)", () => {
       ["ya_postulado", "ya_postulado"],
       ["vacante_no_disponible", "no_disponible"],
       ["cv_incompleto", "cv_incompleto"],
+      ["faltan_respuestas", "faltan_respuestas"],
     ] as const;
     for (const [motivo, tipo] of casos) {
       const { repo } = repoFalso({ postular: motivo });

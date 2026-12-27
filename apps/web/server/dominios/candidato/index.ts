@@ -63,6 +63,7 @@ export type {
   Experiencia,
   Formacion,
   PostulacionResumen,
+  PreguntaDeVacante,
   TipoRenglon,
 } from "./tipos";
 

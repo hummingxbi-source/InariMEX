@@ -109,6 +109,9 @@ export type PostulacionResumen = {
   vacanteAbierta: boolean;
 };
 
+/** Una pregunta de Sí o No de la vacante. Lo que la empresa espera nunca se lee aquí (D-041). */
+export type PreguntaDeVacante = { id: string; texto: string };
+
 /** Un paso de la línea de tiempo. Sin quién de la empresa lo hizo: solo si fue la empresa. */
 export type EventoPostulacion = {
   postulacionId: string;
