@@ -1,4 +1,9 @@
-import { type BusquedaPrevia, esquemaBusquedaPrevia } from "@inarimex/esquemas";
+import {
+  type BusquedaPrevia,
+  type CamposSectorCv,
+  camposSectorCvDe,
+  esquemaBusquedaPrevia,
+} from "@inarimex/esquemas";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Sesion } from "../../../nucleo";
 import { clienteDeUsuario } from "../../../nucleo/supabase/usuario";
@@ -84,6 +89,7 @@ const aColumnas = (c: CamposPerfil) => {
     habilidades: c.habilidades,
     idiomas: c.idiomas,
     resumen: c.resumen,
+    campos_sector: c.camposSector,
     diseno: c.diseno,
     visible: c.visible,
   };
@@ -119,6 +125,14 @@ const renglonAColumnas = (tipo: TipoRenglon, d: RenglonSinId): Record<string, un
 
 type Fila = Record<string, unknown>;
 
+/** Lo guardado pasa por el esquema de su sector: si algo ya no cuadra, sale vacío y no falla. */
+function camposDelSector(sector: Cv["sector"], guardado: unknown): CamposSectorCv | null {
+  if (!sector) return null;
+  const esquema = camposSectorCvDe(sector);
+  const leido = esquema.safeParse(guardado ?? {});
+  return leido.success ? leido.data : esquema.parse({});
+}
+
 function aCv(fila: Fila, correo: string | null): Cv {
   const lista = (v: unknown) => (Array.isArray(v) ? (v as Fila[]) : []);
   const fecha = (v: unknown) => (typeof v === "string" ? v.slice(0, 10) : null);
@@ -128,6 +142,8 @@ function aCv(fila: Fila, correo: string | null): Cv {
     correo,
     celular: ((fila.candidato_contacto as Fila | null)?.celular as string | null) ?? null,
     municipio: (fila.municipio as string | null) ?? null,
+    codigoPostal: ((fila.candidato_ubicacion as Fila | null)?.codigo_postal as string) ?? null,
+    colonia: ((fila.candidato_ubicacion as Fila | null)?.colonia as string) ?? null,
     sector: (fila.sector as Cv["sector"]) ?? null,
     puestoDeseado: (fila.puesto_deseado as string | null) ?? null,
     tieneFoto: Boolean(fila.foto_path),
@@ -141,6 +157,7 @@ function aCv(fila: Fila, correo: string | null): Cv {
     habilidades: (fila.habilidades as string[]) ?? [],
     idiomas: (fila.idiomas as string[]) ?? [],
     resumen: (fila.resumen as string | null) ?? null,
+    camposSector: camposDelSector((fila.sector as Cv["sector"]) ?? null, fila.campos_sector),
     diseno: (fila.diseno as Cv["diseno"]) ?? "clasico",
     visible: fila.visible !== false,
     experiencias: lista(fila.experiencias)
@@ -178,9 +195,10 @@ function aCv(fila: Fila, correo: string | null): Cv {
 const SELECCION = `
   perfil_id, municipio, sector, puesto_deseado, foto_path, sin_experiencia,
   sueldo_min, sueldo_max, turnos, disponibilidad, traslado_min, habilidades, idiomas, resumen,
-  diseno, visible,
+  campos_sector, diseno, visible,
   perfiles ( nombre ),
   candidato_contacto ( celular ),
+  candidato_ubicacion ( codigo_postal, colonia ),
   experiencias ( id, puesto, empresa, inicio, fin, actividades ),
   formaciones ( id, grado, escuela, carrera, inicio, fin, en_curso, cedula ),
   certificaciones ( id, nombre, emisor, anio )
@@ -229,6 +247,15 @@ export function crearRepositorioCv(
           .from("candidato_contacto")
           .upsert({ candidato_id: candidatoId, celular: campos.celular });
         if (error) fallo("actualizar_celular", error);
+      }
+      // Dónde vive va igual, en su tabla (D-132). Vacío se guarda como nulo: así se borra.
+      if (campos.codigoPostal !== undefined || campos.colonia !== undefined) {
+        const { error } = await cliente.from("candidato_ubicacion").upsert({
+          candidato_id: candidatoId,
+          codigo_postal: campos.codigoPostal,
+          colonia: campos.colonia,
+        });
+        if (error) fallo("actualizar_ubicacion", error);
       }
       const columnas = aColumnas(campos);
       if (Object.keys(columnas).length === 0) return;
