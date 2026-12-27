@@ -90,7 +90,10 @@ export default function Recuperar({ loaderData, actionData }: Route.ComponentPro
         </Form>
       )}
 
-      <Link to="/entrar" className="text-sky-600 underline-offset-4 hover:underline">
+      <Link
+        to="/entrar"
+        className="inline-flex min-h-11 items-center text-sky-600 underline-offset-4 hover:underline"
+      >
         Regresar a iniciar sesión
       </Link>
     </MarcoAcceso>

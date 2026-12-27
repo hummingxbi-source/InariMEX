@@ -73,3 +73,42 @@ describe("resolver", () => {
     expect(cambiarSeguridad).not.toHaveBeenCalled();
   });
 });
+
+describe("corregir", () => {
+  it("cambia el resultado con su nota y el mensaje para la empresa", async () => {
+    const corregir = vi.fn();
+    const datos = { resultado: "no_procede", nota: "Mandó su contrato", mensaje: "" } as const;
+    await servicioCon({ corregir }).corregir("r1", datos);
+    expect(corregir).toHaveBeenCalledWith("r1", false, "Mandó su contrato", "");
+  });
+
+  it("si otra persona ya lo cambió, lo dice", async () => {
+    const intento = servicioCon({ corregir: rechaza("transicion_invalida") }).corregir("r1", {
+      resultado: "procede",
+      nota: "x",
+      mensaje: "",
+    });
+    await expect(intento).rejects.toMatchObject({
+      campos: { formulario: MENSAJES_REPORTES.corregido },
+    });
+  });
+});
+
+describe("lo que contesta la empresa", () => {
+  it("espera en la misma lista que los reportes", async () => {
+    const servicio = servicioCon({
+      cola: vi.fn().mockResolvedValue([{ tipo: "reporte", id: "r1" }]),
+      respuestas: vi.fn().mockResolvedValue([{ tipo: "respuesta", id: "r2" }]),
+    });
+    expect((await servicio.cola()).map((e) => e.id)).toEqual(["r1", "r2"]);
+  });
+
+  it("si otra persona ya la leyó, lo dice", async () => {
+    const intento = servicioCon({
+      revisarRespuesta: rechaza("transicion_invalida"),
+    }).revisarRespuesta("r1", "a1");
+    await expect(intento).rejects.toMatchObject({
+      campos: { formulario: MENSAJES_REPORTES.respuesta },
+    });
+  });
+});

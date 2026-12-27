@@ -12,6 +12,7 @@ import { action as accionInicio, loader as cargarInicio } from "./inicio";
 import { action as accionPre, loader as cargarPre } from "./pre-registros";
 import { action as accionReporte, loader as cargarReporte } from "./reporte";
 import { action as accionRevision, loader as cargarRevision } from "./revision";
+import { loader as cargarSalud } from "./salud";
 import { action as accionFactor, loader as cargarFactor } from "./segundo-factor";
 import { action as accionTablero, loader as cargarTablero } from "./tablero";
 import { action as accionUsuario, loader as cargarUsuario } from "./usuario";
@@ -177,6 +178,16 @@ describe("/admin/tablero", () => {
   });
 });
 
+describe("/admin/salud", () => {
+  it.each<[Quien, string]>([
+    [{ rol: "candidato" }, "/candidato"],
+    [{ rol: "admin" }, "/admin/segundo-factor?siguiente=%2Fadmin%2Fsalud"],
+  ])("solo la ve un administrador con segundo factor: %j", async (quien, a) => {
+    const args = { ...(await argumentos("/admin/salud", { quien })), params: {} };
+    expect(await destinoDe(cargarSalud(args))).toBe(a);
+  });
+});
+
 describe("/admin/coincidencia", () => {
   const con = (opciones: Parameters<typeof argumentos>[1]) =>
     argumentos("/admin/coincidencia", opciones);
@@ -227,6 +238,9 @@ describe("/admin/reportes/:id", () => {
     { ...cuerpo, nota: "" },
     { ...cuerpo, resultado: "quizá" },
     { intento: "vacante", estado: "pausada", nota: "" },
+    { intento: "respuesta", respuesta: "otra" },
+    { ...cuerpo, intento: "corregir", nota: "" },
+    { ...cuerpo, intento: "corregir", resultado: "abierto" },
     { intento: "borrar" },
   ])("rechaza %j antes de llegar a la base", async (malo) => {
     const quien: Quien = { rol: "admin", aal: "aal2" };

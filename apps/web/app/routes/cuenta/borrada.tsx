@@ -27,7 +27,10 @@ export default function CuentaBorrada() {
           Borramos tus datos. Si algún día quieres regresar, puedes crear una cuenta nueva.
         </p>
       </header>
-      <Link to="/" className="text-sky-600 underline-offset-4 hover:underline">
+      <Link
+        to="/"
+        className="inline-flex min-h-11 items-center text-sky-600 underline-offset-4 hover:underline"
+      >
         Ir al inicio
       </Link>
     </MarcoAcceso>

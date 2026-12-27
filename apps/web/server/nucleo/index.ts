@@ -20,6 +20,7 @@ export {
 export { errorDeFormulario, type RespuestaDeFormulario } from "./formularios";
 export { crearLimite, huella, ipDe, type Limitador } from "./limites";
 export { verificarOrigen } from "./origen";
+export { dispositivoDe, nombreDeDispositivo } from "./sesion/dispositivo";
 export { obtenerSesion, type ResultadoSesion } from "./sesion/obtener";
 export {
   cookieDeCierre,

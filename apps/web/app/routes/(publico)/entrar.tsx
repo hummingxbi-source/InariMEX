@@ -1,14 +1,13 @@
 import { esquemaEntrar } from "@inarimex/esquemas";
 import { Aviso, Boton, Campo, Casilla, clasesBoton } from "@inarimex/ui";
 import { useEffect, useState } from "react";
-import { Form, Link, redirect, useNavigation, useSearchParams } from "react-router";
+import { data, Form, Link, redirect, useNavigation, useSearchParams } from "react-router";
 import {
   destinoTrasEntrar,
   MENSAJES_ACCESO,
   servicioDeAcceso,
 } from "../../../server/dominios/plataforma";
 import {
-  cookieDeSesion,
   datosDeFormulario,
   errorDeFormulario,
   ipDe,
@@ -17,6 +16,7 @@ import {
   validar,
   verificarOrigen,
 } from "../../../server/nucleo";
+import { abrirSesion } from "../../abrir-sesion.server";
 import { MarcoAcceso } from "../../features/auth/MarcoAcceso";
 import { Turnstile } from "../../features/auth/Turnstile";
 import type { Route } from "./+types/entrar";
@@ -48,10 +48,14 @@ export async function action({ request, context }: Route.ActionArgs) {
     const acceso = servicioDeAcceso(env, new URL(request.url).origin);
     const sesion = await acceso.entrar(datos, ipDe(request));
     return redirect(destinoTrasEntrar(sesion.rol, datos.siguiente), {
-      headers: { "Set-Cookie": await cookieDeSesion(sesion, leerEntorno(env).SESION_SECRETO) },
+      headers: await abrirSesion(request, sesion, env),
     });
   } catch (error) {
-    return errorDeFormulario(error);
+    const { data: respuesta, init } = errorDeFormulario(error);
+    // Se decide aquí y no en la pantalla: usar allá el texto del servidor metía su código (los
+    // correos, los permisos) en el JavaScript del navegador (D-127).
+    const sinConfirmar = respuesta.error === MENSAJES_ACCESO.correoSinConfirmar;
+    return data({ ...respuesta, sinConfirmar }, init ?? undefined);
   }
 }
 
@@ -76,7 +80,7 @@ export default function Entrar({ loaderData, actionData }: Route.ComponentProps)
       // Nada que hacer.
     }
   };
-  const sinConfirmar = actionData?.error === MENSAJES_ACCESO.correoSinConfirmar;
+  const sinConfirmar = actionData?.sinConfirmar ?? false;
 
   return (
     <MarcoAcceso>
@@ -144,6 +148,15 @@ export default function Entrar({ loaderData, actionData }: Route.ComponentProps)
         <Boton type="submit" anchoCompleto cargando={enviando}>
           Entrar
         </Boton>
+        <Link
+          to={`/entrar/codigo?${new URLSearchParams({
+            correo: correo.includes("@") ? correo : "",
+            siguiente: parametros.get("siguiente") ?? "",
+          })}`}
+          className={clasesBoton("contorno", true)}
+        >
+          Entrar con un código por correo
+        </Link>
       </Form>
 
       <footer className="flex flex-col gap-6 border-t border-mist pt-6">
