@@ -109,6 +109,9 @@ export type PostulacionResumen = {
   vacanteAbierta: boolean;
 };
 
+/** Una pregunta de Sí o No de la vacante. Lo que la empresa espera nunca se lee aquí (D-041). */
+export type PreguntaDeVacante = { id: string; texto: string };
+
 /** Un paso de la línea de tiempo. Sin quién de la empresa lo hizo: solo si fue la empresa. */
 export type EventoPostulacion = {
   postulacionId: string;
@@ -141,4 +144,33 @@ export type DatosDeLaEmpresa = {
   verificada: boolean;
   /** Luis ya revisó el domicilio de esa sucursal (RN-28). */
   domicilioVerificado: boolean;
+};
+
+/** La empresa de una vacante con todo lo que tiene abierto, tal como lo guarda B (D-137). */
+export type DatosDelPerfil = {
+  nombreComercial: string;
+  sector: Sector;
+  descripcion: string | null;
+  tieneLogo: boolean;
+  verificada: boolean;
+  /** La sucursal de la vacante desde la que se abrió el perfil. */
+  sucursalId: string;
+  sucursales: {
+    id: string;
+    nombreCorto: string | null;
+    nombrePropio: string | null;
+    domicilio: string | null;
+    municipio: string | null;
+    domicilioVerificado: boolean;
+  }[];
+  vacantes: (VacanteDelPerfil & { sucursalId: string })[];
+};
+
+export type VacanteDelPerfil = {
+  id: string;
+  titulo: string;
+  municipio: string | null;
+  sueldoMin: number | null;
+  sueldoMax: number | null;
+  turno: Turno | null;
 };

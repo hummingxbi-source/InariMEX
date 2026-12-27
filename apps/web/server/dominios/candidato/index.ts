@@ -43,7 +43,7 @@ export {
   type ProgresoCv,
   type ServicioCv,
 } from "./servicios/cv";
-export type { EmpresaDeVacante } from "./servicios/empresa-de-vacante";
+export type { EmpresaDeVacante, PerfilDeEmpresa } from "./servicios/empresa-de-vacante";
 export { TAMANO_MAXIMO_FOTO } from "./servicios/foto";
 export { atajosDeBusqueda, elegirParaInicio } from "./servicios/inicio";
 export type { Invitacion } from "./servicios/invitaciones";
@@ -66,6 +66,7 @@ export type {
   Experiencia,
   Formacion,
   PostulacionResumen,
+  PreguntaDeVacante,
   TipoRenglon,
 } from "./tipos";
 

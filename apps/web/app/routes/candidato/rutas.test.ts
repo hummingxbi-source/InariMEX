@@ -14,7 +14,9 @@ import { loader as cargarMiCv } from "./mi-cv";
 import { action as accionRetirar, loader as cargarPostulacion } from "./postulacion";
 import { loader as cargarPostulaciones } from "./postulaciones";
 import { action as accionPostular, loader as cargarVacante } from "./vacante";
+import { loader as cargarEmpresa } from "./vacante-empresa";
 import { action as accionGuardar } from "./vacante-guardar";
+import { action as accionEnviarRevision, loader as cargarRevision } from "./vacante-postularme";
 import { action as accionVista } from "./vacante-vista";
 import { loader as cargarVacantes } from "./vacantes";
 
@@ -244,6 +246,8 @@ describe("recorrido del candidato", () => {
     ["/candidato/cv/listo", cargarListo],
     ["/candidato/vacantes", cargarVacantes],
     ["/candidato/vacantes/abc", cargarVacante],
+    ["/candidato/vacantes/abc/empresa", cargarEmpresa],
+    ["/candidato/vacantes/abc/postularme", cargarRevision],
     ["/candidato/postulaciones", cargarPostulaciones],
     ["/candidato/postulaciones/abc", cargarPostulacion],
     ["/candidato/vacantes/guardadas", cargarGuardadas],
@@ -258,6 +262,8 @@ describe("recorrido del candidato", () => {
     ["/candidato/cv/listo", cargarListo],
     ["/candidato/vacantes", cargarVacantes],
     ["/candidato/vacantes/abc", cargarVacante],
+    ["/candidato/vacantes/abc/empresa", cargarEmpresa],
+    ["/candidato/vacantes/abc/postularme", cargarRevision],
     ["/candidato/postulaciones", cargarPostulaciones],
     ["/candidato/postulaciones/abc", cargarPostulacion],
   ] as const)("%s con rol de empresa manda a /empresa", async (ruta, cargar) => {
@@ -287,6 +293,7 @@ describe("recorrido del candidato", () => {
 describe("postularme y retirar (RF-33, RF-36)", () => {
   it.each([
     ["/candidato/vacantes/abc", accionPostular],
+    ["/candidato/vacantes/abc/postularme", accionEnviarRevision],
     ["/candidato/postulaciones/abc", accionRetirar],
   ] as const)("%s rechaza desde otro origen (CSRF)", async (ruta, accion) => {
     const cookie = await cookieDe("candidato");
@@ -300,6 +307,7 @@ describe("postularme y retirar (RF-33, RF-36)", () => {
 
   it.each([
     ["/candidato/vacantes/abc", accionPostular],
+    ["/candidato/vacantes/abc/postularme", accionEnviarRevision],
     ["/candidato/postulaciones/abc", accionRetirar],
   ] as const)("%s con rol de empresa manda a /empresa", async (ruta, accion) => {
     const cookie = await cookieDe("empresa");

@@ -1,0 +1,87 @@
+import { campoDeRespuesta } from "@inarimex/esquemas";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { EntradaInvalida } from "../../../server/nucleo";
+import { enviarPostulacion } from "./postular.server";
+
+// RF-33 y RN-15 · Lo que pasa al tocar "Postularme", con el dominio simulado.
+
+const base = vi.hoisted(() => ({
+  vacantes: [{ id: "v1", pideVideo: false }],
+  preguntas: [] as { id: string; texto: string }[],
+  postular: vi.fn(),
+}));
+
+vi.mock("./acceso.server", () => ({
+  buscarVacantesDelCandidato: async () => ({ cv: {}, vacantes: base.vacantes }),
+  postulacionesDelCandidato: () => ({
+    preguntas: async () => base.preguntas,
+    postular: base.postular,
+  }),
+}));
+
+const acceso = {
+  usuario: { id: "ana" },
+  encabezados: new Headers(),
+} as unknown as Parameters<typeof enviarPostulacion>[2];
+const env = {
+  LIMITE_POSTULAR: { limit: async () => ({ success: true }) },
+} as unknown as Env;
+
+function enviar(datos: Record<string, string>, vacanteId = "v1") {
+  const cuerpo = new FormData();
+  for (const [clave, valor] of Object.entries(datos)) cuerpo.set(clave, valor);
+  const request = new Request("https://app.inarimex.test/", { method: "POST", body: cuerpo });
+  return enviarPostulacion(request, env, acceso, vacanteId);
+}
+
+beforeEach(() => {
+  base.preguntas = [];
+  base.postular.mockReset().mockResolvedValue({ tipo: "enviada", id: "p9" });
+});
+
+describe("enviarPostulacion", () => {
+  it("sin preguntas, un toque basta", async () => {
+    const r = (await enviar({})) as Response;
+    expect(r.headers.get("Location")).toBe("/candidato/postulaciones/p9?nueva=1");
+    expect(base.postular).toHaveBeenCalledWith({}, base.vacantes[0], []);
+  });
+
+  it("con preguntas y desde el detalle, lleva a contestarlas sin enviar nada", async () => {
+    base.preguntas = [{ id: "a", texto: "¿Tienes cédula?" }];
+    const r = (await enviar({})) as Response;
+    expect(r.headers.get("Location")).toBe("/candidato/vacantes/v1/postularme");
+    expect(base.postular).not.toHaveBeenCalled();
+  });
+
+  it("en la revisión, dice cuál falta y no envía nada", async () => {
+    base.preguntas = [
+      { id: "a", texto: "¿Tienes cédula?" },
+      { id: "b", texto: "¿Puedes empezar pronto?" },
+    ];
+    const error = await enviar({ revision: "1", [campoDeRespuesta("a")]: "si" }).catch((e) => e);
+    expect(error).toBeInstanceOf(EntradaInvalida);
+    expect(Object.keys((error as EntradaInvalida).campos)).toEqual([campoDeRespuesta("b")]);
+    expect(base.postular).not.toHaveBeenCalled();
+  });
+
+  it("con todas contestadas, las manda", async () => {
+    base.preguntas = [{ id: "a", texto: "¿Tienes cédula?" }];
+    await enviar({ revision: "1", [campoDeRespuesta("a")]: "no" });
+    expect(base.postular).toHaveBeenCalledWith({}, base.vacantes[0], [
+      { preguntaId: "a", respuesta: false },
+    ]);
+  });
+
+  it("si la empresa cambió sus preguntas mientras tanto, regresa a contestarlas", async () => {
+    base.postular.mockResolvedValue({ tipo: "faltan_respuestas" });
+    const r = (await enviar({ revision: "1" })) as Response;
+    expect(r.headers.get("Location")).toBe("/candidato/vacantes/v1/postularme");
+  });
+
+  it("una vacante que ya no se ve no se manda a la base", async () => {
+    const r = (await enviar({}, "otra")) as { data: unknown; init: ResponseInit };
+    expect(r.init.status).toBe(409);
+    expect(r.data).toEqual({ rechazo: "no_disponible", espera: null });
+    expect(base.postular).not.toHaveBeenCalled();
+  });
+});
