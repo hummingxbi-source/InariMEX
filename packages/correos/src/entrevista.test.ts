@@ -106,6 +106,15 @@ describe("correo de entrevista", () => {
     expect(armar({ para: "empresa", momento: "pidio_cambio" }).adjuntos).toBeUndefined();
   });
 
+  it("si la persona borró su cuenta, lleva a la vacante y no a su postulación", () => {
+    const c = armar({ para: "empresa", momento: "sin_cuenta" });
+    expect(c.asunto).toBe("Se canceló la entrevista para Enfermería");
+    expect(c.texto).toContain("No la esperes");
+    expect(c.html).toContain(`${URL_APP}/empresa/vacantes/${VACANTE}"`);
+    expect(`${c.html}${c.corrido}`).not.toContain(POSTULACION);
+    expect(c.corrido).toContain("STATUS:CANCELLED");
+  });
+
   it("también se arma para la lista de la app", () => {
     expect(resumirAviso("entrevista", datos)).toEqual({
       titulo: "Clínica Prueba te invita a una entrevista",
