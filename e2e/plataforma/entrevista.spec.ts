@@ -44,9 +44,11 @@ async function correoDe(request: APIRequestContext, para: string, asunto: RegExp
 
 test("la entrevista avisa al agendarla y un día antes, con su archivo de calendario", async ({
   page,
+  browser,
   request,
   cuentas,
 }) => {
+  test.setTimeout(90_000);
   const [deAna, deLaura] = [await cuentas.crear("candidato"), await cuentas.crear("empresa")];
   const [ana, laura] = [await comoPersona(deAna), await comoPersona(deLaura)];
   const empresa = randomUUID();
@@ -67,6 +69,9 @@ test("la entrevista avisa al agendarla y un día antes, con su archivo de calend
     expect(invitacion.calendario).toContain(`LOCATION:${enlace}\r\n`);
 
     await ana.llamar("responder_entrevista", { p_id: entrevista, p_respuesta: "confirmada" });
+    const confirmo = await correoDe(request, deLaura.correo, /^Confirmaron la entrevista/);
+    expect(confirmo.texto).toContain("ver su contacto");
+    expect(confirmo.calendario).toContain(`UID:${entrevista}@inarimex.com\r\n`);
     const deElla = await correoDe(request, deAna.correo, /^Tu entrevista con/);
     expect(deElla.texto).not.toContain("para confirmar");
     expect(deElla.calendario).toContain(`UID:${entrevista}@inarimex.com\r\n`);
@@ -78,6 +83,20 @@ test("la entrevista avisa al agendarla y un día antes, con su archivo de calend
     await expect(page.getByText(/te invita a una entrevista/)).toBeVisible();
     await page.getByRole("link", { name: /Tu entrevista con/ }).click();
     await expect(page).toHaveURL(new RegExp(`/candidato/postulaciones/${postulacion}`));
+
+    // Si pide otra hora o cancela, la empresa se entera (NT-42, D-147).
+    await ana.llamar("responder_entrevista", { p_id: entrevista, p_respuesta: "cambio_pedido" });
+    await correoDe(request, deLaura.correo, /^Te piden otro horario/, 0);
+    await ana.llamar("responder_entrevista", { p_id: entrevista, p_respuesta: "cancelada" });
+    const cancelo = await correoDe(request, deLaura.correo, /^Cancelaron la entrevista/);
+    expect(cancelo.calendario).toContain("STATUS:CANCELLED");
+    const contexto = await browser.newContext();
+    const deEmpresa = await contexto.newPage();
+    await entrar(deEmpresa, deLaura, "/avisos");
+    await deEmpresa.getByRole("link", { name: /Cancelaron la entrevista/ }).click();
+    await expect(deEmpresa).toHaveURL(new RegExp(`/postulantes/${postulacion}`));
+    await expect(deEmpresa.getByRole("heading", { level: 1 })).toBeVisible();
+    await contexto.close();
   } finally {
     await borrarEmpresa(empresa);
   }
