@@ -6,7 +6,7 @@ import { entrar, expect, test } from "../apoyo/prueba";
 
 // Parte C: lo que la empresa contesta a un reporte regresa a "Por revisar" (D-145).
 
-test("la empresa contesta un reporte y el administrador lo lee", async ({
+test("la empresa contesta un reporte, el administrador lo lee y corrige el resultado", async ({
   page,
   browser,
   cuentas,
@@ -42,7 +42,6 @@ test("la empresa contesta un reporte y el administrador lo lee", async ({
     await deEmpresa.getByLabel("Tu respuesta").fill(respuesta);
     await deEmpresa.getByRole("button", { name: "Enviar respuesta" }).click();
     await expect(deEmpresa.getByText("Mandé tu respuesta")).toBeVisible();
-    await contexto.close();
 
     await page.goto("/admin");
     const pendiente = page.locator(`a[href="${reporte}"]`);
@@ -55,6 +54,20 @@ test("la empresa contesta un reporte y el administrador lo lee", async ({
     await expect(page.getByText("Listo, la marqué como leída.")).toBeVisible();
     await expect(page.getByText(respuesta)).toBeVisible();
     await expect(page.getByText(/Sin leer/)).toBeHidden();
+
+    // Fue un error: se corrige y la empresa deja de verlo (D-146).
+    await page.getByText('Cambiar a "No procede"').click();
+    await page.getByRole("button", { name: "Cambiar el resultado" }).click();
+    await expect(page.getByText("Escribe qué revisaste y qué decidiste")).toBeVisible();
+    await page.getByLabel("Por qué cambia").fill("Mandó su contrato de renta");
+    expect(await problemasDeAccesibilidad(page)).toEqual([]);
+    await page.getByRole("button", { name: "Cambiar el resultado" }).click();
+    await expect(page.getByText("Cambié el resultado del reporte.")).toBeVisible();
+    await expect(page.getByText("Cambió a: No procede")).toBeVisible();
+    await expect(page.getByText("Nota interna de prueba")).toBeVisible();
+    await deEmpresa.goto("/empresa/seguridad");
+    await expect(deEmpresa.getByText("Todo en orden")).toBeVisible();
+    await contexto.close();
 
     await page.goto("/admin");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

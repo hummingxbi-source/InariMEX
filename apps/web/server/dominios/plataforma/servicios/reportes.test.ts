@@ -74,6 +74,26 @@ describe("resolver", () => {
   });
 });
 
+describe("corregir", () => {
+  it("cambia el resultado con su nota y el mensaje para la empresa", async () => {
+    const corregir = vi.fn();
+    const datos = { resultado: "no_procede", nota: "Mandó su contrato", mensaje: "" } as const;
+    await servicioCon({ corregir }).corregir("r1", datos);
+    expect(corregir).toHaveBeenCalledWith("r1", false, "Mandó su contrato", "");
+  });
+
+  it("si otra persona ya lo cambió, lo dice", async () => {
+    const intento = servicioCon({ corregir: rechaza("transicion_invalida") }).corregir("r1", {
+      resultado: "procede",
+      nota: "x",
+      mensaje: "",
+    });
+    await expect(intento).rejects.toMatchObject({
+      campos: { formulario: MENSAJES_REPORTES.corregido },
+    });
+  });
+});
+
 describe("lo que contesta la empresa", () => {
   it("espera en la misma lista que los reportes", async () => {
     const servicio = servicioCon({

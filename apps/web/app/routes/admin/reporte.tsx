@@ -42,6 +42,7 @@ const HECHO: Record<string, string> = {
   pausada: "Listo, quedó en pausa. Le avisé a la empresa.",
   normal: "Listo, ya está activa otra vez. Le avisé a la empresa.",
   cerrado: "Cerré el reporte.",
+  corregido: "Cambié el resultado del reporte.",
   leida: "Listo, la marqué como leída.",
 };
 
@@ -80,6 +81,10 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     if (intento === "resolver") {
       await servicio.resolver(id, validar(esquemaResolverReporte, formulario));
       return listo("cerrado");
+    }
+    if (intento === "corregir") {
+      await servicio.corregir(id, validar(esquemaResolverReporte, formulario));
+      return listo("corregido");
     }
     if (intento === "respuesta") {
       const { respuesta } = validar(esquemaRevisarRespuesta, formulario);
@@ -158,6 +163,94 @@ function Pausa({
         </Boton>
       </Form>
     </details>
+  );
+}
+
+type Resultado = "procede" | "no_procede";
+const OTRO: Record<Resultado, Resultado> = { procede: "no_procede", no_procede: "procede" };
+
+/** Lo que se decidió, sus cambios y cómo corregirlo. */
+function Cerrado({
+  reporte: r,
+  errores,
+  guardando,
+}: {
+  reporte: Route.ComponentProps["loaderData"]["reporte"];
+  errores: Errores;
+  guardando: boolean;
+}) {
+  if (r.estado === "abierto") return null;
+  const cambio = OTRO[r.estado];
+  const primero = r.correcciones[0];
+  const decisiones = [
+    {
+      id: 0,
+      estado: primero ? OTRO[primero.estado] : r.estado,
+      nota: r.nota,
+      fecha: r.resueltoEn,
+    },
+    ...r.correcciones,
+  ];
+  const accion = `Cambiar a "${NOMBRE_ESTADO_REPORTE[cambio]}"`;
+  return (
+    <section className="flex flex-col gap-4">
+      <h2 className="text-xl font-semibold">Qué se decidió</h2>
+      <ol className="flex flex-col gap-4">
+        {decisiones.map((d) => (
+          <li key={d.id}>
+            <p className="font-medium text-navy">
+              {`${d.id === 0 ? "" : "Cambió a: "}${NOMBRE_ESTADO_REPORTE[d.estado]}`}
+            </p>
+            <p className="break-words whitespace-pre-wrap text-ink-soft">{d.nota}</p>
+            {d.fecha && <p className="text-sm text-ink-muted">{fechaHora(d.fecha)}</p>}
+          </li>
+        ))}
+      </ol>
+      <details
+        key={r.estado}
+        open={!!errores}
+        className="rounded-tarjeta border border-mist bg-paper-2 p-4 sm:px-6"
+      >
+        <summary className="min-h-11 cursor-pointer content-center font-semibold text-navy">
+          {accion}
+        </summary>
+        <Form
+          method="post"
+          noValidate
+          className="mt-3 flex flex-col items-start gap-5 [&>*]:w-full"
+        >
+          <p className="text-ink-soft">
+            Lo que se decidió antes se queda aquí. Cambiarlo no pausa ni reactiva nada.
+          </p>
+          {errores?.error && !errores.campos?.nota && !errores.campos?.mensaje && (
+            <Aviso tono="error">{errores.error}</Aviso>
+          )}
+          <input type="hidden" name="intento" value="corregir" />
+          <input type="hidden" name="resultado" value={cambio} />
+          <AreaTexto
+            etiqueta="Por qué cambia"
+            ayuda="Es una nota interna. Solo la ven los administradores."
+            name="nota"
+            rows={2}
+            maximo={500}
+            error={errores?.campos?.nota}
+          />
+          {r.tipo === "vacante" && (
+            <AreaTexto
+              etiqueta="Mensaje para la empresa (opcional)"
+              ayuda="Le llega por correo. No digas quién la reportó."
+              name="mensaje"
+              rows={2}
+              maximo={500}
+              error={errores?.campos?.mensaje}
+            />
+          )}
+          <Boton type="submit" variante="contorno" cargando={guardando}>
+            Cambiar el resultado
+          </Boton>
+        </Form>
+      </details>
+    </section>
   );
 }
 
@@ -260,8 +353,8 @@ export default function RevisarReporte({ loaderData, actionData }: Route.Compone
           {ultima.nueva && (
             <Form method="post" className="flex flex-col items-start gap-3">
               <p className="text-ink-soft">
-                Si te convence, reactiva aquí abajo lo que pausaste. Marcarla como leída solo la
-                quita de tus pendientes.
+                Si te convence, aquí abajo puedes reactivar lo que pausaste y cambiar el resultado.
+                Marcarla como leída solo la quita de tus pendientes.
               </p>
               <input type="hidden" name="intento" value="respuesta" />
               <input type="hidden" name="respuesta" value={ultima.id} />
@@ -357,11 +450,7 @@ export default function RevisarReporte({ loaderData, actionData }: Route.Compone
           </Form>
         </section>
       ) : (
-        <section className="flex flex-col gap-1">
-          <h2 className="text-xl font-semibold">{NOMBRE_ESTADO_REPORTE[r.estado]}</h2>
-          <p className="break-words text-ink-soft">{r.nota}</p>
-          {r.resueltoEn && <p className="text-sm text-ink-muted">{fechaHora(r.resueltoEn)}</p>}
-        </section>
+        <Cerrado reporte={r} errores={errores("corregir")} guardando={enCurso === "corregir"} />
       )}
     </MarcoAdmin>
   );

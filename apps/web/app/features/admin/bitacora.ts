@@ -72,6 +72,10 @@ export const ACCIONES: Record<Tema, Record<string, Texto>> = {
     "reporte.crear": () => "Hizo un reporte",
     "reporte.resolver": (d) =>
       d.estado === "procede" ? "Cerró un reporte: sí pasó" : "Cerró un reporte: no procede",
+    "reporte.corregir": (d) =>
+      d.estado === "procede"
+        ? "Cambió el resultado de un reporte a: sí pasó"
+        : "Cambió el resultado de un reporte a: no procede",
     "reporte.revisar_respuesta": "Leyó lo que contestó la empresa a un reporte",
     "sucursal.cerrar": "Cerró la sucursal",
     "empresa.solicitar_cierre": "Pidió cerrar la empresa",
