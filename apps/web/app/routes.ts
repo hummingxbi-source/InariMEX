@@ -20,6 +20,8 @@ export default [
   route("avisos/baja/:llave", "routes/avisos/baja.tsx"),
 
   // Parte C · mi cuenta
+  route("cuenta", "routes/cuenta/inicio.tsx"),
+  route("cuenta/contrasena", "routes/cuenta/contrasena.tsx"),
   route("cuenta/borrar", "routes/cuenta/borrar.tsx"),
   route("cuenta/borrada", "routes/cuenta/borrada.tsx"),
 

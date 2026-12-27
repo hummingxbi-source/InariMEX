@@ -130,6 +130,12 @@ describe("armarCorreo", () => {
     expect(c.texto).toContain("Motivo: Datos falsos");
   });
 
+  it("avisa que cambió la contraseña y qué hacer si no fue la persona", () => {
+    const c = armar("acceso_cambiado", { que: "contrasena" });
+    expect(c.asunto).toBe("Cambió la contraseña de tu cuenta de InariMex");
+    expect(c.html).toContain("/recuperar");
+  });
+
   it("distingue la solicitud de su recordatorio", () => {
     const datos = { empresa: "Clínica", persona: "Ana Prueba", recordatorio: false };
     expect(armar("acceso_solicitado", datos).asunto).toBe("Ana Prueba pide entrar a Clínica");

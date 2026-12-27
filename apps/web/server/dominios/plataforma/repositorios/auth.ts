@@ -21,6 +21,14 @@ export type RepositorioAuth = {
   ): Promise<
     ResultadoConTokens<"enlace_invalido" | "contrasena_debil" | "misma_contrasena" | "otro">
   >;
+  /** Comprueba la contraseña actual, la cambia y cierra las demás sesiones. Devuelve una sesión nueva. */
+  cambiarContrasena(
+    correo: string,
+    actual: string,
+    nueva: string,
+  ): Promise<
+    ResultadoConTokens<"credenciales" | "limite" | "contrasena_debil" | "misma_contrasena" | "otro">
+  >;
   /**
    * Crea la cuenta con signUp. El rol pedido y los consentimientos viajan en user_metadata y la
    * base los pasa a app_metadata y a `consentimientos` (migración 20261208120000).
@@ -101,6 +109,36 @@ export function crearRepositorioAuth(env: object): RepositorioAuth {
       // Si alguien más tenía la cuenta abierta, se le cierra la sesión.
       await cliente.auth.signOut({ scope: "others" });
       return { ok: true, tokens: verificado.data.session };
+    },
+
+    async cambiarContrasena(correo, actual, nueva) {
+      const cliente = clienteDeAuth(env);
+      // Entrar otra vez comprueba la contraseña y da la sesión reciente que Supabase pide para cambiarla.
+      const { data, error } = await cliente.auth.signInWithPassword({
+        email: correo,
+        password: actual,
+      });
+      if (error || !data.session) {
+        if (error?.code === "invalid_credentials" || error?.code === "user_banned") {
+          return { ok: false, motivo: "credenciales" };
+        }
+        if (error?.status === 429) return { ok: false, motivo: "limite" };
+        console.error("auth_cambiar_fallo", { codigo: error?.code, estado: error?.status });
+        return { ok: false, motivo: "otro" };
+      }
+      const cambio = await cliente.auth.updateUser({ password: nueva });
+      if (cambio.error) {
+        // La sesión que se acaba de abrir no la va a usar nadie.
+        await cliente.auth.signOut({ scope: "local" });
+        if (cambio.error.code === "weak_password") return { ok: false, motivo: "contrasena_debil" };
+        if (cambio.error.code === "same_password") return { ok: false, motivo: "misma_contrasena" };
+        console.error("auth_cambiar_fallo", { codigo: cambio.error.code });
+        return { ok: false, motivo: "otro" };
+      }
+      // Si alguien más tenía la cuenta abierta, se le cierra la sesión.
+      const cierre = await cliente.auth.signOut({ scope: "others" });
+      if (cierre.error) console.error("auth_cerrar_demas_fallo", { codigo: cierre.error.code });
+      return { ok: true, tokens: data.session };
     },
 
     async registrarCuenta(cuenta) {

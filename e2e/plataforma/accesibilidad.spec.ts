@@ -89,7 +89,13 @@ for (const rol of ["candidato", "empresa"] as const) {
   test(`avisos y cuenta son accesibles para ${rol}`, async ({ page, cuentas }) => {
     await entrar(page, await cuentas.crear(rol), "/avisos");
     await expect(page).toHaveURL("/avisos");
-    await revisar(page, ["/avisos", "/avisos/preferencias", "/cuenta/borrar"]);
+    await revisar(page, [
+      "/avisos",
+      "/avisos/preferencias",
+      "/cuenta",
+      "/cuenta/contrasena",
+      "/cuenta/borrar",
+    ]);
   });
 }
 
