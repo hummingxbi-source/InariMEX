@@ -53,7 +53,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   } catch (error) {
     const { data: respuesta, init } = errorDeFormulario(error);
     // Se decide aquí y no en la pantalla: usar allá el texto del servidor metía su código (los
-    // correos, los permisos) en el JavaScript del navegador (D-115).
+    // correos, los permisos) en el JavaScript del navegador (D-127).
     const sinConfirmar = respuesta.error === MENSAJES_ACCESO.correoSinConfirmar;
     return data({ ...respuesta, sinConfirmar }, init ?? undefined);
   }

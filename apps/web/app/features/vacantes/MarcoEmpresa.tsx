@@ -15,12 +15,18 @@ import { EsperaNavegacion } from "../recorrido/Esperas";
 import { IconoCasa, IconoSalir } from "../recorrido/iconos";
 import { PantallaDeCarga, seMuestraPantallaDeCarga } from "../recorrido/PantallaDeCarga";
 import {
+  IconoBuscarTalento,
   IconoCredencial,
+  IconoDinero,
   IconoDocumento,
   IconoEquipo,
+  IconoEscudo,
+  IconoGrafica,
+  IconoHeadhunting,
   IconoMaletin,
   IconoMarca,
   IconoMasOpciones,
+  IconoPlan,
   IconoSucursales,
 } from "./iconos";
 import { inicialesEmpresa } from "./Marca";
@@ -33,10 +39,17 @@ export type DatosPanel = { empresa: string; rol: RolPanel } | null;
 const ICONOS: Record<ClaveDestino, (p: PropsIcono) => ReactNode> = {
   inicio: ({ tamano = 24, ...p }) => <IconoCasa width={tamano} height={tamano} {...p} />,
   vacantes: IconoMaletin,
+  talento: IconoBuscarTalento,
+  headhunting: IconoHeadhunting,
+  seguridad: IconoEscudo,
+  comparativo: IconoGrafica,
+  "cv-abiertos": IconoDocumento,
   sucursales: IconoSucursales,
   equipo: IconoEquipo,
   perfil: IconoMarca,
   verificacion: IconoDocumento,
+  plan: IconoPlan,
+  pagos: IconoDinero,
   "mis-datos": IconoCredencial,
 };
 

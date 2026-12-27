@@ -141,6 +141,18 @@ Reglas: un hilo por postulación; si un mensaje trae teléfono, correo, enlace o
 
 ---
 
+### 2.9 Fase 4 (24 dic, en `b/fase-4-reportes`) — qué revisar y qué falta de tu lado
+
+Ya construí la Fase 4 de B. Tres cosas tocan tu terreno y necesito que las revises o las completes:
+
+| # | Qué | Detalle |
+|---|---|---|
+| 1 | **Revisar la migración que toca `reportes`** | `20261224160000_respuesta_de_empresa_a_reporte.sql` crea `reporte_respuestas` (nueva, de B) y las funciones `reportes_de_mi_empresa` y `responder_reporte`, que **leen tu tabla `reportes`**. La empresa solo ve el motivo y el nivel de reportes que **procedieron**, nunca quién reportó ni el relato. En tu panel, la cola de reportes (2.5) debe leer también `reporte_respuestas` para ver la respuesta de la empresa |
+| 2 | **Revisar el bucket `facturas`** | `20261224150000_factura_lado_empresa.sql` crea el bucket privado `facturas` y sus políticas de Storage (el dueño lee lo de su organización; el administrador sube). Es RLS de `storage.objects`, así que lo revisamos los dos. La solicitud sigue creándose al pagar (tú) con el `uso_cfdi` que la empresa ya eligió en `organizacion_rfc` |
+| 3 | **Avisar a quien tiene entrevista cuando algo se pausa** | Falta (D-096, y A#14): cuando tu flujo de pausa (`pausar_empresas`/`resolver_reporte`) oculta una sucursal o vacante, hay que encolar el aviso de "no acudas" a quien tenía entrevista agendada. El contenido lo doy yo; el disparador va en tu flujo de pausa. Hoy la empresa ya ve el motivo y responde en `/empresa/seguridad`, pero el candidato aún no recibe ese aviso |
+
+Opcional, para después del lanzamiento: adjuntar un **archivo** de evidencia a la respuesta de la empresa (hoy es solo texto); necesitaría un bucket y sus políticas.
+
 ## 3. Para Emmanuel (A)
 
 | # | Qué | Detalle |
@@ -157,7 +169,7 @@ Reglas: un hilo por postulación; si un mensaje trae teléfono, correo, enlace o
 | 10 | **Invitaciones** | "Postularme", "No me interesa" (la empresa no ve el motivo) o vence a los 14 días. Aceptar no comparte el contacto |
 | 11 | **Privacidad del candidato** | "Ocultar mi perfil a estas empresas" (al elegir una organización se oculta de todas sus sucursales); "2 empresas vieron tu CV esta semana", sin decir cuáles; preguntar "¿Sigues buscando?" tras 60 días sin actividad |
 | 12 | **Postularse a otra sede** | Aviso antes de enviar: "Esta vacante es de Hospital Jardín. Quien administra la cuenta general puede ver tu postulación" |
-| 13 | **Perfil de la empresa** | Yo entrego los datos (nombre, logo, descripción, sucursales, vacantes abiertas, frases de respuesta y de encuesta). La pantalla del lado del candidato es tuya |
+| 13 | **Perfil de la empresa** | Yo entrego los datos (nombre, logo, descripción, sucursales, vacantes abiertas, frases de respuesta y de encuesta). La pantalla del lado del candidato es tuya. La **frase de respuesta** ("responde a la mayoría") ya la calcula B (Fase 4): hay función `tasa_de_respuesta` por organización; cuando quieras mostrársela al candidato, te dejo una versión que reciba el id de la organización |
 | 14 | **Pausa por reporte** | El candidato ve "No disponible por ahora". Quien tenía entrevista recibe aviso de no acudir |
 | 15 | **Varias entrevistas** por postulación | "Mis postulaciones" debe mostrarlas todas |
 

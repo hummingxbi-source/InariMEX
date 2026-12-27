@@ -2,18 +2,23 @@ import { describe, expect, it } from "vitest";
 import { cookieDeSesion, sesionDesdeTokens } from "../../../server/nucleo";
 import { entornoDePrueba, ID_BETO, tokensDe } from "../../../server/nucleo/pruebas/apoyo";
 import { action as accionAcceso, loader as cargarAcceso } from "./acceso";
+import { loader as cargarComparativo } from "./comparativo";
 import { loader as cargarConstancia } from "./constancia";
+import { loader as cargarCvAbiertos } from "./cv-abiertos";
 import { action as accionDocumento } from "./documento";
 import { action as accionEmpezar, loader as cargarEmpezar } from "./empezar";
 import { action as accionEquipo, loader as cargarEquipo } from "./equipo";
 import { action as accionInvitar, loader as cargarInvitar } from "./equipo-invitar";
 import { action as accionPersona, loader as cargarPersona } from "./equipo-persona";
+import { loader as cargarFactura } from "./factura";
 import { loader as cargarInicio } from "./inicio";
 import { loader as cargarMapa } from "./mapa";
 import { action as accionMisDatos, loader as cargarMisDatos } from "./mis-datos";
+import { action as accionPagos, loader as cargarPagos } from "./pagos";
 import { action as accionPerfil, loader as cargarPerfil } from "./perfil";
 import { action as accionPostulante, loader as cargarPostulante } from "./postulante";
 import { loader as cargarPostulantes } from "./postulantes";
+import { action as accionRecorrido, loader as cargarRecorrido } from "./recorrido";
 import { action as accionSucursal, loader as cargarSucursal } from "./sucursal";
 import { loader as cargarSucursales } from "./sucursales";
 import { action as accionUbicacion } from "./ubicacion";
@@ -621,6 +626,63 @@ describe("equipo y acceso (RF-104, RF-110)", () => {
   it("pedir acceso revisa el RFC antes de preguntarle a la base", async () => {
     const r = resultado(await mandar(accionAcceso, formulario({ rfc: "123" })));
     expect(r.cuerpo.campos).toHaveProperty("rfc");
+  });
+});
+
+describe("rutas nuevas de la Fase 4 (reportes, estadísticas, pagos, recorrido)", () => {
+  const ID_FACTURA = "e4000000-0000-4000-8000-000000000001";
+
+  it.each([
+    ["/empresa/comparativo", cargarComparativo, {}],
+    ["/empresa/cv-abiertos", cargarCvAbiertos, {}],
+    ["/empresa/pagos", cargarPagos, {}],
+    ["/empresa/talento/recorrido", cargarRecorrido, {}],
+    [`/empresa/factura/${ID_FACTURA}/pdf`, cargarFactura, { id: ID_FACTURA, tipo: "pdf" }],
+  ] as const)(
+    "%s: sin sesión manda a /entrar y un candidato regresa a su inicio",
+    async (r, cargar, params) => {
+      const sin = (await correr(() => cargar(argumentos(r, { params })))) as Response;
+      expect(sin.headers.get("Location")).toContain("/entrar");
+      const candidato = (await correr(async () =>
+        cargar(argumentos(r, { cookie: await cookieDe("candidato"), params })),
+      )) as Response;
+      expect(candidato.headers.get("Location")).toBe("/candidato");
+    },
+  );
+
+  it("elegir el uso de CFDI y guardar en el recorrido se rechazan desde otro sitio (CSRF)", async () => {
+    const pagos = await correr(async () =>
+      accionPagos(
+        argumentos("/empresa/pagos", {
+          cookie: await cookieDe("empresa"),
+          cuerpo: formulario({ rfcId: "x", uso: "G03" }),
+          origen: "https://sitio-malo.test",
+        }),
+      ),
+    );
+    expect(resultado(pagos).estado).toBe(403);
+    const recorrido = await correr(async () =>
+      accionRecorrido(
+        argumentos("/empresa/talento/recorrido", {
+          cookie: await cookieDe("empresa"),
+          cuerpo: formulario({ intent: "guardar", candidatoId: "x" }),
+          origen: "https://sitio-malo.test",
+        }),
+      ),
+    );
+    expect(resultado(recorrido).estado).toBe(403);
+  });
+
+  it("un candidato no puede elegir el uso de CFDI ni actuar en el recorrido", async () => {
+    const pagos = (await correr(async () =>
+      accionPagos(
+        argumentos("/empresa/pagos", {
+          cookie: await cookieDe("candidato"),
+          cuerpo: formulario({ rfcId: "x", uso: "G03" }),
+        }),
+      ),
+    )) as Response;
+    expect(pagos.headers.get("Location")).toBe("/candidato");
   });
 });
 
