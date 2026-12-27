@@ -1,72 +1,15 @@
--- Parte C: avisar cuando entran a una cuenta desde un dispositivo nuevo (NT-20). Ver D-123.
-
--- Un renglón por persona y navegador. La app lo reconoce por una cookie al azar; aquí solo está su huella.
-create table public.dispositivos (
-  id uuid primary key default gen_random_uuid(),
-  perfil_id uuid not null references public.perfiles (id) on delete cascade,
-  huella text not null check (huella ~ '^[0-9a-f]{64}$'),
-  -- "Chrome en Android". Ni la conexión ni el lugar.
-  nombre text not null check (char_length(nombre) between 1 and 60),
-  -- La sesión de Supabase Auth que tiene abierta. Sin llave foránea: ese esquema no es nuestro.
-  sesion_id uuid,
-  creado_en timestamptz not null default now(),
-  visto_en timestamptz not null default now(),
-  unique (perfil_id, huella)
-);
-comment on table public.dispositivos is
-  'Parte C. Navegadores donde cada persona ha entrado. Se olvidan al año sin usarse.';
-alter table public.dispositivos enable row level security;
-revoke all on public.dispositivos from public, anon, authenticated, service_role;
-
-alter table public.correo_outbox drop constraint correo_outbox_tipo_check;
-alter table public.correo_outbox add constraint correo_outbox_tipo_check check (tipo in (
-  'verificacion_resuelta', 'invitacion_equipo', 'acceso_solicitado', 'vacantes_por_vencer',
-  'vacantes_sin_atender', 'postulacion_enviada', 'postulacion_movida', 'postulantes_nuevos',
-  'seguridad_cambiada', 'pendientes_admin', 'revision_resuelta', 'cuenta_cambiada', 'reporte_resuelto',
-  'acceso_cambiado', 'acceso_nuevo'
-));
-
--- La llama el Worker al abrir una sesión, con el token de la persona. No avisa la primera vez que
--- alguien entra a su cuenta, ni más de 5 veces al día.
-create function public.registrar_dispositivo(p_huella text, p_nombre text)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  yo constant uuid := auth.uid();
-  v_nuevo boolean;
-begin
-  if yo is null then
-    raise exception 'Sin sesión' using errcode = 'insufficient_privilege', hint = 'sin_permiso';
-  end if;
-  delete from public.dispositivos where perfil_id = yo and visto_en < now() - interval '1 year';
-
-  insert into public.dispositivos as d (perfil_id, huella, nombre, sesion_id)
-  values (yo, p_huella, p_nombre, (auth.jwt() ->> 'session_id')::uuid)
-  on conflict (perfil_id, huella) do update
-    set nombre = excluded.nombre, sesion_id = excluded.sesion_id, visto_en = now()
-  returning d.xmax = 0 into v_nuevo;
-
-  if not v_nuevo or not exists (
-    select 1 from public.dispositivos where perfil_id = yo and huella <> p_huella
-  ) then
-    return;
-  end if;
-  perform privado.registrar_auditoria('cuenta.dispositivo_nuevo', 'perfil', yo::text);
-  if (select count(*) from public.correo_outbox
-       where perfil_id = yo and tipo = 'acceso_nuevo' and creado_en > now() - interval '1 day') < 5 then
-    perform privado.encolar_correo('acceso_nuevo', yo, null,
-      jsonb_build_object('dispositivo', p_nombre, 'cuando', now()));
-  end if;
-end;
-$$;
-revoke all on function public.registrar_dispositivo(text, text) from public, anon, authenticated, service_role;
-grant execute on function public.registrar_dispositivo(text, text) to authenticated;
-
--- Descargar mis datos (D-121): igual que en 20261223250000, más la sección de dispositivos.
-create or replace function public.mis_datos()
+-- Parte C: descargar mis datos (RF-06, derecho de acceso de RNF-40). Ver D-121.
+--
+-- Devuelve secciones listas para escribirse: [{titulo, filas: [{etiqueta: valor}]}]. Solo lee, y todo
+-- sale de auth.uid(): no recibe de quién.
+--
+-- Lo que NO incluye, a propósito:
+--   * Reportes que otra persona hizo sobre ella: delataría a quien reportó.
+--   * Notas internas, motivos de descarte y ternas: son de la empresa o de InariMex. Tampoco si
+--     cumplió las preguntas de la vacante (D-041).
+--   * Quién abrió su CV: hoy no se le enseña en la app.
+-- ¿Tabla nueva con datos de personas? 64_descargar_mis_datos.test.sql pide decidir si va aquí.
+create function public.mis_datos()
 returns json
 language plpgsql
 security definer
@@ -97,14 +40,21 @@ begin
     union all
     select 3, 'candidato', 'Tu CV', (select json_agg(t) from (
       select c.puesto_deseado as "Puesto que buscas", c.sector as "Sector", c.municipio as "Municipio",
-             k.celular as "Celular", c.resumen as "Sobre ti", c.sueldo_min as "Sueldo desde", c.sueldo_max as "Sueldo hasta",
+             d.codigo_postal as "Código postal", d.colonia as "Colonia", k.celular as "Celular", c.resumen as "Sobre ti", c.sueldo_min as "Sueldo desde", c.sueldo_max as "Sueldo hasta",
              (select array_agg(replace(x, '_', ' ')) from unnest(c.turnos) x) as "Turnos",
              replace(c.disponibilidad, '_', ' ') as "Cuándo puedes empezar",
              c.traslado_min as "Minutos de traslado", c.habilidades as "Habilidades", c.idiomas as "Idiomas",
+             (select array_agg(replace(x, '_', ' ')) from jsonb_array_elements_text(coalesce(c.campos_sector -> 'esquemaGuardia', '[]')) x) as "Guardias",
+             (select array_agg(replace(x, '_', ' ')) from jsonb_array_elements_text(coalesce(c.campos_sector -> 'area', '[]')) x) as "Áreas",
+             (c.campos_sector ->> 'apertura')::boolean as "Puedes abrir", (c.campos_sector ->> 'cierre')::boolean as "Puedes cerrar",
+             (c.campos_sector ->> 'turnoPartido')::boolean as "Turno partido",
+             (select array_agg(replace(x, '_', ' ')) from jsonb_array_elements_text(coalesce(c.campos_sector -> 'nivel', '[]')) x) as "Niveles", (select array_agg(replace(x, '_', ' ')) from jsonb_array_elements_text(coalesce(c.campos_sector -> 'materia', '[]')) x) as "Materias",
+             c.campos_sector ->> 'horasLibres' as "Horas libres a la semana",
              c.sin_experiencia as "Sin experiencia", c.visible as "Las empresas te pueden encontrar",
              c.foto_path is not null as "Tienes foto guardada",
              (c.actualizado_en at time zone zona)::date as "Último cambio"
         from public.candidatos c left join public.candidato_contacto k on k.candidato_id = c.perfil_id
+        left join public.candidato_ubicacion d on d.candidato_id = c.perfil_id
        where c.perfil_id = yo) t)
     union all
     select 4, 'candidato', 'Tu experiencia', (select json_agg(t) from (
@@ -178,10 +128,26 @@ begin
       select a.categoria as "Correos de", a.frecuencia as "Cada cuándo"
         from public.preferencias_aviso a where a.perfil_id = yo order by a.categoria) t)
     union all
-    select 16, null, 'Dispositivos donde entraste', (select json_agg(t) from (
-      select d.nombre as "Dispositivo", (d.creado_en at time zone zona)::date as "Primera vez",
-             (d.visto_en at time zone zona)::date as "Última vez"
-        from public.dispositivos d where d.perfil_id = yo order by d.visto_en desc, d.id) t)
+    select 17, 'candidato', 'Tus mensajes con empresas', (select json_agg(t) from (
+      select v.titulo as "Vacante", o.nombre_comercial as "Empresa",
+             case x.autor_rol when 'candidato' then 'tú' else 'la empresa' end as "Quién escribió",
+             (x.creado_en at time zone zona)::date as "Fecha", x.texto as "Mensaje"
+        from public.mensajes x
+        join public.postulaciones p on p.id = x.postulacion_id
+        join public.vacantes v on v.id = p.vacante_id
+        join public.organizaciones o on o.id = p.organizacion_id
+       where p.candidato_id = yo order by p.creado_en desc, x.creado_en, x.id) t)
+    union all
+    select 18, 'empresa', 'Mensajes que escribiste', (select json_agg(t) from (
+      select v.titulo as "Vacante", (x.creado_en at time zone zona)::date as "Fecha", x.texto as "Mensaje"
+        from public.mensajes x
+        join public.postulaciones p on p.id = x.postulacion_id
+        join public.vacantes v on v.id = p.vacante_id
+       where x.autor_id = yo order by x.creado_en, x.id) t)
+    union all
+    select 19, 'empresa', 'Respuestas que diste a un reporte', (select json_agg(t) from (
+      select (x.creado_en at time zone zona)::date as "Fecha", x.texto as "Lo que contestaste"
+        from public.reporte_respuestas x where x.creado_por = yo order by x.creado_en, x.id) t)
   )
   select json_agg(json_build_object('titulo', s.titulo, 'filas', coalesce(s.filas, '[]'::json)) order by s.orden)
     into r from secciones s where s.para is null or s.para = mi_rol;
@@ -190,3 +156,6 @@ begin
   return r;
 end;
 $$;
+
+revoke all on function public.mis_datos() from public, anon, authenticated, service_role;
+grant execute on function public.mis_datos() to authenticated;

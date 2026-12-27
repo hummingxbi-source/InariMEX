@@ -58,6 +58,33 @@ const fecha = new Intl.DateTimeFormat("es-MX", {
 /** "8 dic." en la zona de México, igual en el servidor y en el navegador. */
 export const fechaCorta = (iso: string) => fecha.format(new Date(iso));
 
+const diaDeVuelta = new Intl.DateTimeFormat("es-MX", {
+  weekday: "long",
+  day: "numeric",
+  timeZone: "America/Mexico_City",
+});
+const horaDeVuelta = new Intl.DateTimeFormat("es-MX", {
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "America/Mexico_City",
+});
+
+/**
+ * "Podrás volver a postularte el jueves 8 a las 10:30 a.m.", en la hora del centro de México. Se redondea
+ * al minuto que sigue: a esa hora la base ya lo deja.
+ */
+export function textoDeEspera(iso: string): string {
+  const minuto = 60_000;
+  const d = new Date(Math.ceil(Date.parse(iso) / minuto) * minuto);
+  const partes = diaDeVuelta.formatToParts(d);
+  const parte = (tipo: string) => partes.find((p) => p.type === tipo)?.value ?? "";
+  const hora = horaDeVuelta.format(d).replace(/\s/g, " ");
+  const articulo = hora.startsWith("1:") ? "a la" : "a las";
+  // "a.m." ya trae su punto final.
+  const punto = hora.endsWith(".") ? "" : ".";
+  return `Podrás volver a postularte el ${parte("weekday")} ${parte("day")} ${articulo} ${hora}${punto}`;
+}
+
 export type ResumenPostulacion = {
   id: string;
   estado: Estado;

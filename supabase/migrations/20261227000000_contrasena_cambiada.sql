@@ -7,7 +7,7 @@ alter table public.correo_outbox add constraint correo_outbox_tipo_check check (
   'verificacion_resuelta', 'invitacion_equipo', 'acceso_solicitado', 'vacantes_por_vencer',
   'vacantes_sin_atender', 'postulacion_enviada', 'postulacion_movida', 'postulantes_nuevos',
   'seguridad_cambiada', 'pendientes_admin', 'revision_resuelta', 'cuenta_cambiada', 'reporte_resuelto',
-  'acceso_cambiado'
+  'mensaje_nuevo', 'acceso_cambiado'
 ));
 
 create function privado.avisar_contrasena_cambiada()
