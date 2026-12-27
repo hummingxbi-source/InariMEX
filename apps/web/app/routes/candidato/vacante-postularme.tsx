@@ -12,7 +12,7 @@ import { subirVideo } from "../../features/video/subirVideo";
 import type { Route } from "./+types/vacante-postularme";
 import {
   buscarVacantesDelCandidato,
-  empresaDeLaVacante,
+  empresasDelCandidato,
   encabezadosPrivados,
   entrarComoCandidato,
   postulacionesDelCandidato,
@@ -60,7 +60,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     throw redirect(`/candidato/vacantes/${params.id}`, { headers: acceso.encabezados });
   }
   if (v.pideVideo) acceso.encabezados.set("Permissions-Policy", CON_CAMARA);
-  const empresa = await empresaDeLaVacante(env, acceso, v.id);
+  const empresa = await empresasDelCandidato(env, acceso).deVacante(v.id);
   return data(
     {
       id: v.id,
