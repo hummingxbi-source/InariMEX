@@ -86,6 +86,14 @@ export default function MiCv({ loaderData }: Route.ComponentProps) {
           ))}
         </ol>
       </Tarjeta>
+
+      {/* D-084. Cuando /cuenta esté en main, este enlace pasa a "Mi cuenta". */}
+      <Link
+        to="/cuenta/borrar"
+        className="inline-flex min-h-11 items-center self-center text-sm text-ink-soft underline underline-offset-4 hover:text-navy"
+      >
+        Borrar mi cuenta
+      </Link>
     </MarcoCandidato>
   );
 }

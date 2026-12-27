@@ -36,6 +36,23 @@ describe("esquemaCvDatos", () => {
     expect(mensaje(r)).toContain("10 dígitos");
   });
 
+  it("código postal y colonia: opcionales, vacíos quedan en nulo (D-132)", () => {
+    expect(esquemaCvDatos.parse(base)).toMatchObject({ codigoPostal: null, colonia: null });
+    expect(
+      esquemaCvDatos.parse({ ...base, codigoPostal: " 52140 ", colonia: " La Asunción " }),
+    ).toMatchObject({ codigoPostal: "52140", colonia: "La Asunción" });
+    expect(esquemaCvDatos.parse({ ...base, codigoPostal: "01000" }).codigoPostal).toBe("01000");
+  });
+
+  it.each(["5214", "521400", "5214a", "52 140"])("rechaza el código postal %s", (codigoPostal) => {
+    expect(mensaje(esquemaCvDatos.safeParse({ ...base, codigoPostal }))).toContain("5 dígitos");
+  });
+
+  it("rechaza una colonia de una letra o de más de 120", () => {
+    expect(esquemaCvDatos.safeParse({ ...base, colonia: "a" }).success).toBe(false);
+    expect(esquemaCvDatos.safeParse({ ...base, colonia: "a".repeat(121) }).success).toBe(false);
+  });
+
   it("rechaza un sector que no existe", () => {
     expect(esquemaCvDatos.safeParse({ ...base, sector: "minería" }).success).toBe(false);
   });

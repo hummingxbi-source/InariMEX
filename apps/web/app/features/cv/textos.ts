@@ -1,4 +1,12 @@
-import type { Diseno, Disponibilidad, Grado, Sector, Turno } from "@inarimex/esquemas";
+import type {
+  AREAS_RESTAURANTES,
+  AREAS_SALUD,
+  Diseno,
+  Disponibilidad,
+  Grado,
+  Sector,
+  Turno,
+} from "@inarimex/esquemas";
 
 // Nombres amables de los valores del CV, en español de México.
 
@@ -30,6 +38,27 @@ export const NOMBRE_GRADO: Record<Grado, string> = {
   licenciatura: "Licenciatura",
   maestria: "Maestría",
   doctorado: "Doctorado",
+};
+
+// --- Áreas de cada sector en el CV (D-134) ---
+export const NOMBRE_AREA_SALUD: Record<(typeof AREAS_SALUD)[number], string> = {
+  urgencias: "Urgencias",
+  hospitalizacion: "Hospitalización",
+  quirofano: "Quirófano",
+  terapia_intensiva: "Terapia intensiva",
+  consulta_externa: "Consulta externa",
+  laboratorio: "Laboratorio",
+  farmacia: "Farmacia",
+  administrativa: "Administrativa",
+};
+
+export const NOMBRE_AREA_RESTAURANTES: Record<(typeof AREAS_RESTAURANTES)[number], string> = {
+  cocina: "Cocina",
+  piso: "Piso",
+  barra: "Barra",
+  caja: "Caja",
+  limpieza: "Limpieza",
+  reparto: "Reparto",
 };
 
 export const NOMBRE_DISENO: Record<Diseno, { titulo: string; texto: string }> = {
