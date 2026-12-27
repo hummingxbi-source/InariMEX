@@ -45,6 +45,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Peso de cada pantalla (menos de 170 KB de JavaScript)
+        run: pnpm peso
+
       - name: Auditoría de dependencias
         run: pnpm audit --audit-level high
 

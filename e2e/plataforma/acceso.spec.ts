@@ -35,6 +35,23 @@ test("crear cuenta con el código del correo, salir y volver a entrar", async ({
   await expect(page).toHaveURL("/avisos");
 });
 
+test("quien no confirmó su correo puede pedir otro código al entrar", async ({ page, cuentas }) => {
+  const persona = cuentas.nueva();
+  await page.goto("/registro");
+  await esperarTurnstile(page);
+  await page.getByLabel("Tu nombre").fill("Persona de Prueba");
+  await page.getByLabel("Correo").fill(persona.correo);
+  await page.getByLabel("Contraseña", { exact: true }).fill(persona.contrasena);
+  await page.getByLabel(/^Acepto el Aviso/).check();
+  await page.getByLabel(/^Soy mayor/).check();
+  await page.getByRole("button", { name: "Crear mi cuenta" }).click();
+  await expect(page.getByRole("heading", { name: "Te mandé un código" })).toBeVisible();
+
+  await entrar(page, persona);
+  await expect(page.getByText("Tu cuenta todavía no está confirmada.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mandarme el código" })).toBeVisible();
+});
+
 test("recuperar la contraseña con el enlace del correo", async ({ page, cuentas }) => {
   const cuenta = await cuentas.crear("candidato");
   await page.goto("/recuperar");

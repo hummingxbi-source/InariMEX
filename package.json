@@ -14,6 +14,7 @@
     "format": "biome check --write .",
     "capas": "pnpm --filter @inarimex/web capas",
     "e2e": "pnpm --filter @inarimex/e2e e2e",
+    "peso": "node scripts/peso-de-pantallas.mjs",
     "ensayo:restaurar": "node scripts/ensayo-restauracion.mjs"
   },
   "devDependencies": {
