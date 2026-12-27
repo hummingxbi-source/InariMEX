@@ -123,6 +123,12 @@ export const esquemaCodigoDeCorreo = z.object({
 /** RF-06: descargar mis datos. */
 export const esquemaDescargarDatos = esquemaBorrarCuenta.pick({ contrasena: true });
 
+/** RF-06: cerrar un dispositivo, o todos menos el que se está usando. */
+export const esquemaCerrarDispositivo = z.object({
+  id: z.union([z.literal("todos"), z.uuid()], { error: "Elige cuál quieres cerrar" }),
+});
+
+export type DatosCerrarDispositivo = z.infer<typeof esquemaCerrarDispositivo>;
 export type DatosDescargar = z.infer<typeof esquemaDescargarDatos>;
 export type DatosCambiarCorreo = z.infer<typeof esquemaCambiarCorreo>;
 export type DatosCodigoDeCorreo = z.infer<typeof esquemaCodigoDeCorreo>;

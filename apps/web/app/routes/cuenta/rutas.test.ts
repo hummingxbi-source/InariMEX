@@ -6,6 +6,7 @@ import * as contrasena from "./contrasena";
 import * as correo from "./correo";
 import * as datos from "./datos";
 import * as archivo from "./datos-archivo";
+import * as dispositivos from "./dispositivos";
 import * as inicio from "./inicio";
 
 // Quién llega a borrar su cuenta y qué se rechaza. Ninguna de estas pruebas llega a la base.
@@ -67,6 +68,7 @@ describe.each([
   ["/cuenta/correo", correo.loader],
   ["/cuenta/contrasena", contrasena.loader],
   ["/cuenta/datos", datos.loader],
+  ["/cuenta/dispositivos", dispositivos.loader],
 ])("%s", (ruta, cargar) => {
   it.each([
     ["sin sesión", undefined, `/entrar?siguiente=${encodeURIComponent(ruta)}`],
@@ -120,6 +122,21 @@ describe("cambiar el correo", () => {
       data: { campos: { [campo]: expect.any(String) } },
       init: { status: 400 },
     });
+  });
+});
+
+describe("cerrar un dispositivo", () => {
+  const cerrar = async (cuerpo: object, origen = ORIGEN) =>
+    dispositivos.action(await argumentos("candidato", cuerpo, origen, "/cuenta/dispositivos"));
+
+  it("rechaza lo que viene de otro sitio", async () => {
+    expect(await cerrar({ id: "todos" }, "https://malo.test")).toMatchObject({
+      init: { status: 403 },
+    });
+  });
+
+  it("no acepta cualquier cosa", async () => {
+    expect(await cerrar({ id: "1 or 1=1" })).toMatchObject({ init: { status: 400 } });
   });
 });
 

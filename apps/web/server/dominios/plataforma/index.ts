@@ -34,6 +34,7 @@ import { crearServicioAvisos } from "./servicios/avisos";
 import { vaciarCorreos } from "./servicios/correos";
 import { crearServicioCuenta } from "./servicios/cuenta";
 import { crearServicioCuentas } from "./servicios/cuentas";
+import { crearServicioDispositivos } from "./servicios/dispositivos";
 import { crearServicioExportar } from "./servicios/exportar";
 import { limpiarDatos } from "./servicios/limpieza";
 import { actualizarLista69b } from "./servicios/lista-69b";
@@ -182,6 +183,18 @@ export function servicioDeCuenta(sesion: Sesion, env: object & { LIMITE_ACCESO?:
     repo: crearRepositorioCuenta(sesion, env),
     auth: crearRepositorioAuth(env),
     limitar: crearLimite(env.LIMITE_ACCESO, "cuenta"),
+  });
+}
+
+/** Ver y cerrar los dispositivos con la cuenta abierta. */
+export function servicioDeDispositivos(
+  sesion: Sesion,
+  env: object & { LIMITE_ACCESO?: Limitador },
+) {
+  return crearServicioDispositivos({
+    sesion,
+    repo: crearRepositorioDispositivos(sesion, env),
+    limitar: crearLimite(env.LIMITE_ACCESO, "dispositivos"),
   });
 }
 
