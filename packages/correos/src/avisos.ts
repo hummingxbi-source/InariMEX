@@ -492,6 +492,7 @@ const reporte = z.object({ vacante: nombre.nullable(), mensaje: nombre }).transf
 const PENDIENTE = {
   reporte_peligro: "reporte de peligro",
   reporte: "reporte por revisar",
+  respuesta_reporte: "contestó un reporte",
   empresa: "empresa por verificar",
   sucursal: "sucursal nueva por revisar",
   rfc: "RFC nuevo por revisar",
@@ -514,6 +515,7 @@ const pendientes = z
             "lista_69b",
             "reporte_peligro",
             "reporte",
+            "respuesta_reporte",
           ]),
           empresa: nombre,
         }),
@@ -524,7 +526,7 @@ const pendientes = z
   .transform(({ nuevas, total }): Contenido => {
     const enLaLista = nuevas.filter((n) => n.tipo === "lista_69b");
     const peligro = nuevas.filter((n) => n.tipo === "reporte_peligro");
-    const sinPlazo = ["lista_69b", "reporte_peligro", "reporte"];
+    const sinPlazo = ["lista_69b", "reporte_peligro", "reporte", "respuesta_reporte"];
     const primera = nuevas[0]?.empresa;
     return {
       asunto:

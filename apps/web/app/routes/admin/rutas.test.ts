@@ -238,6 +238,7 @@ describe("/admin/reportes/:id", () => {
     { ...cuerpo, nota: "" },
     { ...cuerpo, resultado: "quizá" },
     { intento: "vacante", estado: "pausada", nota: "" },
+    { intento: "respuesta", respuesta: "otra" },
     { intento: "borrar" },
   ])("rechaza %j antes de llegar a la base", async (malo) => {
     const quien: Quien = { rol: "admin", aal: "aal2" };

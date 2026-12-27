@@ -8,6 +8,7 @@ export const MENSAJES_REPORTES = {
   futura: "Revisa la fecha: todavía no llega",
   tope: "Ya mandaste varios reportes hoy. Los estamos revisando; intenta otra vez mañana.",
   resuelto: "Alguien ya lo resolvió. Revisa cómo quedó.",
+  respuesta: "Alguien ya la marcó como leída.",
   seguridad: "Alguien ya lo cambió. Revisa cómo está antes de decidir.",
 } as const;
 
@@ -48,7 +49,11 @@ export function crearServicioReportes(repo: RepositorioReportes) {
       }
     },
 
-    cola: () => repo.cola(),
+    /** Reportes sin cerrar y respuestas de empresas sin leer. */
+    async cola() {
+      const [reportes, respuestas] = await Promise.all([repo.cola(), repo.respuestas()]);
+      return [...reportes, ...respuestas];
+    },
     deEmpresa: (id: string) => repo.deEmpresa(id),
     deCandidato: (id: string) => repo.deCandidato(id),
 
@@ -62,6 +67,13 @@ export function crearServicioReportes(repo: RepositorioReportes) {
       const procede = datos.resultado === "procede";
       await conMensajes(() => repo.resolver(id, procede, datos.nota, datos.mensaje), {
         transicion_invalida: () => new EntradaInvalida({ formulario: MENSAJES_REPORTES.resuelto }),
+      });
+    },
+
+    /** Marca como leída hasta esa respuesta. Una que llegó después sigue pendiente. */
+    async revisarRespuesta(id: string, respuestaId: string): Promise<void> {
+      await conMensajes(() => repo.revisarRespuesta(id, respuestaId), {
+        transicion_invalida: () => new EntradaInvalida({ formulario: MENSAJES_REPORTES.respuesta }),
       });
     },
 

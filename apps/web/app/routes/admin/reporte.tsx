@@ -1,4 +1,4 @@
-import { esquemaPausa, esquemaResolverReporte } from "@inarimex/esquemas";
+import { esquemaPausa, esquemaResolverReporte, esquemaRevisarRespuesta } from "@inarimex/esquemas";
 import { Aviso, Boton, Tarjeta } from "@inarimex/ui";
 import type { ReactNode } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
@@ -42,6 +42,7 @@ const HECHO: Record<string, string> = {
   pausada: "Listo, quedó en pausa. Le avisé a la empresa.",
   normal: "Listo, ya está activa otra vez. Le avisé a la empresa.",
   cerrado: "Cerré el reporte.",
+  leida: "Listo, la marqué como leída.",
 };
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
@@ -79,6 +80,11 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     if (intento === "resolver") {
       await servicio.resolver(id, validar(esquemaResolverReporte, formulario));
       return listo("cerrado");
+    }
+    if (intento === "respuesta") {
+      const { respuesta } = validar(esquemaRevisarRespuesta, formulario);
+      await servicio.revisarRespuesta(id, respuesta);
+      return listo("leida");
     }
     throw new EntradaInvalida({ formulario: "No reconocemos esa acción" });
   } catch (error) {
@@ -162,6 +168,7 @@ export default function RevisarReporte({ loaderData, actionData }: Route.Compone
   const deCierre = errores("resolver");
   const deVacante = r.tipo === "vacante";
   const abierto = r.estado === "abierto";
+  const ultima = r.respuestas.at(-1);
 
   return (
     <MarcoAdmin
@@ -233,6 +240,38 @@ export default function RevisarReporte({ loaderData, actionData }: Route.Compone
           )}
         </div>
       </Tarjeta>
+
+      {ultima && (
+        <section className="flex flex-col items-start gap-4 [&>*]:w-full">
+          <h2 className="text-xl font-semibold">Qué contestó la empresa</h2>
+          <ul className="flex flex-col gap-3">
+            {r.respuestas.map((a) => (
+              <li key={a.id} className="rounded-tarjeta border border-mist bg-paper-2 p-4 sm:px-6">
+                <p className="break-words whitespace-pre-wrap text-navy">{a.texto}</p>
+                <p className="mt-2 text-sm break-words text-ink-muted">
+                  {[a.nombre, fechaHora(a.fecha), a.nueva && "Sin leer"]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              </li>
+            ))}
+          </ul>
+          {errores("respuesta")?.error && <Aviso tono="error">{errores("respuesta")?.error}</Aviso>}
+          {ultima.nueva && (
+            <Form method="post" className="flex flex-col items-start gap-3">
+              <p className="text-ink-soft">
+                Si te convence, reactiva aquí abajo lo que pausaste. Marcarla como leída solo la
+                quita de tus pendientes.
+              </p>
+              <input type="hidden" name="intento" value="respuesta" />
+              <input type="hidden" name="respuesta" value={ultima.id} />
+              <Boton type="submit" cargando={enCurso === "respuesta"}>
+                Marcar como leída
+              </Boton>
+            </Form>
+          )}
+        </section>
+      )}
 
       {deVacante && (
         <div className="flex flex-col gap-3">
