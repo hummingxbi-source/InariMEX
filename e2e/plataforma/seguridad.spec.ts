@@ -315,3 +315,28 @@ test("una sesión alterada no abre nada", async ({ page, cuentas }) => {
   await page.context().addCookies([{ ...sesion, value: valor }]);
   expect(aEntrar(await page.request.get("/avisos", sinSeguir))).toBe(true);
 });
+
+test("una cuenta no puede saturar la app", async ({ page, cuentas }) => {
+  test.setTimeout(90_000);
+  await entrar(page, await cuentas.crear("candidato"), "/cuenta");
+  await expect(page).toHaveURL("/cuenta");
+
+  // 60 envíos por minuto (D-170). La cuenta de la ventana empieza con el primero.
+  const enviar = () =>
+    page.request.post("/avisos/cuantos", { headers: { Origin: "http://localhost:5173" } });
+  const envios = await Promise.all(Array.from({ length: 75 }, enviar));
+  expect(envios.filter((r) => r.status() === 429).length).toBeGreaterThanOrEqual(10);
+  // Leer va por su cuenta: la persona puede seguir viendo la app.
+  await page.goto("/cuenta");
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Espera un minuto");
+
+  // 600 lecturas por minuto.
+  for (let vuelta = 0; vuelta < 13; vuelta++) {
+    await Promise.all(Array.from({ length: 50 }, () => page.request.get("/avisos/cuantos")));
+  }
+  // Al cambiar de pantalla dentro de la app, y al abrirla de cero.
+  await page.getByRole("link", { name: /dispositivos/i }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Espera un minuto");
+  await page.goto("/cuenta");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Espera un minuto");
+});

@@ -10,7 +10,13 @@ import { Zorro } from "../recorrido/Zorro";
  */
 export function PantallaDeError({ error }: { error: unknown }) {
   const noExiste = isRouteErrorResponse(error) && error.status === 404;
-  const titulo = noExiste ? "No encontré esta página" : "Algo salió mal";
+  // El tope por persona (server/nucleo/limite-persona.ts).
+  const muyRapido = isRouteErrorResponse(error) && error.status === 429;
+  const titulo = noExiste
+    ? "No encontré esta página"
+    : muyRapido
+      ? "Espera un minuto"
+      : "Algo salió mal";
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 px-6 py-10">
       <title>{`${titulo} · InariMex`}</title>
@@ -21,7 +27,9 @@ export function PantallaDeError({ error }: { error: unknown }) {
         <p className="text-lg text-ink-soft">
           {noExiste
             ? "Puede que el enlace esté incompleto o que ya no exista. Te llevo de regreso."
-            : "No es algo que hayas hecho tú. Revisa tu conexión e intenta de nuevo."}
+            : muyRapido
+              ? "Recibí demasiadas peticiones de tu cuenta. En un minuto puedes seguir."
+              : "No es algo que hayas hecho tú. Revisa tu conexión e intenta de nuevo."}
         </p>
       </header>
       {noExiste ? (

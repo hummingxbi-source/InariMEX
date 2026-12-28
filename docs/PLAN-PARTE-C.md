@@ -24,6 +24,10 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 14 | Accesibilidad en todas las pantallas (RNF-06) | `c/accesibilidad-completa` | D-167 | Ninguna | — | **Hecho**, [#135](https://github.com/hummingxbi-source/InariMEX/pull/135) |
 | 15 | Ensayo de carga (RNF-21) | `c/ensayo-de-carga` | D-168 | Ninguna | — | **Hecho**, [#136](https://github.com/hummingxbi-source/InariMEX/pull/136) |
 | 16 | Dependencias y llaves al día (RNF-37) | `c/dependencias-al-dia` | D-169 | Ninguna | — | **Hecho**, [#137](https://github.com/hummingxbi-source/InariMEX/pull/137) |
+| 17 | Límite de peticiones por persona (RNF-34) | `c/limite-por-persona` | D-170 | Ninguna | — | **Hecho**, commit local |
+| 18 | Sesión de administrador más corta (V7.1) | `c/sesion-de-administrador` | D-171 | Ninguna | — | Pendiente |
+| 19 | Comprobar un ambiente publicado (RNF-30, RNF-35) | `c/comprobar-ambiente` | D-172 | Ninguna | — | Pendiente |
+| 20 | Intentos fallidos de entrar (V16.3, RNF-53) | `c/intentos-de-entrar` | D-173 | `20261228150000` | `96` | Pendiente |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
 
@@ -54,6 +58,13 @@ Los módulos 13 a 16 (elegidos el 28 de diciembre):
 - **Carga:** RNF-21 es obligatoria antes de lanzar. Conviene tener la herramienta lista para el día que exista staging.
 - **Dependencias:** hoy solo se revisan cuando alguien abre un PR. Una falla publicada después no avisa a nadie.
 
+Los módulos 17 a 20 (elegidos el 28 de diciembre, de lo que sigue en 🔶 en la revisión de seguridad):
+
+- **Límite por persona:** completa RNF-34. Va en la entrada del Worker, que es de C, sin tocar rutas ni tablas de B.
+- **Sesión de administrador:** un administrador ve los datos de todos y hoy su sesión dura 30 días, como la de cualquiera.
+- **Comprobar un ambiente:** la lista de antes de firmar pide revisar varias cosas a mano en staging. Con un comando se repite igual en cada publicación.
+- **Intentos fallidos:** si alguien prueba contraseñas de muchas cuentas, hoy nadie se entera.
+
 ### Lo que no entra, y a quién espera
 
 | Pendiente | Espera a |
@@ -63,7 +74,6 @@ Los módulos 13 a 16 (elegidos el 28 de diciembre):
 | Pausa automática por reporte de peligro | Luis (D-039) |
 | Correos y beneficios del pre-registro (NT-30, NT-31) | Luis (X-07) |
 | Catálogos editables (RF-55) | Acordarlo con A y B |
-| Límite de peticiones en mensajes y en búsqueda de talento (RNF-34) | Visto bueno de B: son sus rutas y sus tablas |
 | Distancia real (RF-108) | Proveedor de mapa y códigos postales |
 
 ## 3. Reglas para cada módulo
@@ -331,7 +341,61 @@ Pasos:
 - [x] Plazos en `operacion.md`
 - [x] Nota D-169 y commit
 
-## 20. Lo que sigue
+## 20. Módulo 17 · Límite de peticiones por persona
+
+**Resultado:** ninguna cuenta puede saturar la app, tampoco con mensajes o búsquedas (RNF-34).
+
+- En `workers/app.ts`, antes de atender: por persona con sesión, 600 lecturas y 60 envíos por minuto. Nadie llega a eso usando la app.
+- Se suma a los límites que ya hay. Sin sesión siguen los límites por conexión.
+- Contesta 429 con un mensaje claro. Lo que manda otro sitio no cuenta como envío: ya se rechaza.
+- El ensayo de carga comparte cuentas: ajustarlo para que ninguna pase del límite.
+
+Pasos:
+
+- [x] Límite, sus pruebas y prueba en vivo
+- [x] Ensayos de carga y de respuesta siguen corriendo
+- [x] Nota D-170 y commit
+
+## 21. Módulo 18 · Sesión de administrador más corta
+
+**Resultado:** la sesión de un administrador dura máximo 12 horas y se cierra si no la usa. La de los demás no cambia.
+
+- Sin guardar nada nuevo: la cookie ya dice cuándo empezó y cuándo vence su permiso de 1 hora. Si lleva más de 30 minutos vencido, nadie la estaba usando. Se cierra entre 30 y 90 minutos después del último uso.
+- Los plazos los propone C; Curiel los aprueba al fusionar.
+
+Pasos:
+
+- [ ] Regla en `sesion.ts`, sus pruebas y prueba en vivo
+- [ ] Actualizar la revisión de seguridad
+- [ ] Nota D-171 y commit
+
+## 22. Módulo 19 · Comprobar un ambiente publicado
+
+**Resultado:** `pnpm comprobar:ambiente <dirección>` dice en segundos si una publicación quedó bien.
+
+- Revisa: ambiente correcto, HTTPS y HSTS, encabezados de seguridad, que lo privado mande a entrar, que `/dev/ui` y el simulador de video no existan, y que las llaves de prueba de Turnstile no estén puestas.
+- Solo lee: no entra, no escribe y no necesita llaves. Por eso también sirve en producción.
+
+Pasos:
+
+- [ ] Guion y corrida local, con un ambiente bien y otro mal
+- [ ] Pasos en `operacion.md`
+- [ ] Nota D-172 y commit
+
+## 23. Módulo 20 · Intentos fallidos de entrar
+
+**Resultado:** `/admin/salud` dice cuántos intentos de entrar fallaron, y si hay muchos en una hora llega un correo.
+
+- Solo se cuentan, por hora y tipo. No se guarda correo, dirección ni persona.
+- El aviso usa el correo de fallas que ya existe (D-151).
+
+Pasos:
+
+- [ ] Migración, pgTAP y conteo en el servicio de acceso
+- [ ] Pantalla y aviso
+- [ ] Nota D-173 y commit
+
+## 24. Lo que sigue
 
 - [x] Subir las ramas de los módulos 1 a 4 y abrir sus PR
 - [x] Subir las ramas de los módulos 5 a 8 y abrir sus PR

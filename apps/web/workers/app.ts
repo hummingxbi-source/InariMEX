@@ -2,6 +2,7 @@ import { createRequestHandler } from "react-router";
 import { anotarFallaDelServidor } from "../server/dominios/plataforma";
 import { conEncabezadosDeSeguridad, generarNonce } from "../server/nucleo/encabezados";
 import { conFallas, lugarDe } from "../server/nucleo/fallas";
+import { frenarSiSePasa } from "../server/nucleo/limite-persona";
 import { protegerRegistros } from "../server/nucleo/registro";
 import { cerrarSiEstaSuspendida } from "../server/nucleo/sesion/suspendida";
 import { correrTarea, nombreDeTarea } from "./tareas";
@@ -33,6 +34,7 @@ export default {
       anotarFallaDelServidor(env),
       (promesa) => ctx.waitUntil(promesa),
       async () =>
+        (await frenarSiSePasa(request, env)) ??
         cerrarSiEstaSuspendida(
           request,
           await manejador(request, { cloudflare: { env, ctx }, nonce }),

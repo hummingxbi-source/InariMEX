@@ -17,6 +17,11 @@ import { parseArgs, parseEnv } from "node:util";
 const TOPE = { leer: 300, postular: 600 };
 /** La app deja 10 por minuto a cada persona (D-090). */
 const POR_CUENTA = 8;
+/** Varias: el tope por persona es de 600 lecturas por minuto (D-170). Con los candidatos, menos de
+ * las 30 que Supabase deja entrar cada 5 minutos desde una conexión. */
+const DUENAS = 4;
+/** Una de cada diez pantallas es de una empresa. */
+const PARTE_EMPRESA = 0.1;
 /** Lo que alguien se queda leyendo una pantalla. */
 const PAUSA_MS = [10_000, 30_000];
 const EMPRESA = "E2E Ensayo de carga";
@@ -43,7 +48,7 @@ function numero(nombre, maximo) {
   return n;
 }
 const personas = numero("personas", 5000);
-const porMinuto = numero("postulaciones", 230);
+const porMinuto = numero("postulaciones", 200);
 const minutos = numero("minutos", 10);
 const APP = new URL(opciones.url).origin;
 const enLocal = ["localhost", "127.0.0.1"].includes(new URL(APP).hostname);
@@ -208,7 +213,8 @@ async function ensayar() {
   if (falla) throw new Error(`La app no aceptó la sesión (${falla}). ¿Las llaves son las suyas?`);
   while (candidatos.length < cuantas) candidatos.push(await crearCandidato());
 
-  const duena = await crearCuenta("empresa");
+  const duenas = [];
+  while (duenas.length < DUENAS) duenas.push(await crearCuenta("empresa"));
   const empresa = randomUUID();
   await guardar("organizaciones", {
     id: empresa,
@@ -218,7 +224,10 @@ async function ensayar() {
     municipio: "Toluca",
     estado_verificacion: "verificada",
   });
-  await guardar("miembros", { organizacion_id: empresa, perfil_id: duena.id, rol: "dueno" });
+  await guardar(
+    "miembros",
+    duenas.map(({ id }) => ({ organizacion_id: empresa, perfil_id: id, rol: "dueno" })),
+  );
   await guardar(
     "vacantes",
     vacantes.map((id, i) => ({
@@ -265,7 +274,7 @@ async function ensayar() {
     },
   ];
   const cookieDeQuien = (quien) =>
-    quien === "empresa" ? duena.cookie : quien ? alAzar(candidatos).cookie : undefined;
+    quien ? alAzar(quien === "empresa" ? duenas : candidatos).cookie : undefined;
 
   const inicio = Date.now();
   const fin = inicio + minutos * 60_000;
@@ -279,7 +288,8 @@ async function ensayar() {
     // Llegan repartidas, no todas en el mismo segundo.
     await dormir(randomInt(PAUSA_MS[1]));
     while (sigue()) {
-      const p = alAzar(pantallas);
+      const deEmpresa = Math.random() < PARTE_EMPRESA;
+      const p = alAzar(pantallas.filter((x) => (x.quien === "empresa") === deEmpresa));
       await pedir("leer", p.nombre, p.ruta(), { cookie: cookieDeQuien(p.quien) });
       await dormir(randomInt(...PAUSA_MS));
     }
