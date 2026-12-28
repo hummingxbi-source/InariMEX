@@ -21,6 +21,7 @@ Qué hacer cuando algo sale mal: una llave filtrada, datos expuestos, la app ca�
 | Se borraron o dañaron datos | Alta | Sección 4 |
 | La app no abre o falla para todos | Alta | Sección 5 |
 | Una cuenta o empresa hace fraude | Media | Suspéndela en `/admin/usuarios` o en la página de la empresa |
+| Llegó el correo "Algo está fallando" | Normal | Mira dónde en `/admin/salud`; el detalle está en los registros del Worker |
 | Falla una sola pantalla | Normal | Arréglalo en una rama, con su PR |
 
 ## 2. Se filtró una llave

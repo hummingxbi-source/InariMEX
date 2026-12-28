@@ -554,6 +554,31 @@ const pendientes = z
     };
   });
 
+// RNF-53 · El servidor empezó a fallar (D-151). El texto ya viene sin datos de personas.
+const falla = z
+  .object({
+    fallas: z
+      .array(z.object({ donde: nombre, texto: nombre, cuantos: z.number().int().positive() }))
+      .min(1),
+    total: z.number().int().positive(),
+  })
+  .transform(
+    ({ fallas, total }): Contenido => ({
+      asunto:
+        total === 1
+          ? `Algo está fallando en InariMex: ${fallas[0]?.donde}`
+          : `${total} cosas están fallando en InariMex`,
+      titulo: "Algo está fallando en el servidor",
+      parrafos: ["Lo mismo no se vuelve a avisar en 7 días, aunque siga pasando."],
+      lista: enLista(
+        fallas,
+        (f) => `${f.donde}: ${f.texto} (${f.cuantos === 1 ? "1 vez" : `${f.cuantos} veces`})`,
+      ),
+      boton: { texto: "Ver la salud de la app", ruta: "/admin/salud" },
+      pie: "Te escribimos porque eres administrador de InariMex.",
+    }),
+  );
+
 // RF-115 · Un mensaje nuevo en el hilo de una postulación. Al candidato lleva su nombre de empresa;
 // a la empresa, sin nombres (como los demás avisos de postulantes). El contacto no se comparte aquí.
 const mensaje = z
@@ -811,6 +836,7 @@ export const AVISOS = {
   postulantes_nuevos: postulantes,
   seguridad_cambiada: seguridad,
   pendientes_admin: pendientes,
+  falla_servidor: falla,
   revision_resuelta: revision,
   cuenta_cambiada: cuenta,
   reporte_resuelto: reporte,

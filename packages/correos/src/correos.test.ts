@@ -122,6 +122,18 @@ describe("armarCorreo", () => {
     expect(c.texto).not.toContain("1 día hábil");
   });
 
+  it.each([
+    [1, "Algo está fallando en InariMex: tarea limpieza"],
+    [4, "4 cosas están fallando en InariMex"],
+  ])("avisa al administrador que el servidor falla: %i", (total, asunto) => {
+    const fallas = [{ donde: "tarea limpieza", texto: "tarea_fallo <b>", cuantos: 1 }];
+    const c = armar("falla_servidor", { fallas, total });
+    expect(c.asunto).toBe(asunto);
+    expect(c.texto).toContain("- tarea limpieza: tarea_fallo <b> (1 vez)");
+    expect(c.html).not.toContain("<b>");
+    expect(c.texto).toContain(`${URL_APP}/admin/salud`);
+  });
+
   it("le cuenta a la empresa cómo quedó un reporte", () => {
     const c = armar("reporte_resuelto", { vacante: "Enfermera", mensaje: "Cuiden el trato" });
     expect(c.asunto).toBe("Revisamos un reporte sobre Enfermera");
