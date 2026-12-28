@@ -21,7 +21,7 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 11 | Respaldo de los archivos (RNF-22) | `c/respaldo-de-archivos` | D-164 | Ninguna | — | **Hecho**, [#132](https://github.com/hummingxbi-source/InariMEX/pull/132) |
 | 12 | Revisión de seguridad antes de lanzar (RNF-30) | `c/revision-de-seguridad` | D-165 | `20261228130000` | `94` | **Hecho**, [#133](https://github.com/hummingxbi-source/InariMEX/pull/133) |
 | 13 | Cuánto guardamos cada dato (RNF-40, RNF-41) | `c/plazos-de-datos` | D-166 | `20261228140000` | `95` | **Hecho**, commit local |
-| 14 | Accesibilidad en todas las pantallas (RNF-06) | `c/accesibilidad-completa` | D-167 | Ninguna | — | Pendiente |
+| 14 | Accesibilidad en todas las pantallas (RNF-06) | `c/accesibilidad-completa` | D-167 | Ninguna | — | **Hecho**, commit local |
 | 15 | Ensayo de carga (RNF-21) | `c/ensayo-de-carga` | D-168 | Ninguna | — | Pendiente |
 | 16 | Dependencias y llaves al día (RNF-37) | `c/dependencias-al-dia` | D-169 | Ninguna | — | Pendiente |
 
@@ -304,9 +304,9 @@ Pasos:
 
 Pasos:
 
-- [ ] Preparar los datos para abrir todas las pantallas
-- [ ] Corregir lo de C y anotar lo de A y B
-- [ ] Nota D-167 y commit
+- [x] Preparar los datos para abrir todas las pantallas
+- [x] Corregir lo de C y anotar lo de A y B
+- [x] Nota D-167 y commit
 
 ## 18. Módulo 15 · Ensayo de carga
 

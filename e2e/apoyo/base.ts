@@ -87,6 +87,43 @@ export async function guardar(tabla: string, renglon: object): Promise<void> {
   await rest("POST", tabla, { apikey: variable("SUPABASE_LLAVE_SERVICIO") }, renglon);
 }
 
+/** Llena lo que falta del CV de una candidata de `preparar`, para las pantallas que lo piden completo. */
+export async function completarCv(candidato: string): Promise<void> {
+  const llaves = { apikey: variable("SUPABASE_LLAVE_SERVICIO") };
+  const suyo = `eq.${encodeURIComponent(candidato)}`;
+  await rest("PATCH", `perfiles?id=${suyo}`, llaves, { nombre: "Ana de Prueba" });
+  await rest("PATCH", `candidatos?perfil_id=${suyo}`, llaves, {
+    puesto_deseado: "Enfermera",
+    disponibilidad: "inmediata",
+    traslado_min: 30,
+    sin_experiencia: true,
+  });
+  await guardar("candidato_contacto", { candidato_id: candidato, celular: "5512345678" });
+  await guardar("formaciones", {
+    candidato_id: candidato,
+    grado: "licenciatura",
+    escuela: "Escuela ficticia",
+  });
+}
+
+/** Domicilio y RFC inventados, para llegar a "revisar y enviar" sin subir documentos. */
+export async function completarExpediente(empresa: string): Promise<void> {
+  const llaves = { apikey: variable("SUPABASE_LLAVE_SERVICIO") };
+  await rest("PATCH", `sucursales?organizacion_id=eq.${encodeURIComponent(empresa)}`, llaves, {
+    domicilio: "Calle Ficticia 1",
+    cp: "50000",
+    latitud: 19.29,
+    longitud: -99.65,
+  });
+  await guardar("organizacion_rfc", {
+    organizacion_id: empresa,
+    rfc: "EEE010101AB1",
+    razon_social: "Empresa Ficticia SA de CV",
+    cp_fiscal: "50000",
+    constancia_path: `${empresa}/prueba`,
+  });
+}
+
 /** Adelanta el fin de la prueba gratis de la empresa que creó una prueba. */
 export async function terminarPruebaEn(empresa: string, vence: Date): Promise<void> {
   const consulta = `organizacion_plan?organizacion_id=eq.${encodeURIComponent(empresa)}&estado=eq.prueba`;

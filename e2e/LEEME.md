@@ -32,4 +32,4 @@ test("mi flujo", async ({ page, cuentas }) => {
 
 ## Accesibilidad
 
-`problemasDeAccesibilidad(page)`, de `apoyo/accesibilidad.ts`, revisa la pantalla abierta y devuelve los problemas, uno por renglón. Hay ejemplos en `plataforma/accesibilidad.spec.ts`. Si agregas una pantalla de C, agrega ahí su dirección.
+`problemasDeAccesibilidad(page)`, de `apoyo/accesibilidad.ts`, revisa la pantalla abierta y devuelve los problemas, uno por renglón. Las pantallas sin datos están en `plataforma/accesibilidad.spec.ts` y las que los piden, de las tres partes, en `accesibilidad-completa.spec.ts`. **Si agregas una pantalla, agrégala ahí:** una prueba falla si falta. Lo que ya se sabe que está mal vive en `PENDIENTES`, en `apoyo/accesibilidad.ts`; al corregir algo, quita su renglón.
