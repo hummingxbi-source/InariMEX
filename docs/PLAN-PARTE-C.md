@@ -25,7 +25,7 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 15 | Ensayo de carga (RNF-21) | `c/ensayo-de-carga` | D-168 | Ninguna | — | **Hecho**, [#136](https://github.com/hummingxbi-source/InariMEX/pull/136) |
 | 16 | Dependencias y llaves al día (RNF-37) | `c/dependencias-al-dia` | D-169 | Ninguna | — | **Hecho**, [#137](https://github.com/hummingxbi-source/InariMEX/pull/137) |
 | 17 | Límite de peticiones por persona (RNF-34) | `c/limite-por-persona` | D-170 | Ninguna | — | **Hecho**, commit local |
-| 18 | Sesión de administrador más corta (V7.1) | `c/sesion-de-administrador` | D-171 | Ninguna | — | Pendiente |
+| 18 | Sesión de administrador más corta (V7.1) | `c/sesion-de-administrador` | D-171 | Ninguna | — | **Hecho**, commit local |
 | 19 | Comprobar un ambiente publicado (RNF-30, RNF-35) | `c/comprobar-ambiente` | D-172 | Ninguna | — | Pendiente |
 | 20 | Intentos fallidos de entrar (V16.3, RNF-53) | `c/intentos-de-entrar` | D-173 | `20261228150000` | `96` | Pendiente |
 
@@ -365,9 +365,9 @@ Pasos:
 
 Pasos:
 
-- [ ] Regla en `sesion.ts`, sus pruebas y prueba en vivo
-- [ ] Actualizar la revisión de seguridad
-- [ ] Nota D-171 y commit
+- [x] Regla en `sesion.ts`, sus pruebas y prueba en vivo
+- [x] Actualizar la revisión de seguridad
+- [x] Nota D-171 y commit
 
 ## 22. Módulo 19 · Comprobar un ambiente publicado
 

@@ -6,7 +6,9 @@ import {
   leerSesion,
   NOMBRE_COOKIE,
   necesitaRenovar,
+  SIN_USAR_ADMIN_SEGUNDOS,
   sesionDesdeTokens,
+  VIDA_MAXIMA_ADMIN_SEGUNDOS,
   VIDA_MAXIMA_SEGUNDOS,
 } from "./sesion";
 
@@ -98,5 +100,40 @@ describe("cookie de sesión", () => {
   it("pide renovar cuando falta menos de un minuto", () => {
     expect(necesitaRenovar(sesion, AHORA + 3600 - 30)).toBe(true);
     expect(necesitaRenovar(sesion, AHORA + 60)).toBe(false);
+  });
+});
+
+describe("sesión de administrador", () => {
+  const HORA = 3600;
+  /** ¿Sirve la sesión que empezó en AHORA, con un token que vence en `exp`, al llegar a `cuando`? */
+  async function sirve(rol: string, { exp, cuando }: { exp: number; cuando: number }) {
+    const sesion = sesionDesdeTokens(tokensDe({ rol, exp }), { recordar: true }, AHORA);
+    if (!sesion) throw new Error("sesión de prueba inválida");
+    const peticion = peticionConCookie(await cookieDeSesion(sesion, SECRETO, AHORA));
+    return (await leerSesion(peticion, SECRETO, cuando)) !== null;
+  }
+
+  it("dura 12 horas aunque se siga usando; las demás, 30 días", async () => {
+    const limite = AHORA + VIDA_MAXIMA_ADMIN_SEGUNDOS;
+    // El token se acaba de renovar: la sesión se está usando.
+    expect(await sirve("admin", { exp: limite + HORA, cuando: limite })).toBe(true);
+    expect(await sirve("admin", { exp: limite + HORA, cuando: limite + 1 })).toBe(false);
+    expect(await sirve("empresa", { exp: limite + HORA, cuando: limite + 1 })).toBe(true);
+  });
+
+  it("se cierra si nadie la usa; las demás no", async () => {
+    const exp = AHORA + HORA;
+    const limite = exp + SIN_USAR_ADMIN_SEGUNDOS;
+    expect(await sirve("admin", { exp, cuando: limite })).toBe(true);
+    expect(await sirve("admin", { exp, cuando: limite + 1 })).toBe(false);
+    expect(await sirve("candidato", { exp, cuando: limite + 1 })).toBe(true);
+  });
+
+  it("la cookie tampoco vive más de 12 horas", async () => {
+    const tokens = tokensDe({ rol: "admin", exp: AHORA + HORA });
+    const sesion = sesionDesdeTokens(tokens, { recordar: true }, AHORA);
+    if (!sesion) throw new Error("sesión de prueba inválida");
+    const cookie = await cookieDeSesion(sesion, SECRETO, AHORA + HORA);
+    expect(cookie).toContain(`Max-Age=${VIDA_MAXIMA_ADMIN_SEGUNDOS - HORA}`);
   });
 });
