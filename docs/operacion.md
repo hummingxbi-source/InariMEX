@@ -248,7 +248,7 @@ Toma en cuenta:
 - **Correos:** cada postulación manda uno, a una dirección de prueba de Resend. No rebotan, pero gastan la cuota: 1,000 en cinco minutos. Para no gastarla, corre el ensayo sin la llave de Resend en staging.
 - **Espera 5 minutos entre ensayos.** Supabase limita cuántas cuentas entran desde una misma conexión.
 - **En staging no mide la bienvenida ni `/empleos`:** limitan por conexión, y todo el ensayo sale de una. Tampoco mide imágenes ni JavaScript, que entrega Cloudflare sin tocar el servidor.
-- Las 2,000 personas comparten unas 25 cuentas. Con 2,000 cuentas distintas la base trabaja un poco más.
+- Las 2,000 personas comparten 25 cuentas de candidato y 4 de empresa, para que ninguna pase del tope por persona (D-170). Con 2,000 cuentas distintas la base trabaja un poco más.
 
 | Fecha | Dónde | Resultado | Quién |
 |---|---|---|---|

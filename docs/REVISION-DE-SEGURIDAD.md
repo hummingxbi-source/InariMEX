@@ -38,7 +38,7 @@ Pide todas las direcciones de la app a mano, como lo haría un atacante: sin cue
 | V2.1 Reglas escritas | ✅ | `REQUERIMIENTOS.md`, sección de reglas de negocio |
 | V2.2 Validar en el servidor | ✅ | Zod en `packages/esquemas` y las reglas de la base |
 | V2.3 Orden y límites | ✅ | Los cambios de estado pasan por funciones de la base, en una sola operación. pgTAP 30, 41 y 54 |
-| V2.4 Contra robots | 🔶 | Turnstile y límite de intentos en acceso, postulación, video y páginas públicas. Falta completar RNF-34 |
+| V2.4 Contra robots | ✅ | Turnstile y límite de intentos en acceso, postulación, video y páginas públicas. Además, un tope general por persona (D-170) |
 
 ### V3 · El navegador
 

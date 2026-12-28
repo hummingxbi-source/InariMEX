@@ -23,10 +23,13 @@
   // Límites de peticiones dentro del Worker (ADR-016). Se suman a la regla de Cloudflare.
   // LIMITE_POSTULAR es por persona: lo conecta A al postularse (D-090).
   // LIMITE_MEDICION es por IP; también cuida "Vacantes cerca de ti", con su propia cuenta (D-149).
+  // LIMITE_LECTURAS y LIMITE_ENVIOS: tope general por persona con sesión (D-170).
   "ratelimits": [
     { "name": "LIMITE_ACCESO", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
     { "name": "LIMITE_POSTULAR", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
-    { "name": "LIMITE_MEDICION", "namespace_id": "1003", "simple": { "limit": 60, "period": 60 } }
+    { "name": "LIMITE_MEDICION", "namespace_id": "1003", "simple": { "limit": 60, "period": 60 } },
+    { "name": "LIMITE_LECTURAS", "namespace_id": "1004", "simple": { "limit": 600, "period": 60 } },
+    { "name": "LIMITE_ENVIOS", "namespace_id": "1005", "simple": { "limit": 60, "period": 60 } }
   ],
   // Solo en local: donde el simulador guarda los videos (.wrangler, en tu computadora).
   "r2_buckets": [{ "binding": "VIDEOS_LOCALES", "bucket_name": "videos-locales" }],
@@ -53,7 +56,13 @@
           "name": "LIMITE_MEDICION",
           "namespace_id": "1003",
           "simple": { "limit": 60, "period": 60 }
-        }
+        },
+        {
+          "name": "LIMITE_LECTURAS",
+          "namespace_id": "1004",
+          "simple": { "limit": 600, "period": 60 }
+        },
+        { "name": "LIMITE_ENVIOS", "namespace_id": "1005", "simple": { "limit": 60, "period": 60 } }
       ]
     },
     "produccion": {
@@ -74,7 +83,13 @@
           "name": "LIMITE_MEDICION",
           "namespace_id": "1003",
           "simple": { "limit": 60, "period": 60 }
-        }
+        },
+        {
+          "name": "LIMITE_LECTURAS",
+          "namespace_id": "1004",
+          "simple": { "limit": 600, "period": 60 }
+        },
+        { "name": "LIMITE_ENVIOS", "namespace_id": "1005", "simple": { "limit": 60, "period": 60 } }
       ]
     }
   }
