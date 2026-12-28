@@ -24,7 +24,13 @@ import { avisarFinDePrueba } from "./repositorios/fin-de-prueba";
 import { crearRepositorioHeadhunting } from "./repositorios/headhunting";
 import { crearRepositorioLimpieza } from "./repositorios/limpieza";
 import { crearRepositorioLista69b } from "./repositorios/lista-69b";
-import { anotarEnLaBase, anotarErrorDelServidor, leerSalud } from "./repositorios/medicion";
+import {
+  anotarEnLaBase,
+  anotarErrorDelServidor,
+  anotarIntentoFallido,
+  type IntentoFallido,
+  leerSalud,
+} from "./repositorios/medicion";
 import { crearRepositorioModeracion } from "./repositorios/moderacion";
 import { crearRepositorioPreferencias } from "./repositorios/preferencias";
 import { crearRepositorioPreregistros } from "./repositorios/preregistros";
@@ -83,6 +89,10 @@ export {
   TAMANO_MAXIMO_EVIDENCIA,
 } from "./servicios/reportes";
 
+/** Cuenta un intento de entrar que falló (D-173). Si no se puede contar, a la persona no le afecta. */
+const contarFallido = (env: object) => (tipo: IntentoFallido) =>
+  anotarIntentoFallido(env, tipo).catch((error) => console.error("intento_fallido", error));
+
 /** Arma el servicio de acceso con sus piezas reales. */
 export function servicioDeAcceso(env: object & { LIMITE_ACCESO?: Limitador }, urlBase: string) {
   const { TURNSTILE_SECRETO } = leerEntorno(env);
@@ -91,6 +101,7 @@ export function servicioDeAcceso(env: object & { LIMITE_ACCESO?: Limitador }, ur
     verificarHumano: (token, ip) => verificarTurnstile(token, TURNSTILE_SECRETO, ip),
     limitar: crearLimite(env.LIMITE_ACCESO, "acceso"),
     codigos: crearRepositorioCodigos(env),
+    contarFallido: contarFallido(env),
     urlBase,
   });
 }
@@ -103,6 +114,7 @@ export function servicioDeSegundoFactor(
   return crearServicioSegundoFactor({
     repo: crearRepositorioSegundoFactor(sesion, env),
     limitar: crearLimite(env.LIMITE_ACCESO, "segundo-factor"),
+    contarFallido: () => contarFallido(env)("segundo_factor"),
   });
 }
 

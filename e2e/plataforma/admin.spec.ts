@@ -115,3 +115,27 @@ test("sin usarla, la sesión de un administrador se cierra y las demás no", asy
   await expect(otra).toHaveURL("/cuenta");
   await otra.context().close();
 });
+
+test("los intentos de entrar que fallan se cuentan, sin decir de quién", async ({
+  browser,
+  page,
+  cuentas,
+}) => {
+  await entrarAlPanel(page, await cuentas.crear("admin"));
+  const renglon = page.getByRole("listitem").filter({ hasText: "Contraseña equivocada" });
+  const cuantos = async () => {
+    await page.goto("/admin/salud");
+    return Number(((await renglon.locator("span").last().textContent()) ?? "").replaceAll(",", ""));
+  };
+  const antes = await cuantos();
+
+  const persona = await cuentas.crear("candidato");
+  const otra = await (await browser.newContext()).newPage();
+  await entrar(otra, { ...persona, contrasena: "no-es-esta-12345" });
+  await expect(otra.getByText("El correo o la contraseña no coinciden.")).toBeVisible();
+  await otra.context().close();
+
+  expect(await cuantos()).toBeGreaterThan(antes);
+  await expect(renglon).toContainText("en las últimas 24 horas");
+  await expect(page.getByText(persona.correo)).toHaveCount(0);
+});

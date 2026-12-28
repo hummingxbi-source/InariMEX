@@ -145,6 +145,15 @@ describe("armarCorreo", () => {
     expect(c.texto).toContain(`${URL_APP}/admin/salud`);
   });
 
+  it("avisa al administrador de muchos intentos de entrar", () => {
+    const de = (tipo: string) => armar("falla_servidor", { intentos: [{ tipo, cuantos: 120 }] });
+    const c = de("contrasena");
+    expect(c.asunto).toBe("Muchos intentos de entrar a InariMex");
+    expect(c.texto).toContain("- Contraseña equivocada: 120 en una hora");
+    expect(c.texto).not.toContain("cámbienla");
+    expect(de("segundo_factor").texto).toContain("cámbienla");
+  });
+
   it.each([
     ["en_busqueda", "Ya estamos buscando: Chef", "Ver mi solicitud"],
     ["otra_vez", "Seguimos buscando: Chef", "Ver mi solicitud"],

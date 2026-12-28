@@ -30,6 +30,8 @@ export type DependenciasAcceso = {
   verificarHumano: (token: string, ip: string | null) => Promise<boolean>;
   limitar: (clave: string) => Promise<void>;
   codigos: RepositorioCodigos;
+  /** Solo cuenta: no lleva el correo ni la conexión. */
+  contarFallido: (tipo: "contrasena" | "codigo") => Promise<void>;
   /** Origen de la app, para armar el enlace del correo de recuperación. */
   urlBase: string;
 };
@@ -94,11 +96,15 @@ export function crearServicioAcceso(deps: DependenciasAcceso) {
     await deps.limitar(`ip:${ip ?? "sin-ip"}`);
     await deps.limitar(`correo:${await huella(correo)}`);
     if (!(await deps.codigos.contar(correo, "intento"))) {
+      await deps.contarFallido("codigo");
       throw new EntradaInvalida({ codigo: MENSAJES_ACCESO.muchosCodigos });
     }
     const resultado = await deps.auth.confirmarConCodigo(correo, codigo);
     const sesion = resultado.ok ? sesionDesdeTokens(resultado.tokens, { recordar }) : null;
-    if (!sesion) throw new EntradaInvalida({ codigo: MENSAJES_ACCESO.codigoInvalido });
+    if (!sesion) {
+      await deps.contarFallido("codigo");
+      throw new EntradaInvalida({ codigo: MENSAJES_ACCESO.codigoInvalido });
+    }
     return sesion;
   }
 
@@ -193,6 +199,7 @@ export function crearServicioAcceso(deps: DependenciasAcceso) {
       if (!resultado.ok) {
         switch (resultado.motivo) {
           case "credenciales":
+            await deps.contarFallido("contrasena");
             throw new EntradaInvalida({ formulario: MENSAJES_ACCESO.credenciales });
           case "correo_sin_confirmar":
             throw new EntradaInvalida({ formulario: MENSAJES_ACCESO.correoSinConfirmar });

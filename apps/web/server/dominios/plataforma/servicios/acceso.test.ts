@@ -45,14 +45,16 @@ function preparar(cambios: Partial<RepositorioAuth> = {}, humano = true, codigo 
     faltaConfirmar: vi.fn(async () => false),
     ...codigo,
   };
+  const contarFallido = vi.fn(async (_tipo: string) => undefined);
   const servicio = crearServicioAcceso({
+    contarFallido,
     auth,
     limitar,
     codigos,
     verificarHumano: async () => humano,
     urlBase: "https://app.inarimex.test",
   });
-  return { auth, limitar, codigos, servicio };
+  return { auth, limitar, codigos, contarFallido, servicio };
 }
 
 const entrada = {
@@ -382,5 +384,39 @@ describe("registrar con lo que buscó antes", () => {
         busqueda: { sector: "salud", puesto: "Enfermera", municipio: "Metepec" },
       }),
     );
+  });
+});
+
+describe("intentos que fallan (D-173)", () => {
+  const codigo = { correo: "ana@correo.test", codigo: "123456" };
+  const fallaDe = (motivo: "credenciales" | "correo_sin_confirmar") => ({
+    entrarConContrasena: async () => ({ ok: false as const, motivo }),
+  });
+
+  it("cuenta la contraseña equivocada, sin decir de quién", async () => {
+    const { servicio, contarFallido } = preparar(fallaDe("credenciales"));
+    await mensajeDe(servicio.entrar(entrada, null));
+    expect(contarFallido.mock.calls).toEqual([["contrasena"]]);
+  });
+
+  it("cuenta el código equivocado y el que ya no se deja probar", async () => {
+    const malo = preparar({
+      confirmarConCodigo: async () => ({ ok: false as const, motivo: "enlace_invalido" as const }),
+    });
+    await mensajeDe(malo.servicio.confirmarConCodigo(codigo, null));
+    expect(malo.contarFallido.mock.calls).toEqual([["codigo"]]);
+    const muchos = preparar({}, true, { contar: async () => false });
+    await mensajeDe(muchos.servicio.confirmarConCodigo(codigo, null));
+    expect(muchos.contarFallido.mock.calls).toEqual([["codigo"]]);
+  });
+
+  it("no cuenta a quien entra ni a quien solo le falta confirmar su correo", async () => {
+    const bien = preparar();
+    await bien.servicio.entrar(entrada, null);
+    await bien.servicio.confirmarConCodigo(codigo, null);
+    expect(bien.contarFallido).not.toHaveBeenCalled();
+    const sinConfirmar = preparar(fallaDe("correo_sin_confirmar"));
+    await mensajeDe(sinConfirmar.servicio.entrar(entrada, null));
+    expect(sinConfirmar.contarFallido).not.toHaveBeenCalled();
   });
 });

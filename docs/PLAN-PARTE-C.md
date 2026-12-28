@@ -27,7 +27,7 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 17 | Límite de peticiones por persona (RNF-34) | `c/limite-por-persona` | D-170 | Ninguna | — | **Hecho**, commit local |
 | 18 | Sesión de administrador más corta (V7.1) | `c/sesion-de-administrador` | D-171 | Ninguna | — | **Hecho**, commit local |
 | 19 | Comprobar un ambiente publicado (RNF-30, RNF-35) | `c/comprobar-ambiente` | D-172 | Ninguna | — | **Hecho**, commit local |
-| 20 | Intentos fallidos de entrar (V16.3, RNF-53) | `c/intentos-de-entrar` | D-173 | `20261228150000` | `96` | Pendiente |
+| 20 | Intentos fallidos de entrar (V16.3, RNF-53) | `c/intentos-de-entrar` | D-173 | `20261228150000` | `96` | **Hecho**, commit local |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
 
@@ -392,9 +392,9 @@ Pasos:
 
 Pasos:
 
-- [ ] Migración, pgTAP y conteo en el servicio de acceso
-- [ ] Pantalla y aviso
-- [ ] Nota D-173 y commit
+- [x] Migración, pgTAP y conteo en el servicio de acceso
+- [x] Pantalla y aviso
+- [x] Nota D-173 y commit
 
 ## 24. Lo que sigue
 
@@ -402,6 +402,7 @@ Pasos:
 - [x] Subir las ramas de los módulos 5 a 8 y abrir sus PR
 - [x] Subir las ramas de los módulos 9 a 12 y abrir sus PR
 - [x] Subir las ramas de los módulos 13 a 16 y abrir sus PR
+- [ ] Subir las ramas de los módulos 17 a 20 y abrir sus PR
 - [ ] Con el visto bueno de Juan Pablo: que `/empresa/headhunting` guarde solicitudes (sin eso, los módulos 1 y 2 no reciben nada)
 - [ ] Con el visto bueno de Emmanuel y Juan Pablo: `texto_busqueda` (D-157)
 - [ ] Elegir los módulos siguientes y anotarlos aquí antes de empezar.
