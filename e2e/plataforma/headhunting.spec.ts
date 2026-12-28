@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { problemasDeAccesibilidad } from "../apoyo/accesibilidad";
 import { borrarEmpresa, comoPersona } from "../apoyo/base";
 import { entrarAlPanel, preparar } from "../apoyo/escenario";
-import { entrar, expect, test } from "../apoyo/prueba";
+import { desdeOtraConexion, entrar, expect, test } from "../apoyo/prueba";
 
 // Parte C: las solicitudes de headhunting en el panel (RF-71, RF-72, D-154, D-155).
 test("la empresa pide headhunting y el administrador presenta una terna y la cierra", async ({
@@ -32,6 +32,7 @@ test("la empresa pide headhunting y el administrador presenta una terna y la cie
     });
 
     const contexto = await browser.newContext();
+    await desdeOtraConexion(contexto);
     const panel = await contexto.newPage();
     await entrarAlPanel(panel, await cuentas.crear("admin"));
     await panel.locator("li", { hasText: puesto }).getByRole("link").click();

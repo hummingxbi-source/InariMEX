@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { problemasDeAccesibilidad } from "../apoyo/accesibilidad";
 import { borrarEmpresa, borrarEvidencias, comoPersona } from "../apoyo/base";
 import { entrarAlPanel, preparar } from "../apoyo/escenario";
-import { entrar, expect, test } from "../apoyo/prueba";
+import { desdeOtraConexion, entrar, expect, test } from "../apoyo/prueba";
 
 const ROJA = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==",
@@ -41,6 +41,7 @@ test("un candidato reporta con fotos y solo el administrador las abre", async ({
     await expect(page.getByText("No pudimos guardar tus fotos")).toBeHidden();
 
     const contexto = await browser.newContext();
+    await desdeOtraConexion(contexto);
     const panel = await contexto.newPage();
     await entrarAlPanel(panel, await cuentas.crear("admin"));
     await panel.goto(`/admin/empresas/${empresa}`);
@@ -99,6 +100,7 @@ test("la empresa contesta un reporte, el administrador lo lee y corrige el resul
     const reporte = new URL(page.url()).pathname;
 
     const contexto = await browser.newContext();
+    await desdeOtraConexion(contexto);
     const deEmpresa = await contexto.newPage();
     await entrar(deEmpresa, deLaura, "/empresa/seguridad");
     const respuesta = "El domicilio real es Calle Uno 1";
