@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { test as base, expect, type Page } from "@playwright/test";
+import { type BrowserContext, test as base, expect, type Page } from "@playwright/test";
 import { borrarCuenta, type Cuenta, crearCuenta, personaNueva } from "./base";
 import { borrarCorreos } from "./correo";
 
@@ -13,15 +13,23 @@ type Apoyos = {
   };
 };
 
+/** Para otro navegador dentro de la misma prueba: sin esto, todos comparten el límite de intentos. */
+export async function desdeOtraConexion(
+  context: BrowserContext,
+  baseURL = "http://localhost:5173",
+) {
+  // 198.18.0.0/15 está reservada para pruebas. En internet este encabezado lo pone Cloudflare
+  // y nadie lo puede cambiar. Solo va a la app, no a Turnstile.
+  const ip = `198.18.${randomInt(256)}.${randomInt(1, 255)}`;
+  await context.route(`${baseURL}/**`, (ruta) =>
+    ruta.continue({ headers: { ...ruta.request().headers(), "CF-Connecting-IP": ip } }),
+  );
+}
+
 export const test = base.extend<Apoyos>({
   conexionPropia: [
     async ({ context, baseURL }, usar) => {
-      // 198.18.0.0/15 está reservada para pruebas. En internet este encabezado lo pone Cloudflare
-      // y nadie lo puede cambiar. Solo va a la app, no a Turnstile.
-      const ip = `198.18.${randomInt(256)}.${randomInt(1, 255)}`;
-      await context.route(`${baseURL}/**`, (ruta) =>
-        ruta.continue({ headers: { ...ruta.request().headers(), "CF-Connecting-IP": ip } }),
-      );
+      await desdeOtraConexion(context, baseURL);
       await usar(undefined);
     },
     { auto: true },

@@ -16,10 +16,10 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 6 | Resumen diario de vacantes para ti (NT-07, RN-09) | `c/resumen-de-vacantes` | D-159 | `20261228110000` | `92` | **Hecho**, [#127](https://github.com/hummingxbi-source/InariMEX/pull/127) |
 | 7 | La prueba gratis está por terminar (NT-13, RN-08) | `c/fin-de-la-prueba` | D-160 | `20261228120000` | `93` | **Hecho**, [#128](https://github.com/hummingxbi-source/InariMEX/pull/128) |
 | 8 | Páginas públicas de empleos por sector y zona (RF-94) | `c/empleos-publicos` | D-161 | Ninguna | — | **Hecho**, [#129](https://github.com/hummingxbi-source/InariMEX/pull/129) |
-| 9 | Preguntas frecuentes (RF-94) | `c/preguntas-frecuentes` | D-162 | Ninguna | — | **Hecho**, commit local |
-| 10 | Medir la respuesta del servidor (RNF-12) | `c/ensayo-de-respuesta` | D-163 | Ninguna | — | **Hecho**, commit local |
-| 11 | Respaldo de los archivos (RNF-22) | `c/respaldo-de-archivos` | D-164 | Ninguna | — | **Hecho**, commit local |
-| 12 | Revisión de seguridad antes de lanzar (RNF-30) | `c/revision-de-seguridad` | D-165 | Ninguna | — | Pendiente |
+| 9 | Preguntas frecuentes (RF-94) | `c/preguntas-frecuentes` | D-162 | Ninguna | — | **Hecho**, [#130](https://github.com/hummingxbi-source/InariMEX/pull/130) |
+| 10 | Medir la respuesta del servidor (RNF-12) | `c/ensayo-de-respuesta` | D-163 | Ninguna | — | **Hecho**, [#131](https://github.com/hummingxbi-source/InariMEX/pull/131) |
+| 11 | Respaldo de los archivos (RNF-22) | `c/respaldo-de-archivos` | D-164 | Ninguna | — | **Hecho**, [#132](https://github.com/hummingxbi-source/InariMEX/pull/132) |
+| 12 | Revisión de seguridad antes de lanzar (RNF-30) | `c/revision-de-seguridad` | D-165 | `20261228130000` | `94` | **Hecho**, [#133](https://github.com/hummingxbi-source/InariMEX/pull/133) |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
 
@@ -266,15 +266,15 @@ Pasos:
 
 Pasos:
 
-- [ ] Prueba desde fuera: encabezados, cookies, origen, rutas privadas sin cuenta y errores sin detalles
-- [ ] Lista con su comprobación
-- [ ] Nota D-165 y commit
+- [x] Prueba desde fuera: encabezados, cookies, origen, rutas privadas sin cuenta y errores sin detalles
+- [x] Lista con su comprobación
+- [x] Nota D-165 y commit
 
 ## 16. Lo que sigue
 
 - [x] Subir las ramas de los módulos 1 a 4 y abrir sus PR
 - [x] Subir las ramas de los módulos 5 a 8 y abrir sus PR
-- [ ] Subir las ramas de los módulos 9 a 12 y abrir sus PR, cuando Curiel lo diga
+- [x] Subir las ramas de los módulos 9 a 12 y abrir sus PR
 - [ ] Con el visto bueno de Juan Pablo: que `/empresa/headhunting` guarde solicitudes (sin eso, los módulos 1 y 2 no reciben nada)
 - [ ] Con el visto bueno de Emmanuel y Juan Pablo: `texto_busqueda` (D-157)
 - [ ] Elegir los módulos siguientes y anotarlos aquí antes de empezar. Visto y sin empezar: accesibilidad en más pantallas (RNF-06)

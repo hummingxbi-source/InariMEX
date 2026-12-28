@@ -56,7 +56,7 @@ pnpm --filter web exec wrangler secret put SUPABASE_LLAVE_SERVICIO --env producc
 delete from auth.sessions;
 ```
 
-Un acceso ya abierto directamente contra Supabase puede durar hasta 1 hora más (`jwt_expiry`).
+La base deja de contestarles al momento (D-165). Pedir archivos directo a Supabase Storage puede seguir hasta 1 hora más (`jwt_expiry`).
 
 ## 3. Se expusieron datos personales
 

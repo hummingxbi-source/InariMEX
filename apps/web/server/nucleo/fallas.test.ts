@@ -46,6 +46,26 @@ describe("lugarDe", () => {
 });
 
 describe("conFallas", () => {
+  it("no anota lo que se rechazó a propósito, ni lo que falla por una sesión cerrada", async () => {
+    const anotar = vi.fn(async () => {});
+    const c = consola();
+    const otroSitio = new Error(
+      "The `request.url` origin does not match `origin` header from a forwarded action request.",
+    );
+    conFallas("/empresa", anotar, vi.fn(), () => {
+      c.error("ruta_fallo", otroSitio);
+      c.error("exportar", "Prohibido");
+    });
+    conFallas("/candidato", anotar, vi.fn(), () => {
+      c.error("candidato_repositorio_fallo", { operacion: "obtener_cv", codigo: "PT401" });
+      c.error("ruta_fallo", new Error("Falló obtener_cv"));
+    });
+    expect(anotar).not.toHaveBeenCalled();
+    // En la siguiente petición, esa misma falla sí cuenta.
+    conFallas("/candidato", anotar, vi.fn(), () => c.error("ruta_fallo", new Error("Falló")));
+    expect(anotar).toHaveBeenCalledOnce();
+  });
+
   it("anota cada error una vez, ya sin datos personales, y no los avisos", async () => {
     const anotar = vi.fn(async () => {});
     const c = consola();

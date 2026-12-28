@@ -141,7 +141,7 @@ test("ver y cerrar los dispositivos con mi cuenta abierta", async ({ page, cuent
   // El último en entrar va primero.
   await page.getByRole("button", { name: "Cerrar Otro dispositivo" }).first().click();
   await expect(lista).toHaveCount(2);
-  await expect(page.getByText("Listo. Ahí se cierra tu cuenta")).toBeVisible();
+  await expect(page.getByText("Listo. Ahí ya no se puede usar tu cuenta.")).toBeVisible();
   expect(await dos()).toBe(false);
   expect(await uno()).toBe(true);
 

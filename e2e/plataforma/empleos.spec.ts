@@ -5,9 +5,6 @@ import { expect, test } from "../apoyo/prueba";
 // Parte C: páginas públicas de empleos (RF-94, D-161). Usa las vacantes de la semilla.
 
 test("de un sector a un municipio y a crear la cuenta, sin entrar", async ({ page }) => {
-  const total = await vacantesSinCuenta("salud");
-  expect(total, "la semilla trae vacantes de salud").toBeGreaterThan(0);
-
   await page.goto("/empleos");
   await expect(page).toHaveTitle(/^Empleos en CDMX y Estado de México/);
   expect(await problemasDeAccesibilidad(page)).toEqual([]);
@@ -15,9 +12,16 @@ test("de un sector a un municipio y a crear la cuenta, sin entrar", async ({ pag
   await page.getByRole("link", { name: /^Ver \d+ vacantes? de salud$/ }).click();
 
   await expect(page).toHaveURL("/empleos/salud");
-  await expect(page.getByText(new RegExp(`^Hoy hay ${total} vacantes?\\.`))).toBeVisible();
   const lista = page.getByRole("region", { name: "Vacantes" }).getByRole("listitem");
-  await expect(lista).toHaveCount(Math.min(total, 100));
+  // Otras pruebas publican y borran vacantes al mismo tiempo: se cuenta otra vez hasta que coincida.
+  await expect(async () => {
+    const total = await vacantesSinCuenta("salud");
+    expect(total, "la semilla trae vacantes de salud").toBeGreaterThan(0);
+    await page.reload();
+    const hoy = page.getByText(new RegExp(`^Hoy hay ${total} vacantes?\\.`));
+    await expect(hoy).toBeVisible({ timeout: 1_000 });
+    await expect(lista).toHaveCount(Math.min(total, 100), { timeout: 1_000 });
+  }).toPass({ timeout: 25_000 });
   expect(await problemasDeAccesibilidad(page)).toEqual([]);
   await page.screenshot({ path: "resultados/empleos-salud.png", fullPage: true });
 
