@@ -1,10 +1,22 @@
 import { esquemaReporte } from "@inarimex/esquemas";
 import { Aviso, Boton, Campo } from "@inarimex/ui";
 import { data, Form, redirect, useNavigation } from "react-router";
-import { servicioDeReportes } from "../../../server/dominios/plataforma";
-import { datosDeFormulario, NoEncontrado, validar, verificarOrigen } from "../../../server/nucleo";
+import {
+  MAXIMO_EVIDENCIAS,
+  MENSAJES_REPORTES,
+  servicioDeReportes,
+  TAMANO_MAXIMO_EVIDENCIA,
+} from "../../../server/dominios/plataforma";
+import {
+  datosDeFormulario,
+  EntradaInvalida,
+  NoEncontrado,
+  validar,
+  verificarOrigen,
+} from "../../../server/nucleo";
 import { MarcoCuenta } from "../../features/cuenta/MarcoCuenta";
 import { AreaTexto } from "../../features/formularios/AreaTexto";
+import { Fotos } from "../../features/reportes/Fotos";
 import { Motivos } from "../../features/reportes/Motivos";
 import { encabezadosPrivados, idDeRuta } from "../admin/acceso.server";
 import { entrarAMiCuenta, errorDeCuenta, siYaNoHayCuenta } from "../cuenta/acceso.server";
@@ -25,6 +37,23 @@ function queReporta(params: { tipo?: string; id?: string }) {
   return { tipo: tipos[params.tipo], id: idDeRuta(params) };
 }
 
+/** Lee el formulario, pero corta antes si anuncia pesar más de lo que se acepta. */
+async function leerFormulario(request: Request) {
+  const largo = Number(request.headers.get("Content-Length") ?? "0");
+  if (largo > MAXIMO_EVIDENCIAS * TAMANO_MAXIMO_EVIDENCIA + 64 * 1024) {
+    throw new EntradaInvalida({ fotos: MENSAJES_REPORTES.peso });
+  }
+  const formulario = await request.formData();
+  const elegidas = formulario
+    .getAll("fotos")
+    .filter((f): f is File => f instanceof File && f.size > 0);
+  if (elegidas.some((f) => f.size > TAMANO_MAXIMO_EVIDENCIA)) {
+    throw new EntradaInvalida({ fotos: MENSAJES_REPORTES.peso });
+  }
+  const fotos = await Promise.all(elegidas.map(async (f) => new Uint8Array(await f.arrayBuffer())));
+  return { datos: validar(esquemaReporte, datosDeFormulario(formulario)), fotos };
+}
+
 /** 404 con la cookie renovada. */
 const noExiste = (encabezados: Headers) => data(null, { status: 404, headers: encabezados });
 
@@ -35,7 +64,8 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
     const { tipo, id } = queReporta(params);
     const opciones = await servicioDeReportes(sesion, env).opciones(tipo, id);
     const rol = sesion.rol === "empresa" ? ("empresa" as const) : ("candidato" as const);
-    return data({ rol, ...opciones }, { headers: encabezados });
+    const sinFotos = new URL(request.url).searchParams.has("sin-fotos");
+    return data({ rol, sinFotos, ...opciones }, { headers: encabezados });
   } catch (error) {
     siYaNoHayCuenta(error, request);
     if (error instanceof NoEncontrado) throw noExiste(encabezados);
@@ -46,17 +76,19 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
 export async function action({ request, context, params }: Route.ActionArgs) {
   const env = context.cloudflare.env;
   const { sesion, encabezados } = await entrarAMiCuenta(request, env);
+  let destino = new URL(request.url).pathname;
   try {
     verificarOrigen(request);
     const { tipo, id } = queReporta(params);
-    const datos = validar(esquemaReporte, datosDeFormulario(await request.formData()));
-    await servicioDeReportes(sesion, env).reportar(tipo, id, datos);
+    const { datos, fotos } = await leerFormulario(request);
+    const r = await servicioDeReportes(sesion, env).reportar(tipo, id, datos, fotos);
+    if (!r.fotosGuardadas) destino += "?sin-fotos";
   } catch (error) {
     if (error instanceof NoEncontrado) throw noExiste(encabezados);
     return errorDeCuenta(error, request, encabezados);
   }
   // La misma página: como ya hay un reporte abierto, dice que lo recibimos.
-  return redirect(new URL(request.url).pathname, { headers: encabezados });
+  return redirect(destino, { headers: encabezados });
 }
 
 function Ayuda() {
@@ -76,7 +108,7 @@ function Ayuda() {
 }
 
 export default function Reportar({ loaderData, actionData }: Route.ComponentProps) {
-  const { rol, titulo, empresa, persona, yaReportado, motivos } = loaderData;
+  const { rol, sinFotos, titulo, empresa, persona, yaReportado, motivos } = loaderData;
   const enviando = useNavigation().state !== "idle";
   const deCandidato = rol === "candidato";
 
@@ -86,6 +118,11 @@ export default function Reportar({ loaderData, actionData }: Route.ComponentProp
         <p className="text-lg text-ink-soft">
           {`Lo va a revisar una persona de InariMex. ${deCandidato ? "A la empresa" : "Al candidato"} no le decimos quién lo hizo.`}
         </p>
+        {sinFotos && (
+          <Aviso tono="info">
+            No pudimos guardar tus fotos. No te preocupes: tu reporte sí llegó y lo vamos a revisar.
+          </Aviso>
+        )}
         {deCandidato && <Ayuda />}
       </MarcoCuenta>
     );
@@ -103,7 +140,7 @@ export default function Reportar({ loaderData, actionData }: Route.ComponentProp
         </p>
         {deCandidato && <Ayuda />}
       </div>
-      <Form method="post" noValidate className="flex flex-col gap-6">
+      <Form method="post" encType="multipart/form-data" noValidate className="flex flex-col gap-6">
         {actionData?.error && Object.keys(campos).every((c) => c === "formulario") && (
           <Aviso tono="error">{actionData.error}</Aviso>
         )}
@@ -122,6 +159,7 @@ export default function Reportar({ loaderData, actionData }: Route.ComponentProp
           type="date"
           error={campos.ocurrio}
         />
+        <Fotos error={campos.fotos} />
         <Boton type="submit" anchoCompleto cargando={enviando}>
           Enviar reporte
         </Boton>

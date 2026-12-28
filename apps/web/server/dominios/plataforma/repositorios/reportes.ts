@@ -47,6 +47,9 @@ export type ReporteResumido = {
   fecha: string;
 };
 
+/** Foto o captura que mandó quien reporta. */
+export type TipoEvidencia = "image/jpeg" | "image/png" | "image/webp";
+
 type Parte = { id: string; nombre: string | null; seguridad: EstadoSeguridad };
 export type Reporte = {
   id: string;
@@ -79,6 +82,7 @@ export type Reporte = {
   }[];
 };
 
+const EVIDENCIAS = "evidencias";
 const MAXIMO_EN_COLA = 100;
 const MAXIMO_HISTORIAL = 50;
 
@@ -122,8 +126,8 @@ export function crearRepositorioReportes(
       };
     },
 
-    async reportar(tipo: TipoReporte, id: string, datos: DatosReporte): Promise<void> {
-      const { error } = await cliente.rpc("reportar", {
+    async reportar(tipo: TipoReporte, id: string, datos: DatosReporte): Promise<string> {
+      const { data, error } = await cliente.rpc("reportar", {
         p_tipo: tipo,
         p_id: id,
         p_motivo: datos.motivo,
@@ -131,6 +135,36 @@ export function crearRepositorioReportes(
         p_ocurrio: datos.ocurrio ?? null,
       });
       if (error) fallo("reportar", error);
+      return data;
+    },
+
+    /** Solo la acepta de quien hizo el reporte, en su primera hora. Nunca reemplaza otra. */
+    async guardarEvidencia(id: string, bytes: Uint8Array, tipo: TipoEvidencia): Promise<void> {
+      const { error } = await cliente.storage
+        .from(EVIDENCIAS)
+        .upload(`${id}/${crypto.randomUUID()}`, bytes, { contentType: tipo, upsert: false });
+      if (error) fallo("guardar_evidencia");
+    },
+
+    /** Los nombres de sus archivos, del primero al último. */
+    async evidencias(id: string): Promise<string[]> {
+      const { data, error } = await cliente.storage
+        .from(EVIDENCIAS)
+        .list(id, { sortBy: { column: "created_at", order: "asc" } });
+      if (error) fallo("evidencias");
+      return (data ?? []).map((a) => a.name);
+    },
+
+    async leerEvidencia(id: string, archivo: string) {
+      const { data, error } = await cliente.storage.from(EVIDENCIAS).download(`${id}/${archivo}`);
+      if (error || !data) return null;
+      return { bytes: await data.arrayBuffer(), tipoMime: data.type };
+    },
+
+    /** Deja en la bitácora quién la abrió. */
+    async evidenciaAbierta(id: string): Promise<void> {
+      const { error } = await cliente.rpc("evidencia_abierta", { p_reporte_id: id });
+      if (error) fallo("evidencia_abierta", error);
     },
 
     /** Los de peligro primero y, dentro de cada nivel, el que lleva más tiempo esperando. */

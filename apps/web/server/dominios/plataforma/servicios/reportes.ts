@@ -1,6 +1,6 @@
 import type { DatosPausa, DatosReporte, DatosResolverReporte } from "@inarimex/esquemas";
 import { EntradaInvalida, NoEncontrado } from "../../../nucleo";
-import type { RepositorioReportes, TipoReporte } from "../repositorios/reportes";
+import type { RepositorioReportes, TipoEvidencia, TipoReporte } from "../repositorios/reportes";
 import { ResolucionRechazada } from "../repositorios/verificacion";
 
 export const MENSAJES_REPORTES = {
@@ -11,7 +11,25 @@ export const MENSAJES_REPORTES = {
   corregido: "Alguien ya cambió el resultado. Revisa cómo quedó.",
   respuesta: "Alguien ya la marcó como leída.",
   seguridad: "Alguien ya lo cambió. Revisa cómo está antes de decidir.",
+  cuantas: "Puedes mandar hasta 3 fotos",
+  peso: "Una de tus fotos pesa más de 10 MB. Elige una más ligera.",
+  formato: "Una de tus fotos no la pudimos leer. Mándalas en JPG o PNG.",
 } as const;
+
+export const MAXIMO_EVIDENCIAS = 3;
+export const TAMANO_MAXIMO_EVIDENCIA = 10 * 1024 * 1024;
+
+/** Por sus primeros bytes, no por lo que diga el navegador. */
+function tipoDeEvidencia(bytes: Uint8Array): TipoEvidencia {
+  if (bytes.length > TAMANO_MAXIMO_EVIDENCIA) {
+    throw new EntradaInvalida({ fotos: MENSAJES_REPORTES.peso });
+  }
+  const inicio = String.fromCharCode(...bytes.subarray(0, 12));
+  if (inicio.startsWith("\xff\xd8\xff")) return "image/jpeg";
+  if (inicio.startsWith("\x89PNG\r\n\x1a\n")) return "image/png";
+  if (inicio.startsWith("RIFF") && inicio.endsWith("WEBP")) return "image/webp";
+  throw new EntradaInvalida({ fotos: MENSAJES_REPORTES.formato });
+}
 
 /** Convierte la regla que falló en la base en lo que lee la persona. */
 async function conMensajes<T>(
@@ -35,9 +53,20 @@ export function crearServicioReportes(repo: RepositorioReportes) {
       return opciones;
     },
 
-    async reportar(tipo: TipoReporte, id: string, datos: DatosReporte): Promise<void> {
+    /** Dice si se guardaron todas las fotos. El reporte se queda aunque alguna falle. */
+    async reportar(
+      tipo: TipoReporte,
+      id: string,
+      datos: DatosReporte,
+      fotos: Uint8Array[] = [],
+    ): Promise<{ fotosGuardadas: boolean }> {
+      if (fotos.length > MAXIMO_EVIDENCIAS) {
+        throw new EntradaInvalida({ fotos: MENSAJES_REPORTES.cuantas });
+      }
+      const revisadas = fotos.map((bytes) => ({ bytes, tipo: tipoDeEvidencia(bytes) }));
+      let reporte: string;
       try {
-        await conMensajes(() => repo.reportar(tipo, id, datos), {
+        reporte = await conMensajes(() => repo.reportar(tipo, id, datos), {
           no_reportable: () => new NoEncontrado(),
           motivo_invalido: () => new EntradaInvalida({ motivo: MENSAJES_REPORTES.motivo }),
           fecha_futura: () => new EntradaInvalida({ ocurrio: MENSAJES_REPORTES.futura }),
@@ -45,9 +74,34 @@ export function crearServicioReportes(repo: RepositorioReportes) {
         });
       } catch (error) {
         // Tocó dos veces el botón: el primero sí llegó.
-        if (error instanceof ResolucionRechazada && error.pista === "ya_reportado") return;
+        if (error instanceof ResolucionRechazada && error.pista === "ya_reportado") {
+          return { fotosGuardadas: true };
+        }
         throw error;
       }
+      try {
+        // Una por una: la base cuenta las que ya hay.
+        for (const { bytes, tipo } of revisadas) await repo.guardarEvidencia(reporte, bytes, tipo);
+        return { fotosGuardadas: true };
+      } catch {
+        return { fotosGuardadas: false };
+      }
+    },
+
+    /** Null si no se pudieron cargar: el reporte se revisa igual. */
+    async evidencias(id: string): Promise<string[] | null> {
+      try {
+        return await repo.evidencias(id);
+      } catch {
+        return null;
+      }
+    },
+
+    async evidencia(id: string, archivo: string) {
+      const foto = await repo.leerEvidencia(id, archivo);
+      if (!foto) throw new NoEncontrado();
+      await repo.evidenciaAbierta(id);
+      return foto;
     },
 
     /** Reportes sin cerrar y respuestas de empresas sin leer. */

@@ -74,4 +74,14 @@ describe("/reportar", () => {
       init: { status: 400 },
     });
   });
+
+  it("corta lo que anuncia pesar de más, antes de leerlo", async () => {
+    const args = await argumentos({ rol: "candidato", cuerpo });
+    args.request.headers.set("Content-Length", String(50 * 1024 * 1024));
+    expect(await action(args)).toMatchObject({
+      data: { campos: { fotos: expect.any(String) } },
+      init: { status: 400 },
+    });
+    expect(args.request.bodyUsed).toBe(false);
+  });
 });
