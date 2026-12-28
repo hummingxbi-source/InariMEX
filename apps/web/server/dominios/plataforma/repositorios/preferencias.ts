@@ -1,19 +1,15 @@
-import type { FrecuenciaAvisos } from "@inarimex/esquemas";
+import type { CategoriaAvisos, FrecuenciaAvisos } from "@inarimex/esquemas";
 import { NoAutenticado, Prohibido, type Sesion } from "../../../nucleo";
 import { clienteDeUsuario } from "../../../nucleo/supabase/usuario";
 
-/**
- * `postulaciones`: cambios en las mías (candidato). `postulantes`: quién llegó (empresa).
- * `administracion`: qué hay por revisar en el panel.
- */
 export type Preferencia = {
-  categoria: "postulaciones" | "postulantes" | "administracion";
+  categoria: CategoriaAvisos;
   frecuencia: FrecuenciaAvisos;
 };
 
 export type RepositorioPreferencias = {
-  /** `null` si a la cuenta no le toca ninguna. */
-  mia(): Promise<Preferencia | null>;
+  /** Las que le tocan a la cuenta. Vacía si ya no existe o le falta el segundo factor. */
+  mias(): Promise<Preferencia[]>;
   guardar(preferencia: Preferencia): Promise<void>;
 };
 
@@ -26,10 +22,10 @@ export function crearRepositorioPreferencias(sesion: Sesion, env: object): Repos
     throw new Error(`Falló ${funcion}: ${error.code}`);
   }
   return {
-    async mia() {
+    async mias() {
       const { data, error } = await cliente.rpc("mis_preferencias_avisos");
       revisar("mis_preferencias_avisos", error);
-      return (data as Preferencia[] | null)?.[0] ?? null;
+      return (data as Preferencia[] | null) ?? [];
     },
     async guardar({ categoria, frecuencia }) {
       const { error } = await cliente.rpc("guardar_preferencia_avisos", {

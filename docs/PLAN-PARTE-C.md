@@ -8,10 +8,14 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 
 | # | Módulo | Rama | Decisión | Migración | pgTAP | Estado |
 |---|---|---|---|---|---|---|
-| 1 | Bandeja de headhunting (RF-71, NT-18, NT-19) | `c/bandeja-headhunting` | D-154 | `20261227210000` | `88` | **Hecho**, commit local |
-| 2 | Terna de headhunting (RF-72) | `c/terna-headhunting` | D-155 | `20261227220000` | `89` | **Hecho**, commit local |
-| 3 | Recordar lo que se atrasa en el panel (NT-19, RN-20) | `c/recordar-atrasos` | D-156 | `20261227230000` | `90` | **Hecho**, commit local |
-| 4 | Ensayo con 50,000 perfiles (RNF-13) | `c/ensayo-de-busqueda` | D-157 | Ninguna, salvo que salga un índice | — | **Hecho**, commit local |
+| 1 | Bandeja de headhunting (RF-71, NT-18, NT-19) | `c/bandeja-headhunting` | D-154 | `20261227210000` | `88` | **Hecho**, [#122](https://github.com/hummingxbi-source/InariMEX/pull/122) |
+| 2 | Terna de headhunting (RF-72) | `c/terna-headhunting` | D-155 | `20261227220000` | `89` | **Hecho**, [#123](https://github.com/hummingxbi-source/InariMEX/pull/123) |
+| 3 | Recordar lo que se atrasa en el panel (NT-19, RN-20) | `c/recordar-atrasos` | D-156 | `20261227230000` | `90` | **Hecho**, [#124](https://github.com/hummingxbi-source/InariMEX/pull/124) |
+| 4 | Ensayo con 50,000 perfiles (RNF-13) | `c/ensayo-de-busqueda` | D-157 | Ninguna, salvo que salga un índice | — | **Hecho**, [#125](https://github.com/hummingxbi-source/InariMEX/pull/125) |
+| 5 | Correo de invitación a postularse (NT-08, RF-62) | `c/aviso-de-invitacion` | D-158 | `20261228100000` | `91` | **Hecho**, commit local |
+| 6 | Resumen diario de vacantes para ti (NT-07, RN-09) | `c/resumen-de-vacantes` | D-159 | `20261228110000` | `92` | Pendiente |
+| 7 | La prueba gratis está por terminar (NT-13, RN-08) | `c/fin-de-la-prueba` | D-160 | `20261228120000` | `93` | Pendiente |
+| 8 | Páginas públicas de empleos por sector y zona (RF-94) | `c/empleos-publicos` | D-161 | Ninguna, salvo que haga falta | — | Pendiente |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
 
@@ -20,6 +24,13 @@ Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abie
 - **Headhunting va primero:** es obligatorio (RF-71). La empresa ya puede pedirlo en `/empresa/headhunting` y contestar una terna, pero en el panel nadie ve la solicitud y no llega ningún aviso.
 - **Atrasos:** el correo de pendientes avisa una vez, cuando algo llega. Si nadie lo atiende, no se vuelve a avisar, y a la empresa se le prometió respuesta en 1 día hábil.
 - **Ensayo:** RNF-13 pide una búsqueda de menos de 800 ms con 50,000 perfiles, y no se ha medido.
+
+Los módulos 5 a 8 (elegidos el 27 de diciembre):
+
+- **Correo de invitación:** lo pidió Emmanuel (D-139). Una invitación vence a los 14 días y hoy la persona solo la ve si abre la app.
+- **Resumen de vacantes:** en "Vacantes cerca de ti" ya decimos "te aviso por correo en cuanto salga una que te quede", y no hay nada que lo mande.
+- **Fin de la prueba:** la prueba termina sin avisarle a la empresa.
+- **Páginas públicas:** son obligatorias (RF-94) y los buscadores tardan semanas en registrarlas. Conviene que existan antes del 11 de febrero.
 
 ### Lo que no entra, y a quién espera
 
@@ -128,9 +139,76 @@ Pasos:
 
 **Resultado:** buscar por palabra no cumple (hasta 6.1 s). Se pidió el arreglo a A y B, ya medido (66 ms).
 
-## 8. Lo que sigue
+## 8. Módulo 5 · Correo de invitación a postularse
 
-- [ ] Subir las 4 ramas y abrir sus PR, cuando Curiel lo diga
+**Resultado:** cuando una empresa invita a alguien, le llega un correo y un aviso en la campana, y puede apagar esos correos sin perder los de sus postulaciones.
+
+- **De quién es:** la tabla `invitaciones` es de B y no cambia. El aviso sale de un disparador de C, igual que en `invitaciones_equipo`. Las pantallas de A y B no se tocan.
+- **Categoría nueva, `vacantes`:** el candidato pasa a tener dos preguntas en `/avisos/preferencias`: sus postulaciones y las vacantes para él. El módulo 6 usa la misma.
+- **Campana:** la invitación siempre aparece; el correo respeta lo que eligió.
+- **Al contestar o borrarse la invitación:** el correo que no ha salido se cancela.
+- **No se dice** el contacto del candidato ni que "ya tiene el trabajo".
+
+Pasos:
+
+- [x] Migración y pgTAP `91` (aviso, apagado, cancelado, categorías por rol, baja de un clic solo de esa categoría)
+- [x] Correo, preferencias con dos categorías y sus pruebas
+- [x] En vivo: la empresa invita y el candidato lo ve en la campana y en la cola de correos
+- [x] Contestar el pedido de Emmanuel, nota D-158 y commit
+
+## 9. Módulo 6 · Resumen diario de vacantes para ti
+
+**Resultado:** a las 8:00 (centro de México), cada candidato recibe un solo correo con hasta 5 vacantes nuevas que coinciden con él. Si no hay ninguna, no se manda nada.
+
+- **Cuáles:** publicadas desde su último resumen, de su sector, visibles para candidatos y con la coincidencia mínima de "Vacantes para ti" (40 %, D-131). Sin las que ya se postuló o a las que ya lo invitaron. Primero las que más coinciden.
+- **Distancia:** RN-09 habla de radio de traslado. Todavía no hay distancia real (RF-108), así que cuenta el municipio, que ya va dentro de la coincidencia. Se dice como límite.
+- **Con muchas personas:** se procesa por partes, para no pasar del tiempo máximo de una consulta. Se mide con miles de perfiles dentro de una transacción que se deshace.
+- **Dónde corre:** en la tarea diaria de vacantes que ya existe (7:00); el correo queda programado para las 8:00.
+- **Fuera:** "avisos inmediatos" de RN-09. Se agrega si alguien lo pide.
+
+Pasos:
+
+- [ ] Migración y pgTAP `92` (una vez al día, tope de 5, apagado, suspendido, sin coincidencia, ya postulado)
+- [ ] Correo, tarea y sus pruebas
+- [ ] Medir con miles de perfiles
+- [ ] En vivo: la tarea deja un solo correo en la cola
+- [ ] Nota D-159 y commit
+
+## 10. Módulo 7 · La prueba gratis está por terminar
+
+**Resultado:** el dueño recibe un correo 3 días antes de que termine su prueba y otro el último día.
+
+- **Qué dice:** la fecha, qué pasa al terminar (**solo lo que la base hace hoy**) y el botón "Elegir plan" a `/empresa/plan`.
+- **Una vez cada uno**, aunque la tarea corra dos veces o se salte un día.
+- **No se manda** si ya tiene plan o si está suspendida.
+- **Fuera:** renovación y pago rechazado (NT-14, NT-39): esperan la pasarela.
+
+Pasos:
+
+- [ ] Ver qué pasa hoy en la base al terminar la prueba y escribir el correo con eso
+- [ ] Migración y pgTAP `93`
+- [ ] Correo, tarea y sus pruebas
+- [ ] En vivo, nota D-160 y commit
+
+## 11. Módulo 8 · Páginas públicas de empleos
+
+**Resultado:** cualquiera, y los buscadores, pueden abrir `/empleos`, `/empleos/salud` y `/empleos/salud/metepec` sin cuenta y ver las vacantes reales.
+
+- **Datos:** los mismos que "Vacantes cerca de ti" (D-111): sin ids, sin dirección y solo lo que vería un candidato. Mismo límite por conexión.
+- **Municipios:** solo los que tienen vacantes. Uno sin vacantes responde 404, para no llenar los buscadores de páginas vacías.
+- **Buscadores:** título y descripción por página, dirección única, `/sitemap.xml` y `/robots.txt`. Fuera de producción, `robots.txt` no deja registrar nada.
+- **Fuera:** página pública de una vacante (es de A), Preguntas frecuentes, y Contacto (P-10, Luis).
+
+Pasos:
+
+- [ ] Servicio, rutas, pantallas y sus pruebas
+- [ ] Accesibilidad y peso en celular y escritorio
+- [ ] En vivo sin cuenta, nota D-161 y commit
+
+## 12. Lo que sigue
+
+- [x] Subir las ramas de los módulos 1 a 4 y abrir sus PR
+- [ ] Subir las ramas de los módulos 5 a 8 y abrir sus PR, cuando Curiel lo diga
 - [ ] Con el visto bueno de Juan Pablo: que `/empresa/headhunting` guarde solicitudes (sin eso, los módulos 1 y 2 no reciben nada)
 - [ ] Con el visto bueno de Emmanuel y Juan Pablo: `texto_busqueda` (D-157)
-- [ ] Elegir los módulos siguientes y anotarlos aquí antes de empezar
+- [ ] Elegir los módulos siguientes y anotarlos aquí antes de empezar. Vistos y sin empezar: medir la respuesta del servidor (RNF-12), lista de seguridad firmada (RNF-30), respaldo de archivos y ruta a AWS (RNF-24), accesibilidad en más pantallas (RNF-06)

@@ -88,7 +88,7 @@ describe("/admin", () => {
     expect(await destinoDe(cargarInicio(args))).toBe(destino);
     const cambio = await argumentos("/admin", {
       ...(quien ? { quien } : {}),
-      cuerpo: { frecuencia: "nunca" },
+      cuerpo: { administracion: "nunca" },
     });
     expect(await destinoDe(accionInicio(cambio))).toBe(destino);
   });
@@ -97,7 +97,7 @@ describe("/admin", () => {
     ["otro sitio", "https://malo.test", 403],
     ["una opción inventada", ORIGEN, 400],
   ])("no cambia el correo de avisos con %s", async (_caso, origen, estado) => {
-    const cuerpo = { frecuencia: "a veces" };
+    const cuerpo = { administracion: "a veces" };
     const args = await argumentos("/admin", {
       quien: { rol: "admin", aal: "aal2" },
       cuerpo,

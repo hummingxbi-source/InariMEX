@@ -299,15 +299,26 @@ export type DatosModeracion = z.output<typeof esquemaModeracion>;
 export type DatosResolucion = z.output<typeof esquemaResolucion>;
 export type DatosLlamada = z.output<typeof esquemaLlamada>;
 
-/** Qué tan seguido quiere los correos que se pueden apagar (RF-62). */
-export const esquemaPreferenciaAvisos = z.object({
-  frecuencia: z.enum(["siempre", "diario", "nunca"], { error: "Elige una opción" }),
+const frecuenciaAvisos = z.enum(["siempre", "diario", "nunca"], { error: "Elige una opción" });
+
+/** Qué tan seguido quiere los correos que se pueden apagar (RF-62), por categoría. */
+export const esquemaPreferenciasAvisos = z.object({
+  /** Candidato: cambios en las suyas. */
+  postulaciones: frecuenciaAvisos.optional(),
+  /** Candidato: vacantes para él. */
+  vacantes: frecuenciaAvisos.optional(),
+  /** Empresa: quién llegó. */
+  postulantes: frecuenciaAvisos.optional(),
+  /** Administrador: qué hay por revisar. */
+  administracion: frecuenciaAvisos.optional(),
 });
 
 /** Llave del enlace "Dejar de recibir estos correos". */
 export const esquemaLlaveDeBaja = z.uuid();
 
-export type FrecuenciaAvisos = z.output<typeof esquemaPreferenciaAvisos>["frecuencia"];
+export type FrecuenciaAvisos = z.output<typeof frecuenciaAvisos>;
+export type PreferenciasAvisos = z.output<typeof esquemaPreferenciasAvisos>;
+export type CategoriaAvisos = keyof PreferenciasAvisos;
 
 /** RF-61: hasta qué aviso ya se vio (la fecha del más reciente en pantalla). */
 export const esquemaAvisosVistos = z.object({

@@ -32,7 +32,7 @@ async function argumentos({
     request: new Request(`${ORIGEN}/avisos`, {
       method: origen ? "POST" : "GET",
       headers: encabezados,
-      ...(origen ? { body: new URLSearchParams({ frecuencia: "a veces" }) } : {}),
+      ...(origen ? { body: new URLSearchParams({ vacantes: "a veces" }) } : {}),
     }),
     params: { llave },
     context: { cloudflare: { env: entornoDePrueba } },

@@ -1,4 +1,4 @@
-import { esquemaPreferenciaAvisos } from "@inarimex/esquemas";
+import { esquemaPreferenciasAvisos } from "@inarimex/esquemas";
 import { Aviso, Boton, Campo, clasesBoton, Tarjeta } from "@inarimex/ui";
 import { data, Form, Link, useNavigation } from "react-router";
 import {
@@ -47,13 +47,13 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     const servicio = servicioDeVerificaciones(sesion, env);
     const busqueda = new URL(request.url).searchParams;
     const buscado = busqueda.get("buscar");
-    const [cola, moderacion, reportes, headhunting, encontradas, preferencia] = await Promise.all([
+    const [cola, moderacion, reportes, headhunting, encontradas, preferencias] = await Promise.all([
       servicio.cola(),
       servicioDeModeracion(sesion, env).cola(),
       servicioDeReportes(sesion, env).cola(),
       servicioDeHeadhunting(sesion, env).cola(),
       servicio.buscar(buscado),
-      servicioDePreferencias(sesion, env).mia(),
+      servicioDePreferencias(sesion, env).mias(),
     ]);
     return data(
       {
@@ -81,7 +81,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         hecho: HECHO[busqueda.get("hecho") ?? ""] ?? null,
         buscado: buscado ?? "",
         encontradas,
-        conCorreo: preferencia.frecuencia !== "nunca",
+        conCorreo: preferencias.every((p) => p.frecuencia !== "nunca"),
         ahora: Date.now(),
       },
       { headers: encabezados },
@@ -99,11 +99,11 @@ export async function action({ request, context }: Route.ActionArgs) {
     verificarOrigen(request);
     const acceso = await entrarComoAdmin(request, env);
     encabezados = acceso.encabezados;
-    const { frecuencia } = validar(
-      esquemaPreferenciaAvisos,
+    const elegidas = validar(
+      esquemaPreferenciasAvisos,
       datosDeFormulario(await request.formData()),
     );
-    await servicioDePreferencias(acceso.sesion, env).guardar(frecuencia);
+    await servicioDePreferencias(acceso.sesion, env).guardar(elegidas);
     return data({ error: null }, { headers: encabezados });
   } catch (error) {
     return errorConEncabezados(error, encabezados);
@@ -355,11 +355,11 @@ export default function ColaDeVerificacion({ loaderData, actionData }: Route.Com
         </p>
         {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
         <Form method="post">
-          <input type="hidden" name="frecuencia" value={conCorreo ? "nunca" : "siempre"} />
+          <input type="hidden" name="administracion" value={conCorreo ? "nunca" : "siempre"} />
           <Boton
             type="submit"
             variante="contorno"
-            cargando={navegacion.formData?.has("frecuencia") ?? false}
+            cargando={navegacion.formData?.has("administracion") ?? false}
           >
             {conCorreo ? "Dejar de recibirlos" : "Volver a recibirlos"}
           </Boton>

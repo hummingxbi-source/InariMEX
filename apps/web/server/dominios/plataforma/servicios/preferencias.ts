@@ -1,23 +1,26 @@
-import type { FrecuenciaAvisos } from "@inarimex/esquemas";
+import type { PreferenciasAvisos } from "@inarimex/esquemas";
 import { EntradaInvalida, NoAutenticado } from "../../../nucleo";
 import type { Preferencia, RepositorioPreferencias } from "../repositorios/preferencias";
 
 export function crearServicioPreferencias(repo: RepositorioPreferencias) {
-  /** Sin preferencia, la cuenta de esa sesión ya no existe. */
-  async function mia(): Promise<Preferencia> {
-    const preferencia = await repo.mia();
-    if (!preferencia) throw new NoAutenticado();
-    return preferencia;
+  /** Sin preferencias, la cuenta de esa sesión ya no existe. */
+  async function mias(): Promise<Preferencia[]> {
+    const preferencias = await repo.mias();
+    if (preferencias.length === 0) throw new NoAutenticado();
+    return preferencias;
   }
   return {
-    mia,
-    /** La categoría sale de la cuenta, nunca del formulario. */
-    async guardar(frecuencia: FrecuenciaAvisos): Promise<void> {
-      const { categoria } = await mia();
-      if (frecuencia === "diario" && categoria !== "postulantes") {
-        throw new EntradaInvalida({ frecuencia: "Elige una de las opciones" });
-      }
-      await repo.guardar({ categoria, frecuencia });
+    mias,
+    /** Solo se guardan las categorías de la cuenta, y tienen que venir todas. */
+    async guardar(elegidas: PreferenciasAvisos): Promise<void> {
+      const nuevas = (await mias()).map(({ categoria }) => {
+        const frecuencia = elegidas[categoria];
+        if (!frecuencia || (frecuencia === "diario" && categoria !== "postulantes")) {
+          throw new EntradaInvalida({ [categoria]: "Elige una de las opciones" });
+        }
+        return { categoria, frecuencia };
+      });
+      for (const nueva of nuevas) await repo.guardar(nueva);
     },
   };
 }

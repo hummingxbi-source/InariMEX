@@ -272,6 +272,24 @@ describe("armarCorreo", () => {
   });
 });
 
+it("invita a postularse sin prometer el trabajo y con la fecha de México", () => {
+  const datos = {
+    vacante: "f2000000-0000-4000-8000-000000000001",
+    titulo: "Enfermera general",
+    empresa: "Hospital Jardín",
+    municipio: "Metepec",
+    vence_en: "2027-01-11T03:00:00+00:00",
+  };
+  const c = armar("invitacion_vacante", datos);
+  expect(c.asunto).toBe("Hospital Jardín te invita a postularte a Enfermera general");
+  expect(c.texto).toContain("en Metepec.");
+  expect(c.texto).toContain("Tienes hasta el 10 de enero.");
+  expect(c.texto).toContain(`${URL_APP}/candidato/vacantes/${datos.vacante}`);
+  expect(armar("invitacion_vacante", { ...datos, municipio: null }).texto).toContain(
+    "te invita a postularte a Enfermera general.",
+  );
+});
+
 it("avisa de un dispositivo nuevo con la hora de México", () => {
   const c = armar("acceso_nuevo", {
     dispositivo: "Chrome en Android",
