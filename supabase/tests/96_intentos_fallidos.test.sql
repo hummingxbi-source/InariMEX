@@ -4,6 +4,7 @@ begin;
 \ir _organizacion.psql
 select plan(16);
 delete from public.errores_app where true;
+update public.tareas_programadas set ultima_vez = now(), avisado_en = null;
 delete from public.correo_outbox where true;
 delete from public.intentos_fallidos where true;
 delete from public.config where clave like 'seguridad.%';

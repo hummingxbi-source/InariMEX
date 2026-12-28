@@ -25,6 +25,8 @@ export type Salud = {
     ultima_vez: string;
   }[];
   errores_servidor: { ruta: string; texto: string; cuantos: number; ultima_vez: string }[];
+  /** `ultima_vez`: cuándo terminó bien. */
+  tareas: { nombre: string; ultima_vez: string; atrasada: boolean }[];
   /** Intentos de entrar que fallaron: en 24 horas y en 7 días. */
   intentos: { tipo: IntentoFallido; dia: number; semana: number }[];
   correos: {
@@ -68,6 +70,22 @@ export async function anotarErrorDelServidor(env: object, donde: string, texto: 
 export async function anotarIntentoFallido(env: object, tipo: IntentoFallido) {
   const r = await clienteDeServicio(env).rpc("anotar_intento_fallido", { p_tipo: tipo });
   if (r.error) throw new Error(`Falló anotar_intento_fallido: ${r.error.code}`);
+}
+
+/** Una tarea programada terminó bien (D-174). Corre sin sesión. REQUIERE APROBACIÓN DE C. */
+export async function anotarTarea(env: object, nombre: string) {
+  const r = await clienteDeServicio(env).rpc("anotar_tarea", { p_nombre: nombre });
+  if (r.error) throw new Error(`Falló anotar_tarea: ${r.error.code}`);
+}
+
+/**
+ * ¿Los correos salen? Lanza si la base no contesta. Lo pregunta un servicio de fuera, sin sesión, y
+ * solo recibe sí o no. REQUIERE APROBACIÓN DE C.
+ */
+export async function correosCorriendo(env: object): Promise<boolean> {
+  const { data, error } = await clienteDeServicio(env).rpc("correos_corriendo");
+  if (error) throw new Error(`Falló correos_corriendo: ${error.code}`);
+  return data === true;
 }
 
 /** Con el token del administrador: la base exige su segundo factor. */

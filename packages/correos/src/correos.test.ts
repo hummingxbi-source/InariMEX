@@ -145,6 +145,14 @@ describe("armarCorreo", () => {
     expect(c.texto).toContain(`${URL_APP}/admin/salud`);
   });
 
+  it("avisa al administrador que una tarea se detuvo", () => {
+    const c = armar("falla_servidor", { detenidas: ["limpieza"] });
+    expect(c.asunto).toBe("Una tarea automática se detuvo en InariMex");
+    expect(c.texto).toContain("- Borrar los datos vencidos");
+    const dos = armar("falla_servidor", { detenidas: ["correos", "vacantes"] });
+    expect(dos.asunto).toBe("2 tareas automáticas se detuvieron en InariMex");
+  });
+
   it("avisa al administrador de muchos intentos de entrar", () => {
     const de = (tipo: string) => armar("falla_servidor", { intentos: [{ tipo, cuantos: 120 }] });
     const c = de("contrasena");
