@@ -16,6 +16,7 @@ export default [
 
   // Parte C · páginas públicas de empleos y lo que leen los buscadores
   route("empleos/:sector?/:municipio?", "routes/(publico)/empleos.tsx"),
+  route("ayuda", "routes/(publico)/ayuda.tsx"),
   route("sitemap.xml", "routes/(publico)/sitemap.ts"),
   route("robots.txt", "routes/(publico)/robots.ts"),
 

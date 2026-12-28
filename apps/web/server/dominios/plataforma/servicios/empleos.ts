@@ -107,6 +107,7 @@ export function mapaDelSitio(sectores: SectorConEmpleos[], origen: string): stri
     "/vacantes-cerca",
     "/registro",
     "/empleos",
+    "/ayuda",
     ...sectores
       .filter((s) => s.total > 0)
       .flatMap((s) => [
