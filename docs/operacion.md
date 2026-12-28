@@ -214,9 +214,52 @@ Compila la app, llena tu base **local** con 2,000 vacantes y 300 postulantes inv
 | 27 dic 2026 | Local | 29 de 31 pantallas y las 3 escrituras cumplen. **Fallan** la lista con 300 postulantes y las vacantes después de la número 100 (D-163) | Curiel, con Claude |
 | Pendiente | Staging | | |
 
-## 9. Falta antes de lanzar
+## 9. Ensayo de carga
+
+Mucha gente a la vez: unas navegan y otras se postulan (RNF-21). Termina con error si algo falla, si una postulación no se guarda o si pasa del tope: 300 ms al leer y 600 ms al postularse.
+
+**En local**, para probar el ensayo y encontrar errores. Una computadora no dice cuánta gente aguanta la app publicada. Deja la app compilada corriendo en otra terminal:
+
+```powershell
+pnpm --filter @inarimex/web preview --port 5173
+```
+
+```powershell
+pnpm ensayo:carga
+```
+
+**En staging**, antes de lanzar. El ensayo se niega si la app dice que es producción.
+
+1. Avisa al equipo: mientras corre, staging va a estar lento y con vacantes inventadas.
+2. Usa el mismo tamaño de base que va a tener producción. Si no, el resultado no sirve.
+3. Pon `SUPABASE_URL`, `SUPABASE_LLAVE_PUBLICA`, `SUPABASE_LLAVE_SERVICIO` y `SESION_SECRETO` **de staging** como variables de tu terminal. Nunca las escribas en un archivo del repo, y cierra la terminal al terminar.
+4. Corre, con la dirección de staging:
+
+   ```powershell
+   pnpm ensayo:carga --url https://DIRECCION-DE-STAGING --personas 2000 --postulaciones 200 --minutos 5
+   ```
+
+5. Mientras corre, mira en Supabase el procesador y las conexiones de la base: es lo que se llena primero (RNF-23).
+6. Anota el resultado aquí abajo.
+
+Toma en cuenta:
+
+- **Borra lo que creó** al terminar, también con Ctrl + C. Si se cortó de golpe, vuelve a correrlo: empieza borrando lo que quedó.
+- **Correos:** cada postulación manda uno, a una dirección de prueba de Resend. No rebotan, pero gastan la cuota: 1,000 en cinco minutos. Para no gastarla, corre el ensayo sin la llave de Resend en staging.
+- **Espera 5 minutos entre ensayos.** Supabase limita cuántas cuentas entran desde una misma conexión.
+- **En staging no mide la bienvenida ni `/empleos`:** limitan por conexión, y todo el ensayo sale de una. Tampoco mide imágenes ni JavaScript, que entrega Cloudflare sin tocar el servidor.
+- Las 2,000 personas comparten unas 25 cuentas. Con 2,000 cuentas distintas la base trabaja un poco más.
+
+| Fecha | Dónde | Resultado | Quién |
+|---|---|---|---|
+| 28 dic 2026 | Local, 100 personas y 20 postulaciones por minuto | Cumple: cero errores, p95 de 248 ms o menos | Curiel, con Claude |
+| 28 dic 2026 | Local, 600 y 100 | Cero errores y todas guardadas, pero lento: p95 de hasta 10 s. Se llena el servidor local, que es un solo proceso; la base iba a 42% de un núcleo | Curiel, con Claude |
+| Pendiente | Staging, 2,000 y 200 | | |
+
+## 10. Falta antes de lanzar
 
 - [ ] Ensayar en staging la restauración y el regreso de versión, y medir cuánto tardan
+- [ ] Correr el ensayo de carga en staging (sección 9)
 - [ ] Comprobar en staging si regresar de versión cambia los secretos
 - [ ] Decidir dónde vive la copia de los archivos y programarla una vez al día (Luis). Propuesta: un bucket privado de Cloudflare R2, sin guardar versiones viejas
 - [ ] Decidir si se contrata la recuperación a un punto en el tiempo (Luis)
