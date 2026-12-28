@@ -143,7 +143,7 @@ Pide todas las direcciones de la app a mano, como lo haría un atacante: sin cue
 | Sección | Estado | Dónde se comprueba |
 |---|---|---|
 | V16.1 y V16.2 Qué se registra | ✅ | Bitácora `auditoria`, `/admin/salud` y los registros de Cloudflare |
-| V16.3 Eventos de seguridad | 🔶 | Quedan suspensiones, documentos abiertos, dispositivos nuevos y segundo factor. Las contraseñas equivocadas solo quedan en los registros de Supabase |
+| V16.3 Eventos de seguridad | ✅ | Quedan suspensiones, documentos abiertos, dispositivos nuevos y segundo factor. Los intentos de entrar que fallan se cuentan en `/admin/salud`, y si son muchos llega un correo (D-173, pgTAP 96) |
 | V16.4 Cuidar los registros | 🔶 | La bitácora no se puede cambiar (pgTAP 03). Falta una copia fuera (Sentry, Luis) |
 | V16.5 Errores | ✅ | Mensajes sin detalles. `seguridad.spec.ts` y `errores.test.ts` |
 

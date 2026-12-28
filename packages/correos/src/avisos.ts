@@ -629,7 +629,42 @@ const pendientes = z
   });
 
 // RNF-53 · El servidor empezó a fallar (D-151). El texto ya viene sin datos de personas.
-const falla = z
+const INTENTO = {
+  contrasena: "Contraseña equivocada",
+  codigo: "Código del correo equivocado",
+  segundo_factor: "Código de administrador equivocado",
+} as const;
+// Muchos intentos de entrar en una hora (D-173). Solo cantidades.
+const intentos = z
+  .object({
+    intentos: z
+      .array(
+        z.object({
+          tipo: z.enum(["contrasena", "codigo", "segundo_factor"]),
+          cuantos: z.number().int().positive(),
+        }),
+      )
+      .min(1),
+  })
+  .transform(
+    (d): Contenido => ({
+      asunto: "Muchos intentos de entrar a InariMex",
+      titulo: "Alguien puede estar adivinando contraseñas",
+      parrafos: [
+        "En una hora fallaron más intentos de entrar de lo normal. La app ya limita cuántos se pueden hacer.",
+        ...(d.intentos.some((i) => i.tipo === "segundo_factor")
+          ? [
+              "Para llegar al código de administrador hay que saber la contraseña de uno. Si no fueron ustedes, cámbienla.",
+            ]
+          : []),
+        "Del mismo tipo no se vuelve a avisar en 24 horas.",
+      ],
+      lista: enLista(d.intentos, (i) => `${INTENTO[i.tipo]}: ${i.cuantos} en una hora`),
+      boton: { texto: "Ver la salud de la app", ruta: "/admin/salud" },
+      pie: "Te escribimos porque eres administrador de InariMex.",
+    }),
+  );
+const fallas = z
   .object({
     fallas: z
       .array(z.object({ donde: nombre, texto: nombre, cuantos: z.number().int().positive() }))
@@ -1019,7 +1054,7 @@ export const AVISOS = {
   postulantes_nuevos: postulantes,
   seguridad_cambiada: seguridad,
   pendientes_admin: pendientes,
-  falla_servidor: falla,
+  falla_servidor: z.union([fallas, intentos]),
   revision_resuelta: revision,
   cuenta_cambiada: cuenta,
   reporte_resuelto: reporte,

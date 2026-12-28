@@ -54,10 +54,23 @@ const NO_SALIO: Record<string, string> = {
   sin_respuesta: "El servicio de correo no contestó",
 };
 
+const INTENTO = {
+  contrasena: "Contraseña equivocada",
+  codigo: "Código del correo equivocado",
+  segundo_factor: "Código de administrador equivocado",
+};
+
 const visitas = (n: number) => (n === 1 ? "1 visita" : `${conComas(n)} visitas`);
 
 export default function Salud({ loaderData }: Route.ComponentProps) {
-  const { velocidad, lentas, errores, errores_servidor: erroresServidor, correos } = loaderData;
+  const {
+    velocidad,
+    lentas,
+    errores,
+    errores_servidor: erroresServidor,
+    intentos,
+    correos,
+  } = loaderData;
   return (
     <MarcoAdmin
       titulo="Salud de la app"
@@ -113,6 +126,25 @@ export default function Salud({ loaderData }: Route.ComponentProps) {
 
       <Errores titulo="Errores en el servidor" errores={erroresServidor} />
       <Errores titulo="Errores en el navegador" errores={errores} />
+
+      <section className="flex flex-col gap-3">
+        <div>
+          <h2 className="text-xl font-semibold">Intentos de entrar que fallaron</h2>
+          <p className="text-ink-soft">
+            Últimos 7 días. Si hay muchos en una hora, les llega un correo a los administradores.
+          </p>
+        </div>
+        <ul className="flex flex-col divide-y divide-mist border-y border-mist">
+          {intentos.map((i) => (
+            <Renglon
+              key={i.tipo}
+              texto={INTENTO[i.tipo]}
+              cuantos={i.semana}
+              ayuda={i.dia > 0 ? `${conComas(i.dia)} en las últimas 24 horas.` : undefined}
+            />
+          ))}
+        </ul>
+      </section>
 
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold">Correos</h2>
