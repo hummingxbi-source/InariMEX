@@ -2,6 +2,7 @@ import { esquemaPreferenciaAvisos } from "@inarimex/esquemas";
 import { Aviso, Boton, Campo, clasesBoton, Tarjeta } from "@inarimex/ui";
 import { data, Form, Link, useNavigation } from "react-router";
 import {
+  servicioDeHeadhunting,
   servicioDeModeracion,
   servicioDePreferencias,
   servicioDeReportes,
@@ -45,10 +46,11 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     const servicio = servicioDeVerificaciones(sesion, env);
     const busqueda = new URL(request.url).searchParams;
     const buscado = busqueda.get("buscar");
-    const [cola, moderacion, reportes, encontradas, preferencia] = await Promise.all([
+    const [cola, moderacion, reportes, headhunting, encontradas, preferencia] = await Promise.all([
       servicio.cola(),
       servicioDeModeracion(sesion, env).cola(),
       servicioDeReportes(sesion, env).cola(),
+      servicioDeHeadhunting(sesion, env).cola(),
       servicio.buscar(buscado),
       servicioDePreferencias(sesion, env).mia(),
     ]);
@@ -61,6 +63,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
             ruta: `/admin/empresas/${e.empresaId}?revisar=${e.id}`,
           })),
           ...moderacion.map((m) => ({ ...m, ruta: `/admin/revisiones/${m.tipo}/${m.id}` })),
+          ...headhunting.map((h) => ({ ...h, ruta: `/admin/headhunting/${h.id}` })),
           ...reportes.map((r) => ({
             ...r,
             tipo:
@@ -259,6 +262,17 @@ export default function ColaDeVerificacion({ loaderData, actionData }: Route.Com
           <Empresas lista={detenidas} />
         </section>
       )}
+
+      <section className="flex flex-col items-start gap-1">
+        <h2 className="text-xl font-semibold">Headhunting</h2>
+        <p className="text-ink-soft">Los puestos que las empresas nos pidieron buscar.</p>
+        <Link
+          to="/admin/headhunting"
+          className="inline-flex min-h-11 items-center self-start text-sky-600 underline underline-offset-4"
+        >
+          Ver las solicitudes
+        </Link>
+      </section>
 
       <section className="flex flex-col items-start gap-1">
         <h2 className="text-xl font-semibold">Tablero</h2>

@@ -134,6 +134,20 @@ describe("armarCorreo", () => {
     expect(c.texto).toContain(`${URL_APP}/admin/salud`);
   });
 
+  it.each([
+    ["en_busqueda", "Ya estamos buscando: Chef", "Ver mi solicitud"],
+    ["otra_vez", "Seguimos buscando: Chef", "Ver mi solicitud"],
+    ["terna_lista", "Ya tenemos a quién presentarte: Chef", "Ver mi terna"],
+    ["cerrada", "Cerramos tu búsqueda: Chef", "Ver mi solicitud"],
+    ["cancelada", "No pudimos tomar tu búsqueda: Chef", "Ver mi solicitud"],
+  ])("le cuenta a la empresa cómo va su headhunting: %s", (momento, asunto, boton) => {
+    const c = armar("headhunting", { puesto: "Chef", momento, mensaje: "Llámanos" });
+    expect(c.asunto).toBe(asunto);
+    expect(c.texto).toContain(boton);
+    expect(c.texto).toContain("Mensaje de InariMex: Llámanos");
+    expect(c.texto).toContain(`${URL_APP}/empresa/headhunting`);
+  });
+
   it("le cuenta a la empresa cómo quedó un reporte", () => {
     const c = armar("reporte_resuelto", { vacante: "Enfermera", mensaje: "Cuiden el trato" });
     expect(c.asunto).toBe("Revisamos un reporte sobre Enfermera");

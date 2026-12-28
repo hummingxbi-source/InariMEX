@@ -41,6 +41,12 @@ const OBJETO: Record<string, string> = {
   rfc: "un RFC",
   vacante: "la vacante",
 };
+const HEADHUNTING: Record<string, string> = {
+  en_busqueda: "Empezó a buscar para una solicitud de headhunting",
+  terna_lista: "Mandó la terna de una solicitud de headhunting",
+  cerrada: "Cerró una solicitud de headhunting",
+  cancelada: "Canceló una solicitud de headhunting",
+};
 const nombre = (lista: Record<string, string>, valor: unknown) =>
   lista[String(valor)] ?? String(valor).replaceAll("_", " ");
 
@@ -77,6 +83,7 @@ export const ACCIONES: Record<Tema, Record<string, Texto>> = {
         ? "Cambió el resultado de un reporte a: sí pasó"
         : "Cambió el resultado de un reporte a: no procede",
     "reporte.revisar_respuesta": "Leyó lo que contestó la empresa a un reporte",
+    "headhunting.mover": (d) => nombre(HEADHUNTING, d.a),
     "sucursal.cerrar": "Cerró la sucursal",
     "empresa.solicitar_cierre": "Pidió cerrar la empresa",
     "empresa.descartar_registro": "Descartó el registro de la empresa",

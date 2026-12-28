@@ -1,0 +1,127 @@
+# Plan de la parte C (Plataforma y seguridad), desde el 27 de diciembre
+
+**Dueño:** Curiel · **Escrito:** 27 de diciembre de 2026, sobre `c/evidencia-en-reportes` (PR #121).
+
+Es la guía de quien programa la parte C. **Antes de cada sesión, lee la sección 1 (en qué va) y la del módulo que toca.** Al terminar un paso, márcalo aquí en el mismo commit. `AGENTS.md`, `ARQUITECTURA.md` y `DECISIONES.md` mandan sobre este documento.
+
+## 1. En qué va
+
+| # | Módulo | Rama | Decisión | Migración | pgTAP | Estado |
+|---|---|---|---|---|---|---|
+| 1 | Bandeja de headhunting (RF-71, NT-18, NT-19) | `c/bandeja-headhunting` | D-154 | `20261227210000` | `88` | **Hecho**, commit local |
+| 2 | Terna de headhunting (RF-72) | `c/terna-headhunting` | D-155 | `20261227220000` | `89` | **En curso** |
+| 3 | Recordar lo que se atrasa en el panel (NT-19, RN-20) | `c/recordar-atrasos` | D-156 | `20261227230000` | `90` | Pendiente |
+| 4 | Ensayo con 50,000 perfiles (RNF-13) | `c/ensayo-de-busqueda` | D-157 | Ninguna, salvo que salga un índice | — | Pendiente |
+
+Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
+
+## 2. Por qué estos
+
+- **Headhunting va primero:** es obligatorio (RF-71). La empresa ya puede pedirlo en `/empresa/headhunting` y contestar una terna, pero en el panel nadie ve la solicitud y no llega ningún aviso.
+- **Atrasos:** el correo de pendientes avisa una vez, cuando algo llega. Si nadie lo atiende, no se vuelve a avisar, y a la empresa se le prometió respuesta en 1 día hábil.
+- **Ensayo:** RNF-13 pide una búsqueda de menos de 800 ms con 50,000 perfiles, y no se ha medido.
+
+### Lo que no entra, y a quién espera
+
+| Pendiente | Espera a |
+|---|---|
+| Pasarela, pagos, ingresos en el tablero, facturas en el panel, exportar pagos | Luis (P-08, P-13) |
+| Staging, correos reales, video real | Luis (cuentas) |
+| Pausa automática por reporte de peligro | Luis (D-039) |
+| Correos y beneficios del pre-registro (NT-30, NT-31) | Luis (X-07) |
+| Catálogos editables (RF-55) | Acordarlo con A y B |
+| Límite de peticiones en mensajes y en búsqueda de talento (RNF-34) | Visto bueno de B: son sus rutas y sus tablas |
+| Distancia real (RF-108) | Proveedor de mapa y códigos postales |
+
+## 3. Reglas para cada módulo
+
+1. Un módulo a la vez: código, pruebas, prueba en vivo, nota en `DECISIONES.md`, commit local. **Subir y abrir el PR, solo cuando Curiel lo diga.** Nunca a `main`.
+2. No se editan pantallas ni tablas de A o B. Lo que haga falta se pide en `DECISIONES.md`, sección 4.
+3. Se agregan archivos por ruta (`git add apps/web docs supabase packages e2e`), nunca `git add .`.
+4. Las ocho revisiones antes de cada commit, en paralelo: `pnpm -r typecheck`, `pnpm --filter web test`, `pnpm -r --filter '!web' test`, `pnpm capas`, `pnpm exec biome check apps/web packages`, `pnpm exec supabase test db`, `pnpm exec supabase db lint --schema public,privado` y `pnpm build`. Además `pnpm secretos` y `pnpm peso`.
+5. Las migraciones se aplican con `pnpm exec supabase migration up`. Sin `db reset` sin permiso.
+6. **Al volver a definir una función, parte de su última versión**, no de la primera migración donde sale. Compárala con la que está en la base (`pg_get_functiondef`).
+7. Acción nueva en la bitácora: su texto en `features/admin/bitacora.ts`. Correo nuevo: en `correo_outbox_tipo_check` y en `packages/correos/src/avisos.ts`. Tabla o columna ligada a una persona: en la lista de la prueba `64`.
+8. La prueba en vivo usa cuentas desechables y borra solo lo que creó. Al final se dice qué no se probó.
+
+## 4. Módulo 1 · Bandeja de headhunting
+
+**Resultado:** un administrador ve cada solicitud, la atiende, la anota y la cierra; la empresa se entera de cada cambio.
+
+Las tablas `headhunting_solicitudes` y `headhunting_ternas` son de B (D-063) y no cambian. Sus 5 estados se conservan porque la pantalla de la empresa los usa. Lo que pide RF-71 y no cabe ahí (responsable, notas, ganada o perdida) va en una tabla nueva de C.
+
+- **Base:** tabla `headhunting_seguimiento` (cambios de estado, resultado, nota interna y mensaje), solo para administradores. Funciones `lista_headhunting`, `ver_headhunting`, `mover_headhunting` y `anotar_headhunting`.
+- **Cambios permitidos:**
+
+| De | A |
+|---|---|
+| Nueva (`recibida`) | En búsqueda, Cancelada (con motivo) |
+| En búsqueda | Terna enviada (con al menos una persona), Cerrada |
+| Terna enviada | En búsqueda, Cerrada |
+| Cerrada o Cancelada | En búsqueda |
+
+- **Responsable:** quien empezó la búsqueda.
+- **Avisos:** a los administradores, `headhunting` y `terna_contestada` dentro del correo de pendientes. Al dueño y al encargado de esa sucursal, el correo `headhunting` (NT-18).
+- **Pantallas:** `/admin/headhunting` (lista), `/admin/headhunting/:id` (una solicitud) y las dos esperas en "Por revisar".
+
+Pasos:
+
+- [x] Migración, repositorio, servicio, esquemas, correo, bitácora y pantallas escritos
+- [x] `pendientes_admin` parte de la versión de `20261227120000` (conserva `respuesta_reporte`)
+- [x] pgTAP `88`: permisos por rol, cada cambio permitido y negado, avisos, y que se conserve `respuesta_reporte`
+- [x] Pruebas de servicio, rutas y correo
+- [x] En vivo, `e2e/plataforma/headhunting.spec.ts`: la empresa pide, el administrador la toma, anota y cierra
+- [x] Nota D-154 y commit
+
+**Quedó pendiente de B:** la pantalla de la empresa no guarda solicitudes (falta `organizacion_id`). La prueba en vivo la crea con la sesión de la empresa, sin su pantalla. Cuando B lo corrija, cambiar `e2e/plataforma/headhunting.spec.ts` para que llene el formulario.
+
+## 5. Módulo 2 · Terna de headhunting
+
+**Resultado:** el administrador arma la terna desde la solicitud, la manda, y ve qué contestó la empresa.
+
+- **Agregar a una persona:** lugar (1 a 3), nombre, resumen y, si tiene cuenta en InariMex, su correo, para ligarla. Ligarla importa: al borrar su cuenta, la base ya la quita de la terna.
+- **Permiso de la persona:** casilla obligatoria, "Esta persona está de acuerdo en que la presentemos". Sin eso no se guarda.
+- **Cuándo se edita:** solo en búsqueda. Una terna ya enviada no cambia; se regresa a búsqueda para presentar a otras personas.
+- **Base:** `poner_en_terna` y `quitar_de_terna`, con bitácora (sin nombres).
+- **Pantalla:** dentro de `/admin/headhunting/:id`. El botón principal pasa a ser "Mandar la terna". La empresa la ve donde ya la ve hoy.
+- **Fuera:** calificación y propuesta de cita (RF-72): la tabla y la pantalla de la empresa son de B, y se le piden.
+
+Pasos:
+
+- [ ] Migración y pgTAP `89`
+- [ ] Repositorio, servicio, esquema y pantalla, con sus pruebas
+- [ ] En vivo: se manda la terna, la empresa dice "Me interesa" y regresa a "Por revisar"
+- [ ] Pedido a Juan Pablo en `DECISIONES.md`, nota D-155 y commit
+
+## 6. Módulo 3 · Recordar lo que se atrasa
+
+**Resultado:** si algo del panel lleva más de 1 día hábil sin atenderse, los administradores reciben un recordatorio al día.
+
+- **Qué cuenta:** lo mismo que `pendientes_admin()`, con su fecha. No cuentan la lista 69-B ni lo que no promete plazo; el headhunting sí se recuerda.
+- **Día hábil:** de lunes a viernes, hora del centro de México. Los días festivos no se descuentan, y se dice como límite.
+- **Correo:** uno al día como máximo, de lunes a viernes por la mañana, con lo que lleva más tiempo arriba. Respeta la preferencia "administracion".
+- **Dónde corre:** en la tarea de administradores que ya existe; sin otro horario en `wrangler.jsonc` si se puede evitar.
+- **Pantalla:** "Por revisar" marca lo atrasado con texto, no solo con color.
+
+Pasos:
+
+- [ ] Ver cómo guarda `avisos_admin` cuándo llegó cada cosa, y decidir la fecha de cada pendiente
+- [ ] Migración y pgTAP `90` (viernes por la tarde, fin de semana, ya recordado, apagado)
+- [ ] Correo, tarea y pantalla, con sus pruebas
+- [ ] En vivo: la tarea deja un solo correo en la cola
+- [ ] Nota D-156 y commit
+
+## 7. Módulo 4 · Ensayo con 50,000 perfiles
+
+**Resultado:** un número medido contra RNF-13 y un comando para repetirlo.
+
+- **Cómo:** `scripts/ensayo-de-busqueda.mjs` crea 50,000 perfiles inventados **dentro de una transacción que se deshace**, mide `buscar_talento` con varios filtros y da el percentil 95. Solo corre contra Supabase local.
+- **Si pasa de 800 ms:** se busca la causa. Un índice en una tabla de A o B se propone y se les pide; no se agrega sin su visto bueno.
+- **Límite:** una computadora no es producción. Sirve para encontrar consultas lentas, no para prometer tiempos. La prueba con 2,000 personas a la vez (RNF-21) espera a staging.
+
+Pasos:
+
+- [ ] Guion y su nota en `docs/operacion.md`
+- [ ] Medir, anotar el resultado y corregir o pedir lo que haga falta
+- [ ] Comprobar que la base local quedó igual
+- [ ] Nota D-157 y commit

@@ -20,6 +20,7 @@ import { crearRepositorioCuenta } from "./repositorios/cuenta";
 import { crearRepositorioCuentas } from "./repositorios/cuentas";
 import { crearRepositorioDispositivos } from "./repositorios/dispositivos";
 import { crearRepositorioExportar } from "./repositorios/exportar";
+import { crearRepositorioHeadhunting } from "./repositorios/headhunting";
 import { crearRepositorioLimpieza } from "./repositorios/limpieza";
 import { crearRepositorioLista69b } from "./repositorios/lista-69b";
 import { anotarEnLaBase, anotarErrorDelServidor, leerSalud } from "./repositorios/medicion";
@@ -40,6 +41,7 @@ import { crearServicioCuenta } from "./servicios/cuenta";
 import { crearServicioCuentas } from "./servicios/cuentas";
 import { crearServicioDispositivos } from "./servicios/dispositivos";
 import { crearServicioExportar } from "./servicios/exportar";
+import { crearServicioHeadhunting } from "./servicios/headhunting";
 import { limpiarDatos } from "./servicios/limpieza";
 import { actualizarLista69b } from "./servicios/lista-69b";
 import { leerMedicion } from "./servicios/medicion";
@@ -116,6 +118,11 @@ export function repositorioDeCoincidencia(sesion: Sesion, env: object) {
 /** Reportar una vacante o a un candidato, y la cola del panel. */
 export function servicioDeReportes(sesion: Sesion, env: object) {
   return crearServicioReportes(crearRepositorioReportes(sesion, env));
+}
+
+/** Lo que las empresas piden que InariMex busque. */
+export function servicioDeHeadhunting(sesion: Sesion, env: object) {
+  return crearServicioHeadhunting(crearRepositorioHeadhunting(sesion, env));
 }
 
 /** Los pre-registros de la landing: importarlos y reconocerlos. */
