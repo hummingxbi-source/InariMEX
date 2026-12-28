@@ -1,9 +1,16 @@
 import { esquemaMetas, SECTORES } from "@inarimex/esquemas";
 import { Aviso, Boton, Campo } from "@inarimex/ui";
-import { data, Form, redirect, useNavigation } from "react-router";
+import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { repositorioDeTablero } from "../../../server/dominios/plataforma";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
-import { conComas, diaCorto, Medidor, PorCategoria, PorDia } from "../../features/admin/Graficas";
+import {
+  conComas,
+  diaCorto,
+  Embudo,
+  Medidor,
+  PorCategoria,
+  PorDia,
+} from "../../features/admin/Graficas";
 import { MarcoAdmin } from "../../features/admin/MarcoAdmin";
 import { NOMBRE_SECTOR } from "../../features/cv/textos";
 import type { Route } from "./+types/tablero";
@@ -27,9 +34,15 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const { sesion, encabezados } = await entrarComoAdmin(request, env);
   try {
-    const tablero = await repositorioDeTablero(sesion, env).ver();
-    const guardadas = new URL(request.url).searchParams.get("hecho") === "metas";
-    return data({ ...tablero, guardadas }, { headers: encabezados });
+    const repo = repositorioDeTablero(sesion, env);
+    const parametros = new URL(request.url).searchParams;
+    const desdeElInicio = parametros.get("periodo") === "todo";
+    const [tablero, embudos] = await Promise.all([
+      repo.ver(),
+      repo.embudos(desdeElInicio ? null : 30),
+    ]);
+    const guardadas = parametros.get("hecho") === "metas";
+    return data({ ...tablero, embudos, desdeElInicio, guardadas }, { headers: encabezados });
   } catch (error) {
     return errorDeCarga(error);
   }
@@ -56,9 +69,32 @@ const SERIES = [
   { clave: "postulaciones", titulo: "Postulaciones" },
 ] as const;
 
+// En el orden de embudos_admin() en la base.
+const PASOS = {
+  candidatos: [
+    "Crearon su cuenta",
+    "Confirmaron su correo",
+    "Terminaron su CV",
+    "Se postularon",
+    "Llegaron a entrevista",
+    "Los contrataron",
+  ],
+  empresas: [
+    "Registraron su empresa",
+    "Quedaron verificadas",
+    "Publicaron una vacante",
+    "Recibieron postulaciones",
+    "Llamaron a entrevista",
+    "Contrataron",
+  ],
+};
+const enPasos = (nombres: string[], cuantos: number[]) =>
+  nombres.map((nombre, i) => ({ nombre, cuantos: cuantos[i] ?? 0 }));
+
 export default function Tablero({ loaderData, actionData }: Route.ComponentProps) {
   const { empresasActivas, candidatos, metas, postulaciones, vacantesPorSector, dias, guardadas } =
     loaderData;
+  const { embudos, desdeElInicio } = loaderData;
   const guardando = useNavigation().formMethod === "POST";
   const hoy = dias.at(-1)?.dia ?? "";
   const vacantes = SECTORES.reduce((suma, sector) => suma + vacantesPorSector[sector], 0);
@@ -143,6 +179,30 @@ export default function Tablero({ loaderData, actionData }: Route.ComponentProps
             </tbody>
           </table>
         </details>
+      </section>
+
+      <section className="flex flex-col gap-6" aria-labelledby="hasta-donde">
+        <div className="flex flex-col items-start">
+          <h2 id="hasta-donde" className="text-xl font-semibold">
+            Hasta dónde llegan
+          </h2>
+          <p className="text-ink-soft">
+            {desdeElInicio
+              ? "Todas las cuentas, desde que empezamos."
+              : "Quienes se registraron en los últimos 30 días."}
+          </p>
+          <Link
+            to={desdeElInicio ? "/admin/tablero" : "/admin/tablero?periodo=todo"}
+            preventScrollReset
+            className="inline-flex min-h-11 items-center text-sky-600 underline underline-offset-4"
+          >
+            {desdeElInicio ? "Ver los últimos 30 días" : "Ver desde el inicio"}
+          </Link>
+        </div>
+        <div className="grid gap-8 sm:grid-cols-2">
+          <Embudo titulo="Candidatos" pasos={enPasos(PASOS.candidatos, embudos.candidatos)} />
+          <Embudo titulo="Empresas" pasos={enPasos(PASOS.empresas, embudos.empresas)} />
+        </div>
       </section>
 
       <details
