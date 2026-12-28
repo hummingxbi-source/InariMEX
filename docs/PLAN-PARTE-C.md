@@ -26,7 +26,7 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 16 | Dependencias y llaves al día (RNF-37) | `c/dependencias-al-dia` | D-169 | Ninguna | — | **Hecho**, [#137](https://github.com/hummingxbi-source/InariMEX/pull/137) |
 | 17 | Límite de peticiones por persona (RNF-34) | `c/limite-por-persona` | D-170 | Ninguna | — | **Hecho**, commit local |
 | 18 | Sesión de administrador más corta (V7.1) | `c/sesion-de-administrador` | D-171 | Ninguna | — | **Hecho**, commit local |
-| 19 | Comprobar un ambiente publicado (RNF-30, RNF-35) | `c/comprobar-ambiente` | D-172 | Ninguna | — | Pendiente |
+| 19 | Comprobar un ambiente publicado (RNF-30, RNF-35) | `c/comprobar-ambiente` | D-172 | Ninguna | — | **Hecho**, commit local |
 | 20 | Intentos fallidos de entrar (V16.3, RNF-53) | `c/intentos-de-entrar` | D-173 | `20261228150000` | `96` | Pendiente |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
@@ -375,12 +375,13 @@ Pasos:
 
 - Revisa: ambiente correcto, HTTPS y HSTS, encabezados de seguridad, que lo privado mande a entrar, que `/dev/ui` y el simulador de video no existan, y que las llaves de prueba de Turnstile no estén puestas.
 - Solo lee: no entra, no escribe y no necesita llaves. Por eso también sirve en producción.
+- Al probarlo salió que `pnpm deploy` subía la configuración local con el nombre de producción. Lo cambia `pnpm publicar`, que elige el ambiente, revisa antes de subir y comprueba al final.
 
 Pasos:
 
-- [ ] Guion y corrida local, con un ambiente bien y otro mal
-- [ ] Pasos en `operacion.md`
-- [ ] Nota D-172 y commit
+- [x] Guion y corrida local, con un ambiente bien y otro mal
+- [x] Pasos en `operacion.md`
+- [x] Nota D-172 y commit
 
 ## 23. Módulo 20 · Intentos fallidos de entrar
 

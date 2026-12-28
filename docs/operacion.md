@@ -122,7 +122,7 @@ Borrador del aviso, **pendiente de revisión legal**:
 
 ### Los archivos
 
-**Todavía no hay copia de producción:** falta decidir dónde se guarda (sección 11). El guion ya funciona:
+**Todavía no hay copia de producción:** falta decidir dónde se guarda (sección 12). El guion ya funciona:
 
 ```powershell
 pnpm respaldo:archivos copiar C:\respaldos\inarimex
@@ -293,10 +293,35 @@ Los pasos para cambiar cada una están en la sección 2.
 |---|---|---|
 | Pendiente | Todas, antes de lanzar | |
 
-## 11. Falta antes de lanzar
+## 11. Publicar
+
+```powershell
+pnpm publicar staging
+pnpm publicar produccion
+```
+
+**No uses `wrangler deploy` a secas.** El ambiente se elige al compilar: sin eso, se sube la configuración local con el nombre de producción.
+
+- A producción solo se publica desde `main`, sin cambios sin guardar e igual al de GitHub.
+- Se detiene si en `wrangler.jsonc` queda algo en `PENDIENTE`.
+- Con `--ensayo` compila y enseña lo que subiría, sin subir nada.
+- No aplica migraciones de la base: esas van antes.
+
+Al terminar revisa solo la app publicada. También se puede revisar cuando quieras:
+
+```powershell
+pnpm comprobar:ambiente https://app.inarimex.com
+```
+
+Solo pide páginas, sin entrar ni mandar nada: el ambiente, HTTPS, encabezados de seguridad, que lo privado mande a entrar, que lo de desarrollo no exista, la llave de Turnstile, los buscadores y que la base conteste. Si algo sale **MAL**, regresa a la versión anterior (sección 5).
+
+**No alcanza a ver:** que salgan los correos, los Cron, los videos, los pagos ni que se pueda entrar con una cuenta. Eso se prueba a mano.
+
+## 12. Falta antes de lanzar
 
 - [ ] Ensayar en staging la restauración y el regreso de versión, y medir cuánto tardan
 - [ ] Correr el ensayo de carga en staging (sección 9)
+- [ ] Publicar en staging con `pnpm publicar staging` y que la revisión salga limpia (sección 11)
 - [ ] Comprobar en staging si regresar de versión cambia los secretos
 - [ ] Decidir dónde vive la copia de los archivos y programarla una vez al día (Luis). Propuesta: un bucket privado de Cloudflare R2, sin guardar versiones viejas
 - [ ] Decidir si se contrata la recuperación a un punto en el tiempo (Luis)
