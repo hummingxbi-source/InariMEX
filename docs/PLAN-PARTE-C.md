@@ -17,7 +17,7 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 7 | La prueba gratis está por terminar (NT-13, RN-08) | `c/fin-de-la-prueba` | D-160 | `20261228120000` | `93` | **Hecho**, [#128](https://github.com/hummingxbi-source/InariMEX/pull/128) |
 | 8 | Páginas públicas de empleos por sector y zona (RF-94) | `c/empleos-publicos` | D-161 | Ninguna | — | **Hecho**, [#129](https://github.com/hummingxbi-source/InariMEX/pull/129) |
 | 9 | Preguntas frecuentes (RF-94) | `c/preguntas-frecuentes` | D-162 | Ninguna | — | **Hecho**, commit local |
-| 10 | Medir la respuesta del servidor (RNF-12) | `c/ensayo-de-respuesta` | D-163 | Ninguna, salvo que salga un índice | — | Pendiente |
+| 10 | Medir la respuesta del servidor (RNF-12) | `c/ensayo-de-respuesta` | D-163 | Ninguna | — | **Hecho**, commit local |
 | 11 | Respaldo de los archivos (RNF-22) | `c/respaldo-de-archivos` | D-164 | Ninguna | — | Pendiente |
 | 12 | Revisión de seguridad antes de lanzar (RNF-30) | `c/revision-de-seguridad` | D-165 | Ninguna | — | Pendiente |
 
@@ -240,9 +240,9 @@ Pasos:
 
 Pasos:
 
-- [ ] Guion que crea, mide y borra
-- [ ] Resultado en `operacion.md`
-- [ ] Nota D-163 y commit
+- [x] Guion que crea, mide y borra
+- [x] Resultado en `operacion.md`
+- [x] Nota D-163 y commit
 
 ## 14. Módulo 11 · Respaldo de los archivos
 

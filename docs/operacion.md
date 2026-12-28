@@ -102,21 +102,22 @@ Borrador del aviso, **pendiente de revisión legal**:
    ```
 
 4. **Restaura** en Supabase, *Database > Backups*.
-5. **Antes de abrir**, cancela los correos que ya habían salido y volvieron a quedar pendientes:
+5. **Corre `analyze;`** en el editor de SQL. Sin eso, la base recién llenada elige mal cómo buscar y algunas pantallas tardan 15 veces más (D-163).
+6. **Antes de abrir**, cancela los correos que ya habían salido y volvieron a quedar pendientes:
 
    ```sql
    update public.correo_outbox set estado = 'cancelado', terminado_en = now()
     where estado in ('pendiente', 'enviando');
    ```
 
-6. **Repite lo que protege a las personas**, con el CSV del paso 3:
+7. **Repite lo que protege a las personas**, con el CSV del paso 3:
    - `cuenta.borrar` y `empresa.borrar`: **quien borró su cuenta volvió a aparecer.** Bórrala otra vez.
    - `cuenta.estado` y `seguridad.cambiar`: vuelve a suspender o pausar a quien lo estaba.
    - `identificacion.borrar` y `constancia.borrar`: comprueba que el archivo siga borrado.
    - Las bajas de correos hechas después del respaldo se pierden y no quedan en la bitácora.
-7. **Comprueba:** `/api/salud` responde `ok`; entran un candidato, una empresa y un administrador; se ven vacantes, y `pnpm exec supabase migration list --remote` coincide con el repo.
-8. **Vuelve a poner los Cron** publicando la misma versión y revisa que salga un correo de prueba.
-9. **Avisa** qué horas se perdieron y escribe el cierre (sección 6).
+8. **Comprueba:** `/api/salud` responde `ok`; entran un candidato, una empresa y un administrador; se ven vacantes, y `pnpm exec supabase migration list --remote` coincide con el repo.
+9. **Vuelve a poner los Cron** publicando la misma versión y revisa que salga un correo de prueba.
+10. **Avisa** qué horas se perdieron y escribe el cierre (sección 6).
 
 ### Ensayo
 
@@ -170,7 +171,20 @@ Crea 50,000 perfiles inventados en tu base **local**, mide `buscar_talento` con 
 | 27 dic 2026 | Local | **No cumple al buscar por palabra:** p95 de 3.7 a 6.1 s. Lo demás, 305 ms o menos. Arreglo medido: 66 ms (D-157) | Curiel, con Claude |
 | Pendiente | Staging | | |
 
-## 8. Falta antes de lanzar
+## 8. Ensayo de la respuesta del servidor
+
+```powershell
+pnpm ensayo:respuesta
+```
+
+Compila la app, llena tu base **local** con 2,000 vacantes y 300 postulantes inventados, pide 31 pantallas y 3 escrituras 20 veces cada una y borra lo que creó. Tarda unos 2 minutos y termina con error si algo falla o pasa del tope: 300 ms al leer y 600 ms al escribir (RNF-12). Cierra antes `pnpm dev`. Si lo cortas a la mitad, vuelve a correrlo: empieza borrando lo que dejó. Si algo falla, el error se queda anotado en `/admin/salud` de tu app local.
+
+| Fecha | Dónde | Resultado | Quién |
+|---|---|---|---|
+| 27 dic 2026 | Local | 29 de 31 pantallas y las 3 escrituras cumplen. **Fallan** la lista con 300 postulantes y las vacantes después de la número 100 (D-163) | Curiel, con Claude |
+| Pendiente | Staging | | |
+
+## 9. Falta antes de lanzar
 
 - [ ] Ensayar en staging la restauración y el regreso de versión, y medir cuánto tardan
 - [ ] Comprobar en staging si regresar de versión cambia los secretos
