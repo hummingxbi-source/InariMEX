@@ -272,6 +272,24 @@ describe("armarCorreo", () => {
   });
 });
 
+it.each([
+  [3, 2, "Tu prueba gratis termina en 3 días", "dejan de ver tus 2 vacantes publicadas"],
+  [1, 1, "Tu prueba gratis termina mañana", "dejan de ver tu vacante publicada"],
+  [0, 0, "Tu prueba gratis termina hoy", "ya no podrás publicar vacantes"],
+])("la prueba termina en %i días, con %i vacantes", (dias, vacantes, asunto, texto) => {
+  // Todavía es 20 de marzo en México.
+  const c = armar("prueba_por_terminar", {
+    empresa: "Clínica",
+    dias,
+    termina: "2027-03-21T00:30:00+00:00",
+    vacantes,
+  });
+  expect(c.asunto).toBe(asunto);
+  expect(c.texto).toContain("termina el 20 de marzo");
+  expect(c.texto).toContain(texto);
+  expect(c.texto).toContain(`${URL_APP}/empresa/plan`);
+});
+
 describe("vacantes para ti", () => {
   const una = {
     id: "f2000000-0000-4000-8000-000000000001",

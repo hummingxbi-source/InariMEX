@@ -14,7 +14,7 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 4 | Ensayo con 50,000 perfiles (RNF-13) | `c/ensayo-de-busqueda` | D-157 | Ninguna, salvo que salga un índice | — | **Hecho**, [#125](https://github.com/hummingxbi-source/InariMEX/pull/125) |
 | 5 | Correo de invitación a postularse (NT-08, RF-62) | `c/aviso-de-invitacion` | D-158 | `20261228100000` | `91` | **Hecho**, commit local |
 | 6 | Resumen diario de vacantes para ti (NT-07, RN-09) | `c/resumen-de-vacantes` | D-159 | `20261228110000` | `92` | **Hecho**, commit local |
-| 7 | La prueba gratis está por terminar (NT-13, RN-08) | `c/fin-de-la-prueba` | D-160 | `20261228120000` | `93` | Pendiente |
+| 7 | La prueba gratis está por terminar (NT-13, RN-08) | `c/fin-de-la-prueba` | D-160 | `20261228120000` | `93` | **Hecho**, commit local |
 | 8 | Páginas públicas de empleos por sector y zona (RF-94) | `c/empleos-publicos` | D-161 | Ninguna, salvo que haga falta | — | Pendiente |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
@@ -178,17 +178,17 @@ Pasos:
 
 **Resultado:** el dueño recibe un correo 3 días antes de que termine su prueba y otro el último día.
 
-- **Qué dice:** la fecha, qué pasa al terminar (**solo lo que la base hace hoy**) y el botón "Elegir plan" a `/empresa/plan`.
+- **Qué dice:** la fecha, qué pasa al terminar (**solo lo que la base hace hoy**) y el botón "Ver los planes" a `/empresa/plan` (todavía no se puede pagar).
 - **Una vez cada uno**, aunque la tarea corra dos veces o se salte un día.
 - **No se manda** si ya tiene plan o si está suspendida.
 - **Fuera:** renovación y pago rechazado (NT-14, NT-39): esperan la pasarela.
 
 Pasos:
 
-- [ ] Ver qué pasa hoy en la base al terminar la prueba y escribir el correo con eso
-- [ ] Migración y pgTAP `93`
-- [ ] Correo, tarea y sus pruebas
-- [ ] En vivo, nota D-160 y commit
+- [x] Ver qué pasa hoy en la base al terminar la prueba y escribir el correo con eso
+- [x] Migración y pgTAP `93`
+- [x] Correo, tarea y sus pruebas
+- [x] En vivo, nota D-160 y commit
 
 ## 11. Módulo 8 · Páginas públicas de empleos
 
