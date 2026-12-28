@@ -898,6 +898,34 @@ const entrevista = z
     };
   });
 
+const DIA_Y_MES = new Intl.DateTimeFormat("es-MX", {
+  timeZone: "America/Mexico_City",
+  day: "numeric",
+  month: "long",
+});
+
+const invitacionVacante = z
+  .object({
+    vacante: z.uuid(),
+    titulo: nombre,
+    empresa: nombre,
+    municipio: nombre.nullable(),
+    vence_en: z.iso.datetime({ offset: true }),
+  })
+  .transform(
+    (d): Contenido => ({
+      asunto: `${d.empresa} te invita a postularte a ${d.titulo}`,
+      titulo: "Una empresa te invita a postularte",
+      parrafos: [
+        `${d.empresa} vio tu perfil y te invita a postularte a ${d.titulo}${d.municipio ? ` en ${d.municipio}` : ""}.`,
+        `Mira la vacante y decide si te interesa. Tienes hasta el ${DIA_Y_MES.format(new Date(d.vence_en))}.`,
+        "La empresa todavía no ve tu celular ni tu correo.",
+      ],
+      boton: { texto: "Ver la vacante", ruta: `/candidato/vacantes/${d.vacante}` },
+      pie: "Te escribimos porque dejaste que las empresas vean tu perfil en InariMex.",
+    }),
+  );
+
 /** Cada tipo que acepta `correo_outbox.tipo`. Para agregar uno: aquí y en una migración. */
 export const AVISOS = {
   verificacion_resuelta: verificacion,
@@ -920,4 +948,5 @@ export const AVISOS = {
   mensaje_nuevo: mensaje,
   entrevista,
   headhunting,
+  invitacion_vacante: invitacionVacante,
 };
