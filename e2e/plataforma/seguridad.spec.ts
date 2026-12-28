@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { APIRequestContext, APIResponse, Page } from "@playwright/test";
 import { borrarEmpresa, comoPersona } from "../apoyo/base";
 import { preparar } from "../apoyo/escenario";
-import { desdeOtraConexion, entrar, expect, test } from "../apoyo/prueba";
+import { conMinutoPorDelante, desdeOtraConexion, entrar, expect, test } from "../apoyo/prueba";
 import { rutasDeLaApp } from "../apoyo/rutas";
 
 // Parte C: la app vista por alguien que quiere hacerle daño (RNF-30, D-165). Pide las direcciones a
@@ -317,11 +317,12 @@ test("una sesión alterada no abre nada", async ({ page, cuentas }) => {
 });
 
 test("una cuenta no puede saturar la app", async ({ page, cuentas }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   await entrar(page, await cuentas.crear("candidato"), "/cuenta");
   await expect(page).toHaveURL("/cuenta");
 
-  // 60 envíos por minuto (D-170). La cuenta de la ventana empieza con el primero.
+  // 60 envíos por minuto (D-170).
+  await conMinutoPorDelante(20);
   const enviar = () =>
     page.request.post("/avisos/cuantos", { headers: { Origin: "http://localhost:5173" } });
   const envios = await Promise.all(Array.from({ length: 75 }, enviar));
@@ -331,6 +332,7 @@ test("una cuenta no puede saturar la app", async ({ page, cuentas }) => {
   await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Espera un minuto");
 
   // 600 lecturas por minuto.
+  await conMinutoPorDelante(45);
   for (let vuelta = 0; vuelta < 13; vuelta++) {
     await Promise.all(Array.from({ length: 50 }, () => page.request.get("/avisos/cuantos")));
   }

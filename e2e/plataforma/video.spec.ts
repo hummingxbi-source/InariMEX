@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { PENDIENTES, problemasDeAccesibilidad } from "../apoyo/accesibilidad";
 import { borrarEmpresa, borrarVideos, comoPersona, guardar } from "../apoyo/base";
-import { entrar, expect, test } from "../apoyo/prueba";
+import { entrar, expect, otraVentana, test } from "../apoyo/prueba";
 
 // Parte C: el video de la postulación (RF-35, RN-16), con el simulador de Cloudflare Stream. La
 // pantalla que graba es de A: aquí se graba un dibujo y se manda igual que lo hace `subirVideo`.
@@ -123,7 +123,7 @@ test("grabar el video, postularse, y que solo lo vea la empresa cuando revisa", 
     await sinProblemas(page);
 
     // Otra persona no sabe ni que existe, y tampoco puede confirmar el video ajeno.
-    const otra = await (await browser.newContext()).newPage();
+    const otra = await otraVentana(browser);
     await entrar(otra, deOtra);
     await expect(otra).toHaveURL(/\/candidato/);
     expect((await otra.goto(`/video/${postulacion}`))?.status()).toBe(404);
@@ -134,7 +134,7 @@ test("grabar el video, postularse, y que solo lo vea la empresa cuando revisa", 
     expect(await ajeno.json()).toEqual({ tipo: "falta" });
     await otra.context().close();
 
-    const deEmpresa = await (await browser.newContext()).newPage();
+    const deEmpresa = await otraVentana(browser);
     await entrar(deEmpresa, deLaura, `/video/${postulacion}`);
     await expect(deEmpresa).toHaveURL(new RegExp(`/video/${postulacion}`));
     await expect(deEmpresa.locator("video")).toHaveCount(0);

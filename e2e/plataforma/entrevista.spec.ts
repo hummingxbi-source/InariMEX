@@ -3,7 +3,7 @@ import type { APIRequestContext } from "@playwright/test";
 import { borrarEmpresa, comoPersona } from "../apoyo/base";
 import { adjuntoDe, correoDe as esperarCorreo } from "../apoyo/correo";
 import { entrarAlPanel, preparar } from "../apoyo/escenario";
-import { entrar, expect, test } from "../apoyo/prueba";
+import { desdeOtraConexion, entrar, expect, test } from "../apoyo/prueba";
 
 // Parte C: avisos de entrevista con su archivo de calendario (NT-05, NT-06, D-142) y pausa por
 // seguridad (D-143).
@@ -68,6 +68,7 @@ test("la entrevista avisa al agendarla y un día antes, con su archivo de calend
     const cancelo = await correoDe(request, deLaura.correo, /^Cancelaron la entrevista/);
     expect(cancelo.calendario).toContain("STATUS:CANCELLED");
     const contexto = await browser.newContext();
+    await desdeOtraConexion(contexto);
     const deEmpresa = await contexto.newPage();
     await entrar(deEmpresa, deLaura, "/avisos");
     await deEmpresa.getByRole("link", { name: /Cancelaron la entrevista/ }).click();
@@ -145,6 +146,7 @@ test("si la persona borra su cuenta, la empresa sabe que no va a llegar", async 
     expect(aviso.texto).toContain("No la esperes");
     expect(aviso.calendario).toContain("STATUS:CANCELLED");
     const contexto = await browser.newContext();
+    await desdeOtraConexion(contexto);
     const deEmpresa = await contexto.newPage();
     await entrar(deEmpresa, deLaura, "/avisos");
     await deEmpresa.getByRole("link", { name: /Se canceló la entrevista/ }).click();
