@@ -4,8 +4,13 @@ import { clienteDeServicio } from "../../../nucleo/supabase/servicio";
  * Avisa a los administradores de lo que llegó al panel (NT-46). Usa la llave de servicio porque corre
  * sin sesión, y solo llama a una función de la base. REQUIERE APROBACIÓN DE C (AGENTS.md, regla 4).
  */
-export async function avisarAdministradores(env: object): Promise<number> {
-  const { data, error } = await clienteDeServicio(env).rpc("avisar_administradores");
-  if (error) throw new Error(`Falló avisar_administradores: ${error.code}`);
+export const avisarAdministradores = (env: object) => llamar(env, "avisar_administradores");
+
+/** Avisa de lo que empezó a fallar en el servidor (D-151). Mismo permiso, por lo mismo. */
+export const avisarFallas = (env: object) => llamar(env, "avisar_fallas");
+
+async function llamar(env: object, funcion: "avisar_administradores" | "avisar_fallas") {
+  const { data, error } = await clienteDeServicio(env).rpc(funcion);
+  if (error) throw new Error(`Falló ${funcion}: ${error.code}`);
   return data as number;
 }

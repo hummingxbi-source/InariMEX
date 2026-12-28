@@ -11,7 +11,7 @@ import { firmaValida } from "../../nucleo/firma";
 import { crearVideos } from "../../nucleo/video";
 import { crearRepositorioAuth } from "./repositorios/auth";
 import { crearRepositorioAvisos } from "./repositorios/avisos";
-import { avisarAdministradores } from "./repositorios/avisos-admin";
+import { avisarAdministradores, avisarFallas } from "./repositorios/avisos-admin";
 import { crearRepositorioBitacora } from "./repositorios/bitacora";
 import { crearRepositorioCodigos } from "./repositorios/codigos";
 import { crearRepositorioCoincidencia } from "./repositorios/coincidencia";
@@ -241,8 +241,12 @@ export function anotarFallaDelServidor(env: object) {
 /** Cómo va la app: velocidad, errores y correos. Solo administradores. */
 export const saludDeLaApp = leerSalud;
 
-/** Cada hora, de 8:00 a 20:00: un correo a los administradores si llegó algo por revisar (NT-46). */
+/**
+ * Cada hora, de 8:00 a 20:00: un correo a los administradores si llegó algo por revisar (NT-46) y otro
+ * si algo empezó a fallar (D-151). Primero las fallas: que lo otro no pueda callarlas.
+ */
 export async function tareaAdministradores(env: object) {
+  console.info("fallas", { nuevas: await avisarFallas(env) });
   console.info("avisos_admin", { nuevas: await avisarAdministradores(env) });
 }
 
