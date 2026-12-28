@@ -14,6 +14,11 @@ export default [
   route("vacantes-cerca", "routes/(publico)/vacantes-cerca.tsx"),
   route("salir", "routes/(publico)/salir.ts"),
 
+  // Parte C · páginas públicas de empleos y lo que leen los buscadores
+  route("empleos/:sector?/:municipio?", "routes/(publico)/empleos.tsx"),
+  route("sitemap.xml", "routes/(publico)/sitemap.ts"),
+  route("robots.txt", "routes/(publico)/robots.ts"),
+
   // Parte C · avisos
   route("avisos", "routes/avisos/lista.tsx"),
   route("avisos/cuantos", "routes/avisos/cuantos.ts"),

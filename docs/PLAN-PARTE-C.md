@@ -15,7 +15,7 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 5 | Correo de invitación a postularse (NT-08, RF-62) | `c/aviso-de-invitacion` | D-158 | `20261228100000` | `91` | **Hecho**, commit local |
 | 6 | Resumen diario de vacantes para ti (NT-07, RN-09) | `c/resumen-de-vacantes` | D-159 | `20261228110000` | `92` | **Hecho**, commit local |
 | 7 | La prueba gratis está por terminar (NT-13, RN-08) | `c/fin-de-la-prueba` | D-160 | `20261228120000` | `93` | **Hecho**, commit local |
-| 8 | Páginas públicas de empleos por sector y zona (RF-94) | `c/empleos-publicos` | D-161 | Ninguna, salvo que haga falta | — | Pendiente |
+| 8 | Páginas públicas de empleos por sector y zona (RF-94) | `c/empleos-publicos` | D-161 | Ninguna | — | **Hecho**, commit local |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
 
@@ -201,9 +201,9 @@ Pasos:
 
 Pasos:
 
-- [ ] Servicio, rutas, pantallas y sus pruebas
-- [ ] Accesibilidad y peso en celular y escritorio
-- [ ] En vivo sin cuenta, nota D-161 y commit
+- [x] Servicio, rutas, pantallas y sus pruebas
+- [x] Accesibilidad y peso en celular y escritorio
+- [x] En vivo sin cuenta, nota D-161 y commit
 
 ## 12. Lo que sigue
 

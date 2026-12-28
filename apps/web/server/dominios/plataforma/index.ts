@@ -42,6 +42,7 @@ import { vaciarCorreos } from "./servicios/correos";
 import { crearServicioCuenta } from "./servicios/cuenta";
 import { crearServicioCuentas } from "./servicios/cuentas";
 import { crearServicioDispositivos } from "./servicios/dispositivos";
+import { crearServicioEmpleos } from "./servicios/empleos";
 import { crearServicioExportar } from "./servicios/exportar";
 import { crearServicioHeadhunting } from "./servicios/headhunting";
 import { limpiarDatos } from "./servicios/limpieza";
@@ -61,6 +62,8 @@ export { recibirEnSimulador, verEnSimulador } from "../../nucleo/video-simulado"
 export type { EnlaceDeVideo } from "../../nucleo/video-tipos";
 export type { EnCola } from "./repositorios/verificacion";
 export type { VacantePublica } from "./repositorios/vista-previa";
+export type { MunicipioConEmpleos, PaginaDeEmpleos } from "./servicios/empleos";
+export { mapaDelSitio, reglasParaBuscadores } from "./servicios/empleos";
 export type { ExpedienteDeEmpresa } from "./servicios/verificacion";
 export type { VistaPrevia } from "./servicios/vista-previa";
 
@@ -321,5 +324,13 @@ export function servicioDeVistaPrevia(env: object & { LIMITE_MEDICION?: Limitado
   return crearServicioVistaPrevia({
     repo: crearRepositorioVistaPrevia(env),
     limitar: crearLimite(env.LIMITE_MEDICION, "vista-previa"),
+  });
+}
+
+/** Empleos por sector y municipio, sin cuenta (RF-94). Los mismos datos que la vista previa. */
+export function servicioDeEmpleos(env: object & { LIMITE_MEDICION?: Limitador }) {
+  return crearServicioEmpleos({
+    repo: crearRepositorioVistaPrevia(env),
+    limitar: crearLimite(env.LIMITE_MEDICION, "empleos"),
   });
 }
