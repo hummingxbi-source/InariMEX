@@ -126,7 +126,7 @@ Pide todas las direcciones de la app a mano, como lo haría un atacante: sin cue
 
 | Sección | Estado | Dónde se comprueba |
 |---|---|---|
-| V14.1 Qué es sensible | 🔶 | `SEGURIDAD-EMPRESAS.md` y RNF-38 a RNF-41. Falta una tabla con cada dato y cuánto se guarda |
+| V14.1 Qué es sensible | 🔶 | `DATOS-PERSONALES.md`: cada dato, quién lo ve y cuándo se borra (D-166). Falta que el abogado confirme los plazos |
 | V14.2 Cuidado en el servidor | ✅ | Los registros ocultan datos personales (`registro.test.ts`). La limpieza diaria borra lo vencido (pgTAP 37) |
 | V14.3 En el navegador | ✅ | `no-store` en lo privado. El navegador solo recuerda el último correo con el que se entró y preferencias |
 

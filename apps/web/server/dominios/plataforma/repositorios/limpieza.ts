@@ -2,11 +2,21 @@ import { clienteDeServicio } from "../../../nucleo/supabase/servicio";
 
 export type ArchivoPorLimpiar = { bucket: string; ruta: string };
 
+export type Olvidados = {
+  cuentas: number;
+  accesos: number;
+  avisos: number;
+  sesiones: number;
+  fallidas: number;
+};
+
 export type RepositorioLimpieza = {
   porLimpiar(): Promise<ArchivoPorLimpiar[]>;
   /** Devuelve cuántos se borraron de verdad. */
   quitar(bucket: string, rutas: string[]): Promise<number>;
   terminar(archivos: number): Promise<{ empresas: number; fallidas: number }>;
+  /** Lo que cumplió su plazo sin tener archivos (docs/DATOS-PERSONALES.md). */
+  olvidar(): Promise<Olvidados>;
 };
 
 /**
@@ -31,6 +41,11 @@ export function crearRepositorioLimpieza(env: object): RepositorioLimpieza {
       const { data, error } = await cliente.rpc("terminar_limpieza", { p_archivos: archivos });
       if (error) throw new Error(`Falló terminar_limpieza: ${error.code}`);
       return data as { empresas: number; fallidas: number };
+    },
+    async olvidar() {
+      const { data, error } = await cliente.rpc("olvidar_vencidos");
+      if (error) throw new Error(`Falló olvidar_vencidos: ${error.code}`);
+      return data as Olvidados;
     },
   };
 }

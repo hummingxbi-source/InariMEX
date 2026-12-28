@@ -20,6 +20,10 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 10 | Medir la respuesta del servidor (RNF-12) | `c/ensayo-de-respuesta` | D-163 | Ninguna | — | **Hecho**, [#131](https://github.com/hummingxbi-source/InariMEX/pull/131) |
 | 11 | Respaldo de los archivos (RNF-22) | `c/respaldo-de-archivos` | D-164 | Ninguna | — | **Hecho**, [#132](https://github.com/hummingxbi-source/InariMEX/pull/132) |
 | 12 | Revisión de seguridad antes de lanzar (RNF-30) | `c/revision-de-seguridad` | D-165 | `20261228130000` | `94` | **Hecho**, [#133](https://github.com/hummingxbi-source/InariMEX/pull/133) |
+| 13 | Cuánto guardamos cada dato (RNF-40, RNF-41) | `c/plazos-de-datos` | D-166 | `20261228140000` | `95` | **Hecho**, commit local |
+| 14 | Accesibilidad en todas las pantallas (RNF-06) | `c/accesibilidad-completa` | D-167 | Ninguna | — | Pendiente |
+| 15 | Ensayo de carga (RNF-21) | `c/ensayo-de-carga` | D-168 | Ninguna | — | Pendiente |
+| 16 | Dependencias y llaves al día (RNF-37) | `c/dependencias-al-dia` | D-169 | Ninguna | — | Pendiente |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
 
@@ -42,6 +46,13 @@ Los módulos 9 a 12 (elegidos el 27 de diciembre):
 - **Respuesta del servidor:** RNF-12 pide un tope y nadie lo ha medido. Mejor encontrar lo lento antes de la prueba de carga.
 - **Archivos:** el respaldo de Supabase no los incluye. Está escrito en `operacion.md` como pendiente.
 - **Revisión de seguridad:** RNF-30 pide una lista firmada antes de lanzar.
+
+Los módulos 13 a 16 (elegidos el 28 de diciembre):
+
+- **Plazos de los datos:** la revisión de seguridad (D-165) pide una tabla con cada dato y cuánto se guarda. El abogado también la necesita para el Aviso de privacidad (P-09).
+- **Accesibilidad:** RNF-06 aplica a toda la app y solo se revisan las pantallas de C.
+- **Carga:** RNF-21 es obligatoria antes de lanzar. Conviene tener la herramienta lista para el día que exista staging.
+- **Dependencias:** hoy solo se revisan cuando alguien abre un PR. Una falla publicada después no avisa a nadie.
 
 ### Lo que no entra, y a quién espera
 
@@ -270,11 +281,61 @@ Pasos:
 - [x] Lista con su comprobación
 - [x] Nota D-165 y commit
 
-## 16. Lo que sigue
+## 16. Módulo 13 · Cuánto guardamos cada dato
+
+**Resultado:** una tabla con cada dato personal, para qué se usa, quién lo ve y cuándo se borra. Lo de C que no tenía plazo ya lo tiene, y se borra solo.
+
+- **Una prueba** falla si alguien crea una tabla o un almacén de archivos y no lo anota.
+- **Lo de A y B** que no tenga plazo se pide en `DECISIONES.md`.
+- Los plazos los confirma el abogado (P-09): se guardan en `config` para cambiarlos sin programar.
+
+Pasos:
+
+- [x] Migración y pgTAP 95
+- [x] Conectarla a la limpieza diaria
+- [x] `docs/DATOS-PERSONALES.md` y su prueba
+- [x] Nota D-166 y commit
+
+## 17. Módulo 14 · Accesibilidad en todas las pantallas
+
+**Resultado:** cada pantalla de la app se revisa en celular y escritorio. Se corrige lo de C; lo de A y B se les pide.
+
+- La prueba lee las rutas de la app: una pantalla nueva entra sola, y si no se puede abrir hay que decir por qué.
+
+Pasos:
+
+- [ ] Preparar los datos para abrir todas las pantallas
+- [ ] Corregir lo de C y anotar lo de A y B
+- [ ] Nota D-167 y commit
+
+## 18. Módulo 15 · Ensayo de carga
+
+**Resultado:** un guion simula a mucha gente navegando y postulándose a la vez, y dice hasta dónde aguanta. Listo para correrse en staging con 2,000 personas y 200 postulaciones por minuto.
+
+- En local solo se mide con poca gente: es para probar el guion y encontrar errores, no para prometer capacidad.
+- Nunca corre contra producción.
+
+Pasos:
+
+- [ ] Guion y corrida local
+- [ ] Pasos en `operacion.md`
+- [ ] Nota D-168 y commit
+
+## 19. Módulo 16 · Dependencias y llaves al día
+
+**Resultado:** cada semana se revisan las dependencias aunque nadie abra un PR, y hay plazos escritos para corregirlas y para cambiar las llaves.
+
+Pasos:
+
+- [ ] Revisión semanal en GitHub
+- [ ] Plazos en `operacion.md`
+- [ ] Nota D-169 y commit
+
+## 20. Lo que sigue
 
 - [x] Subir las ramas de los módulos 1 a 4 y abrir sus PR
 - [x] Subir las ramas de los módulos 5 a 8 y abrir sus PR
 - [x] Subir las ramas de los módulos 9 a 12 y abrir sus PR
 - [ ] Con el visto bueno de Juan Pablo: que `/empresa/headhunting` guarde solicitudes (sin eso, los módulos 1 y 2 no reciben nada)
 - [ ] Con el visto bueno de Emmanuel y Juan Pablo: `texto_busqueda` (D-157)
-- [ ] Elegir los módulos siguientes y anotarlos aquí antes de empezar. Visto y sin empezar: accesibilidad en más pantallas (RNF-06)
+- [ ] Elegir los módulos siguientes y anotarlos aquí antes de empezar.
