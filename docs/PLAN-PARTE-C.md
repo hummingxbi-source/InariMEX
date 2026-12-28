@@ -34,7 +34,7 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 24 | Dependencias que Dependabot dejó en rojo (RNF-37) | `c/dependencias-menores` | D-177 | Ninguna | — | **Hecho**, [#147](https://github.com/hummingxbi-source/InariMEX/pull/147) |
 | 25 | No aceptar contraseñas filtradas (RNF-32, V6.2) | `c/contrasenas-filtradas` | D-178 | Ninguna | — | **Hecho**, commit local |
 | 26 | Cambiar los ajustes desde el panel (RF-55, RF-80) | `c/ajustes-del-panel` | D-179 | `20261229090000` | `99` | **Hecho**, commit local |
-| 27 | Comprobar que el dominio pueda mandar correos (sección 6) | `c/comprobar-correo` | D-180 | Ninguna | — | Pendiente |
+| 27 | Comprobar que el dominio pueda mandar correos (sección 6) | `c/comprobar-correo` | D-196 | Ninguna | — | **Hecho**, commit local |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
 
@@ -496,8 +496,8 @@ Pasos:
 
 Pasos:
 
-- [ ] Comando y prueba con dominios reales y simulados
-- [ ] Pasos en `operacion.md`, nota D-180 y commit
+- [x] Comando y prueba con dominios reales y simulados
+- [x] Pasos en `operacion.md`, nota D-196 y commit
 
 ## 31. Lo que sigue
 

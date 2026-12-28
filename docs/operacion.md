@@ -329,8 +329,22 @@ pnpm comprobar:supabase <proyecto>
 
 `<proyecto>` son las 20 letras de su dirección. Solo lee: contraseñas, sesiones, segundo factor, límites, enlaces, plantillas de correo, lo que enseña la base, archivos públicos y el respaldo. Lo que salga **MAL** se corrige en el panel.
 
+**El dominio de los correos.** Sin SPF, DKIM y DMARC, los correos se van a spam y nadie puede confirmar su cuenta:
+
+1. En Resend, *Domains > Add Domain* con el dominio de `REMITENTE` (`server/nucleo/correo.ts`).
+2. Copia en Cloudflare DNS los registros que da, tal cual. **No borres los que ya están:** el MX del dominio principal es de otro buzón.
+3. Agrega `_dmarc` (TXT): `v=DMARC1; p=none; rua=mailto:<correo que reciba los reportes>`.
+4. Revisa. Un cambio puede tardar unas horas en verse:
+
+```powershell
+pnpm comprobar:correo
+```
+
+Solo consulta registros públicos. Lo que salga **MAL** se corrige antes de mandar; **ojo** puede esperar. No sabe si la llave es la de nuestra cuenta: en Resend el dominio debe decir *Verified*. Después de la beta, si los reportes salen limpios, cambia `p=none` por `p=quarantine`.
+
 ## 12. Falta antes de lanzar
 
+- [ ] Dar de alta el dominio en Resend y que `pnpm comprobar:correo` salga limpio (sección 11, D-196)
 - [ ] Ensayar en staging la restauración y el regreso de versión, y medir cuánto tardan
 - [ ] Correr el ensayo de carga en staging (sección 9)
 - [ ] Publicar en staging con `pnpm publicar staging` y que la revisión salga limpia (sección 11)
