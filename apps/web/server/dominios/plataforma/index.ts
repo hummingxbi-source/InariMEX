@@ -20,6 +20,7 @@ import { crearRepositorioCuenta } from "./repositorios/cuenta";
 import { crearRepositorioCuentas } from "./repositorios/cuentas";
 import { crearRepositorioDispositivos } from "./repositorios/dispositivos";
 import { crearRepositorioExportar } from "./repositorios/exportar";
+import { avisarFinDePrueba } from "./repositorios/fin-de-prueba";
 import { crearRepositorioHeadhunting } from "./repositorios/headhunting";
 import { crearRepositorioLimpieza } from "./repositorios/limpieza";
 import { crearRepositorioLista69b } from "./repositorios/lista-69b";
@@ -268,11 +269,12 @@ export async function tareaAdministradores(env: object) {
 }
 
 /**
- * Tarea diaria: vacantes vencidas, por vencer y sin atender, y el resumen de las nuevas a cada
- * candidato. Las reglas viven en la base.
+ * Tarea diaria: vacantes vencidas, por vencer y sin atender, pruebas gratis por terminar y el
+ * resumen de vacantes nuevas a cada candidato. Las reglas viven en la base.
  */
 export async function tareaVacantes(env: object) {
   console.info("vacantes", await correrTareasDeVacantes(env));
+  console.info("fin_de_prueba", await avisarFinDePrueba(env));
   // Después de vencer las que tocaban, para no anunciar una que ya cerró.
   console.info("resumen_vacantes", await resumirATodos(() => resumirVacantes(env)));
 }

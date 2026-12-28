@@ -87,6 +87,13 @@ export async function guardar(tabla: string, renglon: object): Promise<void> {
   await rest("POST", tabla, { apikey: variable("SUPABASE_LLAVE_SERVICIO") }, renglon);
 }
 
+/** Adelanta el fin de la prueba gratis de la empresa que creó una prueba. */
+export async function terminarPruebaEn(empresa: string, vence: Date): Promise<void> {
+  const consulta = `organizacion_plan?organizacion_id=eq.${encodeURIComponent(empresa)}&estado=eq.prueba`;
+  const llaves = { apikey: variable("SUPABASE_LLAVE_SERVICIO") };
+  await rest("PATCH", consulta, llaves, { vence_en: vence.toISOString() });
+}
+
 /** Cuántas vacantes de ese sector ve quien no tiene cuenta, según la base. */
 export async function vacantesSinCuenta(sector: string): Promise<number> {
   const llaves = { apikey: variable("SUPABASE_LLAVE_SERVICIO") };

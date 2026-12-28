@@ -980,6 +980,33 @@ const vacantesParaTi = z
     };
   });
 
+const pruebaPorTerminar = z
+  .object({
+    empresa: nombre,
+    dias: z.number().int().min(0),
+    termina: z.iso.datetime({ offset: true }),
+    /** Cuántas tiene publicadas. */
+    vacantes: z.number().int().min(0),
+  })
+  .transform((d): Contenido => {
+    const cuando = d.dias === 0 ? "hoy" : d.dias === 1 ? "mañana" : `en ${d.dias} días`;
+    const susVacantes =
+      d.vacantes === 0
+        ? "ya no podrás publicar vacantes"
+        : `los candidatos dejan de ver ${d.vacantes === 1 ? "tu vacante publicada" : `tus ${d.vacantes} vacantes publicadas`}`;
+    return {
+      asunto: `Tu prueba gratis termina ${cuando}`,
+      titulo: `Tu prueba termina ${cuando}`,
+      parrafos: [
+        `La prueba gratis de ${d.empresa} termina el ${DIA_Y_MES.format(new Date(d.termina))}.`,
+        `Si para entonces no tienes un plan, ${susVacantes}, y tampoco podrás buscar talento ni invitar.`,
+        "Las personas que ya se postularon siguen en tu cuenta. Tendrás 30 días más para contestarles.",
+      ],
+      boton: { texto: "Ver los planes", ruta: "/empresa/plan" },
+      pie: PIE_CUENTA,
+    };
+  });
+
 /** Cada tipo que acepta `correo_outbox.tipo`. Para agregar uno: aquí y en una migración. */
 export const AVISOS = {
   verificacion_resuelta: verificacion,
@@ -1004,4 +1031,5 @@ export const AVISOS = {
   headhunting,
   invitacion_vacante: invitacionVacante,
   vacantes_para_ti: vacantesParaTi,
+  prueba_por_terminar: pruebaPorTerminar,
 };
