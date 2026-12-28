@@ -365,6 +365,14 @@ function Resultado({
                   ? `${resultado.enTuMunicipio} en ${busqueda.municipio}, las demás en CDMX y Edomex.`
                   : "En CDMX y Estado de México."}
               </p>
+              {resultado.total > resultado.muestra.length && (
+                <Link
+                  to={`/empleos/${busqueda.sector}`}
+                  className="inline-flex min-h-11 items-center self-start text-sky-200 underline underline-offset-4 hover:text-paper"
+                >
+                  Ver más empleos de {sectorTexto}
+                </Link>
+              )}
             </div>
 
             <ul className="lista-escalonada flex flex-col gap-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
