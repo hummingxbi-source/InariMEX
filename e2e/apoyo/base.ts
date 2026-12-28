@@ -109,6 +109,26 @@ export async function borrarEmpresa(id: string): Promise<void> {
   await rest("DELETE", consulta, { apikey: variable("SUPABASE_LLAVE_SERVICIO") });
 }
 
+/** Borra las fotos del reporte que creó una prueba. */
+export async function borrarEvidencias(reporte: string): Promise<void> {
+  const llave = variable("SUPABASE_LLAVE_SERVICIO");
+  const pedir = async (metodo: string, ruta: string, cuerpo: object) => {
+    const respuesta = await fetch(new URL(`/storage/v1/object/${ruta}`, url), {
+      method: metodo,
+      headers: {
+        apikey: llave,
+        Authorization: `Bearer ${llave}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(cuerpo),
+    });
+    if (!respuesta.ok) throw new Error(`Storage respondió ${respuesta.status} en ${metodo}`);
+    return respuesta.json();
+  };
+  const lista = (await pedir("POST", "list/evidencias", { prefix: reporte })) as { name: string }[];
+  await pedir("DELETE", "evidencias", { prefixes: lista.map((a) => `${reporte}/${a.name}`) });
+}
+
 /** `apikey` es la que decide el permiso, salvo que venga la sesión de una persona. */
 async function rest(
   metodo: string,

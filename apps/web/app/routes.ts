@@ -126,6 +126,7 @@ export default [
     route("usuarios/:id", "routes/admin/usuario.tsx"),
     route("revisiones/:tipo/:id", "routes/admin/revision.tsx"),
     route("reportes/:id", "routes/admin/reporte.tsx"),
+    route("reportes/:id/evidencia/:archivo", "routes/admin/evidencia.ts"),
     route("empresas/:id", "routes/admin/empresa.tsx"),
     route("empresas/:id/documento/:documento", "routes/admin/documento.ts"),
   ]),

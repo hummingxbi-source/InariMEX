@@ -50,9 +50,11 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const { sesion, encabezados } = await entrarComoAdmin(request, env);
   try {
-    const reporte = await servicioDeReportes(sesion, env).ver(idDeRuta(params));
+    const id = idDeRuta(params);
+    const servicio = servicioDeReportes(sesion, env);
+    const [reporte, evidencias] = await Promise.all([servicio.ver(id), servicio.evidencias(id)]);
     const hecho = HECHO[new URL(request.url).searchParams.get("hecho") ?? ""] ?? null;
-    return data({ reporte, hecho }, { headers: encabezados });
+    return data({ reporte, evidencias, hecho }, { headers: encabezados });
   } catch (error) {
     return errorDeCarga(error);
   }
@@ -255,7 +257,7 @@ function Cerrado({
 }
 
 export default function RevisarReporte({ loaderData, actionData }: Route.ComponentProps) {
-  const { reporte: r, hecho } = loaderData;
+  const { reporte: r, evidencias, hecho } = loaderData;
   const enCurso = useNavigation().formData?.get("intento");
   const errores = (intento: string) => (actionData?.intento === intento ? actionData : undefined);
   const deCierre = errores("resolver");
@@ -277,6 +279,27 @@ export default function RevisarReporte({ loaderData, actionData }: Route.Compone
             <p className="break-words whitespace-pre-wrap text-navy">
               {r.relato ?? "Lo que escribió se borró junto con su cuenta."}
             </p>
+            {evidencias === null && (
+              <p className="mt-2 text-ink-soft">
+                No pudimos revisar si mandó fotos. Vuelve a cargar la página.
+              </p>
+            )}
+            {!!evidencias?.length && (
+              <ul className="mt-2 flex flex-wrap gap-x-6">
+                {evidencias.map((archivo, i) => (
+                  <li key={archivo}>
+                    <a
+                      href={`/admin/reportes/${r.id}/evidencia/${archivo}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={ENLACE}
+                    >
+                      {`Ver foto ${i + 1}`}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
           <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
             {!deVacante && (

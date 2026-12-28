@@ -103,6 +103,7 @@ export const ACCIONES: Record<Tema, Record<string, Texto>> = {
   },
   documentos: {
     "documento.abrir": (d) => nombre(DOCUMENTO, d.documento),
+    "evidencia.abrir": "Abrió una foto de un reporte",
     "identificacion.borrar": "Borró la INE",
     "constancia.borrar": "Borró la constancia fiscal",
   },

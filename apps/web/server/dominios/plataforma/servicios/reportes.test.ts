@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { EntradaInvalida, NoEncontrado } from "../../../nucleo";
 import type { Reporte, RepositorioReportes } from "../repositorios/reportes";
 import { ResolucionRechazada } from "../repositorios/verificacion";
-import { crearServicioReportes, MENSAJES_REPORTES } from "./reportes";
+import { crearServicioReportes, MENSAJES_REPORTES, TAMANO_MAXIMO_EVIDENCIA } from "./reportes";
 
 const parte = (id: string) => ({ id, nombre: id, seguridad: "normal" as const });
 const reporte = {
@@ -40,7 +40,66 @@ describe("reportar", () => {
 
   it("tocar dos veces el botón no es un error", async () => {
     const servicio = servicioCon({ reportar: rechaza("ya_reportado") });
-    await expect(servicio.reportar("vacante", "v1", datos)).resolves.toBeUndefined();
+    await expect(servicio.reportar("vacante", "v1", datos)).resolves.toEqual({
+      fotosGuardadas: true,
+    });
+  });
+});
+
+describe("evidencia", () => {
+  const bytes = (texto: string) => Uint8Array.from(texto, (c) => c.charCodeAt(0));
+  const jpg = bytes("\xff\xd8\xff\xe0 foto");
+  const png = bytes("\x89PNG\r\n\x1a\n foto");
+  const webp = bytes("RIFF0000WEBP foto");
+
+  it("guarda cada foto en el reporte que creó la base, con el tipo que de verdad es", async () => {
+    const guardarEvidencia = vi.fn().mockResolvedValue(undefined);
+    const servicio = servicioCon({ reportar: vi.fn().mockResolvedValue("r1"), guardarEvidencia });
+    const r = await servicio.reportar("vacante", "v1", datos, [jpg, png, webp]);
+    expect(r).toEqual({ fotosGuardadas: true });
+    expect(guardarEvidencia.mock.calls).toEqual([
+      ["r1", jpg, "image/jpeg"],
+      ["r1", png, "image/png"],
+      ["r1", webp, "image/webp"],
+    ]);
+  });
+
+  it.each([
+    ["cuatro fotos", [jpg, jpg, jpg, jpg], MENSAJES_REPORTES.cuantas],
+    ["algo que no es una foto", [jpg, bytes("<svg onload=alert(1)>")], MENSAJES_REPORTES.formato],
+    ["una muy pesada", [new Uint8Array(TAMANO_MAXIMO_EVIDENCIA + 1)], MENSAJES_REPORTES.peso],
+  ])("con %s no se crea el reporte", async (_, fotos, mensaje) => {
+    const reportar = vi.fn();
+    const intento = servicioCon({ reportar }).reportar("vacante", "v1", datos, fotos);
+    await expect(intento).rejects.toMatchObject({ campos: { fotos: mensaje } });
+    expect(reportar).not.toHaveBeenCalled();
+  });
+
+  it("si una foto no se guarda, el reporte se queda y lo dice", async () => {
+    const servicio = servicioCon({
+      reportar: vi.fn().mockResolvedValue("r1"),
+      guardarEvidencia: vi.fn().mockRejectedValue(new Error("Storage")),
+    });
+    await expect(servicio.reportar("vacante", "v1", datos, [jpg])).resolves.toEqual({
+      fotosGuardadas: false,
+    });
+  });
+
+  it("no enseña la foto si no pudo anotar quién la abrió", async () => {
+    const leerEvidencia = vi.fn().mockResolvedValue({ bytes: jpg.buffer, tipoMime: "image/jpeg" });
+    const evidenciaAbierta = vi.fn().mockRejectedValue(new Error("base"));
+    await expect(
+      servicioCon({ leerEvidencia, evidenciaAbierta }).evidencia("r1", "a"),
+    ).rejects.toThrow("base");
+    leerEvidencia.mockResolvedValue(null);
+    await expect(
+      servicioCon({ leerEvidencia, evidenciaAbierta }).evidencia("r1", "a"),
+    ).rejects.toBeInstanceOf(NoEncontrado);
+  });
+
+  it("sin Storage el reporte se puede revisar", async () => {
+    const evidencias = vi.fn().mockRejectedValue(new Error("Storage"));
+    await expect(servicioCon({ evidencias }).evidencias("r1")).resolves.toBeNull();
   });
 });
 

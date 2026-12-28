@@ -6,6 +6,7 @@ import { loader as cargarBitacora } from "./bitacora";
 import { action as accionPesos, loader as cargarPesos } from "./coincidencia";
 import { loader as cargarDocumento } from "./documento";
 import { action as accionEmpresa, loader as cargarEmpresa } from "./empresa";
+import { loader as cargarEvidencia } from "./evidencia";
 import { loader as cargarExportar } from "./exportar";
 import { action as accionExportar } from "./exportar-lista";
 import { action as accionInicio, loader as cargarInicio } from "./inicio";
@@ -232,6 +233,14 @@ describe("/admin/reportes/:id", () => {
   ])("sin ser administrador con segundo factor no se ve ni se cierra: %j", async (quien, a) => {
     expect(await destinoDe(cargarReporte(await con({ quien })))).toBe(a);
     expect(await destinoDe(accionReporte(await con({ quien, cuerpo })))).toBe(a);
+    const foto = { ...(await con({ quien })), params: { id, archivo: id } };
+    expect(await destinoDe(cargarEvidencia(foto))).toBe(a);
+  });
+
+  it("una foto con un nombre raro es 404, sin llegar a Storage", async () => {
+    const args = await con({ quien: { rol: "admin", aal: "aal2" } });
+    const foto = { ...args, params: { id, archivo: "../otro" } };
+    expect(((await cargarEvidencia(foto)) as Response).status).toBe(404);
   });
 
   it.each([

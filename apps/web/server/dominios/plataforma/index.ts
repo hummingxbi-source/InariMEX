@@ -69,6 +69,12 @@ export {
   VERSIONES_LEGALES,
 } from "./servicios/acceso";
 
+export {
+  MAXIMO_EVIDENCIAS,
+  MENSAJES_REPORTES,
+  TAMANO_MAXIMO_EVIDENCIA,
+} from "./servicios/reportes";
+
 /** Arma el servicio de acceso con sus piezas reales. */
 export function servicioDeAcceso(env: object & { LIMITE_ACCESO?: Limitador }, urlBase: string) {
   const { TURNSTILE_SECRETO } = leerEntorno(env);
