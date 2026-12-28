@@ -22,7 +22,7 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 12 | Revisión de seguridad antes de lanzar (RNF-30) | `c/revision-de-seguridad` | D-165 | `20261228130000` | `94` | **Hecho**, [#133](https://github.com/hummingxbi-source/InariMEX/pull/133) |
 | 13 | Cuánto guardamos cada dato (RNF-40, RNF-41) | `c/plazos-de-datos` | D-166 | `20261228140000` | `95` | **Hecho**, commit local |
 | 14 | Accesibilidad en todas las pantallas (RNF-06) | `c/accesibilidad-completa` | D-167 | Ninguna | — | **Hecho**, commit local |
-| 15 | Ensayo de carga (RNF-21) | `c/ensayo-de-carga` | D-168 | Ninguna | — | Pendiente |
+| 15 | Ensayo de carga (RNF-21) | `c/ensayo-de-carga` | D-168 | Ninguna | — | **Hecho**, commit local |
 | 16 | Dependencias y llaves al día (RNF-37) | `c/dependencias-al-dia` | D-169 | Ninguna | — | Pendiente |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
@@ -317,9 +317,9 @@ Pasos:
 
 Pasos:
 
-- [ ] Guion y corrida local
-- [ ] Pasos en `operacion.md`
-- [ ] Nota D-168 y commit
+- [x] Guion y corrida local
+- [x] Pasos en `operacion.md`
+- [x] Nota D-168 y commit
 
 ## 19. Módulo 16 · Dependencias y llaves al día
 

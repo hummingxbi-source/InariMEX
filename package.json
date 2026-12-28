@@ -18,6 +18,7 @@
     "peso": "node scripts/peso-de-pantallas.mjs",
     "ensayo:restaurar": "node scripts/ensayo-restauracion.mjs",
     "ensayo:busqueda": "node scripts/ensayo-de-busqueda.mjs",
+    "ensayo:carga": "node scripts/ensayo-de-carga.mjs",
     "respaldo:archivos": "node scripts/respaldo-de-archivos.mjs",
     "ensayo:respuesta": "pnpm --filter @inarimex/e2e exec playwright test -c ensayo.config.ts"
   },
