@@ -13,7 +13,7 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 3 | Recordar lo que se atrasa en el panel (NT-19, RN-20) | `c/recordar-atrasos` | D-156 | `20261227230000` | `90` | **Hecho**, [#124](https://github.com/hummingxbi-source/InariMEX/pull/124) |
 | 4 | Ensayo con 50,000 perfiles (RNF-13) | `c/ensayo-de-busqueda` | D-157 | Ninguna, salvo que salga un índice | — | **Hecho**, [#125](https://github.com/hummingxbi-source/InariMEX/pull/125) |
 | 5 | Correo de invitación a postularse (NT-08, RF-62) | `c/aviso-de-invitacion` | D-158 | `20261228100000` | `91` | **Hecho**, commit local |
-| 6 | Resumen diario de vacantes para ti (NT-07, RN-09) | `c/resumen-de-vacantes` | D-159 | `20261228110000` | `92` | Pendiente |
+| 6 | Resumen diario de vacantes para ti (NT-07, RN-09) | `c/resumen-de-vacantes` | D-159 | `20261228110000` | `92` | **Hecho**, commit local |
 | 7 | La prueba gratis está por terminar (NT-13, RN-08) | `c/fin-de-la-prueba` | D-160 | `20261228120000` | `93` | Pendiente |
 | 8 | Páginas públicas de empleos por sector y zona (RF-94) | `c/empleos-publicos` | D-161 | Ninguna, salvo que haga falta | — | Pendiente |
 
@@ -168,11 +168,11 @@ Pasos:
 
 Pasos:
 
-- [ ] Migración y pgTAP `92` (una vez al día, tope de 5, apagado, suspendido, sin coincidencia, ya postulado)
-- [ ] Correo, tarea y sus pruebas
-- [ ] Medir con miles de perfiles
-- [ ] En vivo: la tarea deja un solo correo en la cola
-- [ ] Nota D-159 y commit
+- [x] Migración y pgTAP `92` (una vez al día, tope de 5, apagado, suspendido, sin coincidencia, ya postulado)
+- [x] Correo, tarea y sus pruebas
+- [x] Medir con miles de perfiles
+- [x] En vivo: la tarea deja un solo correo en la cola
+- [x] Nota D-159 y commit
 
 ## 10. Módulo 7 · La prueba gratis está por terminar
 

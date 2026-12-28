@@ -926,6 +926,60 @@ const invitacionVacante = z
     }),
   );
 
+const PESOS = new Intl.NumberFormat("es-MX", {
+  style: "currency",
+  currency: "MXN",
+  maximumFractionDigits: 0,
+});
+
+/** "$12,000 a $14,000 al mes". */
+function sueldo(min: number | null, max: number | null): string {
+  if (min === null || max === null) return "sueldo por definir";
+  const rango = min === max ? PESOS.format(min) : `${PESOS.format(min)} a ${PESOS.format(max)}`;
+  return `${rango} al mes`;
+}
+
+const vacantesParaTi = z
+  .object({
+    /** Cuántas hay en total. En el correo van las que más coinciden. */
+    total: z.number().int().positive(),
+    vacantes: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          titulo: nombre,
+          empresa: nombre,
+          municipio: nombre.nullable(),
+          sueldo_min: z.number().nullable(),
+          sueldo_max: z.number().nullable(),
+        }),
+      )
+      .min(1),
+  })
+  .transform(({ total, vacantes }): Contenido => {
+    const [unica] = vacantes;
+    const sola = total === 1 && unica;
+    const sobran = total - vacantes.length;
+    return {
+      asunto: sola
+        ? `Vacante nueva para ti: ${unica.titulo}`
+        : `${total} vacantes nuevas que te pueden quedar`,
+      titulo: sola ? "Hay una vacante nueva para ti" : "Hay vacantes nuevas para ti",
+      parrafos: ["Las comparé con tu CV. Entra para ver los detalles y decidir si te postulas."],
+      lista: [
+        ...vacantes.map(
+          (v) =>
+            `${v.titulo}, ${v.empresa}${v.municipio ? ` (${v.municipio})` : ""}: ${sueldo(v.sueldo_min, v.sueldo_max)}`,
+        ),
+        ...(sobran > 0 ? [`Y ${sobran} más`] : []),
+      ],
+      boton: sola
+        ? { texto: "Ver la vacante", ruta: `/candidato/vacantes/${unica.id}` }
+        : { texto: "Ver mis vacantes", ruta: "/candidato/vacantes" },
+      pie: "Te escribimos porque tienes tu CV en InariMex. Es un correo al día como máximo.",
+    };
+  });
+
 /** Cada tipo que acepta `correo_outbox.tipo`. Para agregar uno: aquí y en una migración. */
 export const AVISOS = {
   verificacion_resuelta: verificacion,
@@ -949,4 +1003,5 @@ export const AVISOS = {
   entrevista,
   headhunting,
   invitacion_vacante: invitacionVacante,
+  vacantes_para_ti: vacantesParaTi,
 };

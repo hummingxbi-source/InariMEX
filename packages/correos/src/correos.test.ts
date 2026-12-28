@@ -272,6 +272,35 @@ describe("armarCorreo", () => {
   });
 });
 
+describe("vacantes para ti", () => {
+  const una = {
+    id: "f2000000-0000-4000-8000-000000000001",
+    titulo: "Enfermera general",
+    empresa: "Hospital Jardín",
+    municipio: "Metepec",
+    sueldo_min: 12000,
+    sueldo_max: 14000,
+  };
+
+  it("con una sola, lleva directo a ella", () => {
+    const c = armar("vacantes_para_ti", { total: 1, vacantes: [una] });
+    expect(c.asunto).toBe("Vacante nueva para ti: Enfermera general");
+    expect(c.texto).toContain(
+      "Enfermera general, Hospital Jardín (Metepec): $12,000 a $14,000 al mes",
+    );
+    expect(c.texto).toContain(`${URL_APP}/candidato/vacantes/${una.id}`);
+  });
+
+  it("con varias, cuenta las que no caben", () => {
+    const otra = { ...una, municipio: null, sueldo_min: null, sueldo_max: null };
+    const c = armar("vacantes_para_ti", { total: 9, vacantes: [una, otra] });
+    expect(c.asunto).toBe("9 vacantes nuevas que te pueden quedar");
+    expect(c.texto).toContain("Enfermera general, Hospital Jardín: sueldo por definir");
+    expect(c.texto).toContain("Y 7 más");
+    expect(c.texto).toMatch(/\/candidato\/vacantes(?!\/)/);
+  });
+});
+
 it("invita a postularse sin prometer el trabajo y con la fecha de México", () => {
   const datos = {
     vacante: "f2000000-0000-4000-8000-000000000001",

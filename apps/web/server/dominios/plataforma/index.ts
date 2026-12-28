@@ -28,6 +28,7 @@ import { crearRepositorioModeracion } from "./repositorios/moderacion";
 import { crearRepositorioPreferencias } from "./repositorios/preferencias";
 import { crearRepositorioPreregistros } from "./repositorios/preregistros";
 import { crearRepositorioReportes } from "./repositorios/reportes";
+import { resumirVacantes } from "./repositorios/resumen-vacantes";
 import { crearRepositorioSegundoFactor } from "./repositorios/segundo-factor";
 import { crearRepositorioTablero } from "./repositorios/tablero";
 import { correrTareasDeVacantes } from "./repositorios/tareas-vacantes";
@@ -50,6 +51,7 @@ import { crearServicioPreferencias } from "./servicios/preferencias";
 import { crearServicioPreregistros } from "./servicios/preregistros";
 import { anotarRebote } from "./servicios/rebotes";
 import { crearServicioReportes } from "./servicios/reportes";
+import { resumirATodos } from "./servicios/resumen-vacantes";
 import { crearServicioSegundoFactor } from "./servicios/segundo-factor";
 import { crearServicioVerificaciones } from "./servicios/verificacion";
 import { borrarVideosVencidos, crearServicioVideo } from "./servicios/video";
@@ -265,9 +267,14 @@ export async function tareaAdministradores(env: object) {
   console.info("atrasos", { recordadas: await recordarAtrasos(env) });
 }
 
-/** Tarea diaria: vacantes vencidas, por vencer y sin atender. Las reglas viven en la base. */
+/**
+ * Tarea diaria: vacantes vencidas, por vencer y sin atender, y el resumen de las nuevas a cada
+ * candidato. Las reglas viven en la base.
+ */
 export async function tareaVacantes(env: object) {
   console.info("vacantes", await correrTareasDeVacantes(env));
+  // Después de vencer las que tocaban, para no anunciar una que ya cerró.
+  console.info("resumen_vacantes", await resumirATodos(() => resumirVacantes(env)));
 }
 
 /** El video de la postulación: subirlo y verlo. */

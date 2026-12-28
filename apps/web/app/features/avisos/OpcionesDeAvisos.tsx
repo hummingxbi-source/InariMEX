@@ -24,7 +24,7 @@ const PREGUNTAS: Partial<
       {
         valor: "siempre",
         titulo: "Sí, avísame",
-        texto: "Cuando una empresa te invite a postularte.",
+        texto: "Si una empresa te invita y, una vez al día, si hay vacantes nuevas que te quedan.",
       },
       { valor: "nunca", titulo: "No", texto: "Las ves al entrar a la app." },
     ],
