@@ -106,8 +106,6 @@ const REVISIONES = {
       ...prendidos.map((c) => `${c} está prendido`),
     ];
   },
-  "Contraseñas filtradas": async () =>
-    (await acceso).password_hibp_enabled ? [] : ["la revisión está apagada (pide el plan Pro)"],
   "Límites de acceso": async () => {
     const real = await acceso;
     const minimos = {

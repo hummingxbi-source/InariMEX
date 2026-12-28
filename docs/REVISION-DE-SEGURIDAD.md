@@ -72,7 +72,7 @@ Pide todas las direcciones de la app a mano, como lo haría un atacante: sin cue
 | Sección | Estado | Dónde se comprueba |
 |---|---|---|
 | V6.1 Reglas escritas | ✅ | `ARQUITECTURA.md` 9.1 y ADR-016 |
-| V6.2 Contraseñas | 🔶 | 10 caracteres o más, sin reglas raras; cambiarla pide la actual. ⬜ Encender la revisión contra contraseñas filtradas (plan Pro, Luis) |
+| V6.2 Contraseñas | ✅ | 10 caracteres o más, sin reglas raras; cambiarla pide la actual. No se acepta una filtrada (D-178) |
 | V6.3 Entrar | 🔶 | Límite de intentos y el mismo mensaje exista o no el correo. El segundo factor es obligatorio solo para administradores (RNF-32); ASVS lo pide para todos |
 | V6.4 Recuperar la cuenta | ✅ | Enlace por correo, de un solo uso. No se salta el segundo factor. `acceso.spec.ts` |
 | V6.5 y V6.6 Códigos | ✅ | 6 números, vencen y tienen límite. pgTAP 06 y 68 |
@@ -155,7 +155,6 @@ Necesita staging, y las cuentas de Luis:
 
 - [ ] Correr OWASP ZAP contra staging
 - [ ] Comprobar HSTS, TLS 1.2 como mínimo y que `/dev/ui` y el simulador de video no existan en producción
-- [ ] Encender en Supabase la revisión de contraseñas filtradas
 - [ ] Poner en producción los ajustes de `supabase/config.jsonc` y que `pnpm comprobar:supabase` salga limpio (`operacion.md`, sección 11)
 - [ ] Cambiar las llaves usadas en desarrollo (`operacion.md`, sección 12)
 

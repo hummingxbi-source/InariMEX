@@ -45,7 +45,8 @@ export const MENSAJES_ACCESO = {
   muchosCodigos: "Llevas varios intentos. Espera una hora y pide otro código.",
   confirmacionInvalida:
     "Este enlace ya se usó o venció. Si ya confirmaste tu correo, inicia sesión.",
-  contrasenaDebil: "Esa contraseña es muy fácil de adivinar. Usa una más larga o distinta.",
+  contrasenaDebil:
+    "Esa contraseña es fácil de adivinar o ya se filtró en otro sitio. Usa una distinta.",
   mismaContrasena: "Usa una contraseña distinta a la anterior.",
   muchosRegistros: "Ya enviamos varios correos hace poco. Espera unos minutos e intenta de nuevo.",
 } as const;
