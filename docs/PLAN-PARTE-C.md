@@ -11,7 +11,7 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 1 | Bandeja de headhunting (RF-71, NT-18, NT-19) | `c/bandeja-headhunting` | D-154 | `20261227210000` | `88` | **Hecho**, commit local |
 | 2 | Terna de headhunting (RF-72) | `c/terna-headhunting` | D-155 | `20261227220000` | `89` | **Hecho**, commit local |
 | 3 | Recordar lo que se atrasa en el panel (NT-19, RN-20) | `c/recordar-atrasos` | D-156 | `20261227230000` | `90` | **Hecho**, commit local |
-| 4 | Ensayo con 50,000 perfiles (RNF-13) | `c/ensayo-de-busqueda` | D-157 | Ninguna, salvo que salga un índice | — | **En curso** |
+| 4 | Ensayo con 50,000 perfiles (RNF-13) | `c/ensayo-de-busqueda` | D-157 | Ninguna, salvo que salga un índice | — | **Hecho**, commit local |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
 
@@ -121,7 +121,16 @@ Pasos:
 
 Pasos:
 
-- [ ] Guion y su nota en `docs/operacion.md`
-- [ ] Medir, anotar el resultado y corregir o pedir lo que haga falta
-- [ ] Comprobar que la base local quedó igual
-- [ ] Nota D-157 y commit
+- [x] Guion y su nota en `docs/operacion.md`
+- [x] Medir, anotar el resultado y corregir o pedir lo que haga falta
+- [x] Comprobar que la base local quedó igual
+- [x] Nota D-157 y commit
+
+**Resultado:** buscar por palabra no cumple (hasta 6.1 s). Se pidió el arreglo a A y B, ya medido (66 ms).
+
+## 8. Lo que sigue
+
+- [ ] Subir las 4 ramas y abrir sus PR, cuando Curiel lo diga
+- [ ] Con el visto bueno de Juan Pablo: que `/empresa/headhunting` guarde solicitudes (sin eso, los módulos 1 y 2 no reciben nada)
+- [ ] Con el visto bueno de Emmanuel y Juan Pablo: `texto_busqueda` (D-157)
+- [ ] Elegir los módulos siguientes y anotarlos aquí antes de empezar

@@ -157,7 +157,20 @@ En los dos días siguientes, quien dirigió escribe media página: qué pasó y 
 
 Va en un documento privado del equipo. Al repo solo llegan el arreglo, su prueba y, si cambió una regla, su nota en `DECISIONES.md`, cuando el hueco ya esté cerrado.
 
-## 7. Falta antes de lanzar
+## 7. Ensayo de la búsqueda de talento
+
+```
+pnpm ensayo:busqueda
+```
+
+Crea 50,000 perfiles inventados en tu base **local**, mide `buscar_talento` con varios filtros y deshace todo. Tarda alrededor de un minuto y termina con error si algo pasa de 800 ms (RNF-13). No corre en el CI. Una computadora no es producción: sirve para encontrar consultas lentas, no para prometer tiempos.
+
+| Fecha | Dónde | Resultado | Quién |
+|---|---|---|---|
+| 27 dic 2026 | Local | **No cumple al buscar por palabra:** p95 de 3.7 a 6.1 s. Lo demás, 305 ms o menos. Arreglo medido: 66 ms (D-157) | Curiel, con Claude |
+| Pendiente | Staging | | |
+
+## 8. Falta antes de lanzar
 
 - [ ] Ensayar en staging la restauración y el regreso de versión, y medir cuánto tardan
 - [ ] Comprobar en staging si regresar de versión cambia los secretos
