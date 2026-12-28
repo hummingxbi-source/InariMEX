@@ -16,7 +16,8 @@
     "e2e": "pnpm --filter @inarimex/e2e e2e",
     "secretos": "node scripts/buscar-secretos.mjs",
     "peso": "node scripts/peso-de-pantallas.mjs",
-    "ensayo:restaurar": "node scripts/ensayo-restauracion.mjs"
+    "ensayo:restaurar": "node scripts/ensayo-restauracion.mjs",
+    "ensayo:busqueda": "node scripts/ensayo-de-busqueda.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
