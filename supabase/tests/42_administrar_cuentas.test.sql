@@ -39,8 +39,10 @@ select is((select count(*)::int from public.ver_cuenta(:'admin')), 0, 'a un admi
 select is(pruebas.pista(format($$ select public.cambiar_estado_cuenta(%L, 'suspendido', ' ') $$, :'ana')), 'falta_motivo', 'pide motivo');
 select is(pruebas.pista(format($$ select public.cambiar_estado_cuenta(%L, 'suspendido', 'x') $$, :'admin')), 'transicion_invalida', 'no a un administrador');
 select pruebas.salir();
-insert into auth.sessions (id, user_id, created_at, updated_at) values (gen_random_uuid(), :'ana', now(), now());
+insert into auth.sessions (id, user_id, created_at, updated_at) values ('a0000000-0000-4000-8000-000000000001', :'ana', now(), now());
 select pruebas.entrar_como(:'ana', 'candidato');
+select set_config('request.jwt.claims', (current_setting('request.jwt.claims')::jsonb
+  || '{"session_id": "a0000000-0000-4000-8000-000000000001"}')::text, true);
 select is(pruebas.pista('select public.revisar_cuenta_activa()'), 'bien', 'activa, pasa');
 select pruebas.salir();
 select pruebas.entrar_como(:'admin', 'admin', 'aal2');

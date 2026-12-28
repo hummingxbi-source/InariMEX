@@ -19,7 +19,7 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 9 | Preguntas frecuentes (RF-94) | `c/preguntas-frecuentes` | D-162 | Ninguna | — | **Hecho**, commit local |
 | 10 | Medir la respuesta del servidor (RNF-12) | `c/ensayo-de-respuesta` | D-163 | Ninguna | — | **Hecho**, commit local |
 | 11 | Respaldo de los archivos (RNF-22) | `c/respaldo-de-archivos` | D-164 | Ninguna | — | **Hecho**, commit local |
-| 12 | Revisión de seguridad antes de lanzar (RNF-30) | `c/revision-de-seguridad` | D-165 | Ninguna | — | Pendiente |
+| 12 | Revisión de seguridad antes de lanzar (RNF-30) | `c/revision-de-seguridad` | D-165 | Ninguna | — | **Hecho**, commit local |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
 
@@ -266,9 +266,9 @@ Pasos:
 
 Pasos:
 
-- [ ] Prueba desde fuera: encabezados, cookies, origen, rutas privadas sin cuenta y errores sin detalles
-- [ ] Lista con su comprobación
-- [ ] Nota D-165 y commit
+- [x] Prueba desde fuera: encabezados, cookies, origen, rutas privadas sin cuenta y errores sin detalles
+- [x] Lista con su comprobación
+- [x] Nota D-165 y commit
 
 ## 16. Lo que sigue
 

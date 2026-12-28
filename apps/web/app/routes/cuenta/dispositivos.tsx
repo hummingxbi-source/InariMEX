@@ -72,7 +72,7 @@ export default function MisDispositivos({ loaderData, actionData }: Route.Compon
       {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
       {hecho && !actionData && (
         <Aviso tono="exito" role="status">
-          Listo. Ahí se cierra tu cuenta en menos de una hora.
+          Listo. Ahí ya no se puede usar tu cuenta.
         </Aviso>
       )}
       <p className="text-lg text-ink-soft">

@@ -19,7 +19,7 @@ const HECHO: Record<string, string> = {
   correo: "Listo, ya cambiaste tu correo. Desde ahora entras con el nuevo.",
   escribirme: "Listo, vuelvo a escribirte a este correo.",
   contrasena:
-    "Listo, ya cambiaste tu contraseña. En tus demás dispositivos la sesión se cierra en menos de una hora.",
+    "Listo, ya cambiaste tu contraseña. En tus demás dispositivos hay que volver a entrar.",
 };
 
 export async function loader({ request, context }: Route.LoaderArgs) {
