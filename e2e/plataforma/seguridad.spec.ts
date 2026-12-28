@@ -1,36 +1,22 @@
-import { execSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { fileURLToPath } from "node:url";
 import type { APIRequestContext, APIResponse, Page } from "@playwright/test";
 import { borrarEmpresa, comoPersona } from "../apoyo/base";
 import { preparar } from "../apoyo/escenario";
 import { desdeOtraConexion, entrar, expect, test } from "../apoyo/prueba";
+import { rutasDeLaApp } from "../apoyo/rutas";
 
 // Parte C: la app vista por alguien que quiere hacerle daño (RNF-30, D-165). Pide las direcciones a
 // mano, sin pasar por las pantallas. Las rutas salen de la app: una nueva queda cubierta sola.
 
-type Ruta = { path?: string; children?: Ruta[] };
-
-const APP = fileURLToPath(new URL("../../apps/web", import.meta.url));
 const AJENO = "https://sitio-ajeno.example";
 
 /** Todas las direcciones de la app, con datos inventados en lo variable. */
-function direcciones(): string[] {
-  const salida = execSync("pnpm exec react-router routes --json", { cwd: APP, encoding: "utf8" });
-  const juntar = (rutas: Ruta[], antes = ""): string[] =>
-    rutas.flatMap((r) => {
-      const aqui = r.path ? `${antes}/${r.path}` : antes;
-      return r.children ? juntar(r.children, aqui) : [aqui || "/"];
-    });
-  return juntar(JSON.parse(salida.slice(salida.indexOf("["))) as Ruta[]).map((r) =>
-    r
-      .replace(/\/:\w+\?/g, "")
-      .replace("*", "x")
-      .replace(/:\w+/g, () => randomUUID()),
-  );
-}
-
-const TODAS = direcciones();
+const TODAS = rutasDeLaApp().map(({ patron }) =>
+  patron
+    .replace(/\/:\w+\?/g, "")
+    .replace("*", "x")
+    .replace(/:\w+/g, () => randomUUID()),
+);
 /** Debajo de una parte privada, pero abiertas a propósito (rutas-con-permiso.test.ts). */
 const ABIERTAS = /^\/(avisos\/baja|empresa\/mapa|cuenta\/borrada|video\/simulador)/;
 const PRIVADAS = TODAS.filter(

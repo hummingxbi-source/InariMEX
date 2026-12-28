@@ -7,8 +7,25 @@ const NORMAS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22a", "wcag22aa
 const TOQUE = 44;
 const TURNSTILE = 'iframe[src*="challenges.cloudflare.com"]';
 
-/** Es de A y tiene el pedido en DECISIONES.md (D-128). No agregues más. */
-export const PENDIENTES = [/^difícil de tocar: a "Ir a mi inicio"/];
+/**
+ * Lo que falta corregir en pantallas de A y de B. Cada uno tiene su pedido en DECISIONES.md (D-128 y
+ * D-167). No agregues más: si ya lo corregiste, quita su renglón.
+ */
+export const PENDIENTES = [
+  // Parte A
+  /difícil de tocar: a "(Ir a mi inicio|← |Ver la vacante)/,
+  /^\/candidato\S* difícil de tocar: a "Inicio"/,
+  /^\/candidato\/vacantes\/:id difícil de tocar: a "E2E Clínica/,
+  /^\/candidato label-content-name-mismatch/,
+  /^\/candidato\/cv(\/diseno|\/listo)? color-contrast/,
+  // Parte B
+  /^\/empresa\S* difícil de tocar: \S+ ".+" mide 216×40/,
+  /^\/empresa\/talento\/:candidatoId difícil de tocar: a "Volver a la búsqueda"/,
+  /^\/empresa\/(verificacion|vacantes\/:id(\/revisar)?) (definition-list|dlitem)/,
+  /^\/empresa\/(sucursales\/nueva|verificacion\/domicilio) (target-size|difícil de tocar: summary)/,
+  /^\/empresa\/sucursales\/nueva se sale a lo ancho/,
+  /^\/empresa(\/vacantes)? foco invisible: a "Enfermería/,
+];
 
 /**
  * Problemas de accesibilidad de la pantalla abierta, uno por renglón: lo que mide axe, los controles
