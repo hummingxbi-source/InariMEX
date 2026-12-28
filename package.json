@@ -17,7 +17,8 @@
     "secretos": "node scripts/buscar-secretos.mjs",
     "peso": "node scripts/peso-de-pantallas.mjs",
     "ensayo:restaurar": "node scripts/ensayo-restauracion.mjs",
-    "ensayo:busqueda": "node scripts/ensayo-de-busqueda.mjs"
+    "ensayo:busqueda": "node scripts/ensayo-de-busqueda.mjs",
+    "ensayo:respuesta": "pnpm --filter @inarimex/e2e exec playwright test -c ensayo.config.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
