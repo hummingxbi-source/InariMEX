@@ -8,6 +8,7 @@ import {
   esquemaMetas,
   esquemaModeracion,
   esquemaPausa,
+  esquemaPersonaDeTerna,
   esquemaPesos,
   esquemaReporte,
   esquemaResolucion,
@@ -138,4 +139,21 @@ it("pausar por un reporte pide motivo; reactivar no", () => {
   const pausa = { que: "vacante", nota: " " };
   expect(esquemaPausa.safeParse({ ...pausa, estado: "pausada" }).success).toBe(false);
   expect(esquemaPausa.safeParse({ ...pausa, estado: "normal" }).success).toBe(true);
+});
+
+describe("persona de la terna", () => {
+  const persona = { nombre: "Ana", resumen: "Diez años de experiencia", deAcuerdo: "on" };
+
+  it("el correo se puede dejar vacío", () => {
+    expect(esquemaPersonaDeTerna.parse({ ...persona, correo: "" }).correo).toBe("");
+    expect(esquemaPersonaDeTerna.parse(persona).deAcuerdo).toBe(true);
+  });
+
+  it.each([
+    [{ correo: "ana" }, "Escribe un correo válido, por ejemplo nombre@correo.com"],
+    [{ deAcuerdo: undefined }, "Confirma que está de acuerdo en que la presentemos"],
+  ])("rechaza %j con un mensaje claro", (malo, mensaje) => {
+    const r = esquemaPersonaDeTerna.safeParse({ ...persona, ...malo });
+    expect(r.error?.issues.map((i) => i.message)).toEqual([mensaje]);
+  });
 });

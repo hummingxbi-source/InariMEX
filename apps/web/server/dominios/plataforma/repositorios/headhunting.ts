@@ -1,4 +1,9 @@
-import type { DatosMoverHeadhunting, EstadoHeadhunting, Sector } from "@inarimex/esquemas";
+import type {
+  DatosMoverHeadhunting,
+  DatosPersonaDeTerna,
+  EstadoHeadhunting,
+  Sector,
+} from "@inarimex/esquemas";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Sesion } from "../../../nucleo";
 import { clienteDeUsuario } from "../../../nucleo/supabase/usuario";
@@ -107,6 +112,22 @@ export function crearRepositorioHeadhunting(
         p_mensaje: d.mensaje || null,
       });
       if (error) fallo("mover_headhunting", error);
+    },
+
+    async poner(id: string, d: DatosPersonaDeTerna): Promise<void> {
+      const { error } = await cliente.rpc("poner_en_terna", {
+        p_id: id,
+        p_nombre: d.nombre,
+        p_resumen: d.resumen,
+        p_correo: d.correo || null,
+        p_de_acuerdo: d.deAcuerdo,
+      });
+      if (error) fallo("poner_en_terna", error);
+    },
+
+    async quitar(id: string, posicion: number): Promise<void> {
+      const { error } = await cliente.rpc("quitar_de_terna", { p_id: id, p_posicion: posicion });
+      if (error) fallo("quitar_de_terna", error);
     },
 
     async anotar(id: string, nota: string): Promise<void> {

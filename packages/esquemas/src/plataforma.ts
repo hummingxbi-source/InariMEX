@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { obligatoria } from "./acceso";
+import { casilla, correo } from "./comunes";
 
 // Panel de administración (Parte C): revisión de empresas (RF-95 a RF-97).
 
@@ -219,6 +220,27 @@ export type DatosMoverHeadhunting = z.output<typeof esquemaMoverHeadhunting>;
 export const esquemaNotaHeadhunting = z.object({
   nota: nota.refine((v) => v !== "", { error: "Escribe la nota" }),
 });
+
+/** Una persona de la terna (RF-72). El correo solo si tiene cuenta. */
+export const esquemaPersonaDeTerna = z.object({
+  nombre: z
+    .string()
+    .trim()
+    .min(2, { error: "Escribe su nombre" })
+    .max(120, { error: "El nombre es muy largo" }),
+  resumen: z
+    .string()
+    .trim()
+    .min(10, { error: "Cuenta un poco más (al menos 10 caracteres)" })
+    .max(2000, { error: "Hasta 2000 caracteres" }),
+  correo: z.union([z.literal(""), correo]).default(""),
+  deAcuerdo: casilla.refine((v) => v, {
+    error: "Confirma que está de acuerdo en que la presentemos",
+  }),
+});
+export type DatosPersonaDeTerna = z.output<typeof esquemaPersonaDeTerna>;
+
+export const esquemaQuitarDeTerna = z.object({ posicion: z.coerce.number().int().min(1).max(3) });
 
 const minusculas = z.string().trim().toLowerCase();
 
