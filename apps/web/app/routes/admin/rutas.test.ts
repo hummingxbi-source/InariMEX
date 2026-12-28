@@ -284,6 +284,8 @@ describe("/admin/headhunting", () => {
     { ...cuerpo, de: "en_busqueda", a: "cerrada" },
     { ...cuerpo, resultado: "ganada" },
     { intento: "nota", nota: "" },
+    { intento: "poner", nombre: "Ana", resumen: "Diez años de experiencia" },
+    { intento: "quitar", posicion: "4" },
     { intento: "borrar" },
   ])("rechaza %j antes de llegar a la base", async (malo) => {
     const quien: Quien = { rol: "admin", aal: "aal2" };

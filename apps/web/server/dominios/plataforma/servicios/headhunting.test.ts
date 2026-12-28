@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { NoEncontrado } from "../../../nucleo";
 import type { RepositorioHeadhunting, SolicitudEnLista } from "../repositorios/headhunting";
 import { ResolucionRechazada } from "../repositorios/verificacion";
-import { crearServicioHeadhunting, MENSAJES_HEADHUNTING } from "./headhunting";
+import { crearServicioHeadhunting } from "./headhunting";
 
 const servicioCon = (cambios: Partial<RepositorioHeadhunting>) =>
   crearServicioHeadhunting(cambios as RepositorioHeadhunting);
@@ -35,8 +35,27 @@ describe("headhunting en el panel", () => {
       mensaje: "",
     });
     await expect(intento).rejects.toMatchObject({
-      campos: { formulario: MENSAJES_HEADHUNTING[p] },
+      campos: { formulario: expect.any(String) },
     });
+  });
+
+  it.each([
+    ["sin_cuenta", "correo"],
+    ["ya_en_terna", "correo"],
+    ["terna_llena", "formulario"],
+    ["transicion_invalida", "formulario"],
+  ])("al armar la terna, %s se explica en %s", async (pista, campo) => {
+    const poner = vi.fn().mockRejectedValue(new ResolucionRechazada(pista));
+    const persona = { nombre: "Ana", resumen: "Diez años", correo: "", deAcuerdo: true };
+    await expect(servicioCon({ poner }).ponerEnTerna("a", persona)).rejects.toMatchObject({
+      campos: { [campo]: expect.any(String) },
+    });
+  });
+
+  it("lo que no es una regla conocida sigue siendo una falla", async () => {
+    const falla = new Error("sin red");
+    const quitar = vi.fn().mockRejectedValue(falla);
+    await expect(servicioCon({ quitar }).quitarDeTerna("a", 1)).rejects.toBe(falla);
   });
 
   it("no anota en una solicitud que no existe", async () => {

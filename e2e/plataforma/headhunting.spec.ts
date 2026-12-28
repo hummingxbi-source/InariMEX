@@ -4,13 +4,13 @@ import { borrarEmpresa, comoPersona } from "../apoyo/base";
 import { entrarAlPanel, preparar } from "../apoyo/escenario";
 import { entrar, expect, test } from "../apoyo/prueba";
 
-// Parte C: las solicitudes de headhunting en el panel (RF-71, D-154).
-test("la empresa pide headhunting y el administrador la atiende y la cierra", async ({
+// Parte C: las solicitudes de headhunting en el panel (RF-71, RF-72, D-154, D-155).
+test("la empresa pide headhunting y el administrador presenta una terna y la cierra", async ({
   page,
   browser,
   cuentas,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   const [deAna, deLaura] = [await cuentas.crear("candidato"), await cuentas.crear("empresa")];
   const [ana, laura] = [await comoPersona(deAna), await comoPersona(deLaura)];
   const empresa = randomUUID();
@@ -46,6 +46,34 @@ test("la empresa pide headhunting y el administrador la atiende y la cierra", as
     await expect(panel.getByText("Guardé la nota.")).toBeVisible();
     await expect(panel.getByLabel("Nota nueva")).toHaveValue("");
 
+    // La terna (RF-72, D-155): sin su permiso no se guarda, y lo escrito no se pierde.
+    await panel.locator("summary", { hasText: "Agregar a una persona" }).click();
+    await panel.getByLabel("Nombre").fill("Persona de prueba");
+    await panel.getByLabel("Por qué la presentas").fill("Diez años de cocina en hoteles");
+    await panel.getByLabel("Su correo en InariMex (opcional)").fill(deAna.correo);
+    await panel.getByRole("button", { name: "Agregar a la terna" }).click();
+    await expect(panel.getByText("Confirma que está de acuerdo")).toBeVisible();
+    await expect(panel.getByLabel("Nombre")).toHaveValue("Persona de prueba");
+    expect(await problemasDeAccesibilidad(panel)).toEqual([]);
+    await panel.getByText("Esta persona está de acuerdo").click();
+    await panel.getByRole("button", { name: "Agregar a la terna" }).click();
+    await expect(panel.getByText("La agregué a la terna")).toBeVisible();
+    await expect(panel.getByRole("link", { name: "Ver su cuenta" })).toBeVisible();
+    await panel.screenshot({ path: "resultados/headhunting-terna.png", fullPage: true });
+    await panel.getByRole("button", { name: "Mandar la terna" }).click();
+    await expect(panel.getByText("La empresa todavía no contesta")).toBeVisible();
+
+    await entrar(page, deLaura, "/empresa/headhunting");
+    const suya = page.locator("li", { hasText: puesto });
+    await expect(suya).toContainText("Persona de prueba");
+    await suya.getByRole("button", { name: "Me interesa" }).click();
+    await expect(page).toHaveURL(/hecho=1/);
+    await panel.goto("/admin");
+    const enCola = panel.locator("li", { hasText: puesto });
+    await expect(enCola).toContainText("Contestó la terna");
+    await enCola.getByRole("link").click();
+    await expect(panel.getByText("A la empresa le interesa")).toBeVisible();
+
     await panel.locator("summary", { hasText: "Cerrar la solicitud" }).click();
     await panel.getByRole("button", { name: "Cerrar la solicitud" }).click();
     await expect(panel.getByText("Elige cómo terminó")).toBeVisible();
@@ -60,7 +88,7 @@ test("la empresa pide headhunting y el administrador la atiende y la cierra", as
     await panel.screenshot({ path: "resultados/headhunting-lista.png", fullPage: true });
     await contexto.close();
 
-    await entrar(page, deLaura, "/empresa/headhunting");
+    await page.goto("/empresa/headhunting");
     await expect(page.locator("li", { hasText: puesto })).toContainText("Cerrada");
     await expect(page.getByText("Nota secreta")).toHaveCount(0);
     await page.goto("/admin/headhunting");

@@ -9,8 +9,8 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | # | Módulo | Rama | Decisión | Migración | pgTAP | Estado |
 |---|---|---|---|---|---|---|
 | 1 | Bandeja de headhunting (RF-71, NT-18, NT-19) | `c/bandeja-headhunting` | D-154 | `20261227210000` | `88` | **Hecho**, commit local |
-| 2 | Terna de headhunting (RF-72) | `c/terna-headhunting` | D-155 | `20261227220000` | `89` | **En curso** |
-| 3 | Recordar lo que se atrasa en el panel (NT-19, RN-20) | `c/recordar-atrasos` | D-156 | `20261227230000` | `90` | Pendiente |
+| 2 | Terna de headhunting (RF-72) | `c/terna-headhunting` | D-155 | `20261227220000` | `89` | **Hecho**, commit local |
+| 3 | Recordar lo que se atrasa en el panel (NT-19, RN-20) | `c/recordar-atrasos` | D-156 | `20261227230000` | `90` | **En curso** |
 | 4 | Ensayo con 50,000 perfiles (RNF-13) | `c/ensayo-de-busqueda` | D-157 | Ninguna, salvo que salga un índice | — | Pendiente |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
@@ -79,7 +79,7 @@ Pasos:
 
 **Resultado:** el administrador arma la terna desde la solicitud, la manda, y ve qué contestó la empresa.
 
-- **Agregar a una persona:** lugar (1 a 3), nombre, resumen y, si tiene cuenta en InariMex, su correo, para ligarla. Ligarla importa: al borrar su cuenta, la base ya la quita de la terna.
+- **Agregar a una persona:** nombre, resumen y, si tiene cuenta en InariMex, su correo, para ligarla. Toma el primer lugar libre de los 3. Ligarla importa: al borrar su cuenta, la base ya la quita de la terna.
 - **Permiso de la persona:** casilla obligatoria, "Esta persona está de acuerdo en que la presentemos". Sin eso no se guarda.
 - **Cuándo se edita:** solo en búsqueda. Una terna ya enviada no cambia; se regresa a búsqueda para presentar a otras personas.
 - **Base:** `poner_en_terna` y `quitar_de_terna`, con bitácora (sin nombres).
@@ -88,10 +88,10 @@ Pasos:
 
 Pasos:
 
-- [ ] Migración y pgTAP `89`
-- [ ] Repositorio, servicio, esquema y pantalla, con sus pruebas
-- [ ] En vivo: se manda la terna, la empresa dice "Me interesa" y regresa a "Por revisar"
-- [ ] Pedido a Juan Pablo en `DECISIONES.md`, nota D-155 y commit
+- [x] Migración y pgTAP `89`
+- [x] Repositorio, servicio, esquema y pantalla, con sus pruebas
+- [x] En vivo: se manda la terna, la empresa dice "Me interesa" y regresa a "Por revisar"
+- [x] Pedido a Juan Pablo en `DECISIONES.md`, nota D-155 y commit
 
 ## 6. Módulo 3 · Recordar lo que se atrasa
 

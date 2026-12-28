@@ -1,5 +1,10 @@
-import { esquemaMoverHeadhunting, esquemaNotaHeadhunting } from "@inarimex/esquemas";
-import { Aviso, Boton, Tarjeta } from "@inarimex/ui";
+import {
+  esquemaMoverHeadhunting,
+  esquemaNotaHeadhunting,
+  esquemaPersonaDeTerna,
+  esquemaQuitarDeTerna,
+} from "@inarimex/esquemas";
+import { Aviso, Boton, Campo, Tarjeta } from "@inarimex/ui";
 import type { ReactNode } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { servicioDeHeadhunting } from "../../../server/dominios/plataforma";
@@ -23,7 +28,7 @@ import {
   idDeRuta,
 } from "./acceso.server";
 
-// RF-71 · Una solicitud de headhunting: qué pidieron, en qué va y sus notas.
+// RF-71, RF-72 · Una solicitud de headhunting: qué pidieron, en qué va, su terna y sus notas.
 
 export function meta(_: Route.MetaArgs) {
   return [{ title: "Solicitud de headhunting · InariMex" }, { name: "robots", content: "noindex" }];
@@ -39,6 +44,8 @@ const HECHO: Record<string, string> = {
   cerrada: "Cerré la solicitud y le avisé a la empresa.",
   cancelada: "Cancelé la solicitud y le mandé el motivo a la empresa.",
   nota: "Guardé la nota.",
+  puesta: "La agregué a la terna. La empresa todavía no la ve.",
+  quitada: "La quité de la terna.",
 };
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
@@ -72,6 +79,14 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       await servicio.anotar(id, validar(esquemaNotaHeadhunting, formulario).nota);
       return listo("nota");
     }
+    if (intento === "poner") {
+      await servicio.ponerEnTerna(id, validar(esquemaPersonaDeTerna, formulario));
+      return listo("puesta");
+    }
+    if (intento === "quitar") {
+      await servicio.quitarDeTerna(id, validar(esquemaQuitarDeTerna, formulario).posicion);
+      return listo("quitada");
+    }
     if (intento === "mover") {
       const datos = validar(esquemaMoverHeadhunting, formulario);
       await servicio.mover(id, datos);
@@ -93,6 +108,11 @@ function sueldo(min: number | null, max: number | null): string | null {
   if (min !== null) return `Desde ${pesos(min)} al mes`;
   return max === null ? null : `Hasta ${pesos(max)} al mes`;
 }
+
+const RESPUESTA = {
+  interesa: "A la empresa le interesa",
+  no_interesa: "A la empresa no le interesa",
+} as const;
 
 function Dato({ nombre, children }: { nombre: string; children: ReactNode }) {
   return (
@@ -185,6 +205,136 @@ export default function SolicitudDeHeadhunting({ loaderData, actionData }: Route
           </Boton>
           <p className="text-ink-soft">Le aviso por correo a la empresa.</p>
         </Form>
+      )}
+
+      {(abierta || s.terna.length > 0) && (
+        <section className="flex flex-col gap-4">
+          <h2 className="text-xl font-semibold">Terna</h2>
+          {s.terna.length === 0 ? (
+            <p className="text-ink-soft">Agrega de 1 a 3 personas para presentarlas.</p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {s.terna.map((p) => (
+                <li
+                  key={p.posicion}
+                  className="flex flex-col gap-3 rounded-tarjeta border border-mist bg-paper-2 p-4 sm:px-6"
+                >
+                  <div className="min-w-0">
+                    <h3 className="text-lg font-semibold break-words text-navy">{p.nombre}</h3>
+                    <p className="break-words whitespace-pre-wrap text-ink-soft">{p.resumen}</p>
+                    {p.respuesta ? (
+                      <p className="mt-1 font-medium text-navy">{RESPUESTA[p.respuesta]}</p>
+                    ) : (
+                      s.estado === "terna_lista" && (
+                        <p className="mt-1 text-ink-muted">La empresa todavía no contesta</p>
+                      )
+                    )}
+                    {p.candidatoId && (
+                      <Link to={`/admin/usuarios/${p.candidatoId}`} className={ENLACE}>
+                        Ver su cuenta
+                      </Link>
+                    )}
+                  </div>
+                  {s.estado === "en_busqueda" && (
+                    <Form method="post">
+                      <input type="hidden" name="intento" value="quitar" />
+                      <input type="hidden" name="posicion" value={p.posicion} />
+                      <Boton
+                        type="submit"
+                        variante="contorno"
+                        aria-label={`Quitar a ${p.nombre}`}
+                        cargando={
+                          enCurso?.get("intento") === "quitar" &&
+                          enCurso.get("posicion") === String(p.posicion)
+                        }
+                      >
+                        Quitar
+                      </Boton>
+                    </Form>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {s.estado === "en_busqueda" && s.terna.length < 3 && (
+            <Plegado
+              key={s.terna.length}
+              titulo="Agregar a una persona"
+              abierto={actionData?.intento === "poner"}
+            >
+              <Form
+                method="post"
+                noValidate
+                className="flex flex-col items-start gap-5 [&>*]:w-full"
+              >
+                <input type="hidden" name="intento" value="poner" />
+                <Campo etiqueta="Nombre" name="nombre" maxLength={120} error={campos.nombre} />
+                <AreaTexto
+                  etiqueta="Por qué la presentas"
+                  ayuda="Lo lee la empresa. No pongas su celular ni su correo."
+                  name="resumen"
+                  rows={4}
+                  maximo={2000}
+                  error={campos.resumen}
+                />
+                <Campo
+                  etiqueta="Su correo en InariMex (opcional)"
+                  ayuda="Solo si tiene cuenta. La empresa no lo ve."
+                  type="email"
+                  name="correo"
+                  autoComplete="off"
+                  error={campos.correo}
+                />
+                <Opciones
+                  leyenda="Su permiso"
+                  nombre="deAcuerdo"
+                  tipo="checkbox"
+                  opciones={[
+                    { valor: "on", texto: "Esta persona está de acuerdo en que la presentemos" },
+                  ]}
+                  marcadas={[]}
+                  error={campos.deAcuerdo}
+                />
+                <Boton
+                  type="submit"
+                  variante="contorno"
+                  cargando={enCurso?.get("intento") === "poner"}
+                >
+                  Agregar a la terna
+                </Boton>
+              </Form>
+            </Plegado>
+          )}
+
+          {abierta && s.terna.length > 0 && (
+            <Form method="post" className="flex flex-col items-start gap-3">
+              <input type="hidden" name="intento" value="mover" />
+              <input type="hidden" name="de" value={s.estado} />
+              {s.estado === "en_busqueda" ? (
+                <>
+                  <input type="hidden" name="a" value="terna_lista" />
+                  <Boton type="submit" cargando={moviendo("terna_lista")}>
+                    Mandar la terna
+                  </Boton>
+                  <p className="text-ink-soft">
+                    Le aviso por correo a la empresa. Una vez enviada, ya no se cambia.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <input type="hidden" name="a" value="en_busqueda" />
+                  <Boton type="submit" variante="contorno" cargando={moviendo("en_busqueda")}>
+                    Buscar a más personas
+                  </Boton>
+                  <p className="text-ink-soft">
+                    La empresa deja de ver esta terna hasta que mandes la siguiente.
+                  </p>
+                </>
+              )}
+            </Form>
+          )}
+        </section>
       )}
 
       {s.estado === "recibida" && (
