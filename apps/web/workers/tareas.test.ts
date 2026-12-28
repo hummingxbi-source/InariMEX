@@ -10,7 +10,7 @@ const tareas = vi.hoisted(() => ({
 }));
 vi.mock("../server/dominios/plataforma", () => tareas);
 
-import { correrTarea } from "./tareas";
+import { correrTarea, nombreDeTarea } from "./tareas";
 
 describe("correrTarea", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -31,5 +31,14 @@ describe("correrTarea", () => {
     const registro = vi.spyOn(console, "error").mockImplementation(() => {});
     await correrTarea("5 5 5 5 5", {} as Env);
     expect(registro).toHaveBeenCalledWith("tarea_desconocida", { cron: "5 5 5 5 5" });
+  });
+
+  it("una tarea que falla queda en el registro y Cloudflare la marca como fallida", async () => {
+    const registro = vi.spyOn(console, "error").mockImplementation(() => {});
+    const falla = new Error("sin base");
+    tareas.tareaVacantes.mockRejectedValueOnce(falla);
+    await expect(correrTarea("0 13 * * *", {} as Env)).rejects.toBe(falla);
+    expect(registro).toHaveBeenCalledWith("tarea_fallo", falla);
+    expect(nombreDeTarea("0 13 * * *")).toBe("vacantes");
   });
 });

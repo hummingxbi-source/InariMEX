@@ -1,3 +1,5 @@
+import { anotarFalla } from "./fallas";
+
 // Datos personales fuera de los registros (RNF-38). Los guarda Cloudflare y los puede leer
 // cualquiera con acceso a la cuenta, así que ahí no va nada que identifique a una persona.
 
@@ -70,6 +72,7 @@ type Consola = Pick<Console, "debug" | "error" | "info" | "log" | "warn">;
 /**
  * Pasa por `enmascarar` todo lo que se escriba en la consola: lo de la app, React Router y las
  * librerías. Se llama una vez, al arrancar el Worker, y así nadie tiene que acordarse.
+ * Los errores, ya limpios, también se juntan para /admin/salud (D-150).
  */
 export function protegerRegistros(consola: Consola & { [PROTEGIDA]?: true } = console): void {
   if (consola[PROTEGIDA]) return;
@@ -84,6 +87,7 @@ export function protegerRegistros(consola: Consola & { [PROTEGIDA]?: true } = co
         limpias = ["registro_sin_leer"];
       }
       escribir(...limpias);
+      if (nivel === "error") anotarFalla(limpias);
     };
   }
   consola[PROTEGIDA] = true;

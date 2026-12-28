@@ -22,6 +22,7 @@ export type Salud = {
     cuantos: number;
     ultima_vez: string;
   }[];
+  errores_servidor: { ruta: string; texto: string; cuantos: number; ultima_vez: string }[];
   correos: {
     atrasados: number;
     fallidos: { motivo: string; cuantos: number }[];
@@ -41,6 +42,18 @@ export async function anotarEnLaBase(env: object, { ruta, medidas, error }: Medi
     p_donde: error?.donde ?? null,
   });
   if (r.error) throw new Error(`Falló anotar_medicion: ${r.error.code}`);
+}
+
+/**
+ * Usa la llave de servicio porque un error puede pasarle a quien no tiene cuenta, o a una tarea
+ * programada. Solo llama a una función. REQUIERE APROBACIÓN DE C (AGENTS.md, regla 4).
+ */
+export async function anotarErrorDelServidor(env: object, donde: string, texto: string) {
+  const r = await clienteDeServicio(env).rpc("anotar_error_servidor", {
+    p_ruta: donde,
+    p_texto: texto,
+  });
+  if (r.error) throw new Error(`Falló anotar_error_servidor: ${r.error.code}`);
 }
 
 /** Con el token del administrador: la base exige su segundo factor. */
