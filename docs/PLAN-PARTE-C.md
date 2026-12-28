@@ -16,6 +16,10 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 6 | Resumen diario de vacantes para ti (NT-07, RN-09) | `c/resumen-de-vacantes` | D-159 | `20261228110000` | `92` | **Hecho**, [#127](https://github.com/hummingxbi-source/InariMEX/pull/127) |
 | 7 | La prueba gratis está por terminar (NT-13, RN-08) | `c/fin-de-la-prueba` | D-160 | `20261228120000` | `93` | **Hecho**, [#128](https://github.com/hummingxbi-source/InariMEX/pull/128) |
 | 8 | Páginas públicas de empleos por sector y zona (RF-94) | `c/empleos-publicos` | D-161 | Ninguna | — | **Hecho**, [#129](https://github.com/hummingxbi-source/InariMEX/pull/129) |
+| 9 | Preguntas frecuentes (RF-94) | `c/preguntas-frecuentes` | D-162 | Ninguna | — | **Hecho**, commit local |
+| 10 | Medir la respuesta del servidor (RNF-12) | `c/ensayo-de-respuesta` | D-163 | Ninguna, salvo que salga un índice | — | Pendiente |
+| 11 | Respaldo de los archivos (RNF-22) | `c/respaldo-de-archivos` | D-164 | Ninguna | — | Pendiente |
+| 12 | Revisión de seguridad antes de lanzar (RNF-30) | `c/revision-de-seguridad` | D-165 | Ninguna | — | Pendiente |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
 
@@ -31,6 +35,13 @@ Los módulos 5 a 8 (elegidos el 27 de diciembre):
 - **Resumen de vacantes:** en "Vacantes cerca de ti" ya decimos "te aviso por correo en cuanto salga una que te quede", y no hay nada que lo mande.
 - **Fin de la prueba:** la prueba termina sin avisarle a la empresa.
 - **Páginas públicas:** son obligatorias (RF-94) y los buscadores tardan semanas en registrarlas. Conviene que existan antes del 11 de febrero.
+
+Los módulos 9 a 12 (elegidos el 27 de diciembre):
+
+- **Preguntas frecuentes:** es obligatoria (RF-94), no existe, y quien duda en el registro no tiene dónde preguntar mientras falte el correo de contacto (P-10).
+- **Respuesta del servidor:** RNF-12 pide un tope y nadie lo ha medido. Mejor encontrar lo lento antes de la prueba de carga.
+- **Archivos:** el respaldo de Supabase no los incluye. Está escrito en `operacion.md` como pendiente.
+- **Revisión de seguridad:** RNF-30 pide una lista firmada antes de lanzar.
 
 ### Lo que no entra, y a quién espera
 
@@ -205,10 +216,65 @@ Pasos:
 - [x] Accesibilidad y peso en celular y escritorio
 - [x] En vivo sin cuenta, nota D-161 y commit
 
-## 12. Lo que sigue
+## 12. Módulo 9 · Preguntas frecuentes
+
+**Resultado:** cualquiera abre `/ayuda` sin cuenta y encuentra respuestas cortas, para quien busca trabajo y para quien contrata.
+
+- **Solo lo que la app hace hoy.** Cada respuesta se comprueba en el código. Nada de precios, facturas ni pagos: esperan a Luis (P-08, P-13).
+- **Sin correo de contacto** hasta que exista (P-10).
+- **Se llega desde** `/empleos`, "Mi cuenta" y el mapa del sitio. En las pantallas de A y B se deja pedido.
+
+Pasos:
+
+- [x] Pantalla, textos y pruebas
+- [x] Accesibilidad y peso, en celular y escritorio
+- [x] Nota D-162 y commit
+
+## 13. Módulo 10 · Medir la respuesta del servidor
+
+**Resultado:** `pnpm ensayo:respuesta` dice cuánto tarda cada pantalla y las escrituras principales en la app ya compilada, contra la base local, y falla si algo pasa del tope (p95 de 300 ms al leer y 600 ms al escribir).
+
+- **Datos:** inventados, en la base local, y se borran al terminar.
+- **Límite:** una computadora no es producción ni tiene su red. Sirve para encontrar lo lento.
+- **Si algo de A o B pasa del tope,** se mide el arreglo y se les pide; no se aplica.
+
+Pasos:
+
+- [ ] Guion que crea, mide y borra
+- [ ] Resultado en `operacion.md`
+- [ ] Nota D-163 y commit
+
+## 14. Módulo 11 · Respaldo de los archivos
+
+**Resultado:** un guion copia los archivos de Storage, comprueba que la copia sirve y sabe regresarlos. Ensayado en local.
+
+- **Privacidad:** lo que una persona borra también tiene que salir de la copia. Las identificaciones no se copian.
+- **Falta decidir** dónde vive la copia en producción y cuánto dura; se deja la propuesta escrita. Necesita las cuentas (Luis).
+
+Pasos:
+
+- [ ] Guion de copia, comprobación y regreso
+- [ ] Ensayo local y pasos en `operacion.md`
+- [ ] Nota D-164 y commit
+
+## 15. Módulo 12 · Revisión de seguridad antes de lanzar
+
+**Resultado:** una lista con cada punto de OWASP ASVS nivel 2 que nos toca, su comprobación y un espacio para firmar; y una prueba que ataca la app desde fuera.
+
+- **El repositorio es público:** aquí no se describe ningún hueco abierto. Si sale uno, se le dice a Curiel por fuera y se arregla primero.
+- **La firma es de Curiel**, no de quien escribe el código.
+
+Pasos:
+
+- [ ] Prueba desde fuera: encabezados, cookies, origen, rutas privadas sin cuenta y errores sin detalles
+- [ ] Lista con su comprobación
+- [ ] Nota D-165 y commit
+
+## 16. Lo que sigue
 
 - [x] Subir las ramas de los módulos 1 a 4 y abrir sus PR
 - [x] Subir las ramas de los módulos 5 a 8 y abrir sus PR
+- [ ] Subir las ramas de los módulos 9 a 12 y abrir sus PR, cuando Curiel lo diga
 - [ ] Con el visto bueno de Juan Pablo: que `/empresa/headhunting` guarde solicitudes (sin eso, los módulos 1 y 2 no reciben nada)
 - [ ] Con el visto bueno de Emmanuel y Juan Pablo: `texto_busqueda` (D-157)
-- [ ] Elegir los módulos siguientes y anotarlos aquí antes de empezar. Vistos y sin empezar: medir la respuesta del servidor (RNF-12), lista de seguridad firmada (RNF-30), respaldo de archivos y ruta a AWS (RNF-24), accesibilidad en más pantallas (RNF-06)
+- [ ] Elegir los módulos siguientes y anotarlos aquí antes de empezar. Visto y sin empezar: accesibilidad en más pantallas (RNF-06)

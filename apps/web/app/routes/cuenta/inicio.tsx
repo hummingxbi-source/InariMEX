@@ -92,6 +92,11 @@ const OPCIONES = [
     detalle: "Un archivo con tu cuenta y lo que has hecho aquí.",
   },
   {
+    a: "/ayuda",
+    titulo: "Preguntas frecuentes",
+    detalle: "Quién ve tus datos, cómo funciona cada cosa y qué hacer si algo no te cuadra.",
+  },
+  {
     a: "/cuenta/borrar",
     titulo: "Borrar mi cuenta",
     detalle: "Se borran tus datos y no se pueden recuperar.",
