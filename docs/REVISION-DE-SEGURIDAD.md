@@ -82,7 +82,7 @@ Pide todas las direcciones de la app a mano, como lo haría un atacante: sin cue
 
 | Sección | Estado | Dónde se comprueba |
 |---|---|---|
-| V7.1 y V7.3 Cuánto duran | 🔶 | Máximo 30 días. No se cierran por falta de uso: falta decidir si los administradores deben tener menos |
+| V7.1 y V7.3 Cuánto duran | ✅ | Máximo 30 días. La de un administrador, 12 horas, y se cierra entre 30 y 90 minutos después de la última vez que la usó (D-171). `sesion.test.ts` |
 | V7.2 Cómo se guardan | ✅ | Cifradas. Alterar la cookie no abre nada: `seguridad.spec.ts` |
 | V7.4 Cerrarlas | ✅ | "Salir" vale al momento, también para una cookie copiada (D-165). Suspender corta el acceso (D-092). pgTAP 42 y 94 |
 | V7.5 Ver y cerrar mis dispositivos | 🔶 | `/cuenta/dispositivos`. Cerrar uno no pide la contraseña (decidido en D-124) |
@@ -161,7 +161,7 @@ Necesita staging, y las cuentas de Luis:
 
 Necesita una decisión:
 
-- [ ] Cuánto dura la sesión de un administrador
+- [x] Cuánto dura la sesión de un administrador (D-171)
 - [ ] Antivirus para los documentos que suben las empresas
 - [x] Plazos para corregir dependencias y para cambiar llaves (D-169)
 - [ ] Aceptar por escrito que el segundo factor sea solo para administradores
