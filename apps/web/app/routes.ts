@@ -125,6 +125,7 @@ export default [
     route("tablero", "routes/admin/tablero.tsx"),
     route("salud", "routes/admin/salud.tsx"),
     route("coincidencia", "routes/admin/coincidencia.tsx"),
+    route("ajustes", "routes/admin/ajustes.tsx"),
     route("pre-registros", "routes/admin/pre-registros.tsx"),
     route("exportar", "routes/admin/exportar.tsx"),
     route("exportar/:lista", "routes/admin/exportar-lista.ts"),

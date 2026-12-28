@@ -2,6 +2,7 @@ import { esquemaFiltrosBitacora } from "@inarimex/esquemas";
 import { Boton, Campo } from "@inarimex/ui";
 import { data, Form, Link, useNavigation } from "react-router";
 import { repositorioDeBitacora } from "../../../server/dominios/plataforma";
+import { nombreDeAjuste } from "../../features/admin/ajustes";
 import { ACCIONES, NOMBRE_QUIEN, NOMBRE_TEMA, textoDeAccion } from "../../features/admin/bitacora";
 import { MarcoAdmin } from "../../features/admin/MarcoAdmin";
 import { fechaHora } from "../../features/admin/textos";
@@ -46,7 +47,9 @@ function quien(actor: Renglon["actor"]): string {
 }
 
 function Movimiento({ renglon }: { renglon: Renglon }) {
-  const { recurso, empresaId, cuentaId, detalle } = renglon;
+  const { empresaId, cuentaId, detalle } = renglon;
+  const recurso =
+    renglon.recursoTipo === "config" ? nombreDeAjuste(renglon.recurso) : renglon.recurso;
   const ruta = cuentaId
     ? `/admin/usuarios/${cuentaId}`
     : empresaId && `/admin/empresas/${empresaId}`;

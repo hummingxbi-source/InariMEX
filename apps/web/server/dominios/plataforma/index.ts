@@ -9,6 +9,7 @@ import {
 import { crearCorreo, secretoDeRebotes } from "../../nucleo/correo";
 import { firmaValida } from "../../nucleo/firma";
 import { crearVideos } from "../../nucleo/video";
+import { crearRepositorioAjustes } from "./repositorios/ajustes";
 import { crearRepositorioAuth } from "./repositorios/auth";
 import { crearRepositorioAvisos } from "./repositorios/avisos";
 import { avisarAdministradores, avisarFallas, recordarAtrasos } from "./repositorios/avisos-admin";
@@ -45,6 +46,7 @@ import { crearRepositorioVerificaciones } from "./repositorios/verificacion";
 import { crearRepositorioVideo, crearRepositorioVideosVencidos } from "./repositorios/video";
 import { crearRepositorioVistaPrevia } from "./repositorios/vista-previa";
 import { crearServicioAcceso } from "./servicios/acceso";
+import { crearServicioAjustes } from "./servicios/ajustes";
 import { crearServicioAvisos } from "./servicios/avisos";
 import { vaciarCorreos } from "./servicios/correos";
 import { crearServicioCuenta } from "./servicios/cuenta";
@@ -128,6 +130,11 @@ export function servicioDeVerificaciones(sesion: Sesion, env: object) {
 /** Cómo va el piloto contra sus metas. Solo cantidades. */
 export function repositorioDeTablero(sesion: Sesion, env: object) {
   return crearRepositorioTablero(sesion, env);
+}
+
+/** Límites y plazos que se cambian desde el panel (RF-55). */
+export function servicioDeAjustes(sesion: Sesion, env: object) {
+  return crearServicioAjustes(crearRepositorioAjustes(sesion, env));
 }
 
 /** Cuánto cuenta cada cosa en la coincidencia (RF-34). */

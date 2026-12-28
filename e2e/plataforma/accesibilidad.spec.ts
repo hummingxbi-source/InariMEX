@@ -121,6 +121,7 @@ test("el panel de administración es accesible", async ({ page, cuentas }) => {
     "/admin/tablero",
     "/admin/salud",
     "/admin/coincidencia",
+    "/admin/ajustes",
     "/admin/pre-registros",
     "/admin/exportar",
     "/admin/bitacora",

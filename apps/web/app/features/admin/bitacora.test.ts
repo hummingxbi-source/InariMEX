@@ -35,6 +35,8 @@ it("usa el detalle, y enseña la clave de lo que no conoce", () => {
   expect(texto("verificacion.resolver", { resultado: "aprobada" }, "rfc")).toBe(
     "Aprobó los datos de un RFC",
   );
+  expect(texto("config.editar", { de: 10, a: 12 })).toBe("Cambió un ajuste de 10 a 12");
+  expect(texto("config.editar")).toBe("Cambió un ajuste");
   expect(texto("pago.recibir")).toBe("pago.recibir");
   expect(texto("constructor")).toBe("constructor");
 });
