@@ -31,7 +31,7 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 21 | Tareas programadas que dejan de correr (RNF-20, RNF-53) | `c/tareas-que-se-detienen` | D-174 | `20261228160000` | `97` | **Hecho**, commit local |
 | 22 | Ajustes de Supabase en cada ambiente (V4.3, V6) | `c/ajustes-de-supabase` | D-175 | `20261228170000` | `98` | **Hecho**, commit local |
 | 23 | Que el límite de acceso sea por persona y no de toda la app (RNF-21) | `c/conexion-de-la-persona` | D-176 | Ninguna | — | **Hecho**, commit local |
-| 24 | Dependencias que Dependabot dejó en rojo (RNF-37) | `c/dependencias-menores` | D-177 | Ninguna | — | Pendiente |
+| 24 | Dependencias que Dependabot dejó en rojo (RNF-37) | `c/dependencias-menores` | D-177 | Ninguna | — | **Hecho**, commit local |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
 
@@ -451,9 +451,9 @@ Pasos:
 
 Pasos:
 
-- [ ] Subir las menores y corregir lo que rompan
-- [ ] Decidir cada mayor (React Router 8, TypeScript 7, plugin de Cloudflare 2)
-- [ ] Serie completa en navegador, nota D-177 y commit
+- [x] Subir las menores y corregir lo que rompan
+- [x] Decidir cada mayor (React Router 8, TypeScript 7, plugin de Cloudflare 2)
+- [x] Serie completa en navegador, nota D-177 y commit
 
 ## 28. Lo que sigue
 
