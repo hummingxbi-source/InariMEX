@@ -23,7 +23,7 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 13 | Cuánto guardamos cada dato (RNF-40, RNF-41) | `c/plazos-de-datos` | D-166 | `20261228140000` | `95` | **Hecho**, commit local |
 | 14 | Accesibilidad en todas las pantallas (RNF-06) | `c/accesibilidad-completa` | D-167 | Ninguna | — | **Hecho**, commit local |
 | 15 | Ensayo de carga (RNF-21) | `c/ensayo-de-carga` | D-168 | Ninguna | — | **Hecho**, commit local |
-| 16 | Dependencias y llaves al día (RNF-37) | `c/dependencias-al-dia` | D-169 | Ninguna | — | Pendiente |
+| 16 | Dependencias y llaves al día (RNF-37) | `c/dependencias-al-dia` | D-169 | Ninguna | — | **Hecho**, commit local |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
 
@@ -327,15 +327,16 @@ Pasos:
 
 Pasos:
 
-- [ ] Revisión semanal en GitHub
-- [ ] Plazos en `operacion.md`
-- [ ] Nota D-169 y commit
+- [x] Revisión semanal en GitHub
+- [x] Plazos en `operacion.md`
+- [x] Nota D-169 y commit
 
 ## 20. Lo que sigue
 
 - [x] Subir las ramas de los módulos 1 a 4 y abrir sus PR
 - [x] Subir las ramas de los módulos 5 a 8 y abrir sus PR
 - [x] Subir las ramas de los módulos 9 a 12 y abrir sus PR
+- [ ] Subir las ramas de los módulos 13 a 16 y abrir sus PR
 - [ ] Con el visto bueno de Juan Pablo: que `/empresa/headhunting` guarde solicitudes (sin eso, los módulos 1 y 2 no reciben nada)
 - [ ] Con el visto bueno de Emmanuel y Juan Pablo: `texto_busqueda` (D-157)
 - [ ] Elegir los módulos siguientes y anotarlos aquí antes de empezar.
