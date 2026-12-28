@@ -10,8 +10,8 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 |---|---|---|---|---|---|---|
 | 1 | Bandeja de headhunting (RF-71, NT-18, NT-19) | `c/bandeja-headhunting` | D-154 | `20261227210000` | `88` | **Hecho**, commit local |
 | 2 | Terna de headhunting (RF-72) | `c/terna-headhunting` | D-155 | `20261227220000` | `89` | **Hecho**, commit local |
-| 3 | Recordar lo que se atrasa en el panel (NT-19, RN-20) | `c/recordar-atrasos` | D-156 | `20261227230000` | `90` | **En curso** |
-| 4 | Ensayo con 50,000 perfiles (RNF-13) | `c/ensayo-de-busqueda` | D-157 | Ninguna, salvo que salga un índice | — | Pendiente |
+| 3 | Recordar lo que se atrasa en el panel (NT-19, RN-20) | `c/recordar-atrasos` | D-156 | `20261227230000` | `90` | **Hecho**, commit local |
+| 4 | Ensayo con 50,000 perfiles (RNF-13) | `c/ensayo-de-busqueda` | D-157 | Ninguna, salvo que salga un índice | — | **En curso** |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
 
@@ -97,7 +97,7 @@ Pasos:
 
 **Resultado:** si algo del panel lleva más de 1 día hábil sin atenderse, los administradores reciben un recordatorio al día.
 
-- **Qué cuenta:** lo mismo que `pendientes_admin()`, con su fecha. No cuentan la lista 69-B ni lo que no promete plazo; el headhunting sí se recuerda.
+- **Qué cuenta:** todo lo de `pendientes_admin()`, desde que se avisó (`avisos_admin.avisado_en`). Al construirlo se decidió incluir también los reportes y la lista 69-B: olvidarlos es peor que recordarlos de más.
 - **Día hábil:** de lunes a viernes, hora del centro de México. Los días festivos no se descuentan, y se dice como límite.
 - **Correo:** uno al día como máximo, de lunes a viernes por la mañana, con lo que lleva más tiempo arriba. Respeta la preferencia "administracion".
 - **Dónde corre:** en la tarea de administradores que ya existe; sin otro horario en `wrangler.jsonc` si se puede evitar.
@@ -105,11 +105,11 @@ Pasos:
 
 Pasos:
 
-- [ ] Ver cómo guarda `avisos_admin` cuándo llegó cada cosa, y decidir la fecha de cada pendiente
-- [ ] Migración y pgTAP `90` (viernes por la tarde, fin de semana, ya recordado, apagado)
-- [ ] Correo, tarea y pantalla, con sus pruebas
-- [ ] En vivo: la tarea deja un solo correo en la cola
-- [ ] Nota D-156 y commit
+- [x] Ver cómo guarda `avisos_admin` cuándo llegó cada cosa y decidir la fecha de cada pendiente
+- [x] Migración y pgTAP `90` (viernes por la tarde, fin de semana, ya recordado, apagado)
+- [x] Correo, tarea y pantalla, con sus pruebas
+- [x] En vivo: la tarea deja un solo correo en la cola
+- [x] Nota D-156 y commit
 
 ## 7. Módulo 4 · Ensayo con 50,000 perfiles
 

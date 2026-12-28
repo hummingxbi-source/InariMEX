@@ -574,8 +574,23 @@ const pendientes = z
       )
       .min(1),
     total: z.number().int().positive(),
+    /** Es el recordatorio de lo que lleva más de 1 día hábil (D-156). */
+    atrasadas: z.boolean().default(false),
   })
-  .transform(({ nuevas, total }): Contenido => {
+  .transform(({ nuevas, total, atrasadas }): Contenido => {
+    if (atrasadas) {
+      return {
+        asunto:
+          total === 1
+            ? `${nuevas[0]?.empresa} lleva más de 1 día hábil esperando`
+            : `${total} pendientes llevan más de 1 día hábil esperando`,
+        titulo: "Hay algo atrasado",
+        parrafos: ["Esto sigue sin respuesta en el panel. Lo que lleva más tiempo está arriba."],
+        lista: enLista(nuevas, (n) => `${n.empresa}: ${PENDIENTE[n.tipo]}`),
+        boton: { texto: "Abrir el panel", ruta: "/admin" },
+        pie: "Te escribimos porque eres administrador de InariMex.",
+      };
+    }
     const enLaLista = nuevas.filter((n) => n.tipo === "lista_69b");
     const peligro = nuevas.filter((n) => n.tipo === "reporte_peligro");
     const sinPlazo = [

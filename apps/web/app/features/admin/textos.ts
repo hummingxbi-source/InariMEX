@@ -86,3 +86,19 @@ export function espera(desde: string, ahora: number): string {
   if (dias < 1) return "Hace menos de un día";
   return dias === 1 ? "Hace 1 día" : `Hace ${dias} días`;
 }
+
+const DIA = 86_400_000;
+// El centro de México no cambia de horario desde 2022.
+const CENTRO_DE_MEXICO = -6 * 3_600_000;
+
+/**
+ * Si ya pasó 1 día hábil. Lo que llega en fin de semana cuenta desde el lunes; los días festivos no se
+ * descuentan. Misma regla que `privado.plazo_de_un_dia_habil` en la base.
+ */
+export function pasoElPlazo(desde: string, ahora: number): boolean {
+  let t = Date.parse(desde) + CENTRO_DE_MEXICO;
+  const dia = new Date(t).getUTCDay();
+  if (dia === 0 || dia === 6) t = (Math.floor(t / DIA) + (dia === 6 ? 2 : 1)) * DIA;
+  t += dia === 5 ? 3 * DIA : DIA;
+  return t - CENTRO_DE_MEXICO <= ahora;
+}
