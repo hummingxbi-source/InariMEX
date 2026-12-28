@@ -18,7 +18,7 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 8 | Páginas públicas de empleos por sector y zona (RF-94) | `c/empleos-publicos` | D-161 | Ninguna | — | **Hecho**, [#129](https://github.com/hummingxbi-source/InariMEX/pull/129) |
 | 9 | Preguntas frecuentes (RF-94) | `c/preguntas-frecuentes` | D-162 | Ninguna | — | **Hecho**, commit local |
 | 10 | Medir la respuesta del servidor (RNF-12) | `c/ensayo-de-respuesta` | D-163 | Ninguna | — | **Hecho**, commit local |
-| 11 | Respaldo de los archivos (RNF-22) | `c/respaldo-de-archivos` | D-164 | Ninguna | — | Pendiente |
+| 11 | Respaldo de los archivos (RNF-22) | `c/respaldo-de-archivos` | D-164 | Ninguna | — | **Hecho**, commit local |
 | 12 | Revisión de seguridad antes de lanzar (RNF-30) | `c/revision-de-seguridad` | D-165 | Ninguna | — | Pendiente |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
@@ -253,9 +253,9 @@ Pasos:
 
 Pasos:
 
-- [ ] Guion de copia, comprobación y regreso
-- [ ] Ensayo local y pasos en `operacion.md`
-- [ ] Nota D-164 y commit
+- [x] Guion de copia, comprobación y regreso
+- [x] Ensayo local y pasos en `operacion.md`
+- [x] Nota D-164 y commit
 
 ## 15. Módulo 12 · Revisión de seguridad antes de lanzar
 

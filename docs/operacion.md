@@ -87,7 +87,7 @@ Borrador del aviso, **pendiente de revisión legal**:
 
 **Antes de decidir, ten en cuenta:**
 - **Todo regresa a la hora del respaldo.** Se pierde lo que se hizo después. Si el daño es pequeño, es mejor corregir esos renglones.
-- **Los archivos no vienen en el respaldo.** Fotos, logos, constancias e INE viven en Storage, y el respaldo solo guarda su lista. Un archivo borrado no regresa.
+- **Los archivos no vienen en el respaldo.** Fotos, logos, constancias e INE viven en Storage, y el respaldo solo guarda su lista. Solo regresan si hay una copia aparte (abajo, "Los archivos").
 - **La app queda fuera de servicio** mientras se restaura.
 - El plan Pro de Supabase guarda los últimos 7 días.
 
@@ -115,9 +115,38 @@ Borrador del aviso, **pendiente de revisión legal**:
    - `cuenta.estado` y `seguridad.cambiar`: vuelve a suspender o pausar a quien lo estaba.
    - `identificacion.borrar` y `constancia.borrar`: comprueba que el archivo siga borrado.
    - Las bajas de correos hechas después del respaldo se pierden y no quedan en la bitácora.
-8. **Comprueba:** `/api/salud` responde `ok`; entran un candidato, una empresa y un administrador; se ven vacantes, y `pnpm exec supabase migration list --remote` coincide con el repo.
-9. **Vuelve a poner los Cron** publicando la misma versión y revisa que salga un correo de prueba.
-10. **Avisa** qué horas se perdieron y escribe el cierre (sección 6).
+8. **Regresa los archivos** que falten, si hay copia (abajo). Después del paso 7, para que no vuelva lo de una cuenta borrada.
+9. **Comprueba:** `/api/salud` responde `ok`; entran un candidato, una empresa y un administrador; se ven vacantes, y `pnpm exec supabase migration list --remote` coincide con el repo.
+10. **Vuelve a poner los Cron** publicando la misma versión y revisa que salga un correo de prueba.
+11. **Avisa** qué horas se perdieron y escribe el cierre (sección 6).
+
+### Los archivos
+
+**Todavía no hay copia de producción:** falta decidir dónde se guarda (sección 9). El guion ya funciona:
+
+```powershell
+pnpm respaldo:archivos copiar C:\respaldos\inarimex
+```
+
+```powershell
+pnpm respaldo:archivos comprobar C:\respaldos\inarimex
+```
+
+```powershell
+pnpm respaldo:archivos regresar C:\respaldos\inarimex
+```
+
+- **Contra qué base:** la de `SUPABASE_URL` y `SUPABASE_LLAVE_SERVICIO` del entorno; si no están, la local. Esa llave lo puede todo: no la escribas en un archivo ni la dejes en la terminal.
+- **La copia tiene datos personales.** Va en un disco cifrado, nunca en el repo, en OneDrive ni en el grupo.
+- **Se copia todo menos las identificaciones,** que se borran al terminar la revisión.
+- **Si se perdieron archivos, no corras `copiar`** hasta haberlos regresado: a los 7 días de faltar, salen de la copia.
+- **`regresar` no pisa nada:** solo sube lo que falta y la base todavía usa. Las evidencias de un reporte cerrado pueden volver; la limpieza diaria las borra otra vez.
+
+Para probar los tres pasos en tu base local, con un archivo inventado que se borra al final:
+
+```powershell
+pnpm respaldo:archivos ensayo
+```
 
 ### Ensayo
 
@@ -127,11 +156,12 @@ pnpm ensayo:restaurar
 
 Copia tu base **local**, la restaura en un contenedor nuevo y sin red, y compara renglones, políticas, permisos, funciones, disparadores, reglas e índices. Solo lee tu base y al final borra el contenedor. Tarda menos de un minuto y necesita Docker con Supabase local encendido.
 
-No prueba el botón de restaurar de Supabase ni los archivos: eso se ensaya en staging **antes del 11 de febrero**.
+No prueba el botón de restaurar de Supabase: eso se ensaya en staging **antes del 11 de febrero**.
 
 | Fecha | Dónde | Resultado | Quién |
 |---|---|---|---|
 | 23 dic 2026 | Local | Todo igual: 87 tablas, 143 políticas y 201 funciones, en 36 segundos | Curiel, con Claude |
+| 27 dic 2026 | Local, los archivos | Copia, comprueba y regresa bien | Curiel, con Claude |
 | Pendiente | Staging | | |
 
 ## 5. La app está caída
@@ -188,7 +218,7 @@ Compila la app, llena tu base **local** con 2,000 vacantes y 300 postulantes inv
 
 - [ ] Ensayar en staging la restauración y el regreso de versión, y medir cuánto tardan
 - [ ] Comprobar en staging si regresar de versión cambia los secretos
-- [ ] Decidir cómo se respaldan los archivos de Storage
+- [ ] Decidir dónde vive la copia de los archivos y programarla una vez al día (Luis). Propuesta: un bucket privado de Cloudflare R2, sin guardar versiones viejas
 - [ ] Decidir si se contrata la recuperación a un punto en el tiempo (Luis)
 - [ ] Revisión legal del aviso de la sección 3 y de cuándo se manda (Luis)
 - [ ] Correo de contacto (P-10)
