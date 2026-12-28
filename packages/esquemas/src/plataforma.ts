@@ -184,6 +184,42 @@ export const esquemaPausa = z
     error: "Escribe el motivo. La empresa lo va a leer",
   });
 
+/** Los estados de una solicitud de headhunting (RF-71). */
+export const ESTADOS_HEADHUNTING = [
+  "recibida",
+  "en_busqueda",
+  "terna_lista",
+  "cerrada",
+  "cancelada",
+] as const;
+export type EstadoHeadhunting = (typeof ESTADOS_HEADHUNTING)[number];
+const estadoHeadhunting = z.enum(ESTADOS_HEADHUNTING, {
+  error: "Recarga la página y vuelve a intentar",
+});
+
+/** Mover una solicitud. `de` es lo que vio quien decide; `nota` es interna; `mensaje` le llega a la empresa. */
+export const esquemaMoverHeadhunting = z
+  .object({
+    de: estadoHeadhunting,
+    a: estadoHeadhunting,
+    resultado: z.enum(["ganada", "perdida"], { error: "Elige cómo terminó" }).optional(),
+    nota,
+    mensaje: nota,
+  })
+  .refine((d) => (d.a === "cerrada") === (d.resultado !== undefined), {
+    path: ["resultado"],
+    error: "Elige cómo terminó",
+  })
+  .refine((d) => d.a !== "cancelada" || d.mensaje !== "", {
+    path: ["mensaje"],
+    error: "Escribe el motivo. La empresa lo va a leer",
+  });
+export type DatosMoverHeadhunting = z.output<typeof esquemaMoverHeadhunting>;
+
+export const esquemaNotaHeadhunting = z.object({
+  nota: nota.refine((v) => v !== "", { error: "Escribe la nota" }),
+});
+
 const minusculas = z.string().trim().toLowerCase();
 
 /** Un renglón del archivo de pre-registros de la landing. */

@@ -10,12 +10,22 @@ export const NOMBRE_REVISION = {
   reporte_engano: "Reporte de engaño",
   reporte_otro: "Reporte",
   respuesta_reporte: "Contestó un reporte",
+  headhunting: "Pidió headhunting",
+  terna_contestada: "Contestó la terna",
 } as const;
 
 export const NOMBRE_ESTADO_REPORTE = {
   abierto: "Por revisar",
   procede: "Sí pasó",
   no_procede: "No procede",
+} as const;
+
+export const NOMBRE_HEADHUNTING = {
+  recibida: "Nueva",
+  en_busqueda: "En búsqueda",
+  terna_lista: "Terna enviada",
+  cerrada: "Cerrada",
+  cancelada: "Cancelada",
 } as const;
 
 export const NOMBRE_ESTADO = {

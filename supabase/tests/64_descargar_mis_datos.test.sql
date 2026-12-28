@@ -54,7 +54,7 @@ select set_eq(
     'certificaciones.candidato_id', 'config.actualizado_por', 'consentimientos.usuario_id', 'correo_outbox.perfil_id',
     'dispositivos.perfil_id',
     'entrevistas.creada_por', 'entrevistas.postulacion_id', 'experiencias.candidato_id', 'formaciones.candidato_id',
-    'headhunting_solicitudes.creada_por', 'headhunting_ternas.candidato_id', 'invitaciones.candidato_id',
+    'headhunting_seguimiento.autor_id', 'headhunting_solicitudes.creada_por', 'headhunting_ternas.candidato_id', 'invitaciones.candidato_id',
     'invitaciones.creada_por', 'invitaciones_equipo.creada_por', 'mensajes.autor_id', 'mensajes.postulacion_id', 'listas_guardadas.candidato_id',
     'listas_guardadas.guardado_por', 'miembros.perfil_id', 'notas_internas.autor_id', 'notas_internas.postulacion_id',
     'perfiles.id', 'postulacion_descartes.creado_por', 'postulacion_descartes.postulacion_id',

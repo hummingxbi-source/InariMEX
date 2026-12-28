@@ -163,5 +163,7 @@ export async function comoPersona(cuenta: Cuenta) {
   return {
     id: datos.user.id,
     llamar: (rpc: string, args: object) => rest("POST", `rpc/${rpc}`, llaves, args),
+    guardar: (tabla: string, renglon: object) => rest("POST", tabla, llaves, renglon),
+    leer: (consulta: string) => rest("GET", consulta, llaves),
   };
 }

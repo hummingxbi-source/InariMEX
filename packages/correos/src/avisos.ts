@@ -489,10 +489,60 @@ const reporte = z.object({ vacante: nombre.nullable(), mensaje: nombre }).transf
   }),
 );
 
+// NT-18 · Cómo va una solicitud de headhunting (D-154).
+const headhunting = z
+  .object({
+    puesto: nombre,
+    momento: z.enum(["en_busqueda", "otra_vez", "terna_lista", "cerrada", "cancelada"]),
+    mensaje: nombre.nullable(),
+  })
+  .transform(({ puesto, momento, mensaje }): Contenido => {
+    const textos = {
+      en_busqueda: {
+        asunto: `Ya estamos buscando: ${puesto}`,
+        titulo: "Ya empezamos la búsqueda",
+        parrafo: `Estamos buscando a personas para ${puesto}. Te avisamos cuando tengamos a quién presentarte.`,
+      },
+      otra_vez: {
+        asunto: `Seguimos buscando: ${puesto}`,
+        titulo: "Seguimos buscando",
+        parrafo: `Vamos a buscar a más personas para ${puesto}. Te avisamos cuando tengamos a quién presentarte.`,
+      },
+      terna_lista: {
+        asunto: `Ya tenemos a quién presentarte: ${puesto}`,
+        titulo: "Tu terna está lista",
+        parrafo: `Encontramos a personas para ${puesto}. Entra a verlas y dinos quién te interesa.`,
+      },
+      cerrada: {
+        asunto: `Cerramos tu búsqueda: ${puesto}`,
+        titulo: "Cerramos tu búsqueda",
+        parrafo: `Terminamos la búsqueda para ${puesto}. Si la necesitas otra vez, puedes pedirla cuando quieras.`,
+      },
+      cancelada: {
+        asunto: `No pudimos tomar tu búsqueda: ${puesto}`,
+        titulo: "Por ahora no podemos tomar tu búsqueda",
+        parrafo: `Revisamos tu solicitud para ${puesto} y por ahora no la podemos atender.`,
+      },
+    }[momento];
+    return {
+      asunto: textos.asunto,
+      titulo: textos.titulo,
+      parrafos: [textos.parrafo],
+      ...(mensaje ? { cita: { etiqueta: "Mensaje de InariMex", texto: mensaje } } : {}),
+      boton: {
+        texto: momento === "terna_lista" ? "Ver mi terna" : "Ver mi solicitud",
+        ruta: "/empresa/headhunting",
+      },
+      pie: PIE_CUENTA,
+    };
+  });
+
 const PENDIENTE = {
   reporte_peligro: "reporte de peligro",
   reporte: "reporte por revisar",
   respuesta_reporte: "contestó un reporte",
+  headhunting: "pidió headhunting",
+  terna_contestada: "contestó la terna de headhunting",
   empresa: "empresa por verificar",
   sucursal: "sucursal nueva por revisar",
   rfc: "RFC nuevo por revisar",
@@ -516,6 +566,8 @@ const pendientes = z
             "reporte_peligro",
             "reporte",
             "respuesta_reporte",
+            "headhunting",
+            "terna_contestada",
           ]),
           empresa: nombre,
         }),
@@ -526,7 +578,14 @@ const pendientes = z
   .transform(({ nuevas, total }): Contenido => {
     const enLaLista = nuevas.filter((n) => n.tipo === "lista_69b");
     const peligro = nuevas.filter((n) => n.tipo === "reporte_peligro");
-    const sinPlazo = ["lista_69b", "reporte_peligro", "reporte", "respuesta_reporte"];
+    const sinPlazo = [
+      "lista_69b",
+      "reporte_peligro",
+      "reporte",
+      "respuesta_reporte",
+      "headhunting",
+      "terna_contestada",
+    ];
     const primera = nuevas[0]?.empresa;
     return {
       asunto:
@@ -845,4 +904,5 @@ export const AVISOS = {
   correo_no_llega: correoNoLlega,
   mensaje_nuevo: mensaje,
   entrevista,
+  headhunting,
 };
