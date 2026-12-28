@@ -122,7 +122,7 @@ Borrador del aviso, **pendiente de revisión legal**:
 
 ### Los archivos
 
-**Todavía no hay copia de producción:** falta decidir dónde se guarda (sección 9). El guion ya funciona:
+**Todavía no hay copia de producción:** falta decidir dónde se guarda (sección 11). El guion ya funciona:
 
 ```powershell
 pnpm respaldo:archivos copiar C:\respaldos\inarimex
@@ -256,7 +256,44 @@ Toma en cuenta:
 | 28 dic 2026 | Local, 600 y 100 | Cero errores y todas guardadas, pero lento: p95 de hasta 10 s. Se llena el servidor local, que es un solo proceso; la base iba a 42% de un núcleo | Curiel, con Claude |
 | Pendiente | Staging, 2,000 y 200 | | |
 
-## 10. Falta antes de lanzar
+## 10. Dependencias y llaves al día
+
+### Dependencias
+
+GitHub las revisa en cada PR y cada lunes (`.github/workflows/dependencias.yml`). Dependabot abre los PR para subir de versión. El plazo cuenta desde que aparece el aviso:
+
+| Falla | Plazo para corregirla |
+|---|---|
+| Crítica o grave (*critical*, *high*) | 7 días. Si ya la están aprovechando y nos afecta, el mismo día |
+| Las demás | 30 días |
+
+**Cuando falla la revisión:**
+
+1. Corre `pnpm audit` y `pnpm why <paquete>`: dice qué es y quién lo trae.
+2. Si Dependabot ya abrió el PR, revísalo y fusiónalo. Si no, sube la versión tú.
+3. Si lo trae otro paquete que todavía no se corrige, fuerza la versión con `overrides` en `pnpm-workspace.yaml` y corre todas las pruebas.
+4. Si no hay corrección, revisa si la app usa la parte que falla. Anota la decisión y su fecha en `DECISIONES.md`, **sin explicar cómo aprovecharla**: el repo es público.
+
+GitHub avisa por correo solo a quien cambió por última vez el horario de esa revisión, y la apaga si el repo pasa 60 días sin movimiento. Se puede correr a mano desde la pestaña *Actions*.
+
+### Llaves
+
+Los pasos para cambiar cada una están en la sección 2.
+
+| Cuándo | Cuáles |
+|---|---|
+| Se filtró, o hay duda | Esa, el mismo día |
+| Alguien con acceso deja el proyecto | Todas las que pudo ver, el mismo día. También sus accesos a Cloudflare, Supabase, Resend y GitHub |
+| Antes de lanzar | Todas las usadas en desarrollo |
+| Cada 12 meses | Todas las de la tabla de la sección 2 |
+
+`SESION_SECRETO` saca a todos de su cuenta: cámbialo de madrugada.
+
+| Fecha | Qué se cambió | Quién |
+|---|---|---|
+| Pendiente | Todas, antes de lanzar | |
+
+## 11. Falta antes de lanzar
 
 - [ ] Ensayar en staging la restauración y el regreso de versión, y medir cuánto tardan
 - [ ] Correr el ensayo de carga en staging (sección 9)
@@ -266,4 +303,5 @@ Toma en cuenta:
 - [ ] Revisión legal del aviso de la sección 3 y de cuándo se manda (Luis)
 - [ ] Correo de contacto (P-10)
 - [ ] Que al menos dos personas puedan entrar a Cloudflare, Supabase, Resend y GitHub, con segundo factor
+- [ ] Confirmar que los avisos de Dependabot estén encendidos en GitHub; solo lo ve quien administra el repo (*Settings > Advanced Security*)
 - [ ] Cambiar todas las llaves usadas en desarrollo

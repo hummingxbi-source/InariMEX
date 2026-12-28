@@ -1,0 +1,29 @@
+name: Dependencias
+
+# Los lunes a las 8:00 del centro de México, aunque nadie abra un PR: una falla nueva puede salir en
+# algo que ya usamos. Si falla, qué hacer y en cuánto tiempo: docs/operacion.md, sección 10.
+on:
+  schedule:
+    - cron: "0 14 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  auditar:
+    name: Fallas graves o críticas conocidas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      # Solo lee pnpm-lock.yaml: no hace falta instalar.
+      - name: Auditoría de dependencias
+        run: pnpm audit --audit-level high

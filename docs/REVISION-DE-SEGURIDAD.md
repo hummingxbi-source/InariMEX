@@ -101,7 +101,7 @@ Pide todas las direcciones de la app a mano, como lo haría un atacante: sin cue
 |---|---|---|
 | V9 Tokens | ✅ | Los firma y revisa Supabase Auth. El navegador nunca los ve |
 | V10 OAuth y OIDC | No aplica | |
-| V11.1 Qué se cifra y con qué | 🔶 | Tabla de abajo. Falta escribir cada cuándo se cambian las llaves |
+| V11.1 Qué se cifra y con qué | ✅ | Tabla de abajo. Cada cuándo se cambian las llaves: `operacion.md`, sección 10 |
 | V11.2 a V11.6 Algoritmos | ✅ | WebCrypto: AES-256-GCM y SHA-256. Azar con `crypto.getRandomValues`. Las contraseñas las guarda Supabase Auth |
 
 | Qué | Con qué | Llave |
@@ -134,8 +134,8 @@ Pide todas las direcciones de la app a mano, como lo haría un atacante: sin cue
 
 | Sección | Estado | Dónde se comprueba |
 |---|---|---|
-| V15.1 Plazos para corregir | 🔶 | Propuesta, sin aprobar: grave o crítica, 7 días; las demás, 30 |
-| V15.2 Dependencias | ✅ | Versiones fijas, Dependabot cada semana y `pnpm audit` en el CI |
+| V15.1 Plazos para corregir | ✅ | Grave o crítica, 7 días; las demás, 30. `operacion.md`, sección 10 (D-169) |
+| V15.2 Dependencias | ✅ | Versiones fijas, Dependabot cada semana y `pnpm audit` en cada PR y cada lunes |
 | V15.3 Programar a la defensiva | ✅ | Cada rol recibe solo sus campos, con un esquema de salida |
 
 ### V16 · Registros y errores
@@ -157,13 +157,13 @@ Necesita staging, y las cuentas de Luis:
 - [ ] Comprobar HSTS, TLS 1.2 como mínimo y que `/dev/ui` y el simulador de video no existan en producción
 - [ ] Encender en Supabase la revisión de contraseñas filtradas y confirmar que GraphQL esté apagado
 - [ ] Repetir en producción los ajustes de acceso de `supabase/config.jsonc`: el panel de Supabase no los toma solo
-- [ ] Cambiar las llaves usadas en desarrollo (`operacion.md`, sección 9)
+- [ ] Cambiar las llaves usadas en desarrollo (`operacion.md`, sección 11)
 
 Necesita una decisión:
 
 - [ ] Cuánto dura la sesión de un administrador
 - [ ] Antivirus para los documentos que suben las empresas
-- [ ] Plazos para corregir dependencias y para cambiar llaves
+- [x] Plazos para corregir dependencias y para cambiar llaves (D-169)
 - [ ] Aceptar por escrito que el segundo factor sea solo para administradores
 
 ## Firma
