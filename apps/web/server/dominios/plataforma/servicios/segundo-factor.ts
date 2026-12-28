@@ -14,6 +14,8 @@ import type { AltaDeFactor, RepositorioSegundoFactor } from "../repositorios/seg
 export type DependenciasSegundoFactor = {
   repo: RepositorioSegundoFactor;
   limitar: (clave: string) => Promise<void>;
+  /** Solo cuenta: no lleva quién fue. */
+  contarFallido: () => Promise<void>;
 };
 
 export const MENSAJES_SEGUNDO_FACTOR = {
@@ -23,7 +25,11 @@ export const MENSAJES_SEGUNDO_FACTOR = {
   yaActivo: "Tu app autenticadora ya está activa. Escribe su código para entrar.",
 } as const;
 
-export function crearServicioSegundoFactor({ repo, limitar }: DependenciasSegundoFactor) {
+export function crearServicioSegundoFactor({
+  repo,
+  limitar,
+  contarFallido,
+}: DependenciasSegundoFactor) {
   return {
     /** "activar" la primera vez; "comprobar" si ya tiene su app autenticadora. */
     async paso(): Promise<"activar" | "comprobar"> {
@@ -44,12 +50,14 @@ export function crearServicioSegundoFactor({ repo, limitar }: DependenciasSegund
       const factor = await repo.factor();
       if (!factor) throw new EntradaInvalida({ formulario: MENSAJES_SEGUNDO_FACTOR.sinEmpezar });
       if (!(await repo.apartarIntento())) {
+        await contarFallido();
         throw new EntradaInvalida({ formulario: MENSAJES_SEGUNDO_FACTOR.bloqueado });
       }
 
       const resultado = await repo.comprobar(factor.id, datos.codigo);
       if (!resultado.ok) {
         if (resultado.motivo === "limite") throw new DemasiadasPeticiones(60);
+        await contarFallido();
         throw new EntradaInvalida({ codigo: MENSAJES_SEGUNDO_FACTOR.codigo });
       }
 

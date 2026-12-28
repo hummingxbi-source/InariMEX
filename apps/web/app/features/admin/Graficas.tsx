@@ -113,6 +113,54 @@ export function PorDia({
   );
 }
 
+/** De cada paso, cuántos llegaron y qué parte de los del paso anterior siguió. */
+export function Embudo({
+  titulo,
+  pasos,
+}: {
+  titulo: string;
+  pasos: { nombre: string; cuantos: number }[];
+}) {
+  const primero = pasos[0]?.cuantos ?? 0;
+  return (
+    <div className="flex flex-col gap-3">
+      <h3 className="font-semibold text-navy">{titulo}</h3>
+      {primero === 0 ? (
+        <p className="text-ink-soft">Nadie se ha registrado en este tiempo.</p>
+      ) : (
+        <ol className="flex flex-col gap-4">
+          {pasos.map((p, i) => {
+            const antes = pasos[i - 1]?.cuantos;
+            return (
+              <li key={p.nombre} className="flex flex-col gap-1">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="text-navy">{p.nombre}</span>
+                  <span className="font-semibold text-navy tabular-nums">
+                    {conComas(p.cuantos)}
+                  </span>
+                </div>
+                <svg aria-hidden="true" className="block h-3 w-full">
+                  <rect
+                    width={`${(p.cuantos / primero) * 100}%`}
+                    height="100%"
+                    rx="4"
+                    className="fill-sky-600"
+                  />
+                </svg>
+                {antes !== undefined && antes > 0 && (
+                  <span className="text-sm text-ink-muted">
+                    {`Siguió el ${Math.round((p.cuantos / antes) * 100)} % del paso anterior`}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </div>
+  );
+}
+
 /** Barras horizontales con su número al final. */
 export function PorCategoria({ filas }: { filas: { nombre: string; cuantos: number }[] }) {
   const maximo = Math.max(...filas.map((f) => f.cuantos), 1);

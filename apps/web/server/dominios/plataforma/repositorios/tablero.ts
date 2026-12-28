@@ -22,6 +22,9 @@ export type Tablero = {
   dias: DiaDelTablero[];
 };
 
+/** Cuántos llegaron a cada paso, del primero al último. Los pasos están en el tablero. */
+export type Embudos = { candidatos: number[]; empresas: number[] };
+
 /** Con el token del administrador: la base exige su segundo factor. No usa la llave de servicio. */
 export function crearRepositorioTablero(
   sesion: Sesion,
@@ -40,6 +43,13 @@ export function crearRepositorioTablero(
         vacantesPorSector: data.vacantes_por_sector,
         dias: data.dias,
       };
+    },
+
+    /** De quienes se registraron en los últimos `dias`; sin `dias`, desde el inicio (D-152). */
+    async embudos(dias: number | null): Promise<Embudos> {
+      const { data, error } = await cliente.rpc("embudos_admin", { p_dias: dias });
+      if (error) fallo("embudos_admin", error);
+      return data as Embudos;
     },
 
     async ponerMetas(metas: DatosMetas): Promise<void> {

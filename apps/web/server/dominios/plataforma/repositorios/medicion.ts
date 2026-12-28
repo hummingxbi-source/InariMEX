@@ -11,6 +11,8 @@ export type Medicion = {
   error: { texto: string; donde: string | null } | null;
 };
 
+export type IntentoFallido = "contrasena" | "codigo" | "segundo_factor";
+
 export type Salud = {
   /** `p75` es null si todavía no hay medidas. LCP e INP en milisegundos. */
   velocidad: { que: Medida["que"]; p75: number | null; cuantas: number }[];
@@ -22,6 +24,9 @@ export type Salud = {
     cuantos: number;
     ultima_vez: string;
   }[];
+  errores_servidor: { ruta: string; texto: string; cuantos: number; ultima_vez: string }[];
+  /** Intentos de entrar que fallaron: en 24 horas y en 7 días. */
+  intentos: { tipo: IntentoFallido; dia: number; semana: number }[];
   correos: {
     atrasados: number;
     fallidos: { motivo: string; cuantos: number }[];
@@ -41,6 +46,28 @@ export async function anotarEnLaBase(env: object, { ruta, medidas, error }: Medi
     p_donde: error?.donde ?? null,
   });
   if (r.error) throw new Error(`Falló anotar_medicion: ${r.error.code}`);
+}
+
+/**
+ * Usa la llave de servicio porque un error puede pasarle a quien no tiene cuenta, o a una tarea
+ * programada. Solo llama a una función. REQUIERE APROBACIÓN DE C (AGENTS.md, regla 4).
+ */
+export async function anotarErrorDelServidor(env: object, donde: string, texto: string) {
+  const r = await clienteDeServicio(env).rpc("anotar_error_servidor", {
+    p_ruta: donde,
+    p_texto: texto,
+  });
+  if (r.error) throw new Error(`Falló anotar_error_servidor: ${r.error.code}`);
+}
+
+/**
+ * Suma uno a los intentos de entrar que fallaron (D-173). Usa la llave de servicio porque quien está
+ * entrando todavía no tiene sesión. No recibe ni guarda quién fue. REQUIERE APROBACIÓN DE C
+ * (AGENTS.md, regla 4).
+ */
+export async function anotarIntentoFallido(env: object, tipo: IntentoFallido) {
+  const r = await clienteDeServicio(env).rpc("anotar_intento_fallido", { p_tipo: tipo });
+  if (r.error) throw new Error(`Falló anotar_intento_fallido: ${r.error.code}`);
 }
 
 /** Con el token del administrador: la base exige su segundo factor. */

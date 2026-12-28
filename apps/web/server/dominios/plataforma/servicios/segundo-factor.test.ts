@@ -29,7 +29,9 @@ function preparar(cambios: Partial<RepositorioSegundoFactor> = {}) {
     ...cambios,
   };
   const limitar = vi.fn(async (_clave: string) => undefined);
-  return { repo, limitar, servicio: crearServicioSegundoFactor({ repo, limitar }) };
+  const contarFallido = vi.fn(async () => undefined);
+  const servicio = crearServicioSegundoFactor({ repo, limitar, contarFallido });
+  return { repo, limitar, contarFallido, servicio };
 }
 
 async function camposDe(promesa: Promise<unknown>) {
@@ -133,5 +135,21 @@ describe("comprobar", () => {
       },
     });
     await expect(servicio.comprobar(sesionAdmin(), datos)).rejects.toThrow("sin base");
+  });
+});
+
+describe("intentos que fallan (D-173)", () => {
+  it("cuenta el código equivocado y el bloqueado, no el bueno", async () => {
+    const bien = preparar();
+    await bien.servicio.comprobar(sesionAdmin(), { codigo: "123456" });
+    expect(bien.contarFallido).not.toHaveBeenCalled();
+    for (const cambios of [
+      { comprobar: async () => ({ ok: false as const, motivo: "codigo" as const }) },
+      { apartarIntento: async () => false },
+    ]) {
+      const mal = preparar(cambios);
+      await camposDe(mal.servicio.comprobar(sesionAdmin(), { codigo: "123456" }));
+      expect(mal.contarFallido).toHaveBeenCalledTimes(1);
+    }
   });
 });

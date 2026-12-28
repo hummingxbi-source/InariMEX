@@ -1,7 +1,8 @@
-import { esquemaPreferenciaAvisos } from "@inarimex/esquemas";
+import { esquemaPreferenciasAvisos } from "@inarimex/esquemas";
 import { Aviso, Boton, Campo, clasesBoton, Tarjeta } from "@inarimex/ui";
 import { data, Form, Link, useNavigation } from "react-router";
 import {
+  servicioDeHeadhunting,
   servicioDeModeracion,
   servicioDePreferencias,
   servicioDeReportes,
@@ -15,6 +16,7 @@ import {
   NOMBRE_ESTADO,
   NOMBRE_REVISION,
   NOMBRE_SEGURIDAD,
+  pasoElPlazo,
 } from "../../features/admin/textos";
 import type { Route } from "./+types/inicio";
 import {
@@ -45,12 +47,13 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     const servicio = servicioDeVerificaciones(sesion, env);
     const busqueda = new URL(request.url).searchParams;
     const buscado = busqueda.get("buscar");
-    const [cola, moderacion, reportes, encontradas, preferencia] = await Promise.all([
+    const [cola, moderacion, reportes, headhunting, encontradas, preferencias] = await Promise.all([
       servicio.cola(),
       servicioDeModeracion(sesion, env).cola(),
       servicioDeReportes(sesion, env).cola(),
+      servicioDeHeadhunting(sesion, env).cola(),
       servicio.buscar(buscado),
-      servicioDePreferencias(sesion, env).mia(),
+      servicioDePreferencias(sesion, env).mias(),
     ]);
     return data(
       {
@@ -61,6 +64,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
             ruta: `/admin/empresas/${e.empresaId}?revisar=${e.id}`,
           })),
           ...moderacion.map((m) => ({ ...m, ruta: `/admin/revisiones/${m.tipo}/${m.id}` })),
+          ...headhunting.map((h) => ({ ...h, ruta: `/admin/headhunting/${h.id}` })),
           ...reportes.map((r) => ({
             ...r,
             tipo:
@@ -77,7 +81,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         hecho: HECHO[busqueda.get("hecho") ?? ""] ?? null,
         buscado: buscado ?? "",
         encontradas,
-        conCorreo: preferencia.frecuencia !== "nunca",
+        conCorreo: preferencias.every((p) => p.frecuencia !== "nunca"),
         ahora: Date.now(),
       },
       { headers: encabezados },
@@ -95,11 +99,11 @@ export async function action({ request, context }: Route.ActionArgs) {
     verificarOrigen(request);
     const acceso = await entrarComoAdmin(request, env);
     encabezados = acceso.encabezados;
-    const { frecuencia } = validar(
-      esquemaPreferenciaAvisos,
+    const elegidas = validar(
+      esquemaPreferenciasAvisos,
       datosDeFormulario(await request.formData()),
     );
-    await servicioDePreferencias(acceso.sesion, env).guardar(frecuencia);
+    await servicioDePreferencias(acceso.sesion, env).guardar(elegidas);
     return data({ error: null }, { headers: encabezados });
   } catch (error) {
     return errorConEncabezados(error, encabezados);
@@ -206,7 +210,12 @@ export default function ColaDeVerificacion({ loaderData, actionData }: Route.Com
                   {NOMBRE_REVISION[e.tipo]}
                   {e.detalle && ` · ${e.detalle}`}
                 </p>
-                <p className="text-sm text-ink-muted">{espera(e.desde, ahora)}</p>
+                <p className="text-sm text-ink-muted">
+                  {espera(e.desde, ahora)}
+                  {pasoElPlazo(e.desde, ahora) && (
+                    <strong className="font-semibold text-orange-texto"> · Con atraso</strong>
+                  )}
+                </p>
               </div>
               <Link
                 to={e.ruta}
@@ -259,6 +268,17 @@ export default function ColaDeVerificacion({ loaderData, actionData }: Route.Com
           <Empresas lista={detenidas} />
         </section>
       )}
+
+      <section className="flex flex-col items-start gap-1">
+        <h2 className="text-xl font-semibold">Headhunting</h2>
+        <p className="text-ink-soft">Los puestos que las empresas nos pidieron buscar.</p>
+        <Link
+          to="/admin/headhunting"
+          className="inline-flex min-h-11 items-center self-start text-sky-600 underline underline-offset-4"
+        >
+          Ver las solicitudes
+        </Link>
+      </section>
 
       <section className="flex flex-col items-start gap-1">
         <h2 className="text-xl font-semibold">Tablero</h2>
@@ -330,16 +350,16 @@ export default function ColaDeVerificacion({ loaderData, actionData }: Route.Com
         <h2 className="text-xl font-semibold">Avisos por correo</h2>
         <p className="text-ink-soft">
           {conCorreo
-            ? "Te escribo cuando llega algo por revisar, de 8 de la mañana a 8 de la noche."
+            ? "Te escribo cuando llega algo por revisar, de 8 de la mañana a 8 de la noche, y te lo recuerdo si se atrasa."
             : "Están apagados: solo te enteras si entras aquí."}
         </p>
         {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
         <Form method="post">
-          <input type="hidden" name="frecuencia" value={conCorreo ? "nunca" : "siempre"} />
+          <input type="hidden" name="administracion" value={conCorreo ? "nunca" : "siempre"} />
           <Boton
             type="submit"
             variante="contorno"
-            cargando={navegacion.formData?.has("frecuencia") ?? false}
+            cargando={navegacion.formData?.has("administracion") ?? false}
           >
             {conCorreo ? "Dejar de recibirlos" : "Volver a recibirlos"}
           </Boton>

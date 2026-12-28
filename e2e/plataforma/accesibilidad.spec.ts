@@ -66,6 +66,8 @@ test("las pantallas sin cuenta son accesibles", async ({ page }) => {
     "/confirmar",
     "/vacantes-cerca",
     "/vacantes-cerca?sector=salud&puesto=Enfermera&municipio=Toluca",
+    "/empleos",
+    "/ayuda",
     "/cuenta/borrada",
     "/avisos/baja/no-sirve",
     "/no-existe",

@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { entrarAlPanel } from "../apoyo/escenario";
 import { entrar, expect, test } from "../apoyo/prueba";
 import { codigoTotp } from "../apoyo/segundoFactor";
+import { envejecerSesion } from "../apoyo/sesion";
 
 // Parte C: el panel solo abre con cuenta de administrador y segundo factor (RNF-32).
 
@@ -76,4 +78,64 @@ test("la velocidad y los errores del navegador llegan a la salud de la app", asy
       { timeout: 1000 },
     );
   }).toPass();
+});
+
+test("la sesión de un administrador dura máximo 12 horas", async ({ page, cuentas }) => {
+  const HORA = 3600;
+  await entrarAlPanel(page, await cuentas.crear("admin"));
+  // Lleva 11 horas, con el token recién renovado: sigue.
+  await envejecerSesion(page, ({ creadaEn }) => ({ creadaEn: creadaEn - 11 * HORA }));
+  await page.goto("/admin/usuarios");
+  await expect(page).toHaveURL("/admin/usuarios");
+  // Lleva 13: a entrar, y de regreso a donde iba.
+  await envejecerSesion(page, ({ creadaEn }) => ({ creadaEn: creadaEn - 2 * HORA }));
+  await page.goto("/admin/usuarios");
+  await expect(page).toHaveURL("/entrar?siguiente=%2Fadmin%2Fusuarios");
+  expect(await page.context().cookies()).toEqual(
+    expect.not.arrayContaining([expect.objectContaining({ name: "__Host-sesion" })]),
+  );
+});
+
+test("sin usarla, la sesión de un administrador se cierra y las demás no", async ({
+  browser,
+  page,
+  cuentas,
+}) => {
+  const sinUsar = ({ expiraEn }: { expiraEn: number }) => ({ expiraEn: expiraEn - 2 * 3600 });
+  await entrarAlPanel(page, await cuentas.crear("admin"));
+  await envejecerSesion(page, sinUsar);
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/entrar/);
+
+  const otra = await (await browser.newContext()).newPage();
+  await entrar(otra, await cuentas.crear("candidato"), "/cuenta");
+  await expect(otra).toHaveURL("/cuenta");
+  await envejecerSesion(otra, sinUsar);
+  await otra.goto("/cuenta");
+  await expect(otra).toHaveURL("/cuenta");
+  await otra.context().close();
+});
+
+test("los intentos de entrar que fallan se cuentan, sin decir de quién", async ({
+  browser,
+  page,
+  cuentas,
+}) => {
+  await entrarAlPanel(page, await cuentas.crear("admin"));
+  const renglon = page.getByRole("listitem").filter({ hasText: "Contraseña equivocada" });
+  const cuantos = async () => {
+    await page.goto("/admin/salud");
+    return Number(((await renglon.locator("span").last().textContent()) ?? "").replaceAll(",", ""));
+  };
+  const antes = await cuantos();
+
+  const persona = await cuentas.crear("candidato");
+  const otra = await (await browser.newContext()).newPage();
+  await entrar(otra, { ...persona, contrasena: "no-es-esta-12345" });
+  await expect(otra.getByText("El correo o la contraseña no coinciden.")).toBeVisible();
+  await otra.context().close();
+
+  expect(await cuantos()).toBeGreaterThan(antes);
+  await expect(renglon).toContainText("en las últimas 24 horas");
+  await expect(page.getByText(persona.correo)).toHaveCount(0);
 });

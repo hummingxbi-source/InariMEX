@@ -15,7 +15,9 @@ export type ResultadoLimpieza = {
  * Primero los archivos y después las empresas. Si un archivo no se puede borrar, su empresa se queda
  * hasta que se logre: la base lo revisa.
  */
-export async function limpiarDatos(repo: RepositorioLimpieza): Promise<ResultadoLimpieza> {
+export async function limpiarDatos(
+  repo: Omit<RepositorioLimpieza, "olvidar">,
+): Promise<ResultadoLimpieza> {
   let archivos = 0;
   let completa = false;
   for (let tanda = 0; tanda < TANDAS; tanda++) {

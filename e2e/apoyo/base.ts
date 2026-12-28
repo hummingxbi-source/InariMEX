@@ -87,6 +87,50 @@ export async function guardar(tabla: string, renglon: object): Promise<void> {
   await rest("POST", tabla, { apikey: variable("SUPABASE_LLAVE_SERVICIO") }, renglon);
 }
 
+/** Llena lo que falta del CV de una candidata de `preparar`, para las pantallas que lo piden completo. */
+export async function completarCv(candidato: string): Promise<void> {
+  const llaves = { apikey: variable("SUPABASE_LLAVE_SERVICIO") };
+  const suyo = `eq.${encodeURIComponent(candidato)}`;
+  await rest("PATCH", `perfiles?id=${suyo}`, llaves, { nombre: "Ana de Prueba" });
+  await rest("PATCH", `candidatos?perfil_id=${suyo}`, llaves, {
+    puesto_deseado: "Enfermera",
+    disponibilidad: "inmediata",
+    traslado_min: 30,
+    sin_experiencia: true,
+  });
+  await guardar("candidato_contacto", { candidato_id: candidato, celular: "5512345678" });
+  await guardar("formaciones", {
+    candidato_id: candidato,
+    grado: "licenciatura",
+    escuela: "Escuela ficticia",
+  });
+}
+
+/** Domicilio y RFC inventados, para llegar a "revisar y enviar" sin subir documentos. */
+export async function completarExpediente(empresa: string): Promise<void> {
+  const llaves = { apikey: variable("SUPABASE_LLAVE_SERVICIO") };
+  await rest("PATCH", `sucursales?organizacion_id=eq.${encodeURIComponent(empresa)}`, llaves, {
+    domicilio: "Calle Ficticia 1",
+    cp: "50000",
+    latitud: 19.29,
+    longitud: -99.65,
+  });
+  await guardar("organizacion_rfc", {
+    organizacion_id: empresa,
+    rfc: "EEE010101AB1",
+    razon_social: "Empresa Ficticia SA de CV",
+    cp_fiscal: "50000",
+    constancia_path: `${empresa}/prueba`,
+  });
+}
+
+/** Adelanta el fin de la prueba gratis de la empresa que creó una prueba. */
+export async function terminarPruebaEn(empresa: string, vence: Date): Promise<void> {
+  const consulta = `organizacion_plan?organizacion_id=eq.${encodeURIComponent(empresa)}&estado=eq.prueba`;
+  const llaves = { apikey: variable("SUPABASE_LLAVE_SERVICIO") };
+  await rest("PATCH", consulta, llaves, { vence_en: vence.toISOString() });
+}
+
 /** Cuántas vacantes de ese sector ve quien no tiene cuenta, según la base. */
 export async function vacantesSinCuenta(sector: string): Promise<number> {
   const llaves = { apikey: variable("SUPABASE_LLAVE_SERVICIO") };
@@ -107,6 +151,26 @@ export async function borrarVideos(uids: string[]): Promise<void> {
 export async function borrarEmpresa(id: string): Promise<void> {
   const consulta = `organizaciones?id=eq.${encodeURIComponent(id)}&nombre_comercial=like.E2E%20*`;
   await rest("DELETE", consulta, { apikey: variable("SUPABASE_LLAVE_SERVICIO") });
+}
+
+/** Borra las fotos del reporte que creó una prueba. */
+export async function borrarEvidencias(reporte: string): Promise<void> {
+  const llave = variable("SUPABASE_LLAVE_SERVICIO");
+  const pedir = async (metodo: string, ruta: string, cuerpo: object) => {
+    const respuesta = await fetch(new URL(`/storage/v1/object/${ruta}`, url), {
+      method: metodo,
+      headers: {
+        apikey: llave,
+        Authorization: `Bearer ${llave}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(cuerpo),
+    });
+    if (!respuesta.ok) throw new Error(`Storage respondió ${respuesta.status} en ${metodo}`);
+    return respuesta.json();
+  };
+  const lista = (await pedir("POST", "list/evidencias", { prefix: reporte })) as { name: string }[];
+  await pedir("DELETE", "evidencias", { prefixes: lista.map((a) => `${reporte}/${a.name}`) });
 }
 
 /** `apikey` es la que decide el permiso, salvo que venga la sesión de una persona. */
@@ -143,5 +207,7 @@ export async function comoPersona(cuenta: Cuenta) {
   return {
     id: datos.user.id,
     llamar: (rpc: string, args: object) => rest("POST", `rpc/${rpc}`, llaves, args),
+    guardar: (tabla: string, renglon: object) => rest("POST", tabla, llaves, renglon),
+    leer: (consulta: string) => rest("GET", consulta, llaves),
   };
 }

@@ -304,7 +304,7 @@ Cualquier parte llama a `correo.encolar()`, que inserta en `correo_outbox` dentr
 |---|---|
 | 1 min | Vaciar outbox |
 | 1 h | Agrupar avisos de postulantes nuevos |
-| Diario 3:00 | Limpieza: empresas cerradas hace 90 días y archivos que ya no se deben guardar (D-086) |
+| Diario 3:00 | Limpieza: empresas cerradas hace 90 días, archivos que ya no se deben guardar y lo que cumplió su plazo (D-086, D-166) |
 | Lunes 4:00 | Descargar la lista 69-B del SAT si cambió (D-087) |
 | Diario 7:00 | Vencimientos de vacantes 5, 3 y 0 días; pruebas y suscripciones por vencer |
 | Diario 8:00 | Resumen de vacantes para ti |

@@ -16,7 +16,13 @@
     "e2e": "pnpm --filter @inarimex/e2e e2e",
     "secretos": "node scripts/buscar-secretos.mjs",
     "peso": "node scripts/peso-de-pantallas.mjs",
-    "ensayo:restaurar": "node scripts/ensayo-restauracion.mjs"
+    "ensayo:restaurar": "node scripts/ensayo-restauracion.mjs",
+    "ensayo:busqueda": "node scripts/ensayo-de-busqueda.mjs",
+    "ensayo:carga": "node scripts/ensayo-de-carga.mjs",
+    "publicar": "node scripts/publicar.mjs",
+    "comprobar:ambiente": "node scripts/comprobar-ambiente.mjs",
+    "respaldo:archivos": "node scripts/respaldo-de-archivos.mjs",
+    "ensayo:respuesta": "pnpm --filter @inarimex/e2e exec playwright test -c ensayo.config.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

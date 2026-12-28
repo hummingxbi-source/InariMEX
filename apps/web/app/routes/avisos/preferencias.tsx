@@ -1,4 +1,4 @@
-import { esquemaPreferenciaAvisos } from "@inarimex/esquemas";
+import { esquemaPreferenciasAvisos } from "@inarimex/esquemas";
 import { Aviso, Boton } from "@inarimex/ui";
 import { data, Form, redirect, useNavigation } from "react-router";
 import { servicioDePreferencias } from "../../../server/dominios/plataforma";
@@ -26,10 +26,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const { sesion, encabezados } = await entrarAMiCuenta(request, env);
   try {
-    const { categoria, frecuencia } = await servicioDePreferencias(sesion, env).mia();
+    const preferencias = await servicioDePreferencias(sesion, env).mias();
     // Los administradores lo eligen en su panel.
-    if (categoria === "administracion") throw redirect("/admin", { headers: encabezados });
-    return data({ categoria, frecuencia }, { headers: encabezados });
+    if (preferencias.some((p) => p.categoria === "administracion")) {
+      throw redirect("/admin", { headers: encabezados });
+    }
+    return data({ preferencias }, { headers: encabezados });
   } catch (error) {
     siYaNoHayCuenta(error, request);
     throw error;
@@ -45,11 +47,11 @@ export async function action({ request, context }: Route.ActionArgs) {
   const env = context.cloudflare.env;
   const { sesion, encabezados } = await entrarAMiCuenta(request, env);
   try {
-    const { frecuencia } = validar(
-      esquemaPreferenciaAvisos,
+    const elegidas = validar(
+      esquemaPreferenciasAvisos,
       datosDeFormulario(await request.formData()),
     );
-    await servicioDePreferencias(sesion, env).guardar(frecuencia);
+    await servicioDePreferencias(sesion, env).guardar(elegidas);
     return data({ listo: true as const }, { headers: encabezados });
   } catch (error) {
     return errorDeCuenta(error, request, encabezados);
@@ -58,11 +60,11 @@ export async function action({ request, context }: Route.ActionArgs) {
 
 export default function Preferencias({ loaderData, actionData }: Route.ComponentProps) {
   const enviando = useNavigation().state === "submitting";
-  const { categoria, frecuencia } = loaderData;
+  const { preferencias } = loaderData;
 
   return (
     <MarcoCuenta
-      rol={categoria === "postulantes" ? "empresa" : "candidato"}
+      rol={preferencias.some((p) => p.categoria === "postulantes") ? "empresa" : "candidato"}
       titulo="Mis avisos por correo"
     >
       <Form method="post" className="flex flex-col gap-6">
@@ -72,9 +74,11 @@ export default function Preferencias({ loaderData, actionData }: Route.Component
               Guardamos tu elección.
             </Aviso>
           ) : (
-            <Aviso tono="error">{actionData.campos?.frecuencia ?? actionData.error}</Aviso>
+            <Aviso tono="error">
+              {Object.values(actionData.campos ?? {})[0] ?? actionData.error}
+            </Aviso>
           ))}
-        <OpcionesDeAvisos categoria={categoria} frecuencia={frecuencia} />
+        <OpcionesDeAvisos preferencias={preferencias} />
         <Boton type="submit" anchoCompleto cargando={enviando}>
           Guardar
         </Boton>
