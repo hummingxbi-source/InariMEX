@@ -12,10 +12,10 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 2 | Terna de headhunting (RF-72) | `c/terna-headhunting` | D-155 | `20261227220000` | `89` | **Hecho**, [#123](https://github.com/hummingxbi-source/InariMEX/pull/123) |
 | 3 | Recordar lo que se atrasa en el panel (NT-19, RN-20) | `c/recordar-atrasos` | D-156 | `20261227230000` | `90` | **Hecho**, [#124](https://github.com/hummingxbi-source/InariMEX/pull/124) |
 | 4 | Ensayo con 50,000 perfiles (RNF-13) | `c/ensayo-de-busqueda` | D-157 | Ninguna, salvo que salga un índice | — | **Hecho**, [#125](https://github.com/hummingxbi-source/InariMEX/pull/125) |
-| 5 | Correo de invitación a postularse (NT-08, RF-62) | `c/aviso-de-invitacion` | D-158 | `20261228100000` | `91` | **Hecho**, commit local |
-| 6 | Resumen diario de vacantes para ti (NT-07, RN-09) | `c/resumen-de-vacantes` | D-159 | `20261228110000` | `92` | **Hecho**, commit local |
-| 7 | La prueba gratis está por terminar (NT-13, RN-08) | `c/fin-de-la-prueba` | D-160 | `20261228120000` | `93` | **Hecho**, commit local |
-| 8 | Páginas públicas de empleos por sector y zona (RF-94) | `c/empleos-publicos` | D-161 | Ninguna | — | **Hecho**, commit local |
+| 5 | Correo de invitación a postularse (NT-08, RF-62) | `c/aviso-de-invitacion` | D-158 | `20261228100000` | `91` | **Hecho**, [#126](https://github.com/hummingxbi-source/InariMEX/pull/126) |
+| 6 | Resumen diario de vacantes para ti (NT-07, RN-09) | `c/resumen-de-vacantes` | D-159 | `20261228110000` | `92` | **Hecho**, [#127](https://github.com/hummingxbi-source/InariMEX/pull/127) |
+| 7 | La prueba gratis está por terminar (NT-13, RN-08) | `c/fin-de-la-prueba` | D-160 | `20261228120000` | `93` | **Hecho**, [#128](https://github.com/hummingxbi-source/InariMEX/pull/128) |
+| 8 | Páginas públicas de empleos por sector y zona (RF-94) | `c/empleos-publicos` | D-161 | Ninguna | — | **Hecho**, [#129](https://github.com/hummingxbi-source/InariMEX/pull/129) |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
 
@@ -208,7 +208,7 @@ Pasos:
 ## 12. Lo que sigue
 
 - [x] Subir las ramas de los módulos 1 a 4 y abrir sus PR
-- [ ] Subir las ramas de los módulos 5 a 8 y abrir sus PR, cuando Curiel lo diga
+- [x] Subir las ramas de los módulos 5 a 8 y abrir sus PR
 - [ ] Con el visto bueno de Juan Pablo: que `/empresa/headhunting` guarde solicitudes (sin eso, los módulos 1 y 2 no reciben nada)
 - [ ] Con el visto bueno de Emmanuel y Juan Pablo: `texto_busqueda` (D-157)
 - [ ] Elegir los módulos siguientes y anotarlos aquí antes de empezar. Vistos y sin empezar: medir la respuesta del servidor (RNF-12), lista de seguridad firmada (RNF-30), respaldo de archivos y ruta a AWS (RNF-24), accesibilidad en más pantallas (RNF-06)
