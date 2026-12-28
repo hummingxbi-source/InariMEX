@@ -109,7 +109,7 @@ También dijo: los cursos del CV se escriben libres (ya es así) y el RFC es obl
 
 - ✅ (26 dic, D-138) **Un paso de revisión** antes de enviar: qué recibirá la empresa (RF-33). Si no hay preguntas ni video, sigue siendo un botón.
 - ✅ (26 dic, D-138) **Descarte:** lee `preguntas_descarte` (`id`, `orden`, `texto`) y manda `p_respuestas: [{ pregunta_id, respuesta }]`. Nunca pidas `respuesta_esperada` ni digas que no cumplió (D-041). Pista nueva: `faltan_respuestas`.
-- **Invitaciones:** lee `invitaciones`; "Postularme" usa el flujo normal y "No me interesa" llama a `rechazar_invitacion`. Enseña que vencen a los 14 días.
+- ✅ (26 dic, D-139) **Invitaciones:** lee `invitaciones`; "Postularme" usa el flujo normal y "No me interesa" llama a `rechazar_invitacion`. Enseña que vencen a los 14 días.
 - ✅ (27 dic, D-140, con el servicio de C de D-129) **Video (RF-35):** `MediaRecorder` con cámara frontal, cuenta regresiva y corte a los 60 segundos, repetir y ver antes de enviar. Si no se puede grabar, subir uno de la galería de máximo 60 segundos.
   - La ruta manda su propio `Permissions-Policy: camera=(self), microphone=(self)` (`server/nucleo/encabezados.ts` lo permite). La política se fija al cargar el documento: entra a esa pantalla con `reloadDocument`.
   - El servicio de video es de C y ya existe (D-129), con su simulador en local y la CSP abierta para ver y subir la grabación. En staging y producción falta contratar Stream; no lo contrates ni lo configures tú.

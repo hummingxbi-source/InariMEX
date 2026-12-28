@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { obligatoria } from "./acceso";
+import { casilla, correo } from "./comunes";
 
 // Panel de administración (Parte C): revisión de empresas (RF-95 a RF-97).
 
@@ -184,6 +185,63 @@ export const esquemaPausa = z
     error: "Escribe el motivo. La empresa lo va a leer",
   });
 
+/** Los estados de una solicitud de headhunting (RF-71). */
+export const ESTADOS_HEADHUNTING = [
+  "recibida",
+  "en_busqueda",
+  "terna_lista",
+  "cerrada",
+  "cancelada",
+] as const;
+export type EstadoHeadhunting = (typeof ESTADOS_HEADHUNTING)[number];
+const estadoHeadhunting = z.enum(ESTADOS_HEADHUNTING, {
+  error: "Recarga la página y vuelve a intentar",
+});
+
+/** Mover una solicitud. `de` es lo que vio quien decide; `nota` es interna; `mensaje` le llega a la empresa. */
+export const esquemaMoverHeadhunting = z
+  .object({
+    de: estadoHeadhunting,
+    a: estadoHeadhunting,
+    resultado: z.enum(["ganada", "perdida"], { error: "Elige cómo terminó" }).optional(),
+    nota,
+    mensaje: nota,
+  })
+  .refine((d) => (d.a === "cerrada") === (d.resultado !== undefined), {
+    path: ["resultado"],
+    error: "Elige cómo terminó",
+  })
+  .refine((d) => d.a !== "cancelada" || d.mensaje !== "", {
+    path: ["mensaje"],
+    error: "Escribe el motivo. La empresa lo va a leer",
+  });
+export type DatosMoverHeadhunting = z.output<typeof esquemaMoverHeadhunting>;
+
+export const esquemaNotaHeadhunting = z.object({
+  nota: nota.refine((v) => v !== "", { error: "Escribe la nota" }),
+});
+
+/** Una persona de la terna (RF-72). El correo solo si tiene cuenta. */
+export const esquemaPersonaDeTerna = z.object({
+  nombre: z
+    .string()
+    .trim()
+    .min(2, { error: "Escribe su nombre" })
+    .max(120, { error: "El nombre es muy largo" }),
+  resumen: z
+    .string()
+    .trim()
+    .min(10, { error: "Cuenta un poco más (al menos 10 caracteres)" })
+    .max(2000, { error: "Hasta 2000 caracteres" }),
+  correo: z.union([z.literal(""), correo]).default(""),
+  deAcuerdo: casilla.refine((v) => v, {
+    error: "Confirma que está de acuerdo en que la presentemos",
+  }),
+});
+export type DatosPersonaDeTerna = z.output<typeof esquemaPersonaDeTerna>;
+
+export const esquemaQuitarDeTerna = z.object({ posicion: z.coerce.number().int().min(1).max(3) });
+
 const minusculas = z.string().trim().toLowerCase();
 
 /** Un renglón del archivo de pre-registros de la landing. */
@@ -241,15 +299,26 @@ export type DatosModeracion = z.output<typeof esquemaModeracion>;
 export type DatosResolucion = z.output<typeof esquemaResolucion>;
 export type DatosLlamada = z.output<typeof esquemaLlamada>;
 
-/** Qué tan seguido quiere los correos que se pueden apagar (RF-62). */
-export const esquemaPreferenciaAvisos = z.object({
-  frecuencia: z.enum(["siempre", "diario", "nunca"], { error: "Elige una opción" }),
+const frecuenciaAvisos = z.enum(["siempre", "diario", "nunca"], { error: "Elige una opción" });
+
+/** Qué tan seguido quiere los correos que se pueden apagar (RF-62), por categoría. */
+export const esquemaPreferenciasAvisos = z.object({
+  /** Candidato: cambios en las suyas. */
+  postulaciones: frecuenciaAvisos.optional(),
+  /** Candidato: vacantes para él. */
+  vacantes: frecuenciaAvisos.optional(),
+  /** Empresa: quién llegó. */
+  postulantes: frecuenciaAvisos.optional(),
+  /** Administrador: qué hay por revisar. */
+  administracion: frecuenciaAvisos.optional(),
 });
 
 /** Llave del enlace "Dejar de recibir estos correos". */
 export const esquemaLlaveDeBaja = z.uuid();
 
-export type FrecuenciaAvisos = z.output<typeof esquemaPreferenciaAvisos>["frecuencia"];
+export type FrecuenciaAvisos = z.output<typeof frecuenciaAvisos>;
+export type PreferenciasAvisos = z.output<typeof esquemaPreferenciasAvisos>;
+export type CategoriaAvisos = keyof PreferenciasAvisos;
 
 /** RF-61: hasta qué aviso ya se vio (la fecha del más reciente en pantalla). */
 export const esquemaAvisosVistos = z.object({

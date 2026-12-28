@@ -15,6 +15,13 @@ describe("pantalla de error", () => {
     expect(html).not.toContain("Intentar de nuevo");
   });
 
+  it("si la persona pasó el tope, le pide esperar", () => {
+    const html = pintar(new RespuestaDeError(429, "", "texto del servidor"));
+    expect(html).toContain("Espera un minuto");
+    expect(html).toContain("Intentar de nuevo");
+    expect(html).not.toContain("Algo salió mal");
+  });
+
   it.each([
     ["una falla del código", new Error("detalle interno: tabla candidatos")],
     ["una respuesta 500", new RespuestaDeError(500, "Error", "detalle interno")],

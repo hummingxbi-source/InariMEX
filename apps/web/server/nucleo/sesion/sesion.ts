@@ -7,10 +7,18 @@ import { cifrar, descifrar } from "./cifrado";
  * (ARQUITECTURA 7 y 9.1). El navegador nunca ve los tokens de Supabase.
  */
 export const NOMBRE_COOKIE = "__Host-sesion";
-/** Aunque se renueve, una sesión no vive más de 30 días; después hay que volver a entrar. */
+/** Aunque se renueve, la sesión de un candidato o una empresa no vive más de 30 días; después hay que volver a entrar. */
 export const VIDA_MAXIMA_SEGUNDOS = 30 * 24 * 60 * 60;
 /** Se renueva el token de acceso cuando le queda menos de esto. */
 export const MARGEN_RENOVACION_SEGUNDOS = 60;
+
+/**
+ * Un administrador ve los datos de todos: su sesión dura menos y se cierra si nadie la usa (D-171).
+ * El token de acceso vive 1 hora y se renueva al usar la app. Si lleva este tiempo vencido, nadie la
+ * usó desde antes: se cierra entre 30 y 90 minutos después de la última vez.
+ */
+export const VIDA_MAXIMA_ADMIN_SEGUNDOS = 12 * 60 * 60;
+export const SIN_USAR_ADMIN_SEGUNDOS = 30 * 60;
 
 export const ROLES = ["candidato", "empresa", "admin"] as const;
 export type Rol = (typeof ROLES)[number];
@@ -102,8 +110,15 @@ export async function leerSesion(
   }
   const sesion = esquemaSesion.safeParse(datos);
   if (!sesion.success) return null;
-  if (ahora - sesion.data.creadaEn > VIDA_MAXIMA_SEGUNDOS) return null;
-  return sesion.data;
+  return yaTermino(sesion.data, ahora) ? null : sesion.data;
+}
+
+const vidaMaxima = (rol: Rol) =>
+  rol === "admin" ? VIDA_MAXIMA_ADMIN_SEGUNDOS : VIDA_MAXIMA_SEGUNDOS;
+
+function yaTermino({ rol, creadaEn, expiraEn }: Sesion, ahora: number): boolean {
+  if (ahora - creadaEn > vidaMaxima(rol)) return true;
+  return rol === "admin" && ahora - expiraEn > SIN_USAR_ADMIN_SEGUNDOS;
 }
 
 export function necesitaRenovar(sesion: Sesion, ahora = segundosActuales()): boolean {
@@ -119,7 +134,7 @@ export async function cookieDeSesion(
   const valor = await cifrar(JSON.stringify(sesion), secreto, NOMBRE_COOKIE);
   const atributos = [`${NOMBRE_COOKIE}=${valor}`, "Path=/", "HttpOnly", "Secure", "SameSite=Lax"];
   if (sesion.recordar) {
-    const restante = Math.max(0, VIDA_MAXIMA_SEGUNDOS - (ahora - sesion.creadaEn));
+    const restante = Math.max(0, vidaMaxima(sesion.rol) - (ahora - sesion.creadaEn));
     atributos.push(`Max-Age=${restante}`);
   }
   return atributos.join("; ");

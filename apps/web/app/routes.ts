@@ -14,6 +14,12 @@ export default [
   route("vacantes-cerca", "routes/(publico)/vacantes-cerca.tsx"),
   route("salir", "routes/(publico)/salir.ts"),
 
+  // Parte C · páginas públicas de empleos y lo que leen los buscadores
+  route("empleos/:sector?/:municipio?", "routes/(publico)/empleos.tsx"),
+  route("ayuda", "routes/(publico)/ayuda.tsx"),
+  route("sitemap.xml", "routes/(publico)/sitemap.ts"),
+  route("robots.txt", "routes/(publico)/robots.ts"),
+
   // Parte C · avisos
   route("avisos", "routes/avisos/lista.tsx"),
   route("avisos/cuantos", "routes/avisos/cuantos.ts"),
@@ -52,6 +58,7 @@ export default [
     route("vacantes/:id/vista", "routes/candidato/vacante-vista.ts"),
     route("postulaciones", "routes/candidato/postulaciones.tsx"),
     route("postulaciones/:id", "routes/candidato/postulacion.tsx"),
+    route("invitaciones/:id/rechazar", "routes/candidato/invitacion-rechazar.ts"),
     route("cv/datos", "routes/candidato/cv-datos.tsx"),
     route("cv/experiencia", "routes/candidato/cv-experiencia.tsx"),
     route("cv/formacion", "routes/candidato/cv-formacion.tsx"),
@@ -126,6 +133,9 @@ export default [
     route("usuarios/:id", "routes/admin/usuario.tsx"),
     route("revisiones/:tipo/:id", "routes/admin/revision.tsx"),
     route("reportes/:id", "routes/admin/reporte.tsx"),
+    route("reportes/:id/evidencia/:archivo", "routes/admin/evidencia.ts"),
+    route("headhunting", "routes/admin/headhunting.tsx"),
+    route("headhunting/:id", "routes/admin/headhunting-solicitud.tsx"),
     route("empresas/:id", "routes/admin/empresa.tsx"),
     route("empresas/:id/documento/:documento", "routes/admin/documento.ts"),
   ]),

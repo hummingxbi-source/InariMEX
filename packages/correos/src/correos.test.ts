@@ -114,12 +114,58 @@ describe("armarCorreo", () => {
     expect(c.texto).not.toContain("1 día hábil");
   });
 
+  it.each([
+    [1, "Hospital Jardín lleva más de 1 día hábil esperando"],
+    [3, "3 pendientes llevan más de 1 día hábil esperando"],
+  ])("le recuerda al administrador lo atrasado: %i", (total, asunto) => {
+    const nuevas = [{ tipo: "empresa", empresa: "Hospital Jardín" }];
+    const c = armar("pendientes_admin", { nuevas, total, atrasadas: true });
+    expect(c.asunto).toBe(asunto);
+    expect(c.texto).toContain("Hospital Jardín: empresa por verificar");
+    expect(c.texto).not.toContain("prometimos");
+  });
+
   it("avisa al administrador que una empresa contestó un reporte", () => {
     const nuevas = [{ tipo: "respuesta_reporte", empresa: "Hospital Jardín" }];
     const c = armar("pendientes_admin", { nuevas, total: 1 });
     expect(c.asunto).toBe("Hospital Jardín espera tu revisión");
     expect(c.texto).toContain("Hospital Jardín: contestó un reporte");
     expect(c.texto).not.toContain("1 día hábil");
+  });
+
+  it.each([
+    [1, "Algo está fallando en InariMex: tarea limpieza"],
+    [4, "4 cosas están fallando en InariMex"],
+  ])("avisa al administrador que el servidor falla: %i", (total, asunto) => {
+    const fallas = [{ donde: "tarea limpieza", texto: "tarea_fallo <b>", cuantos: 1 }];
+    const c = armar("falla_servidor", { fallas, total });
+    expect(c.asunto).toBe(asunto);
+    expect(c.texto).toContain("- tarea limpieza: tarea_fallo <b> (1 vez)");
+    expect(c.html).not.toContain("<b>");
+    expect(c.texto).toContain(`${URL_APP}/admin/salud`);
+  });
+
+  it("avisa al administrador de muchos intentos de entrar", () => {
+    const de = (tipo: string) => armar("falla_servidor", { intentos: [{ tipo, cuantos: 120 }] });
+    const c = de("contrasena");
+    expect(c.asunto).toBe("Muchos intentos de entrar a InariMex");
+    expect(c.texto).toContain("- Contraseña equivocada: 120 en una hora");
+    expect(c.texto).not.toContain("cámbienla");
+    expect(de("segundo_factor").texto).toContain("cámbienla");
+  });
+
+  it.each([
+    ["en_busqueda", "Ya estamos buscando: Chef", "Ver mi solicitud"],
+    ["otra_vez", "Seguimos buscando: Chef", "Ver mi solicitud"],
+    ["terna_lista", "Ya tenemos a quién presentarte: Chef", "Ver mi terna"],
+    ["cerrada", "Cerramos tu búsqueda: Chef", "Ver mi solicitud"],
+    ["cancelada", "No pudimos tomar tu búsqueda: Chef", "Ver mi solicitud"],
+  ])("le cuenta a la empresa cómo va su headhunting: %s", (momento, asunto, boton) => {
+    const c = armar("headhunting", { puesto: "Chef", momento, mensaje: "Llámanos" });
+    expect(c.asunto).toBe(asunto);
+    expect(c.texto).toContain(boton);
+    expect(c.texto).toContain("Mensaje de InariMex: Llámanos");
+    expect(c.texto).toContain(`${URL_APP}/empresa/headhunting`);
   });
 
   it("le cuenta a la empresa cómo quedó un reporte", () => {
@@ -233,6 +279,71 @@ describe("armarCorreo", () => {
     expect(armarCorreo("invitacion_equipo", {}, URL_APP)).toBeNull();
     expect(armarCorreo("toString", {}, URL_APP)).toBeNull();
   });
+});
+
+it.each([
+  [3, 2, "Tu prueba gratis termina en 3 días", "dejan de ver tus 2 vacantes publicadas"],
+  [1, 1, "Tu prueba gratis termina mañana", "dejan de ver tu vacante publicada"],
+  [0, 0, "Tu prueba gratis termina hoy", "ya no podrás publicar vacantes"],
+])("la prueba termina en %i días, con %i vacantes", (dias, vacantes, asunto, texto) => {
+  // Todavía es 20 de marzo en México.
+  const c = armar("prueba_por_terminar", {
+    empresa: "Clínica",
+    dias,
+    termina: "2027-03-21T00:30:00+00:00",
+    vacantes,
+  });
+  expect(c.asunto).toBe(asunto);
+  expect(c.texto).toContain("termina el 20 de marzo");
+  expect(c.texto).toContain(texto);
+  expect(c.texto).toContain(`${URL_APP}/empresa/plan`);
+});
+
+describe("vacantes para ti", () => {
+  const una = {
+    id: "f2000000-0000-4000-8000-000000000001",
+    titulo: "Enfermera general",
+    empresa: "Hospital Jardín",
+    municipio: "Metepec",
+    sueldo_min: 12000,
+    sueldo_max: 14000,
+  };
+
+  it("con una sola, lleva directo a ella", () => {
+    const c = armar("vacantes_para_ti", { total: 1, vacantes: [una] });
+    expect(c.asunto).toBe("Vacante nueva para ti: Enfermera general");
+    expect(c.texto).toContain(
+      "Enfermera general, Hospital Jardín (Metepec): $12,000 a $14,000 al mes",
+    );
+    expect(c.texto).toContain(`${URL_APP}/candidato/vacantes/${una.id}`);
+  });
+
+  it("con varias, cuenta las que no caben", () => {
+    const otra = { ...una, municipio: null, sueldo_min: null, sueldo_max: null };
+    const c = armar("vacantes_para_ti", { total: 9, vacantes: [una, otra] });
+    expect(c.asunto).toBe("9 vacantes nuevas que te pueden quedar");
+    expect(c.texto).toContain("Enfermera general, Hospital Jardín: sueldo por definir");
+    expect(c.texto).toContain("Y 7 más");
+    expect(c.texto).toMatch(/\/candidato\/vacantes(?!\/)/);
+  });
+});
+
+it("invita a postularse sin prometer el trabajo y con la fecha de México", () => {
+  const datos = {
+    vacante: "f2000000-0000-4000-8000-000000000001",
+    titulo: "Enfermera general",
+    empresa: "Hospital Jardín",
+    municipio: "Metepec",
+    vence_en: "2027-01-11T03:00:00+00:00",
+  };
+  const c = armar("invitacion_vacante", datos);
+  expect(c.asunto).toBe("Hospital Jardín te invita a postularte a Enfermera general");
+  expect(c.texto).toContain("en Metepec.");
+  expect(c.texto).toContain("Tienes hasta el 10 de enero.");
+  expect(c.texto).toContain(`${URL_APP}/candidato/vacantes/${datos.vacante}`);
+  expect(armar("invitacion_vacante", { ...datos, municipio: null }).texto).toContain(
+    "te invita a postularte a Enfermera general.",
+  );
 });
 
 it("avisa de un dispositivo nuevo con la hora de México", () => {

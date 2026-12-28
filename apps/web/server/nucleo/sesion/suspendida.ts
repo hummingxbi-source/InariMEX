@@ -2,16 +2,19 @@ import { leerEntorno } from "../entorno";
 import { clienteDeUsuario } from "../supabase/usuario";
 import { cookieDeCierre, leerSesion, type Sesion } from "./sesion";
 
+/** Lo que contesta `revisar_cuenta_activa()` cuando el token ya no debe servir. */
+const YA_NO_VALE = new Set(["cuenta_suspendida", "sesion_cerrada"]);
+
 type EstaSuspendida = (sesion: Sesion, env: object) => Promise<boolean>;
 
 async function preguntarALaBase(sesion: Sesion, env: object): Promise<boolean> {
   const { error } = await clienteDeUsuario(sesion, env).rpc("revisar_cuenta_activa");
-  return error?.hint === "cuenta_suspendida";
+  return YA_NO_VALE.has(error?.hint ?? "");
 }
 
 /**
- * La base rechaza todo lo que pida una cuenta suspendida (D-092), y las pantallas lo ven como una
- * falla. Aquí se cierra su sesión y se le manda a entrar. Solo se pregunta cuando la respuesta ya
+ * La base rechaza todo lo que pida una cuenta suspendida (D-092) o una sesión que ya se cerró desde
+ * otro lado (D-165), y las pantallas lo ven como una falla. Aquí se cierra su sesión y se le manda a entrar. Solo se pregunta cuando la respuesta ya
  * salió mal, así que las peticiones normales no pagan nada.
  */
 export async function cerrarSiEstaSuspendida(

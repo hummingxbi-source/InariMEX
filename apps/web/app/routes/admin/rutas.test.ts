@@ -6,8 +6,11 @@ import { loader as cargarBitacora } from "./bitacora";
 import { action as accionPesos, loader as cargarPesos } from "./coincidencia";
 import { loader as cargarDocumento } from "./documento";
 import { action as accionEmpresa, loader as cargarEmpresa } from "./empresa";
+import { loader as cargarEvidencia } from "./evidencia";
 import { loader as cargarExportar } from "./exportar";
 import { action as accionExportar } from "./exportar-lista";
+import { loader as cargarHeadhunting } from "./headhunting";
+import { action as accionSolicitud, loader as cargarSolicitud } from "./headhunting-solicitud";
 import { action as accionInicio, loader as cargarInicio } from "./inicio";
 import { action as accionPre, loader as cargarPre } from "./pre-registros";
 import { action as accionReporte, loader as cargarReporte } from "./reporte";
@@ -85,7 +88,7 @@ describe("/admin", () => {
     expect(await destinoDe(cargarInicio(args))).toBe(destino);
     const cambio = await argumentos("/admin", {
       ...(quien ? { quien } : {}),
-      cuerpo: { frecuencia: "nunca" },
+      cuerpo: { administracion: "nunca" },
     });
     expect(await destinoDe(accionInicio(cambio))).toBe(destino);
   });
@@ -94,7 +97,7 @@ describe("/admin", () => {
     ["otro sitio", "https://malo.test", 403],
     ["una opción inventada", ORIGEN, 400],
   ])("no cambia el correo de avisos con %s", async (_caso, origen, estado) => {
-    const cuerpo = { frecuencia: "a veces" };
+    const cuerpo = { administracion: "a veces" };
     const args = await argumentos("/admin", {
       quien: { rol: "admin", aal: "aal2" },
       cuerpo,
@@ -232,6 +235,14 @@ describe("/admin/reportes/:id", () => {
   ])("sin ser administrador con segundo factor no se ve ni se cierra: %j", async (quien, a) => {
     expect(await destinoDe(cargarReporte(await con({ quien })))).toBe(a);
     expect(await destinoDe(accionReporte(await con({ quien, cuerpo })))).toBe(a);
+    const foto = { ...(await con({ quien })), params: { id, archivo: id } };
+    expect(await destinoDe(cargarEvidencia(foto))).toBe(a);
+  });
+
+  it("una foto con un nombre raro es 404, sin llegar a Storage", async () => {
+    const args = await con({ quien: { rol: "admin", aal: "aal2" } });
+    const foto = { ...args, params: { id, archivo: "../otro" } };
+    expect(((await cargarEvidencia(foto)) as Response).status).toBe(404);
   });
 
   it.each([
@@ -245,6 +256,40 @@ describe("/admin/reportes/:id", () => {
   ])("rechaza %j antes de llegar a la base", async (malo) => {
     const quien: Quien = { rol: "admin", aal: "aal2" };
     expect(await estadoDe(accionReporte(await con({ quien, cuerpo: malo })))).toBe(400);
+  });
+});
+
+describe("/admin/headhunting", () => {
+  const id = "e2000000-0000-4000-8000-000000000003";
+  const con = async (opciones: Parameters<typeof argumentos>[1]) => ({
+    ...(await argumentos(`/admin/headhunting/${id}`, opciones)),
+    params: { id },
+  });
+  const cuerpo = { intento: "mover", de: "recibida", a: "en_busqueda" };
+
+  it("solo un administrador con segundo factor la ve y la mueve", async () => {
+    const quien: Quien = { rol: "empresa", aal: "aal2" };
+    expect(await destinoDe(cargarHeadhunting(await con({ quien })))).toBe("/empresa");
+    expect(await destinoDe(cargarSolicitud(await con({ quien })))).toBe("/empresa");
+    expect(await destinoDe(accionSolicitud(await con({ quien, cuerpo })))).toBe("/empresa");
+    const a = `/admin/segundo-factor?siguiente=%2Fadmin%2Fheadhunting%2F${id}`;
+    expect(await destinoDe(accionSolicitud(await con({ quien: { rol: "admin" }, cuerpo })))).toBe(
+      a,
+    );
+  });
+
+  it.each([
+    { ...cuerpo, a: "ganada" },
+    { ...cuerpo, a: "cancelada", mensaje: " " },
+    { ...cuerpo, de: "en_busqueda", a: "cerrada" },
+    { ...cuerpo, resultado: "ganada" },
+    { intento: "nota", nota: "" },
+    { intento: "poner", nombre: "Ana", resumen: "Diez años de experiencia" },
+    { intento: "quitar", posicion: "4" },
+    { intento: "borrar" },
+  ])("rechaza %j antes de llegar a la base", async (malo) => {
+    const quien: Quien = { rol: "admin", aal: "aal2" };
+    expect(await estadoDe(accionSolicitud(await con({ quien, cuerpo: malo })))).toBe(400);
   });
 });
 

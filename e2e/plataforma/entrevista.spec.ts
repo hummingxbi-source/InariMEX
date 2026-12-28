@@ -1,45 +1,22 @@
 import { randomUUID } from "node:crypto";
 import type { APIRequestContext } from "@playwright/test";
 import { borrarEmpresa, comoPersona } from "../apoyo/base";
+import { adjuntoDe, correoDe as esperarCorreo } from "../apoyo/correo";
 import { entrarAlPanel, preparar } from "../apoyo/escenario";
 import { entrar, expect, test } from "../apoyo/prueba";
 
-// Parte C: avisos de entrevista con su archivo de calendario (NT-05, NT-06, D-142) y pausa por seguridad (D-143). Los correos
-// llegan a la bandeja de prueba local; nada sale a internet.
-
-const BANDEJA = "http://127.0.0.1:55324/api/v1";
-
-/** Lo mismo que hace Cloudflare cada minuto. */
-const correrTareaDeCorreos = async (request: APIRequestContext) => {
-  const r = await request.get("/cdn-cgi/handler/scheduled?cron=*+*+*+*+*");
-  expect(r.status()).toBe(200);
-};
+// Parte C: avisos de entrevista con su archivo de calendario (NT-05, NT-06, D-142) y pausa por
+// seguridad (D-143).
 
 /** Espera un correo por su asunto y devuelve su texto y su archivo de calendario. */
 async function correoDe(request: APIRequestContext, para: string, asunto: RegExp, adjuntos = 1) {
-  let id = "";
-  await expect
-    .poll(
-      async () => {
-        await correrTareaDeCorreos(request);
-        const r = await request.get(`${BANDEJA}/search`, { params: { query: `to:${para}` } });
-        const { messages } = (await r.json()) as { messages: { ID: string; Subject: string }[] };
-        id = messages.find((m) => asunto.test(m.Subject))?.ID ?? "";
-        return id;
-      },
-      { timeout: 30_000, intervals: [1000] },
-    )
-    .not.toBe("");
-  const correo = (await (await request.get(`${BANDEJA}/message/${id}`)).json()) as {
-    Text: string;
-    Attachments: { PartID: string; FileName: string; ContentType: string }[];
-  };
-  expect(correo.Attachments).toHaveLength(adjuntos);
-  if (adjuntos === 0) return { texto: correo.Text, calendario: "" };
-  const [adjunto] = correo.Attachments;
+  const correo = await esperarCorreo(request, para, asunto);
+  expect(correo.adjuntos).toHaveLength(adjuntos);
+  const [adjunto] = correo.adjuntos;
+  if (!adjunto) return { texto: correo.texto, calendario: "" };
   expect(adjunto).toMatchObject({ FileName: "entrevista.ics", ContentType: "text/calendar" });
-  const archivo = await request.get(`${BANDEJA}/message/${id}/part/${adjunto?.PartID}`);
-  return { texto: correo.Text, calendario: (await archivo.text()).replaceAll("\r\n ", "") };
+  const archivo = await adjuntoDe(request, correo, adjunto.PartID);
+  return { texto: correo.texto, calendario: archivo.replaceAll("\r\n ", "") };
 }
 
 test("la entrevista avisa al agendarla y un día antes, con su archivo de calendario", async ({

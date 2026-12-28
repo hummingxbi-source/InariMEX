@@ -175,7 +175,7 @@ export default function Postulacion({ loaderData, actionData }: Route.ComponentP
       {p.tieneVideo && (
         <Link
           to={`/video/${p.id}`}
-          className="self-start font-semibold text-sky-600 hover:underline"
+          className="inline-flex min-h-11 items-center self-start font-semibold text-sky-600 hover:underline"
         >
           Ver mi video
         </Link>

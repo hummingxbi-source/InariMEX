@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { diaCorto, Medidor, PorCategoria, PorDia } from "./Graficas";
+import { diaCorto, Embudo, Medidor, PorCategoria, PorDia } from "./Graficas";
 
 const medidor = (valor: number, meta: number) =>
   renderToStaticMarkup(<Medidor titulo="Candidatos" valor={valor} meta={meta} detalle="x" />);
@@ -49,5 +49,18 @@ describe("tablero", () => {
     const porCategoria = renderToStaticMarkup(<PorCategoria filas={filas} />);
     expect(porCategoria).toContain('<rect width="100%"');
     expect(porCategoria).toContain('<rect width="25%"');
+  });
+
+  it("el embudo dice qué parte siguió, sin dividir entre cero", () => {
+    const embudo = (...cuantos: number[]) =>
+      renderToStaticMarkup(
+        <Embudo titulo="x" pasos={cuantos.map((c, i) => ({ nombre: `Paso ${i}`, cuantos: c }))} />,
+      );
+    const html = embudo(8, 6, 0, 0);
+    expect(html).toContain("Siguió el 75 % del paso anterior");
+    expect(html).toContain('<rect width="75%"');
+    expect(html.match(/Siguió el/g)).toHaveLength(2);
+    expect(html).not.toContain("NaN");
+    expect(embudo(0, 0)).toContain("Nadie se ha registrado en este tiempo");
   });
 });

@@ -9,6 +9,7 @@ import {
 } from "../../../server/dominios/candidato";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PASOS } from "../../features/cv/textos";
+import { AvisoInvitacion, aResumenInvitacion } from "../../features/postulaciones/Invitaciones";
 import { useMensajesNuevos } from "../../features/postulaciones/vistos";
 import { CabeceraInicio } from "../../features/recorrido/CabeceraInicio";
 import { CarruselBienvenida } from "../../features/recorrido/CarruselBienvenida";
@@ -28,6 +29,7 @@ import {
   encabezadosPrivados,
   entrarComoCandidato,
   guardadasDelCandidato,
+  invitacionesDelCandidato,
   postulacionesDelCandidato,
   vacantesParaTi,
 } from "./acceso.server";
@@ -35,7 +37,7 @@ import {
 // Inicio del candidato (Parte A, D-036). Enseña solo lo que sirve para decidir qué sigue:
 // - Primera vez (CV en 0%): carrusel de bienvenida con el zorro; al final, "Empezar mi CV".
 // - CV a medias: lo que le falta, con un solo botón para seguir, y abajo vacantes de su sector.
-// - CV listo: buscar, el mensaje de una empresa si hay, la vacante que más le queda y unas cuantas
+// - CV listo: buscar, el mensaje o la invitación de una empresa si hay (RF-116), la vacante que más le queda y unas cuantas
 //   más hacia abajo, de 40 % o más (D-131). La lista completa está en la pestaña Vacantes.
 
 export function meta(_: Route.MetaArgs) {
@@ -51,9 +53,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const progreso = calcularProgreso(cv);
   // De 40 % para arriba (D-131). Con el CV a medias no hay mínimo: se enseñan las de su sector.
   const recomendadas = progreso.completo ? separarPorMinimo(vacantes).paraTi : vacantes;
-  const [guardadas, postulaciones] = await Promise.all([
+  const [guardadas, postulaciones, invitaciones] = await Promise.all([
     guardadasDelCandidato(env, acceso).ids(),
     progreso.completo ? postulacionesDelCandidato(env, acceso).conMensajes() : [],
+    invitacionesDelCandidato(env, acceso).vigentes(),
   ]);
   const { principal, siguientes, total } = elegirParaInicio(
     recomendadas,
@@ -90,6 +93,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       hayOtras: publicadas > recomendadas.length,
       atajos: atajosDeBusqueda(cv, vacantes),
       guardadas: guardadas.length,
+      invitacion: invitaciones[0] ? aResumenInvitacion(invitaciones[0]) : null,
+      invitaciones: invitaciones.length,
       mensajes: postulaciones.flatMap((p) =>
         p.mensaje && pasoDelProceso(p.estado) < 3
           ? [
@@ -132,6 +137,7 @@ const OTRAS = "/candidato/vacantes?otras=1";
 export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
   const { nombre, tieneFoto, progreso, principal, siguientes, total } = loaderData;
   const { sinRecomendadas, hayOtras, atajos, guardadas, mensajes } = loaderData;
+  const { invitacion, invitaciones } = loaderData;
   const primerNombre = nombre?.split(" ")[0] ?? null;
   const saludo = primerNombre ? `Hola, ${primerNombre}.` : "Hola.";
   const siguiente = PASOS.find((p) => p.clave === progreso.siguiente) ?? PASOS[0];
@@ -178,6 +184,7 @@ export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
           </CabeceraInicio>
         }
       >
+        {invitacion && <AvisoInvitacion i={invitacion} cuantas={invitaciones} />}
         {deMuestra.length > 0 && (
           <section className="flex flex-col gap-3" aria-labelledby="de-tu-sector">
             <h2 id="de-tu-sector" className="text-xl font-semibold text-navy">
@@ -219,6 +226,7 @@ export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
       }
     >
       {aviso && <AvisoMensaje m={aviso} />}
+      {invitacion && <AvisoInvitacion i={invitacion} cuantas={invitaciones} />}
 
       {principal ? (
         <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[5fr_7fr] lg:items-start lg:gap-10">

@@ -489,10 +489,60 @@ const reporte = z.object({ vacante: nombre.nullable(), mensaje: nombre }).transf
   }),
 );
 
+// NT-18 · Cómo va una solicitud de headhunting (D-154).
+const headhunting = z
+  .object({
+    puesto: nombre,
+    momento: z.enum(["en_busqueda", "otra_vez", "terna_lista", "cerrada", "cancelada"]),
+    mensaje: nombre.nullable(),
+  })
+  .transform(({ puesto, momento, mensaje }): Contenido => {
+    const textos = {
+      en_busqueda: {
+        asunto: `Ya estamos buscando: ${puesto}`,
+        titulo: "Ya empezamos la búsqueda",
+        parrafo: `Estamos buscando a personas para ${puesto}. Te avisamos cuando tengamos a quién presentarte.`,
+      },
+      otra_vez: {
+        asunto: `Seguimos buscando: ${puesto}`,
+        titulo: "Seguimos buscando",
+        parrafo: `Vamos a buscar a más personas para ${puesto}. Te avisamos cuando tengamos a quién presentarte.`,
+      },
+      terna_lista: {
+        asunto: `Ya tenemos a quién presentarte: ${puesto}`,
+        titulo: "Tu terna está lista",
+        parrafo: `Encontramos a personas para ${puesto}. Entra a verlas y dinos quién te interesa.`,
+      },
+      cerrada: {
+        asunto: `Cerramos tu búsqueda: ${puesto}`,
+        titulo: "Cerramos tu búsqueda",
+        parrafo: `Terminamos la búsqueda para ${puesto}. Si la necesitas otra vez, puedes pedirla cuando quieras.`,
+      },
+      cancelada: {
+        asunto: `No pudimos tomar tu búsqueda: ${puesto}`,
+        titulo: "Por ahora no podemos tomar tu búsqueda",
+        parrafo: `Revisamos tu solicitud para ${puesto} y por ahora no la podemos atender.`,
+      },
+    }[momento];
+    return {
+      asunto: textos.asunto,
+      titulo: textos.titulo,
+      parrafos: [textos.parrafo],
+      ...(mensaje ? { cita: { etiqueta: "Mensaje de InariMex", texto: mensaje } } : {}),
+      boton: {
+        texto: momento === "terna_lista" ? "Ver mi terna" : "Ver mi solicitud",
+        ruta: "/empresa/headhunting",
+      },
+      pie: PIE_CUENTA,
+    };
+  });
+
 const PENDIENTE = {
   reporte_peligro: "reporte de peligro",
   reporte: "reporte por revisar",
   respuesta_reporte: "contestó un reporte",
+  headhunting: "pidió headhunting",
+  terna_contestada: "contestó la terna de headhunting",
   empresa: "empresa por verificar",
   sucursal: "sucursal nueva por revisar",
   rfc: "RFC nuevo por revisar",
@@ -516,17 +566,41 @@ const pendientes = z
             "reporte_peligro",
             "reporte",
             "respuesta_reporte",
+            "headhunting",
+            "terna_contestada",
           ]),
           empresa: nombre,
         }),
       )
       .min(1),
     total: z.number().int().positive(),
+    /** Es el recordatorio de lo que lleva más de 1 día hábil (D-156). */
+    atrasadas: z.boolean().default(false),
   })
-  .transform(({ nuevas, total }): Contenido => {
+  .transform(({ nuevas, total, atrasadas }): Contenido => {
+    if (atrasadas) {
+      return {
+        asunto:
+          total === 1
+            ? `${nuevas[0]?.empresa} lleva más de 1 día hábil esperando`
+            : `${total} pendientes llevan más de 1 día hábil esperando`,
+        titulo: "Hay algo atrasado",
+        parrafos: ["Esto sigue sin respuesta en el panel. Lo que lleva más tiempo está arriba."],
+        lista: enLista(nuevas, (n) => `${n.empresa}: ${PENDIENTE[n.tipo]}`),
+        boton: { texto: "Abrir el panel", ruta: "/admin" },
+        pie: "Te escribimos porque eres administrador de InariMex.",
+      };
+    }
     const enLaLista = nuevas.filter((n) => n.tipo === "lista_69b");
     const peligro = nuevas.filter((n) => n.tipo === "reporte_peligro");
-    const sinPlazo = ["lista_69b", "reporte_peligro", "reporte", "respuesta_reporte"];
+    const sinPlazo = [
+      "lista_69b",
+      "reporte_peligro",
+      "reporte",
+      "respuesta_reporte",
+      "headhunting",
+      "terna_contestada",
+    ];
     const primera = nuevas[0]?.empresa;
     return {
       asunto:
@@ -553,6 +627,66 @@ const pendientes = z
       pie: "Te escribimos porque eres administrador de InariMex.",
     };
   });
+
+// RNF-53 · El servidor empezó a fallar (D-151). El texto ya viene sin datos de personas.
+const INTENTO = {
+  contrasena: "Contraseña equivocada",
+  codigo: "Código del correo equivocado",
+  segundo_factor: "Código de administrador equivocado",
+} as const;
+// Muchos intentos de entrar en una hora (D-173). Solo cantidades.
+const intentos = z
+  .object({
+    intentos: z
+      .array(
+        z.object({
+          tipo: z.enum(["contrasena", "codigo", "segundo_factor"]),
+          cuantos: z.number().int().positive(),
+        }),
+      )
+      .min(1),
+  })
+  .transform(
+    (d): Contenido => ({
+      asunto: "Muchos intentos de entrar a InariMex",
+      titulo: "Alguien puede estar adivinando contraseñas",
+      parrafos: [
+        "En una hora fallaron más intentos de entrar de lo normal. La app ya limita cuántos se pueden hacer.",
+        ...(d.intentos.some((i) => i.tipo === "segundo_factor")
+          ? [
+              "Para llegar al código de administrador hay que saber la contraseña de uno. Si no fueron ustedes, cámbienla.",
+            ]
+          : []),
+        "Del mismo tipo no se vuelve a avisar en 24 horas.",
+      ],
+      lista: enLista(d.intentos, (i) => `${INTENTO[i.tipo]}: ${i.cuantos} en una hora`),
+      boton: { texto: "Ver la salud de la app", ruta: "/admin/salud" },
+      pie: "Te escribimos porque eres administrador de InariMex.",
+    }),
+  );
+const fallas = z
+  .object({
+    fallas: z
+      .array(z.object({ donde: nombre, texto: nombre, cuantos: z.number().int().positive() }))
+      .min(1),
+    total: z.number().int().positive(),
+  })
+  .transform(
+    ({ fallas, total }): Contenido => ({
+      asunto:
+        total === 1
+          ? `Algo está fallando en InariMex: ${fallas[0]?.donde}`
+          : `${total} cosas están fallando en InariMex`,
+      titulo: "Algo está fallando en el servidor",
+      parrafos: ["Lo mismo no se vuelve a avisar en 7 días, aunque siga pasando."],
+      lista: enLista(
+        fallas,
+        (f) => `${f.donde}: ${f.texto} (${f.cuantos === 1 ? "1 vez" : `${f.cuantos} veces`})`,
+      ),
+      boton: { texto: "Ver la salud de la app", ruta: "/admin/salud" },
+      pie: "Te escribimos porque eres administrador de InariMex.",
+    }),
+  );
 
 // RF-115 · Un mensaje nuevo en el hilo de una postulación. Al candidato lleva su nombre de empresa;
 // a la empresa, sin nombres (como los demás avisos de postulantes). El contacto no se comparte aquí.
@@ -799,6 +933,115 @@ const entrevista = z
     };
   });
 
+const DIA_Y_MES = new Intl.DateTimeFormat("es-MX", {
+  timeZone: "America/Mexico_City",
+  day: "numeric",
+  month: "long",
+});
+
+const invitacionVacante = z
+  .object({
+    vacante: z.uuid(),
+    titulo: nombre,
+    empresa: nombre,
+    municipio: nombre.nullable(),
+    vence_en: z.iso.datetime({ offset: true }),
+  })
+  .transform(
+    (d): Contenido => ({
+      asunto: `${d.empresa} te invita a postularte a ${d.titulo}`,
+      titulo: "Una empresa te invita a postularte",
+      parrafos: [
+        `${d.empresa} vio tu perfil y te invita a postularte a ${d.titulo}${d.municipio ? ` en ${d.municipio}` : ""}.`,
+        `Mira la vacante y decide si te interesa. Tienes hasta el ${DIA_Y_MES.format(new Date(d.vence_en))}.`,
+        "La empresa todavía no ve tu celular ni tu correo.",
+      ],
+      boton: { texto: "Ver la vacante", ruta: `/candidato/vacantes/${d.vacante}` },
+      pie: "Te escribimos porque dejaste que las empresas vean tu perfil en InariMex.",
+    }),
+  );
+
+const PESOS = new Intl.NumberFormat("es-MX", {
+  style: "currency",
+  currency: "MXN",
+  maximumFractionDigits: 0,
+});
+
+/** "$12,000 a $14,000 al mes". */
+function sueldo(min: number | null, max: number | null): string {
+  if (min === null || max === null) return "sueldo por definir";
+  const rango = min === max ? PESOS.format(min) : `${PESOS.format(min)} a ${PESOS.format(max)}`;
+  return `${rango} al mes`;
+}
+
+const vacantesParaTi = z
+  .object({
+    /** Cuántas hay en total. En el correo van las que más coinciden. */
+    total: z.number().int().positive(),
+    vacantes: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          titulo: nombre,
+          empresa: nombre,
+          municipio: nombre.nullable(),
+          sueldo_min: z.number().nullable(),
+          sueldo_max: z.number().nullable(),
+        }),
+      )
+      .min(1),
+  })
+  .transform(({ total, vacantes }): Contenido => {
+    const [unica] = vacantes;
+    const sola = total === 1 && unica;
+    const sobran = total - vacantes.length;
+    return {
+      asunto: sola
+        ? `Vacante nueva para ti: ${unica.titulo}`
+        : `${total} vacantes nuevas que te pueden quedar`,
+      titulo: sola ? "Hay una vacante nueva para ti" : "Hay vacantes nuevas para ti",
+      parrafos: ["Las comparé con tu CV. Entra para ver los detalles y decidir si te postulas."],
+      lista: [
+        ...vacantes.map(
+          (v) =>
+            `${v.titulo}, ${v.empresa}${v.municipio ? ` (${v.municipio})` : ""}: ${sueldo(v.sueldo_min, v.sueldo_max)}`,
+        ),
+        ...(sobran > 0 ? [`Y ${sobran} más`] : []),
+      ],
+      boton: sola
+        ? { texto: "Ver la vacante", ruta: `/candidato/vacantes/${unica.id}` }
+        : { texto: "Ver mis vacantes", ruta: "/candidato/vacantes" },
+      pie: "Te escribimos porque tienes tu CV en InariMex. Es un correo al día como máximo.",
+    };
+  });
+
+const pruebaPorTerminar = z
+  .object({
+    empresa: nombre,
+    dias: z.number().int().min(0),
+    termina: z.iso.datetime({ offset: true }),
+    /** Cuántas tiene publicadas. */
+    vacantes: z.number().int().min(0),
+  })
+  .transform((d): Contenido => {
+    const cuando = d.dias === 0 ? "hoy" : d.dias === 1 ? "mañana" : `en ${d.dias} días`;
+    const susVacantes =
+      d.vacantes === 0
+        ? "ya no podrás publicar vacantes"
+        : `los candidatos dejan de ver ${d.vacantes === 1 ? "tu vacante publicada" : `tus ${d.vacantes} vacantes publicadas`}`;
+    return {
+      asunto: `Tu prueba gratis termina ${cuando}`,
+      titulo: `Tu prueba termina ${cuando}`,
+      parrafos: [
+        `La prueba gratis de ${d.empresa} termina el ${DIA_Y_MES.format(new Date(d.termina))}.`,
+        `Si para entonces no tienes un plan, ${susVacantes}, y tampoco podrás buscar talento ni invitar.`,
+        "Las personas que ya se postularon siguen en tu cuenta. Tendrás 30 días más para contestarles.",
+      ],
+      boton: { texto: "Ver los planes", ruta: "/empresa/plan" },
+      pie: PIE_CUENTA,
+    };
+  });
+
 /** Cada tipo que acepta `correo_outbox.tipo`. Para agregar uno: aquí y en una migración. */
 export const AVISOS = {
   verificacion_resuelta: verificacion,
@@ -811,6 +1054,7 @@ export const AVISOS = {
   postulantes_nuevos: postulantes,
   seguridad_cambiada: seguridad,
   pendientes_admin: pendientes,
+  falla_servidor: z.union([fallas, intentos]),
   revision_resuelta: revision,
   cuenta_cambiada: cuenta,
   reporte_resuelto: reporte,
@@ -819,4 +1063,8 @@ export const AVISOS = {
   correo_no_llega: correoNoLlega,
   mensaje_nuevo: mensaje,
   entrevista,
+  headhunting,
+  invitacion_vacante: invitacionVacante,
+  vacantes_para_ti: vacantesParaTi,
+  prueba_por_terminar: pruebaPorTerminar,
 };
