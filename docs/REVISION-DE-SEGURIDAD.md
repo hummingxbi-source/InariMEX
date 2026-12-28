@@ -116,11 +116,11 @@ Pide todas las direcciones de la app a mano, como lo haría un atacante: sin cue
 
 | Sección | Estado | Dónde se comprueba |
 |---|---|---|
-| V12.1 y V12.2 HTTPS | ⬜ | En Cloudflare: TLS 1.2 como mínimo y siempre HTTPS |
+| V12.1 y V12.2 HTTPS | ⬜ | En Cloudflare: TLS 1.2 como mínimo y siempre HTTPS. Lo revisa `pnpm comprobar:ambiente` (D-172) |
 | V12.3 Entre servicios | ⬜ | Todo sale por HTTPS. Confirmar las direcciones de producción |
 | V13.1 y V13.2 Con quién habla la app | ✅ | Lista en `ARQUITECTURA.md`. La llave de servicio solo en `plataforma` y `nucleo`: `pnpm capas` |
 | V13.3 Secretos | 🔶 | Cifrados en Cloudflare; `pnpm secretos` revisa el historial en cada PR. ⬜ Cambiar los usados en desarrollo |
-| V13.4 No enseñar de más | ✅ | Archivos internos, mapas del código y errores: `seguridad.spec.ts`. ⬜ `/dev/ui` y el simulador de video, apagados en producción |
+| V13.4 No enseñar de más | ✅ | Archivos internos, mapas del código y errores: `seguridad.spec.ts`. `/dev/ui` y el simulador de video se apagan en producción; al publicar lo revisa `pnpm comprobar:ambiente` (D-172) |
 
 ### V14 · Datos personales
 
@@ -157,7 +157,7 @@ Necesita staging, y las cuentas de Luis:
 - [ ] Comprobar HSTS, TLS 1.2 como mínimo y que `/dev/ui` y el simulador de video no existan en producción
 - [ ] Encender en Supabase la revisión de contraseñas filtradas y confirmar que GraphQL esté apagado
 - [ ] Repetir en producción los ajustes de acceso de `supabase/config.jsonc`: el panel de Supabase no los toma solo
-- [ ] Cambiar las llaves usadas en desarrollo (`operacion.md`, sección 11)
+- [ ] Cambiar las llaves usadas en desarrollo (`operacion.md`, sección 12)
 
 Necesita una decisión:
 

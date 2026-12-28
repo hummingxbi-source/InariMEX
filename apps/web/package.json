@@ -6,7 +6,6 @@
     "dev": "react-router dev",
     "build": "react-router build",
     "preview": "pnpm build && vite preview",
-    "deploy": "pnpm build && wrangler deploy",
     "tipos": "wrangler types && react-router typegen",
     "typecheck": "pnpm tipos && tsc --noEmit && tsc --noEmit -p tsconfig.sw.json",
     "test": "vitest run",
