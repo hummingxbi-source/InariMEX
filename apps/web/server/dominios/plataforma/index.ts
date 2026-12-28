@@ -305,7 +305,16 @@ export async function tareaLimpieza(env: object) {
   } catch (error) {
     console.error("limpieza_videos", error);
   }
-  const resultado = await limpiarDatos(crearRepositorioLimpieza(env));
+  const repo = crearRepositorioLimpieza(env);
+  // Aparte: que una no impida la otra.
+  try {
+    const olvidados = await repo.olvidar();
+    if (olvidados.fallidas > 0) console.error("limpieza_vencidos", olvidados);
+    else console.info("limpieza_vencidos", olvidados);
+  } catch (error) {
+    console.error("limpieza_vencidos", error);
+  }
+  const resultado = await limpiarDatos(repo);
   if (resultado.fallidas > 0 || !resultado.completa) console.error("limpieza", resultado);
   else console.info("limpieza", resultado);
 }

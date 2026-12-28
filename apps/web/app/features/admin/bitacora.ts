@@ -94,7 +94,8 @@ export const ACCIONES: Record<Tema, Record<string, Texto>> = {
   },
   cuentas: {
     "cuenta.estado": (d) => (d.estado === "activo" ? "Reactivó la cuenta" : "Suspendió la cuenta"),
-    "cuenta.borrar": "Borró la cuenta",
+    "cuenta.borrar": (d) =>
+      d.sin_confirmar ? "Borró una cuenta sin confirmar" : "Borró la cuenta",
     "cuenta.contrasena": "Se cambió la contraseña",
     "cuenta.datos": "Descargó sus datos",
     "cuenta.correo": "Se cambió el correo de la cuenta",
