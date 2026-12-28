@@ -1,8 +1,10 @@
 import { createRequestHandler } from "react-router";
+import { anotarFallaDelServidor } from "../server/dominios/plataforma";
 import { conEncabezadosDeSeguridad, generarNonce } from "../server/nucleo/encabezados";
+import { conFallas, lugarDe } from "../server/nucleo/fallas";
 import { protegerRegistros } from "../server/nucleo/registro";
 import { cerrarSiEstaSuspendida } from "../server/nucleo/sesion/suspendida";
-import { correrTarea } from "./tareas";
+import { correrTarea, nombreDeTarea } from "./tareas";
 
 declare module "react-router" {
   export interface AppLoadContext {
@@ -26,14 +28,25 @@ const manejador = createRequestHandler(
 export default {
   async fetch(request, env, ctx) {
     const nonce = generarNonce();
-    const respuesta = await cerrarSiEstaSuspendida(
-      request,
-      await manejador(request, { cloudflare: { env, ctx }, nonce }),
-      env,
+    const respuesta = await conFallas(
+      lugarDe(request.url),
+      anotarFallaDelServidor(env),
+      (promesa) => ctx.waitUntil(promesa),
+      async () =>
+        cerrarSiEstaSuspendida(
+          request,
+          await manejador(request, { cloudflare: { env, ctx }, nonce }),
+          env,
+        ),
     );
     return conEncabezadosDeSeguridad(respuesta, { nonce, ambiente: env.AMBIENTE });
   },
-  async scheduled(tarea, env) {
-    await correrTarea(tarea.cron, env);
+  async scheduled(tarea, env, ctx) {
+    await conFallas(
+      `tarea ${nombreDeTarea(tarea.cron)}`,
+      anotarFallaDelServidor(env),
+      (promesa) => ctx.waitUntil(promesa),
+      () => correrTarea(tarea.cron, env),
+    );
   },
 } satisfies ExportedHandler<Env>;

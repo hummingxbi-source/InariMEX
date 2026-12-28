@@ -57,7 +57,7 @@ const NO_SALIO: Record<string, string> = {
 const visitas = (n: number) => (n === 1 ? "1 visita" : `${conComas(n)} visitas`);
 
 export default function Salud({ loaderData }: Route.ComponentProps) {
-  const { velocidad, lentas, errores, correos } = loaderData;
+  const { velocidad, lentas, errores, errores_servidor: erroresServidor, correos } = loaderData;
   return (
     <MarcoAdmin
       titulo="Salud de la app"
@@ -111,31 +111,8 @@ export default function Salud({ loaderData }: Route.ComponentProps) {
         )}
       </section>
 
-      <section className="flex flex-col gap-3">
-        <div>
-          <h2 className="text-xl font-semibold">Errores en el navegador</h2>
-          <p className="text-ink-soft">
-            {errores.length > 0
-              ? "Los 30 más recientes. Se borran a los 30 días de no verse."
-              : "Ninguno en los últimos 30 días."}
-          </p>
-        </div>
-        {errores.length > 0 && (
-          <ul className="flex flex-col divide-y divide-mist border-y border-mist">
-            {errores.map((e) => (
-              <li key={`${e.ruta} ${e.texto}`} className="flex flex-col gap-1 py-4">
-                <span className="font-medium break-words text-navy">{e.texto}</span>
-                <span className="break-words text-ink-soft">
-                  {[e.ruta, e.donde].filter(Boolean).join(" · ")}
-                </span>
-                <span className="text-sm text-ink-muted">
-                  {`${e.cuantos === 1 ? "1 vez" : `${conComas(e.cuantos)} veces`} · La última, ${fechaHora(e.ultima_vez)}`}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <Errores titulo="Errores en el servidor" errores={erroresServidor} />
+      <Errores titulo="Errores en el navegador" errores={errores} />
 
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold">Correos</h2>
@@ -157,6 +134,44 @@ export default function Salud({ loaderData }: Route.ComponentProps) {
         </ul>
       </section>
     </MarcoAdmin>
+  );
+}
+
+type ErrorVisto = {
+  ruta: string;
+  texto: string;
+  donde?: string | null;
+  cuantos: number;
+  ultima_vez: string;
+};
+
+function Errores({ titulo, errores }: { titulo: string; errores: ErrorVisto[] }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <div>
+        <h2 className="text-xl font-semibold">{titulo}</h2>
+        <p className="text-ink-soft">
+          {errores.length > 0
+            ? "Los 30 más recientes. Se borran a los 30 días de no verse."
+            : "Ninguno en los últimos 30 días."}
+        </p>
+      </div>
+      {errores.length > 0 && (
+        <ul className="flex flex-col divide-y divide-mist border-y border-mist">
+          {errores.map((e) => (
+            <li key={`${e.ruta} ${e.texto}`} className="flex flex-col gap-1 py-4">
+              <span className="font-medium break-words text-navy">{e.texto}</span>
+              <span className="break-words text-ink-soft">
+                {[e.ruta, e.donde].filter(Boolean).join(" · ")}
+              </span>
+              <span className="text-sm text-ink-muted">
+                {`${e.cuantos === 1 ? "1 vez" : `${conComas(e.cuantos)} veces`} · La última, ${fechaHora(e.ultima_vez)}`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

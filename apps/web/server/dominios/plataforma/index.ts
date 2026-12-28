@@ -22,7 +22,7 @@ import { crearRepositorioDispositivos } from "./repositorios/dispositivos";
 import { crearRepositorioExportar } from "./repositorios/exportar";
 import { crearRepositorioLimpieza } from "./repositorios/limpieza";
 import { crearRepositorioLista69b } from "./repositorios/lista-69b";
-import { anotarEnLaBase, leerSalud } from "./repositorios/medicion";
+import { anotarEnLaBase, anotarErrorDelServidor, leerSalud } from "./repositorios/medicion";
 import { crearRepositorioModeracion } from "./repositorios/moderacion";
 import { crearRepositorioPreferencias } from "./repositorios/preferencias";
 import { crearRepositorioPreregistros } from "./repositorios/preregistros";
@@ -231,6 +231,11 @@ export async function anotarMedicion(
   if (!medicion) return false;
   await anotarEnLaBase(env, medicion);
   return true;
+}
+
+/** Guarda un error del servidor para /admin/salud (D-150). El texto ya llega sin datos personales. */
+export function anotarFallaDelServidor(env: object) {
+  return (donde: string, texto: string) => anotarErrorDelServidor(env, donde, texto);
 }
 
 /** Cómo va la app: velocidad, errores y correos. Solo administradores. */

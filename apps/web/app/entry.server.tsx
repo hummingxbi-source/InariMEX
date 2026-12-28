@@ -1,8 +1,18 @@
 import { isbot } from "isbot";
 import { renderToReadableStream } from "react-dom/server";
 import type { AppLoadContext, EntryContext } from "react-router";
-import { ServerRouter } from "react-router";
+import { isRouteErrorResponse, ServerRouter } from "react-router";
 import { ContextoNonce } from "./nonce";
+
+/** Una dirección que no existe (muchas las prueban los bots) no es una falla nuestra. */
+export function handleError(error: unknown, { request }: { request: Request }) {
+  if (request.signal.aborted) return;
+  if (isRouteErrorResponse(error) && error.status < 500) {
+    console.warn("peticion_invalida", { estado: error.status });
+  } else {
+    console.error("ruta_fallo", isRouteErrorResponse(error) ? error.data : error);
+  }
+}
 
 export default async function handleRequest(
   request: Request,
