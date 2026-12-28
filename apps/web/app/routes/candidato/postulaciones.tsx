@@ -1,7 +1,8 @@
-import { clasesBoton } from "@inarimex/ui";
+import { Aviso, clasesBoton } from "@inarimex/ui";
 import { data, Link } from "react-router";
 import { calcularProgreso, esFinal, pasoDelProceso } from "../../../server/dominios/candidato";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
+import { aResumenInvitacion, TarjetaInvitacion } from "../../features/postulaciones/Invitaciones";
 import { TarjetaPostulacion } from "../../features/postulaciones/Postulaciones";
 import { useMensajesNuevos } from "../../features/postulaciones/vistos";
 import { ZorroDice } from "../../features/recorrido/Zorro";
@@ -10,11 +11,12 @@ import type { Route } from "./+types/postulaciones";
 import {
   encabezadosPrivados,
   entrarComoCandidato,
+  invitacionesDelCandidato,
   postulacionesDelCandidato,
   vacantesParaTi,
 } from "./acceso.server";
 
-// RF-36 · Mis postulaciones: las que siguen en proceso arriba (primero las que tienen un mensaje
+// RF-36 · Mis postulaciones: arriba, las invitaciones sin contestar (RF-116); luego las que siguen en proceso arriba (primero las que tienen un mensaje
 // de la empresa) y las que terminaron abajo.
 
 export function meta() {
@@ -29,7 +31,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   // Las vacantes abiertas dan el logo de cada empresa; una cerrada sale con sus iniciales.
   const { cv, vacantes } = await vacantesParaTi(request, env, acceso);
   const logos = new Map(vacantes.map((v) => [v.id, urlDeLogo(v.id, v.empresaTieneLogo)]));
-  const todas = await postulacionesDelCandidato(env, acceso).conMensajes();
+  const [todas, invitaciones] = await Promise.all([
+    postulacionesDelCandidato(env, acceso).conMensajes(),
+    invitacionesDelCandidato(env, acceso).vigentes(),
+  ]);
   const resumen = todas.map((p) => ({
     id: p.id,
     estado: p.estado,
@@ -46,6 +51,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   }));
   return data(
     {
+      invitaciones: invitaciones.map(aResumenInvitacion),
+      // Qué pasó al tocar "No me interesa".
+      invitacion: new URL(request.url).searchParams.get("invitacion"),
       enProceso: resumen.filter((p) => !esFinal(p.estado)),
       terminadas: resumen.filter((p) => esFinal(p.estado)),
       cvCompleto: calcularProgreso(cv).completo,
@@ -55,7 +63,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 }
 
 export default function Postulaciones({ loaderData }: Route.ComponentProps) {
-  const { enProceso, terminadas, cvCompleto } = loaderData;
+  const { invitaciones, invitacion, enProceso, terminadas, cvCompleto } = loaderData;
   const nuevos = useMensajesNuevos(
     [...enProceso, ...terminadas].flatMap((p) =>
       p.mensaje ? [{ postulacionId: p.id, fecha: p.mensaje.fecha }] : [],
@@ -73,6 +81,31 @@ export default function Postulaciones({ loaderData }: Route.ComponentProps) {
           </p>
         )}
       </header>
+
+      {invitacion === "rechazada" && (
+        <ZorroDice>
+          Listo. La empresa solo verá que no aceptaste. Si cambias de opinión, puedes postularte
+          mientras la vacante siga abierta.
+        </ZorroDice>
+      )}
+      {invitacion === "error" && (
+        <Aviso tono="error">No pude guardar tu respuesta. Intenta de nuevo en un momento.</Aviso>
+      )}
+
+      {invitaciones.length > 0 && (
+        <section className="flex flex-col gap-3" aria-labelledby="invitaciones">
+          <h2 id="invitaciones" className="font-semibold text-navy">
+            Te invitaron ({invitaciones.length})
+          </h2>
+          <ul className="flex flex-col gap-3">
+            {invitaciones.map((i) => (
+              <li key={i.id}>
+                <TarjetaInvitacion i={i} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {ninguna ? (
         <div className="flex flex-col gap-4">
