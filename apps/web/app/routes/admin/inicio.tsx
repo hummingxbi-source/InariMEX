@@ -16,6 +16,7 @@ import {
   NOMBRE_ESTADO,
   NOMBRE_REVISION,
   NOMBRE_SEGURIDAD,
+  pasoElPlazo,
 } from "../../features/admin/textos";
 import type { Route } from "./+types/inicio";
 import {
@@ -209,7 +210,12 @@ export default function ColaDeVerificacion({ loaderData, actionData }: Route.Com
                   {NOMBRE_REVISION[e.tipo]}
                   {e.detalle && ` · ${e.detalle}`}
                 </p>
-                <p className="text-sm text-ink-muted">{espera(e.desde, ahora)}</p>
+                <p className="text-sm text-ink-muted">
+                  {espera(e.desde, ahora)}
+                  {pasoElPlazo(e.desde, ahora) && (
+                    <strong className="font-semibold text-orange-texto"> · Con atraso</strong>
+                  )}
+                </p>
               </div>
               <Link
                 to={e.ruta}
@@ -344,7 +350,7 @@ export default function ColaDeVerificacion({ loaderData, actionData }: Route.Com
         <h2 className="text-xl font-semibold">Avisos por correo</h2>
         <p className="text-ink-soft">
           {conCorreo
-            ? "Te escribo cuando llega algo por revisar, de 8 de la mañana a 8 de la noche."
+            ? "Te escribo cuando llega algo por revisar, de 8 de la mañana a 8 de la noche, y te lo recuerdo si se atrasa."
             : "Están apagados: solo te enteras si entras aquí."}
         </p>
         {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
