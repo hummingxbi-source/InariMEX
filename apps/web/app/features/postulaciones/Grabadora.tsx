@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CORTE_MS,
   formatoDeGrabacion,
+  hayQueRecargar,
   minutosYSegundos,
   problemaDelArchivo,
   SEGUNDOS_DE_VIDEO,
@@ -49,13 +50,8 @@ function useCamaraPermitida() {
     const politica = (
       document as Document & { featurePolicy?: { allowsFeature?: (f: string) => boolean } }
     ).featurePolicy;
-    if (!politica?.allowsFeature || politica.allowsFeature("camera")) return;
-    try {
-      if (sessionStorage.getItem("video-recargado") === location.pathname) return;
-      sessionStorage.setItem("video-recargado", location.pathname);
-    } catch {
-      return;
-    }
+    if (!politica?.allowsFeature) return;
+    if (!hayQueRecargar(politica.allowsFeature("camera"), location.pathname)) return;
     location.reload();
   }, []);
 }

@@ -33,3 +33,24 @@ export function problemaDelArchivo(
     return `Ese video dura ${minutosYSegundos(segundos)}. Elige uno de máximo ${SEGUNDOS_DE_VIDEO} segundos.`;
   return null;
 }
+
+const MARCA = "video-recargado";
+
+/**
+ * Si hay que recargar para que se pueda usar la cámara. Una sola vez por visita: si tras recargar sigue
+ * sin permitirse, no se insiste. Ya permitida, se borra la marca para que sirva la próxima vez.
+ */
+export function hayQueRecargar(permitida: boolean, ruta: string): boolean {
+  try {
+    if (permitida) {
+      sessionStorage.removeItem(MARCA);
+      return false;
+    }
+    if (sessionStorage.getItem(MARCA) === ruta) return false;
+    sessionStorage.setItem(MARCA, ruta);
+    return true;
+  } catch {
+    // Sin dónde anotarlo, recargar podría no terminar nunca.
+    return false;
+  }
+}

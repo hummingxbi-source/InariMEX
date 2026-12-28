@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { CORTE_MS, minutosYSegundos, problemaDelArchivo } from "./video";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { CORTE_MS, hayQueRecargar, minutosYSegundos, problemaDelArchivo } from "./video";
 
 describe("el video de una postulación (RF-35)", () => {
   it("se corta antes de los 60 segundos, con margen para cerrar el archivo", () => {
@@ -26,5 +26,36 @@ describe("el video de una postulación (RF-35)", () => {
   it("de la galería: ni fotos ni archivos enormes", () => {
     expect(problemaDelArchivo({ ...mp4, type: "image/jpeg" }, null)).toContain("no es un video");
     expect(problemaDelArchivo({ ...mp4, size: 201 * 1024 * 1024 }, 10)).toContain("200 MB");
+  });
+});
+
+describe("recargar para que se permita la cámara", () => {
+  const RUTA = "/candidato/vacantes/v1/postularme";
+  const conAlmacen = () => {
+    const datos = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", {
+      getItem: (k: string) => datos.get(k) ?? null,
+      setItem: (k: string, v: string) => datos.set(k, v),
+      removeItem: (k: string) => datos.delete(k),
+    });
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("recarga también la segunda vez que se entra a la misma vacante", () => {
+    conAlmacen();
+    expect(hayQueRecargar(false, RUTA)).toBe(true);
+    expect(hayQueRecargar(true, RUTA)).toBe(false);
+    expect(hayQueRecargar(false, RUTA)).toBe(true);
+  });
+
+  it("si recargar no la permitió, no se queda recargando", () => {
+    conAlmacen();
+    expect(hayQueRecargar(false, RUTA)).toBe(true);
+    expect(hayQueRecargar(false, RUTA)).toBe(false);
+  });
+
+  it("sin almacenamiento no recarga", () => {
+    vi.stubGlobal("sessionStorage", undefined);
+    expect(hayQueRecargar(false, RUTA)).toBe(false);
   });
 });
