@@ -29,8 +29,9 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 19 | Comprobar un ambiente publicado (RNF-30, RNF-35) | `c/comprobar-ambiente` | D-172 | Ninguna | — | **Hecho**, [#140](https://github.com/hummingxbi-source/InariMEX/pull/140) |
 | 20 | Intentos fallidos de entrar (V16.3, RNF-53) | `c/intentos-de-entrar` | D-173 | `20261228150000` | `96` | **Hecho**, [#141](https://github.com/hummingxbi-source/InariMEX/pull/141) |
 | 21 | Tareas programadas que dejan de correr (RNF-20, RNF-53) | `c/tareas-que-se-detienen` | D-174 | `20261228160000` | `97` | **Hecho**, commit local |
-| 22 | Ajustes de Supabase en cada ambiente (V4.3, V6) | `c/ajustes-de-supabase` | D-175 | `20261228170000` | `98` | Pendiente |
-| 23 | Dependencias que Dependabot dejó en rojo (RNF-37) | `c/dependencias-menores` | D-176 | Ninguna | — | Pendiente |
+| 22 | Ajustes de Supabase en cada ambiente (V4.3, V6) | `c/ajustes-de-supabase` | D-175 | `20261228170000` | `98` | **Hecho**, commit local |
+| 23 | Que el límite de acceso sea por persona y no de toda la app (RNF-21) | `c/conexion-de-la-persona` | D-176 | Ninguna | — | Pendiente |
+| 24 | Dependencias que Dependabot dejó en rojo (RNF-37) | `c/dependencias-menores` | D-177 | Ninguna | — | Pendiente |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
 
@@ -68,10 +69,11 @@ Los módulos 17 a 20 (elegidos el 28 de diciembre, de lo que sigue en 🔶 en la
 - **Comprobar un ambiente:** la lista de antes de firmar pide revisar varias cosas a mano en staging. Con un comando se repite igual en cada publicación.
 - **Intentos fallidos:** si alguien prueba contraseñas de muchas cuentas, hoy nadie se entera.
 
-Los módulos 21 a 23 (elegidos el 28 de diciembre):
+Los módulos 21 a 24 (elegidos el 28 de diciembre):
 
 - **Tareas que se detienen:** avisamos cuando una tarea falla (D-151), pero si deja de correr nadie se entera: ni correos, ni vencimientos, ni limpieza. Además, quien avisa es otra tarea.
 - **Ajustes de Supabase:** la revisión de seguridad pide repetir a mano en producción lo de `supabase/config.jsonc`. A mano se olvida algo.
+- **Límite de acceso:** Supabase cuenta las entradas por conexión, y todas las nuestras salen del Worker: 150 cada 5 minutos entre todos. Salió al hacer el módulo 22. El día del lanzamiento sacaría a la gente de su sesión.
 - **Dependencias:** los PR de Dependabot llevan semanas en rojo. Conviene ponerlas al día antes de lanzar, no después.
 
 ### Lo que no entra, y a quién espera
@@ -426,11 +428,24 @@ Pasos:
 
 Pasos:
 
-- [ ] Quitar GraphQL, con su pgTAP
-- [ ] Comando y prueba contra un servidor simulado
-- [ ] Pasos en `operacion.md`, nota D-175 y commit
+- [x] Quitar GraphQL, con su pgTAP
+- [x] Comando y prueba contra un servidor simulado
+- [x] Pasos en `operacion.md`, nota D-175 y commit
 
-## 26. Módulo 23 · Dependencias que Dependabot dejó en rojo
+## 26. Módulo 23 · Que el límite de acceso sea por persona
+
+**Resultado:** Supabase Auth recibe la conexión de cada persona y le cuenta a ella sus intentos, no al Worker.
+
+- Va en `server/nucleo`: nadie cambia sus llamadas. Pide una llave secreta nueva (`sb_secret_…`) y prender el ajuste en Supabase.
+- El cliente que lleva esa llave no deja leer tablas.
+
+Pasos:
+
+- [ ] Mandar la conexión en las llamadas a Supabase Auth
+- [ ] Comprobar contra Supabase local que el límite se separa
+- [ ] Revisarlo en `comprobar:supabase`, nota D-176 y commit
+
+## 27. Módulo 24 · Dependencias que Dependabot dejó en rojo
 
 **Resultado:** las menores quedan al día y las mayores, decididas: se suben o se dice por qué no todavía.
 
@@ -438,16 +453,16 @@ Pasos:
 
 - [ ] Subir las menores y corregir lo que rompan
 - [ ] Decidir cada mayor (React Router 8, TypeScript 7, plugin de Cloudflare 2)
-- [ ] Serie completa en navegador, nota D-176 y commit
+- [ ] Serie completa en navegador, nota D-177 y commit
 
-## 27. Lo que sigue
+## 28. Lo que sigue
 
 - [x] Subir las ramas de los módulos 1 a 4 y abrir sus PR
 - [x] Subir las ramas de los módulos 5 a 8 y abrir sus PR
 - [x] Subir las ramas de los módulos 9 a 12 y abrir sus PR
 - [x] Subir las ramas de los módulos 13 a 16 y abrir sus PR
 - [x] Subir las ramas de los módulos 17 a 20 y abrir sus PR
-- [ ] Subir las ramas de los módulos 21 a 23 y abrir sus PR
+- [ ] Subir las ramas de los módulos 21 a 24 y abrir sus PR
 - [ ] Con el visto bueno de Juan Pablo: que `/empresa/headhunting` guarde solicitudes (sin eso, los módulos 1 y 2 no reciben nada)
 - [ ] Con el visto bueno de Emmanuel y Juan Pablo: `texto_busqueda` (D-157)
 - [ ] Elegir los módulos siguientes y anotarlos aquí antes de empezar.

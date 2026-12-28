@@ -56,7 +56,7 @@ Pide todas las direcciones de la app a mano, como lo haría un atacante: sin cue
 |---|---|---|
 | V4.1 Respuestas y encabezados | 🔶 | La dirección de internet de la persona la pone Cloudflare. ⬜ Confirmar en staging que nadie la puede cambiar |
 | V4.2 Mensajes HTTP | ⬜ | Lo hace Cloudflare. Se revisa con OWASP ZAP |
-| V4.3 GraphQL y V4.4 WebSocket | No aplica | Supabase trae GraphQL: ⬜ confirmar que esté apagado en producción |
+| V4.3 GraphQL y V4.4 WebSocket | No aplica | Supabase trae GraphQL: apagado por migración (pgTAP 98) y lo revisa `pnpm comprobar:supabase` (D-175) |
 
 ### V5 · Archivos
 
@@ -155,8 +155,8 @@ Necesita staging, y las cuentas de Luis:
 
 - [ ] Correr OWASP ZAP contra staging
 - [ ] Comprobar HSTS, TLS 1.2 como mínimo y que `/dev/ui` y el simulador de video no existan en producción
-- [ ] Encender en Supabase la revisión de contraseñas filtradas y confirmar que GraphQL esté apagado
-- [ ] Repetir en producción los ajustes de acceso de `supabase/config.jsonc`: el panel de Supabase no los toma solo
+- [ ] Encender en Supabase la revisión de contraseñas filtradas
+- [ ] Poner en producción los ajustes de `supabase/config.jsonc` y que `pnpm comprobar:supabase` salga limpio (`operacion.md`, sección 11)
 - [ ] Cambiar las llaves usadas en desarrollo (`operacion.md`, sección 12)
 
 Necesita una decisión:
