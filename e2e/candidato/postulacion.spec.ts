@@ -1,11 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { PENDIENTES, problemasDeAccesibilidad } from "../apoyo/accesibilidad";
-import {
-  borrarEmpresa,
-  comoPersona,
-  completarCv,
-  guardar,
-} from "../apoyo/base";
+import { borrarEmpresa, comoPersona, completarCv, guardar } from "../apoyo/base";
 import { preparar } from "../apoyo/escenario";
 import { entrar, expect, otraVentana, test } from "../apoyo/prueba";
 
