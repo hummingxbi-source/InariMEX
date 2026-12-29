@@ -10,6 +10,7 @@ import { crearRepositorioInvitaciones } from "./repositorios/invitaciones";
 import { crearRepositorioMensajesDelCandidato } from "./repositorios/mensajes";
 import { crearRepositorioPesos } from "./repositorios/pesos";
 import { crearRepositorioPostulaciones } from "./repositorios/postulaciones";
+import { crearRepositorioPrivacidad } from "./repositorios/privacidad";
 import { crearRepositorioVacanteAbierta } from "./repositorios/vacante-abierta";
 import { crearRepositorioVacantePorId } from "./repositorios/vacante-por-id";
 import { crearRepositorioVacantesDelCandidato } from "./repositorios/vacantes";
@@ -23,9 +24,11 @@ import { crearServicioInvitaciones } from "./servicios/invitaciones";
 import { crearServicioMensajesDelCandidato } from "./servicios/mensajes";
 import { crearGeneradorPdf, crearPagos, esLocal } from "./servicios/pago-y-pdf";
 import { crearServicioPostulaciones } from "./servicios/postulaciones";
+import { crearServicioPrivacidad } from "./servicios/privacidad";
 
 export { reglasCandidato } from "./permisos";
 export { busquedaDelToken } from "./repositorios/cv";
+export type { EmpresaParaOcultar, PreguntaDeBusqueda } from "./repositorios/privacidad";
 export { atajosDeBusqueda, type ListaDeVacantes, leerCursor } from "./servicios/busqueda";
 export {
   type ClaveRazon,
@@ -123,6 +126,11 @@ export function servicioDeMensajesDelCandidato(sesion: Sesion, env: object) {
 /** Invitaciones a postularse del candidato con su token: RLS aplica (RF-116, D-139). */
 export function servicioDeInvitaciones(sesion: Sesion, env: object) {
   return crearServicioInvitaciones({ repo: crearRepositorioInvitaciones(sesion, env) });
+}
+
+/** Quién ve su CV: empresas ocultas, cuántas lo abrieron y si sigue buscando (D-190). */
+export function servicioDePrivacidad(sesion: Sesion, env: object) {
+  return crearServicioPrivacidad({ repo: crearRepositorioPrivacidad(sesion, env) });
 }
 
 /** Los pesos de la coincidencia que valen hoy (D-108), con el token del candidato. */

@@ -66,6 +66,7 @@ export default [
     route("cv/puesto", "routes/candidato/cv-puesto.tsx"),
     route("cv/diseno", "routes/candidato/cv-diseno.tsx"),
     route("cv/foto", "routes/candidato/cv-foto.ts"),
+    route("cv/privacidad", "routes/candidato/cv-privacidad.tsx"),
     route("cv/pdf", "routes/candidato/cv-pdf.tsx"),
     route("cv/compras", "routes/candidato/cv-compras.tsx"),
     route("cv/compras/:id", "routes/candidato/cv-compra.tsx"),

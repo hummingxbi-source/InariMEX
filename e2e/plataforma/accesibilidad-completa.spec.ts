@@ -101,6 +101,7 @@ test("las pantallas del candidato son accesibles", async ({ page, cuentas }) => 
       "/candidato/cv/compras": "/candidato/cv/compras",
       "/candidato": "/candidato",
       "/candidato/cv": "/candidato/cv",
+      "/candidato/cv/privacidad": "/candidato/cv/privacidad",
       "/candidato/cv/listo": "/candidato/cv/listo",
       "/candidato/vacantes": "/candidato/vacantes",
       "/candidato/vacantes/:id": `/candidato/vacantes/${vacante}`,

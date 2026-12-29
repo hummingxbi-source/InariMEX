@@ -13,6 +13,7 @@ import { CabeceraInicio } from "../../features/recorrido/CabeceraInicio";
 import { CarruselBienvenida } from "../../features/recorrido/CarruselBienvenida";
 import { EnlacesDeCuenta } from "../../features/recorrido/EnlacesDeCuenta";
 import { InvitacionInstalar } from "../../features/recorrido/InvitacionInstalar";
+import { SiguesBuscando } from "../../features/recorrido/SiguesBuscando";
 import { SIN_VACANTES_PARA_TI } from "../../features/recorrido/textos";
 import { ZorroDice } from "../../features/recorrido/Zorro";
 import { BuscadorInicio } from "../../features/vacantes/BuscadorInicio";
@@ -33,12 +34,14 @@ import {
   guardadasDelCandidato,
   invitacionesDelCandidato,
   mensajesDelCandidato,
+  privacidadDelCandidato,
   vacanteDelCandidato,
 } from "./acceso.server";
 
 // Inicio del candidato (Parte A, D-036). Enseña solo lo que sirve para decidir qué sigue:
 // - Primera vez (CV en 0%): carrusel de bienvenida con el zorro; al final, "Empezar mi CV".
 // - CV a medias: lo que le falta, con un solo botón para seguir, y abajo vacantes de su sector.
+// - Si llevaba mucho sin entrar, arriba le pregunta si sigue buscando (D-048).
 // - CV listo: buscar, la entrevista por confirmar (RF-43), el mensaje sin leer o la invitación si hay (RF-116), la vacante que más le queda y unas cuantas
 //   más hacia abajo, de 40 % o más (D-131). La lista completa está en la pestaña Vacantes.
 
@@ -54,13 +57,15 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const cv = await cvDelCandidato(request, env, acceso);
   const progreso = calcularProgreso(cv);
   const busqueda = busquedaDelCandidato(env, acceso);
-  const [conteo, recomendadas, guardadas, postulaciones, invitaciones] = await Promise.all([
-    busqueda.resumen(),
-    busqueda.paraInicio(cv),
-    guardadasDelCandidato(env, acceso).ids(),
-    progreso.completo ? mensajesDelCandidato(env, acceso).conMensajes() : [],
-    invitacionesDelCandidato(env, acceso).vigentes(),
-  ]);
+  const [conteo, recomendadas, guardadas, postulaciones, invitaciones, pregunta] =
+    await Promise.all([
+      busqueda.resumen(),
+      busqueda.paraInicio(cv),
+      guardadasDelCandidato(env, acceso).ids(),
+      progreso.completo ? mensajesDelCandidato(env, acceso).conMensajes() : [],
+      invitacionesDelCandidato(env, acceso).vigentes(),
+      privacidadDelCandidato(env, acceso).pregunta(),
+    ]);
   const [principal, ...siguientes] = recomendadas.vacantes;
   const enProceso = postulaciones.filter((p) => pasoDelProceso(p.estado) < 3);
   const conNuevo = enProceso.find((p) => p.mensaje?.nuevo);
@@ -116,6 +121,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       guardadas: guardadas.length,
       invitacion: invitaciones[0] ? aResumenInvitacion(invitaciones[0]) : null,
       invitaciones: invitaciones.length,
+      pregunta,
       entrevista:
         porConfirmar && conEntrevista
           ? { ...empresaDe(conEntrevista), iniciaEn: porConfirmar.iniciaEn }
@@ -156,7 +162,7 @@ const OTRAS = "/candidato/vacantes?otras=1";
 export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
   const { nombre, tieneFoto, progreso, principal, siguientes, total } = loaderData;
   const { sinRecomendadas, hayOtras, atajos, guardadas, entrevista, mensaje } = loaderData;
-  const { invitacion, invitaciones } = loaderData;
+  const { invitacion, invitaciones, pregunta } = loaderData;
   const primerNombre = nombre?.split(" ")[0] ?? null;
   const saludo = primerNombre ? `Hola, ${primerNombre}.` : "Hola.";
   const siguiente = PASOS.find((p) => p.clave === progreso.siguiente) ?? PASOS[0];
@@ -202,6 +208,7 @@ export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
           </CabeceraInicio>
         }
       >
+        {pregunta && <SiguesBuscando pregunta={pregunta} />}
         {invitacion && <AvisoInvitacion i={invitacion} cuantas={invitaciones} />}
         {deMuestra.length > 0 && (
           <section className="flex flex-col gap-3" aria-labelledby="de-tu-sector">
@@ -244,6 +251,7 @@ export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
         </CabeceraInicio>
       }
     >
+      {pregunta && <SiguesBuscando pregunta={pregunta} />}
       {entrevista && (
         <AvisoDeEmpresa
           de={entrevista}

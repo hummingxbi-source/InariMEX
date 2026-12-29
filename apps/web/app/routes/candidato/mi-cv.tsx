@@ -4,6 +4,7 @@ import { aDatosPlantilla, calcularProgreso } from "../../../server/dominios/cand
 import { BarraAvance } from "../../features/cv/BarraAvance";
 import { DescargarCv } from "../../features/cv/DescargarCv";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
+import { cuantasVieronTuCv } from "../../features/cv/privacidad-textos";
 import { NOMBRE_DISENO, PASOS } from "../../features/cv/textos";
 import { VistaPreviaCv } from "../../features/cv/VistaPreviaCv";
 import type { Route } from "./+types/mi-cv";
@@ -12,6 +13,7 @@ import {
   descargaDelCandidato,
   encabezadosPrivados,
   entrarComoCandidato,
+  privacidadDelCandidato,
 } from "./acceso.server";
 
 // Pestaña "Mi CV": cómo se ve el CV y desde dónde se edita cada parte.
@@ -24,26 +26,29 @@ export const headers = encabezadosPrivados;
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
-  const { usuario, sesion, encabezados } = await entrarComoCandidato(request, env);
-  const cv = await cvDelCandidato(request, env, { usuario, sesion, encabezados });
+  const acceso = await entrarComoCandidato(request, env);
+  const cv = await cvDelCandidato(request, env, acceso);
   const progreso = calcularProgreso(cv);
+  const [descarga, vieron] = await Promise.all([
+    // Con el CV a medias todavía no hay qué descargar.
+    progreso.completo ? descargaDelCandidato(env, acceso).estado(cv) : null,
+    privacidadDelCandidato(env, acceso).cuantasLoVieron(),
+  ]);
   return data(
     {
       progreso,
-      // Con el CV a medias todavía no hay qué descargar.
-      descarga: progreso.completo
-        ? await descargaDelCandidato(env, { usuario, sesion, encabezados }).estado(cv)
-        : null,
+      descarga,
+      vieron,
       diseno: cv.diseno,
       visible: cv.visible,
       plantilla: aDatosPlantilla(cv, cv.tieneFoto ? `/candidato/cv/foto?v=${Date.now()}` : null),
     },
-    { headers: encabezados },
+    { headers: acceso.encabezados },
   );
 }
 
 export default function MiCv({ loaderData }: Route.ComponentProps) {
-  const { progreso, descarga, diseno, visible, plantilla } = loaderData;
+  const { progreso, descarga, diseno, visible, vieron, plantilla } = loaderData;
   const siguiente = PASOS.find((p) => p.clave === progreso.siguiente) ?? PASOS[0];
 
   return (
@@ -56,6 +61,13 @@ export default function MiCv({ loaderData }: Route.ComponentProps) {
             ? "Las empresas te pueden encontrar."
             : "Solo lo ven las empresas a las que te postulas."}
         </p>
+        {vieron > 0 && <p className="font-semibold text-navy">{cuantasVieronTuCv(vieron)}</p>}
+        <Link
+          to="/candidato/cv/privacidad"
+          className="inline-flex min-h-11 items-center self-start text-sky-600 underline underline-offset-4"
+        >
+          Quién ve mi CV
+        </Link>
       </header>
 
       {!progreso.completo && (
