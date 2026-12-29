@@ -381,18 +381,17 @@ describe("contestar una entrevista (RF-43)", () => {
 });
 
 describe("mensajes sin leer (RF-115)", () => {
-  it.each([null, "empresa"] as const)(
-    "con sesión de %s son cero, sin mandar a otro lado",
-    async (rol) => {
-      const args = argumentos(
-        "/candidato/mensajes/sin-leer",
-        rol ? { cookie: await cookieDe(rol) } : {},
-      );
-      const r = await contarSinLeer(args);
-      expect(r.status).toBe(200);
-      expect(await r.json()).toEqual({ cuantos: 0 });
-    },
-  );
+  it.each([
+    [null, "/entrar?siguiente=%2Fcandidato%2Fmensajes%2Fsin-leer"],
+    ["empresa", "/empresa"],
+  ] as const)("con sesión de %s no contesta: manda a %s", async (rol, destino) => {
+    const args = argumentos(
+      "/candidato/mensajes/sin-leer",
+      rol ? { cookie: await cookieDe(rol) } : {},
+    );
+    const r = (await correr(() => contarSinLeer(args))) as Response;
+    expect(r.headers.get("Location")).toBe(destino);
+  });
 
   it("un mensaje vacío se rechaza sin llegar a la base", async () => {
     const id = "e5000000-0000-4000-8000-000000000001";
