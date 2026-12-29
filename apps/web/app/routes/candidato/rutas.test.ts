@@ -2,10 +2,15 @@ import { describe, expect, it } from "vitest";
 import { cookieDeSesion, sesionDesdeTokens } from "../../../server/nucleo";
 import { entornoDePrueba, ID_ANA, tokensDe } from "../../../server/nucleo/pruebas/apoyo";
 import { loader as cargarBienvenida } from "../inicio";
+import { action as accionCompra } from "./cv-compra";
+import { loader as cargarArchivo } from "./cv-compra-archivo";
+import { loader as cargarCompras } from "./cv-compras";
 import { action as accionDatos, loader as cargarDatos } from "./cv-datos";
 import { action as accionExperiencia } from "./cv-experiencia";
 import { action as accionFoto, loader as cargarFoto } from "./cv-foto";
 import { loader as cargarListo } from "./cv-listo";
+import { action as accionPagoDePrueba, loader as cargarPagoDePrueba } from "./cv-pago-de-prueba";
+import { action as accionComprar, loader as cargarDescarga } from "./cv-pdf";
 import { action as accionPuesto } from "./cv-puesto";
 import { loader as cargarGuardadas } from "./guardadas";
 import { loader as cargarInicio } from "./inicio";
@@ -530,5 +535,70 @@ describe("contar la vista de una vacante (D-136)", () => {
     args.params = { id: "abc" };
     const r = (await accionVista(args)) as { init: ResponseInit };
     expect(r.init.status).toBe(404);
+  });
+});
+
+describe("comprar y descargar el CV (RF-13, D-186)", () => {
+  const ID = "e2000000-0000-4000-8000-000000000001";
+  // biome-ignore lint/suspicious/noExplicitAny: argumentos mínimos de una ruta en pruebas
+  const con = (args: any, id: string, AMBIENTE = "local") => ({
+    ...args,
+    params: { id },
+    context: { cloudflare: { env: { ...entornoDePrueba, AMBIENTE } } },
+  });
+  const estado = (r: unknown) =>
+    r instanceof Response ? r.status : (r as { init?: ResponseInit }).init?.status;
+
+  it.each([
+    ["la descarga", cargarDescarga],
+    ["mis compras", cargarCompras],
+    ["el archivo", cargarArchivo],
+    ["el pago de prueba", cargarPagoDePrueba],
+  ])("%s pide sesión y no abre para una empresa", async (_n, cargar) => {
+    const sin = (await correr(() => cargar(con(argumentos("/x", {}), ID)))) as Response;
+    expect(sin.headers.get("Location")).toContain("/entrar");
+    const cookie = await cookieDe("empresa");
+    const deEmpresa = (await correr(() =>
+      cargar(con(argumentos("/x", { cookie }), ID)),
+    )) as Response;
+    expect(deEmpresa.headers.get("Location")).toBe("/empresa");
+  });
+
+  it.each([
+    ["comprar", accionComprar],
+    ["regresar a pagar", accionCompra],
+    ["simular un pago", accionPagoDePrueba],
+  ])("%s se rechaza desde otro origen (CSRF)", async (_n, accion) => {
+    const cookie = await cookieDe("candidato");
+    const args = argumentos("/x", {
+      cookie,
+      cuerpo: formulario({ centavos: "4900", resultado: "pagada" }),
+      origen: "https://malicioso.test",
+    });
+    expect(estado(await correr(() => accion(con(args, ID))))).toBe(403);
+  });
+
+  it.each(["", "gratis", "-1", "49.5"])("un precio raro (%j) se rechaza", async (centavos) => {
+    const cookie = await cookieDe("candidato");
+    const args = argumentos("/x", { cookie, cuerpo: formulario({ centavos }) });
+    expect(estado(await correr(() => accionComprar(con(args, ID))))).toBe(400);
+  });
+
+  it("un id mal escrito no llega a la base", async () => {
+    const cookie = await cookieDe("candidato");
+    const archivo = (await cargarArchivo(con(argumentos("/x", { cookie }), "abc"))) as Response;
+    expect(archivo.status).toBe(404);
+    expect(archivo.headers.get("Content-Type")).toContain("text/plain");
+    const args = argumentos("/x", { cookie, cuerpo: formulario({}) });
+    expect(estado(await correr(() => accionCompra(con(args, "abc"))))).toBe(404);
+  });
+
+  it.each(["staging", "produccion"])("en %s no existe el pago de prueba", async (ambiente) => {
+    const cookie = await cookieDe("candidato");
+    const ver = con(argumentos("/x", { cookie }), ID, ambiente);
+    expect(estado(await correr(() => cargarPagoDePrueba(ver)))).toBe(404);
+    const cuerpo = formulario({ resultado: "pagada" });
+    const pagar = con(argumentos("/x", { cookie, cuerpo }), ID, ambiente);
+    expect(estado(await correr(() => accionPagoDePrueba(pagar)))).toBe(404);
   });
 });

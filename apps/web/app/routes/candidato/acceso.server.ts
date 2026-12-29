@@ -7,6 +7,7 @@ import {
   reglasCandidato,
   servicioDeBusqueda,
   servicioDeCv,
+  servicioDeDescargaCv,
   servicioDeEmpresaDeVacante,
   servicioDeEntrevistasDelCandidato,
   servicioDeInvitaciones,
@@ -86,6 +87,12 @@ export async function cvDelCandidato(
     }
     throw error;
   }
+}
+
+/** RF-13 · Comprar y descargar su CV en PDF, con la misma regla que el CV (D-186). */
+export function descargaDelCandidato(env: object, acceso: Acceso) {
+  autorizar(acceso.sesion, reglasCandidato.miCv);
+  return servicioDeDescargaCv(acceso.sesion, env);
 }
 
 /**

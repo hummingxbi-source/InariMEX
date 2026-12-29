@@ -1,0 +1,51 @@
+import type { Cv } from "../tipos";
+
+/** Un CV completo con datos inventados, para las pruebas. */
+export const cvDePrueba: Cv = {
+  candidatoId: "x",
+  nombre: "Ana López",
+  correo: "ana@prueba.test",
+  celular: "5512345678",
+  municipio: "Metepec",
+  codigoPostal: "52140",
+  colonia: "Colonia Ficticia",
+  sector: "salud",
+  puestoDeseado: "Enfermera",
+  tieneFoto: false,
+  fotoRuta: null,
+  sinExperiencia: false,
+  sueldoMin: 9000,
+  sueldoMax: 12000,
+  turnos: ["matutino", "mixto", "fines_de_semana"],
+  disponibilidad: "inmediata",
+  trasladoMin: 30,
+  habilidades: ["Curaciones"],
+  idiomas: [],
+  resumen: null,
+  camposSector: null,
+  diseno: "clasico",
+  visible: true,
+  experiencias: [
+    {
+      id: "e",
+      puesto: "Auxiliar",
+      empresa: "Clínica",
+      inicio: "2022-03-01",
+      fin: null,
+      actividades: null,
+    },
+  ],
+  formaciones: [
+    {
+      id: "f",
+      grado: "licenciatura",
+      escuela: "UAEM",
+      carrera: "Enfermería",
+      inicio: 2015,
+      fin: 2019,
+      enCurso: false,
+      cedula: "1234567",
+    },
+  ],
+  certificaciones: [{ id: "c", nombre: "RPBI", emisor: null, anio: 2022 }],
+};
