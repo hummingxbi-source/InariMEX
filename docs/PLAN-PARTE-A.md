@@ -140,7 +140,10 @@ También dijo: los cursos del CV se escriben libres (ya es así) y el RFC es obl
 
 ### A7 · Encuesta y estabilizar
 
-Encuesta de 6 preguntas un día después de la entrevista y una más a los 15 días (`SEGURIDAD-EMPRESAS.md`, sección 5). Solo la ve Luis. Después, solo errores de la beta.
+- ✅ (28 dic, D-193 a D-195) **Encuesta** de 6 preguntas un día después de la entrevista y una más a los 15 días (`SEGURIDAD-EMPRESAS.md`, sección 5). Solo la ve Luis: lo grave le llega a su cola de reportes. **Falta de C** la pantalla con los resultados y el correo que invita a contestarla.
+- **Estabilizar:** solo errores de la beta, desde el 1 de febrero.
+
+**Estado al 28 de diciembre:** todo lo que depende solo de A está programado. Lo que no se programó, por qué, y el orden para fusionar están al final de `PRUEBAS-PARTE-A.md`.
 
 ## 4. Por decidir
 
