@@ -1,7 +1,7 @@
 import { campoDeRespuesta } from "@inarimex/esquemas";
-import { IconoAlerta, Tarjeta } from "@inarimex/ui";
-import { useId } from "react";
+import { Tarjeta } from "@inarimex/ui";
 import { Link } from "react-router";
+import { PreguntaDeOpciones, SI_O_NO } from "./PreguntaDeOpciones";
 
 // Piezas de la revisión antes de postularse (Parte A, RF-33 y RN-15).
 
@@ -13,34 +13,13 @@ export function PreguntaSiNo({
   pregunta: { id: string; texto: string };
   error?: string | undefined;
 }) {
-  const id = useId();
   return (
-    <fieldset className="flex flex-col gap-2" aria-describedby={error ? id : undefined}>
-      <legend className="mb-2 text-navy">{pregunta.texto}</legend>
-      <div className="grid grid-cols-2 gap-2">
-        {(["si", "no"] as const).map((valor) => (
-          <label
-            key={valor}
-            className="flex min-h-12 cursor-pointer items-center justify-center rounded-campo border border-mist bg-paper-2 font-semibold text-navy has-checked:border-navy has-checked:bg-sky-100 has-focus-visible:outline-3 has-focus-visible:outline-sky-500"
-          >
-            <input
-              type="radio"
-              name={campoDeRespuesta(pregunta.id)}
-              value={valor}
-              required
-              className="sr-only"
-            />
-            {valor === "si" ? "Sí" : "No"}
-          </label>
-        ))}
-      </div>
-      {error && (
-        <p id={id} className="flex items-center gap-1.5 text-sm font-semibold text-orange-texto">
-          <IconoAlerta tamano={16} />
-          {error}
-        </p>
-      )}
-    </fieldset>
+    <PreguntaDeOpciones
+      nombre={campoDeRespuesta(pregunta.id)}
+      texto={pregunta.texto}
+      opciones={SI_O_NO}
+      error={error}
+    />
   );
 }
 

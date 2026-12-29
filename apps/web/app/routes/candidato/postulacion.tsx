@@ -12,6 +12,7 @@ import {
 } from "../../../server/nucleo";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { NOMBRE_TURNO } from "../../features/cv/textos";
+import { AvisoEncuesta, GraciasPorContestar } from "../../features/postulaciones/Encuesta";
 import { Entrevistas } from "../../features/postulaciones/Entrevistas";
 import { Mensajes } from "../../features/postulaciones/Mensajes";
 import {
@@ -27,6 +28,7 @@ import type { Route } from "./+types/postulacion";
 import {
   alAbrirVacante,
   encabezadosPrivados,
+  encuestaDelCandidato,
   entrarComoCandidato,
   entrevistasDelCandidato,
   errorConEncabezados,
@@ -37,6 +39,7 @@ import {
 
 // RF-36 · Una postulación: en qué va, su línea de tiempo y retirarla (RN-17).
 // RF-43 · Sus entrevistas: confirmar, pedir otra hora o cancelar. RF-115 · Sus mensajes con la empresa.
+// RF-101 · Un día después de la entrevista, la encuesta.
 
 const idValido = z.uuid();
 
@@ -58,8 +61,11 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     : null;
   // Ajena o inexistente: el mismo aviso, con 404 y sin decir cuál de las dos.
   if (!p)
-    return data({ nueva: false, postulacion: null }, { status: 404, headers: acceso.encabezados });
-  const [abierta, enPausa, entrevistas, mensajes] = await Promise.all([
+    return data(
+      { nueva: false, contesto: null, postulacion: null },
+      { status: 404, headers: acceso.encabezados },
+    );
+  const [abierta, enPausa, entrevistas, mensajes, encuestas] = await Promise.all([
     p.vacanteAbierta
       ? vacanteDelCandidato(request, env, acceso, p.vacanteId).then((r) => r.vacante)
       : null,
@@ -69,10 +75,16 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
       alAbrirVacante(env, acceso).enPausa(p.vacanteId),
     entrevistasDelCandidato(env, acceso).deLaPostulacion(p.id),
     mensajesDelCandidato(env, acceso).abrir(p.id),
+    encuestaDelCandidato(env, acceso).pendientes(p.id),
   ]);
+  const parametros = new URL(request.url).searchParams;
+  const como = parametros.get("encuesta");
+  const contesto: "gracias" | "revision" | null =
+    como === "gracias" || como === "revision" ? como : null;
   return data(
     {
-      nueva: new URL(request.url).searchParams.get("nueva") === "1",
+      nueva: parametros.get("nueva") === "1",
+      contesto,
       postulacion: {
         id: p.id,
         vacanteId: p.vacanteId,
@@ -94,6 +106,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
           fecha: e.fecha,
         })),
         entrevistas,
+        encuesta: encuestas[0]?.cual ?? null,
         mensajes: mensajes.map((m) => ({
           id: m.id,
           mio: m.mio,
@@ -139,7 +152,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 }
 
 export default function Postulacion({ loaderData, actionData }: Route.ComponentProps) {
-  const { nueva, postulacion: p } = loaderData;
+  const { nueva, contesto, postulacion: p } = loaderData;
   const navegacion = useNavigation();
   const enviando = navegacion.state !== "idle" && navegacion.formData?.get("intent") === "retirar";
   const yaNoSePuede = Boolean(actionData && "yaNoSePuede" in actionData);
@@ -177,6 +190,8 @@ export default function Postulacion({ loaderData, actionData }: Route.ComponentP
         <ZorroDice>¡Listo! Ya te postulaste. Aquí vas a ver en qué va tu proceso.</ZorroDice>
       )}
 
+      {contesto && <GraciasPorContestar como={contesto} />}
+
       <header className="flex items-start gap-3">
         <LogoEmpresa empresa={p.empresaNombre} logoUrl={p.logoUrl} />
         <div className="flex flex-col gap-1">
@@ -206,6 +221,10 @@ export default function Postulacion({ loaderData, actionData }: Route.ComponentP
       )}
 
       {fallo && !errorDelMensaje && <Aviso tono="error">{fallo}</Aviso>}
+
+      {p.encuesta && (
+        <AvisoEncuesta postulacionId={p.id} empresa={p.empresaNombre} cual={p.encuesta} />
+      )}
 
       <Entrevistas
         entrevistas={p.entrevistas}
