@@ -102,7 +102,7 @@ export function MenuCandidato({
               <Link
                 to={ruta}
                 aria-current={activa ? "page" : undefined}
-                className="flex min-h-11 items-center gap-2 font-medium"
+                className="flex min-h-11 min-w-11 items-center justify-center gap-2 font-medium"
               >
                 <span
                   className={unir(

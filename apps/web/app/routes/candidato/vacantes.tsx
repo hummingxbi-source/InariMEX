@@ -238,7 +238,10 @@ export default function Vacantes({ loaderData }: Route.ComponentProps) {
   return (
     <MarcoCandidato pestana="vacantes" amplio>
       {modo === "otras" && (
-        <Link to="/candidato/vacantes" className="self-start text-sky-600 hover:underline">
+        <Link
+          to="/candidato/vacantes"
+          className="inline-flex min-h-11 items-center self-start text-sky-600 hover:underline"
+        >
           ← Vacantes para ti
         </Link>
       )}
@@ -287,7 +290,7 @@ export default function Vacantes({ loaderData }: Route.ComponentProps) {
                 </p>
                 <Link
                   to="/candidato/vacantes"
-                  className="font-semibold text-sky-600 hover:underline"
+                  className="inline-flex min-h-11 items-center font-semibold text-sky-600 hover:underline"
                 >
                   Quitar filtros
                 </Link>

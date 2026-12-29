@@ -113,8 +113,8 @@ export default function CvDiseno({ loaderData, actionData }: Route.ComponentProp
               defaultChecked={loaderData.visible}
             />
             <p className="text-sm text-ink-muted">
-              Las empresas ven tu perfil sin tu correo ni tu celular. Las empresas a las que te
-              postules sí los ven.
+              Ven tu perfil sin tu correo ni tu celular. Esos solo los ve la empresa con la que
+              confirmas una entrevista.
             </p>
           </div>
 

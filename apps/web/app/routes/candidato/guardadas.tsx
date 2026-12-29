@@ -55,7 +55,10 @@ export default function Guardadas({ loaderData }: Route.ComponentProps) {
   const { vacantes, cerradas } = loaderData;
   return (
     <MarcoCandidato pestana="vacantes" amplio>
-      <Link to="/candidato/vacantes" className="self-start text-sky-600 hover:underline">
+      <Link
+        to="/candidato/vacantes"
+        className="inline-flex min-h-11 items-center self-start text-sky-600 hover:underline"
+      >
         ← Vacantes para ti
       </Link>
       <h1 className="text-2xl font-semibold text-navy">Guardadas</h1>

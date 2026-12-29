@@ -87,12 +87,12 @@ export default function MiCv({ loaderData }: Route.ComponentProps) {
         </ol>
       </Tarjeta>
 
-      {/* D-084. Cuando /cuenta esté en main, este enlace pasa a "Mi cuenta". */}
+      {/* Contraseña, correos, mis datos y borrar la cuenta (D-119). */}
       <Link
-        to="/cuenta/borrar"
+        to="/cuenta"
         className="inline-flex min-h-11 items-center self-center text-sm text-ink-soft underline underline-offset-4 hover:text-navy"
       >
-        Borrar mi cuenta
+        Mi cuenta
       </Link>
     </MarcoCandidato>
   );
