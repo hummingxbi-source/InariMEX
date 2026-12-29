@@ -90,7 +90,15 @@ test("las pantallas del candidato son accesibles", async ({ page, cuentas }) => 
     await completarCv(ana.id);
     await entrar(page, deAna, "/cuenta");
     await expect(page).toHaveURL("/cuenta");
+    // Una compra de su CV, para las pantallas de pago y de comprobante.
+    await revisar(page, { "/candidato/cv/pdf": "/candidato/cv/pdf" });
+    await page.getByRole("button", { name: /^Pagar / }).click();
+    await expect(page).toHaveURL(/\/candidato\/cv\/pago-de-prueba\//);
+    const compra = new URL(page.url()).pathname.split("/").at(-1) ?? "";
     await revisar(page, {
+      "/candidato/cv/pago-de-prueba/:id": `/candidato/cv/pago-de-prueba/${compra}`,
+      "/candidato/cv/compras/:id": `/candidato/cv/compras/${compra}`,
+      "/candidato/cv/compras": "/candidato/cv/compras",
       "/candidato": "/candidato",
       "/candidato/cv": "/candidato/cv",
       "/candidato/cv/listo": "/candidato/cv/listo",

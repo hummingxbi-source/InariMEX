@@ -35,7 +35,7 @@ export function MarcoCandidato({
       <EsperaNavegacion />
       {conCarga && <PantallaDeCarga />}
       {cabecera ?? (
-        <header className="border-b border-mist bg-paper-2">
+        <header className="border-b border-mist bg-paper-2 print:hidden">
           <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3 lg:max-w-6xl lg:px-10">
             <Link
               to="/candidato"
