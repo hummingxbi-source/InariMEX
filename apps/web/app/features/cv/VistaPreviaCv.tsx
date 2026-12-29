@@ -10,13 +10,22 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 /**
  * Vista previa A4 del CV (RF-12). Es HTML, no PDF: se escala al ancho de la pantalla, lleva marca
- * de agua y no se imprime. Avisa si el contenido pasa de 2 hojas (RN-03).
+ * de agua mientras esa versión no se pague y no se imprime. Avisa si el contenido pasa de 2 hojas (RN-03).
  *
  * La escala y el alto se aplican con JavaScript sobre el elemento (CSSOM), no con `style=""` en el
  * HTML: la CSP de la app (style-src 'self') bloquea los estilos en línea. Antes de que cargue el
  * JavaScript, las clases dejan la hoja a una escala de celular de 360 px.
  */
-export function VistaPreviaCv({ datos, diseno }: { datos: DatosPlantilla; diseno: DisenoCv }) {
+export function VistaPreviaCv({
+  datos,
+  diseno,
+  pagada = false,
+}: {
+  datos: DatosPlantilla;
+  diseno: DisenoCv;
+  /** Ya pagó esta versión y la puede descargar (RF-13): se ve sin marca de agua. */
+  pagada?: boolean;
+}) {
   const marco = useRef<HTMLElement>(null);
   const hoja = useRef<HTMLDivElement>(null);
   const [paginas, setPaginas] = useState(1);
@@ -52,7 +61,7 @@ export function VistaPreviaCv({ datos, diseno }: { datos: DatosPlantilla; diseno
         onContextMenu={(evento) => evento.preventDefault()}
       >
         <div ref={hoja} className="w-[794px] origin-top-left scale-[0.41] select-none">
-          <PlantillaCv datos={datos} diseno={diseno} marcaDeAgua />
+          <PlantillaCv datos={datos} diseno={diseno} marcaDeAgua={!pagada} />
         </div>
       </section>
       <p className="hidden print:block">

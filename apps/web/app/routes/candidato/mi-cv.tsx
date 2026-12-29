@@ -2,11 +2,17 @@ import { clasesBoton, IconoListo, Tarjeta } from "@inarimex/ui";
 import { data, Link } from "react-router";
 import { aDatosPlantilla, calcularProgreso } from "../../../server/dominios/candidato";
 import { BarraAvance } from "../../features/cv/BarraAvance";
+import { DescargarCv } from "../../features/cv/DescargarCv";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { NOMBRE_DISENO, PASOS } from "../../features/cv/textos";
 import { VistaPreviaCv } from "../../features/cv/VistaPreviaCv";
 import type { Route } from "./+types/mi-cv";
-import { cvDelCandidato, encabezadosPrivados, entrarComoCandidato } from "./acceso.server";
+import {
+  cvDelCandidato,
+  descargaDelCandidato,
+  encabezadosPrivados,
+  entrarComoCandidato,
+} from "./acceso.server";
 
 // Pestaña "Mi CV": cómo se ve el CV y desde dónde se edita cada parte.
 
@@ -20,9 +26,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const { usuario, sesion, encabezados } = await entrarComoCandidato(request, env);
   const cv = await cvDelCandidato(request, env, { usuario, sesion, encabezados });
+  const progreso = calcularProgreso(cv);
   return data(
     {
-      progreso: calcularProgreso(cv),
+      progreso,
+      // Con el CV a medias todavía no hay qué descargar.
+      descarga: progreso.completo
+        ? await descargaDelCandidato(env, { usuario, sesion, encabezados }).estado(cv)
+        : null,
       diseno: cv.diseno,
       visible: cv.visible,
       plantilla: aDatosPlantilla(cv, cv.tieneFoto ? `/candidato/cv/foto?v=${Date.now()}` : null),
@@ -32,7 +43,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 }
 
 export default function MiCv({ loaderData }: Route.ComponentProps) {
-  const { progreso, diseno, visible, plantilla } = loaderData;
+  const { progreso, descarga, diseno, visible, plantilla } = loaderData;
   const siguiente = PASOS.find((p) => p.clave === progreso.siguiente) ?? PASOS[0];
 
   return (
@@ -56,7 +67,9 @@ export default function MiCv({ loaderData }: Route.ComponentProps) {
         </Link>
       )}
 
-      <VistaPreviaCv datos={plantilla} diseno={diseno} />
+      {descarga && <DescargarCv descarga={descarga} />}
+
+      <VistaPreviaCv datos={plantilla} diseno={diseno} pagada={descarga?.tipo === "lista"} />
 
       <Tarjeta className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
@@ -87,13 +100,21 @@ export default function MiCv({ loaderData }: Route.ComponentProps) {
         </ol>
       </Tarjeta>
 
-      {/* Contraseña, correos, mis datos y borrar la cuenta (D-119). */}
-      <Link
-        to="/cuenta"
-        className="inline-flex min-h-11 items-center self-center text-sm text-ink-soft underline underline-offset-4 hover:text-navy"
-      >
-        Mi cuenta
-      </Link>
+      <div className="flex justify-center gap-6">
+        {[
+          { a: "/candidato/cv/compras", texto: "Mis compras" },
+          // Contraseña, correos, mis datos y borrar la cuenta (D-119).
+          { a: "/cuenta", texto: "Mi cuenta" },
+        ].map(({ a, texto }) => (
+          <Link
+            key={a}
+            to={a}
+            className="inline-flex min-h-11 items-center text-sm text-ink-soft underline underline-offset-4 hover:text-navy"
+          >
+            {texto}
+          </Link>
+        ))}
+      </div>
     </MarcoCandidato>
   );
 }

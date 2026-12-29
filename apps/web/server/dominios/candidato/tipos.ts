@@ -215,3 +215,19 @@ export type VacanteDelPerfil = {
   sueldoMax: number | null;
   turno: Turno | null;
 };
+
+/** Una compra del CV en PDF (RF-13, D-185). El estado lo pone la pasarela. */
+export type CompraDeCv = {
+  id: string;
+  estado: "pendiente" | "pagada" | "rechazada";
+  /** "contratado": sin costo, por haber sido contratado en InariMex (apagado hasta que Luis diga). */
+  origen: "pago" | "contratado";
+  montoCentavos: number;
+  pagadaEn: string | null;
+  /** Hasta cuándo se puede descargar. */
+  vigenteHasta: string | null;
+  creadaEn: string;
+  /** Qué versión del CV es: cambia con el contenido, el diseño o la foto. */
+  huella: string;
+  diseno: Diseno;
+};

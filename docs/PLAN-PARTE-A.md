@@ -130,7 +130,8 @@ También dijo: los cursos del CV se escriben libres (ya es así) y el RFC es obl
 
 ### A5 · Pago y PDF
 
-Espera la pasarela y el PDF de C. "Descargar PDF · $49": el precio sale del servidor. Vista previa con marca de agua sin pagar. Estados: pendiente, pagado, rechazado. Un pago solo cuenta cuando lo confirma la pasarela. Opción apagada para regalarlo a quien fue contratado (pregunta para Luis).
+- ✅ (28 dic, D-185 y D-186) **La parte de A, con simuladores que solo existen en local:** "Descargar PDF · $49" con el precio del servidor, pendiente, pagado y rechazado, "Mis compras" con comprobante, y la vista previa con marca de agua mientras no se pague. Un pago solo cuenta cuando lo confirma la pasarela. La opción de regalarlo a quien fue contratado está apagada (pregunta para Luis).
+- **Espera a C, y C a Luis (P-13):** la pasarela y el servicio que hace el PDF. Mientras, en staging y producción Mi CV dice "Muy pronto".
 
 ### A6 · Privacidad y sin conexión
 

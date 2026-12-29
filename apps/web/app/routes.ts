@@ -66,6 +66,11 @@ export default [
     route("cv/puesto", "routes/candidato/cv-puesto.tsx"),
     route("cv/diseno", "routes/candidato/cv-diseno.tsx"),
     route("cv/foto", "routes/candidato/cv-foto.ts"),
+    route("cv/pdf", "routes/candidato/cv-pdf.tsx"),
+    route("cv/compras", "routes/candidato/cv-compras.tsx"),
+    route("cv/compras/:id", "routes/candidato/cv-compra.tsx"),
+    route("cv/compras/:id/archivo", "routes/candidato/cv-compra-archivo.ts"),
+    route("cv/pago-de-prueba/:id", "routes/candidato/cv-pago-de-prueba.tsx"),
     route("vacantes/:id/logo", "routes/candidato/vacante-logo.ts"),
   ]),
 

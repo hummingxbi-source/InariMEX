@@ -1,6 +1,7 @@
 // Dominio candidato (Parte A). Lo que las rutas y otros dominios pueden usar.
 import type { Sesion } from "../../nucleo";
 import { crearVideos } from "../../nucleo/video";
+import { crearRepositorioComprasCv } from "./repositorios/compras-cv";
 import { crearRepositorioCv } from "./repositorios/cv";
 import { crearRepositorioEmpresaDeVacante } from "./repositorios/empresa-de-vacante";
 import { crearRepositorioEntrevistasDelCandidato } from "./repositorios/entrevistas";
@@ -15,11 +16,13 @@ import { crearRepositorioVacantePorId } from "./repositorios/vacante-por-id";
 import { crearRepositorioVacantesDelCandidato } from "./repositorios/vacantes";
 import { crearServicioBusqueda } from "./servicios/busqueda";
 import { crearServicioCv } from "./servicios/cv";
+import { crearServicioDescargaCv } from "./servicios/descarga-cv";
 import { crearServicioEmpresaDeVacante } from "./servicios/empresa-de-vacante";
 import { crearServicioEntrevistasDelCandidato } from "./servicios/entrevistas";
 import { crearServicioFoto } from "./servicios/foto";
 import { crearServicioInvitaciones } from "./servicios/invitaciones";
 import { crearServicioMensajesDelCandidato } from "./servicios/mensajes";
+import { crearGeneradorPdf, crearPagos, esLocal } from "./servicios/pago-y-pdf";
 import { crearServicioPostulaciones } from "./servicios/postulaciones";
 
 export { reglasCandidato } from "./permisos";
@@ -40,6 +43,12 @@ export {
   type ProgresoCv,
   type ServicioCv,
 } from "./servicios/cv";
+export {
+  type EstadoDeDescarga,
+  type MomentoDeCompra,
+  momentoDeCompra,
+  rutaDeCompra,
+} from "./servicios/descarga-cv";
 export type { EmpresaDeVacante, PerfilDeEmpresa } from "./servicios/empresa-de-vacante";
 export {
   type EntrevistaDelCandidato,
@@ -60,6 +69,7 @@ export {
 } from "./servicios/postulaciones";
 export type {
   Certificacion,
+  CompraDeCv,
   Cv,
   EstadoPostulacion,
   EventoPostulacion,
@@ -78,6 +88,17 @@ export function servicioDeCv(sesion: Sesion, env: object) {
 /** Arma el servicio de la foto con el cliente del usuario (las políticas de Storage aplican). */
 export function servicioDeFoto(sesion: Sesion, env: object) {
   return crearServicioFoto({ repo: crearRepositorioFoto(sesion, env) });
+}
+
+/** Comprar y descargar el CV en PDF, con el token del candidato (RF-13, D-185, D-186). */
+export function servicioDeDescargaCv(sesion: Sesion, env: object) {
+  return crearServicioDescargaCv({
+    repo: crearRepositorioComprasCv(sesion, env),
+    foto: crearRepositorioFoto(sesion, env),
+    pagos: crearPagos(env),
+    pdf: crearGeneradorPdf(env),
+    hayPagosDePrueba: esLocal(env),
+  });
 }
 
 /** Postulaciones del candidato con su token: las funciones de C y RLS aplican (D-026, D-027). */
