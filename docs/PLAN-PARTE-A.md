@@ -136,8 +136,8 @@ También dijo: los cursos del CV se escriben libres (ya es así) y el RFC es obl
 
 ### A6 · Privacidad y sin conexión
 
-- Ocultar mi perfil a ciertas empresas (y todas sus sucursales), "2 empresas vieron tu CV esta semana" sin decir cuáles, y "¿Sigues buscando?" a los 60 días (D-048). La base de talentos es de B y la tarea programada de C: van con su revisión.
-- Borrador del CV sin conexión (RF-92). La rama vieja `a/cv-autoguardado` sirve de referencia; hazlo de nuevo sobre `main`.
+- ✅ (28 dic, D-188 a D-191) Ocultar mi perfil a ciertas empresas (y todas sus sucursales), "2 empresas vieron tu CV esta semana" sin decir cuáles, y "¿Sigues buscando?" a los 60 días (D-048). La base de talentos es de B y la tarea programada de C: van con su revisión. **Falta de C** la tarea diaria y el correo; sin eso la pregunta no le sale a nadie.
+- ✅ (28 dic, D-192) Borrador del CV sin conexión (RF-92). La rama vieja `a/cv-autoguardado` sirve de referencia; hazlo de nuevo sobre `main`.
 
 ### A7 · Encuesta y estabilizar
 

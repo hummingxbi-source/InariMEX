@@ -1,6 +1,6 @@
 # Revisar la parte A paso a paso
 
-Para Emmanuel. Dice cómo abrir la app en tu Mac y en tu celular, y qué probar en cada fase, de la A0 a la A5.
+Para Emmanuel. Dice cómo abrir la app en tu Mac y en tu celular, y qué probar en cada fase, de la A0 a la A6.
 
 **¿Necesito tener el proyecto corriendo en mi Mac? Sí.** La parte A todavía no está publicada en ningún lado. Corre en tu computadora con una base de datos de prueba, así que nada de lo que hagas aquí llega a inarimex.com ni a personas reales. Puedes equivocarte y empezar de cero las veces que quieras.
 
@@ -249,7 +249,57 @@ La pasarela y el servicio que hace el PDF todavía no existen: son de Curiel y e
   on conflict (clave) do update set valor = excluded.valor;
   ```
 
-- [ ] **A5.13** Con Ana → Mi cuenta → "Descargar mis datos": al final viene "Lo que compraste".
+- [ ] **A5.13** Con Ana → Mi cuenta → "Descargar mis datos": casi al final viene "Lo que compraste".
+
+## A6. Privacidad y sin conexión
+
+Corre `supabase db reset` antes de empezar. Abre a Ana y a Laura a la vez.
+
+### Quién ve mi CV
+
+- [ ] **A6.1** Con Ana → Mi CV → "Quién ve mi CV". Dice "Ninguna empresa vio tu CV esta semana".
+- [ ] **A6.2** Con Laura → Talento, abre el CV de Ana. Recarga la pantalla de Ana: dice "1 empresa vio tu CV esta semana" y "No decimos cuáles". En Mi CV sale lo mismo.
+- [ ] **A6.3** Con Ana, busca "clinica", sin acento. En Clínica Ficticia Santa Lucía toca "Ocultar": pasa a la lista "No te encuentran".
+- [ ] **A6.4** Recarga el CV de Ana que tenía abierto Laura: ya no lo puede abrir. En Talento, Ana ya no sale. Nada le dice a Laura que la ocultaron.
+- [ ] **A6.5** Con Laura, abre a Ana en la vacante "Enfermera o enfermero general" → Postulantes: ahí sí la ve, porque Ana se postuló.
+- [ ] **A6.6** Con Ana, toca "Quitar". Recarga Talento con Laura: Ana regresa.
+- [ ] **A6.7** Con Ana, apaga "Que las empresas me encuentren". Ya no le sale a ninguna empresa. Préndelo otra vez.
+- [ ] **A6.8** Busca "panaderia": dice que no la encontró y qué puede hacer.
+
+### ¿Sigues buscando?
+
+La app pregunta a los 60 días sin entrar. La tarea que lo revisa cada día es de Curiel y todavía no existe; aquí la corres a mano, como si ya hubieran pasado 61 días.
+
+- [ ] **A6.9** Corre esto en SQL Editor y recarga el Inicio de Ana. Arriba dice "¿Sigues buscando trabajo?". Toca "Sí, sigo buscando": se quita y nada cambia.
+
+  ```sql
+  delete from public.candidato_sigue_buscando;
+  select * from public.preguntar_si_siguen_buscando(now() + interval '61 days');
+  ```
+
+- [ ] **A6.10** Córrelo otra vez, recarga el Inicio y toca "Ya no busco". Te lleva a "Quién ve mi CV" con la casilla apagada, y Laura ya no encuentra a Ana. No se borró nada. Préndela otra vez.
+- [ ] **A6.11** Para ver qué pasa si no contesta en 14 días, corre esto y recarga el Inicio. Dice que las empresas ya no la encuentran. Toca "Sí, que me encuentren": a Laura le vuelve a salir. En la app real esto está apagado hasta que exista el correo.
+
+  ```sql
+  insert into public.config (clave, valor, descripcion) values ('busqueda.dias_para_ocultar', '14', 'Prueba')
+  on conflict (clave) do update set valor = excluded.valor;
+  delete from public.candidato_sigue_buscando;
+  select * from public.preguntar_si_siguen_buscando(now() + interval '61 days');
+  select * from public.preguntar_si_siguen_buscando(now() + interval '76 days');
+  ```
+
+- [ ] **A6.12** Oculta otra vez a la clínica. Luego Mi cuenta → "Descargar mis datos": al final vienen las empresas a las que les ocultaste tu CV y cuándo te preguntamos si sigues buscando.
+
+### El CV sin conexión
+
+- [ ] **A6.13** Con Ana → Mi CV → "Lo que buscas", cambia "Sobre ti" y un turno. No guardes: cierra la pestaña y vuelve a entrar a ese paso. Dice "Recuperé lo que escribiste" y ahí está todo.
+- [ ] **A6.14** Ve a Mi CV: dice "Escribiste algo que no se guardó". Toca "Seguir donde me quedé" y luego "Descartar": regresa lo que ya tenías guardado y el aviso se quita.
+- [ ] **A6.15** Cambia otra vez "Sobre ti". En las herramientas para desarrolladores de Chrome, pestaña Red (Network), cambia "Sin limitación" (No throttling) por "Sin conexión" (Offline). Toca "Guardar y seguir": dice "Todavía no se guarda" y no pierdes nada.
+- [ ] **A6.16** Regresa a "Sin limitación" sin tocar nada más: se guarda solo y pasa a Diseño.
+- [ ] **A6.17** En Experiencia, toca "Agregar otra experiencia", escribe un puesto y recarga la página. El formulario sale abierto, con lo que escribiste.
+- [ ] **A6.18** Sin guardarlo, toca el botón de salir, arriba a la derecha. Entra otra vez con Ana → Experiencia: ya no está, para que no lo vea quien use el celular después.
+
+Todavía no se guardan sin conexión la foto ni el diseño, ni la vacante que escribe una empresa (esa es de Juan Pablo).
 
 ## Lo que sigue por decidir
 
@@ -263,7 +313,8 @@ Hoy la app hace lo de la izquierda. Si quieres otra cosa, dilo antes del lanzami
 | Descargar el CV cuesta $49 desde la primera vez | Si la primera descarga es gratis (P-01) y qué pasa con quien se pre-registró (RN-12) | Luis |
 | Quien fue contratado también paga. La opción de regalarle una descarga ya está, apagada | Si se la regalamos | Luis |
 | Un pago hecho no se devuelve desde la app | Reembolsos (P-15) | Luis |
+| A quien no contesta "¿Sigues buscando?" no se le oculta: está apagado hasta que exista el correo | Si se le oculta y a los cuántos días; la propuesta es 14 | Tú y Curiel |
 
 ---
 
-**Para quien programe A6 y A7:** agrega tu sección con el mismo formato (`A5.1`, `A5.2`…) antes de "Lo que sigue por decidir", y junta tu rama en `a/revision-parte-a`. Comprueba cada paso con los datos de `supabase db reset`.
+**Para quien programe A7:** agrega tu sección con el mismo formato (`A6.1`, `A6.2`…) antes de "Lo que sigue por decidir", y junta tu rama en `a/revision-parte-a`. Comprueba cada paso con los datos de `supabase db reset`.
