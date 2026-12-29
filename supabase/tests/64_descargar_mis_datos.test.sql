@@ -61,7 +61,7 @@ select set_eq(
   array['avisos.perfil_id', 'cambios_por_revisar.creado_por', 'candidato_contacto.candidato_id', 'candidato_ubicacion.candidato_id', 'candidatos.perfil_id',
     'certificaciones.candidato_id', 'config.actualizado_por', 'consentimientos.usuario_id', 'correo_outbox.perfil_id',
     'candidato_empresas_ocultas.candidato_id', 'candidato_sigue_buscando.candidato_id', 'cv_compras.candidato_id', 'cv_versiones.candidato_id',
-    'dispositivos.perfil_id',
+    'dispositivos.perfil_id', 'encuestas_entrevista.postulacion_id',
     'entrevistas.creada_por', 'entrevistas.postulacion_id', 'experiencias.candidato_id', 'formaciones.candidato_id',
     'headhunting_seguimiento.autor_id', 'headhunting_solicitudes.creada_por', 'headhunting_ternas.candidato_id', 'invitaciones.candidato_id',
     'invitaciones.creada_por', 'invitaciones_equipo.creada_por', 'mensajes.autor_id', 'mensajes.postulacion_id', 'listas_guardadas.candidato_id',

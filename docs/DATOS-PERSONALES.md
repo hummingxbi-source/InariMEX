@@ -50,6 +50,7 @@ La limpieza corre todos los días a las 3:00 del centro de México. Los plazos c
 | Lo que compró para descargar: la copia de su CV con su foto, cuánto pagó y cuándo | `cv_versiones`, `cv_compras` | La persona y un administrador. Nunca una empresa |
 | A qué empresas les ocultó su CV | `candidato_empresas_ocultas` | Solo la persona. Ninguna empresa se entera |
 | Cuándo le preguntamos si sigue buscando y si contestó | `candidato_sigue_buscando` | Solo la persona |
+| Lo que contestó en la encuesta después de su entrevista | `encuestas_entrevista` | La persona. Un administrador ve cuántas respuestas hay por empresa, sin nombres; lo grave le llega como reporte. La empresa nunca |
 
 ## 3. Empresas
 
