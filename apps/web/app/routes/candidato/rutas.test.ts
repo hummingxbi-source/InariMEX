@@ -10,6 +10,7 @@ import { action as accionPuesto } from "./cv-puesto";
 import { loader as cargarGuardadas } from "./guardadas";
 import { loader as cargarInicio } from "./inicio";
 import { action as accionRechazar } from "./invitacion-rechazar";
+import { loader as contarSinLeer } from "./mensajes-sin-leer";
 import { loader as cargarMiCv } from "./mi-cv";
 import { action as accionRetirar, loader as cargarPostulacion } from "./postulacion";
 import { loader as cargarPostulaciones } from "./postulaciones";
@@ -376,6 +377,35 @@ describe("contestar una entrevista (RF-43)", () => {
     };
     expect(r.init.status).toBe(400);
     expect(Object.keys(r.data.campos)).toEqual(campo ? [campo] : []);
+  });
+});
+
+describe("mensajes sin leer (RF-115)", () => {
+  it.each([
+    [null, "/entrar?siguiente=%2Fcandidato%2Fmensajes%2Fsin-leer"],
+    ["empresa", "/empresa"],
+  ] as const)("con sesión de %s no contesta: manda a %s", async (rol, destino) => {
+    const args = argumentos(
+      "/candidato/mensajes/sin-leer",
+      rol ? { cookie: await cookieDe(rol) } : {},
+    );
+    const r = (await correr(() => contarSinLeer(args))) as Response;
+    expect(r.headers.get("Location")).toBe(destino);
+  });
+
+  it("un mensaje vacío se rechaza sin llegar a la base", async () => {
+    const id = "e5000000-0000-4000-8000-000000000001";
+    const args = argumentos(`/candidato/postulaciones/${id}`, {
+      cookie: await cookieDe("candidato"),
+      cuerpo: formulario({ intent: "mensaje", texto: "   " }),
+    });
+    args.params = { id };
+    const r = (await correr(() => accionRetirar(args))) as {
+      data: { campos: Record<string, string> };
+      init: ResponseInit;
+    };
+    expect(r.init.status).toBe(400);
+    expect(r.data.campos.texto).toBe("Escribe un mensaje");
   });
 });
 

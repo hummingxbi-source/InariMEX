@@ -7,8 +7,8 @@ import {
 } from "../../../server/dominios/candidato";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PASOS } from "../../features/cv/textos";
+import { cuandoEs } from "../../features/postulaciones/entrevista-textos";
 import { AvisoInvitacion, aResumenInvitacion } from "../../features/postulaciones/Invitaciones";
-import { useMensajesNuevos } from "../../features/postulaciones/vistos";
 import { CabeceraInicio } from "../../features/recorrido/CabeceraInicio";
 import { CarruselBienvenida } from "../../features/recorrido/CarruselBienvenida";
 import { InvitacionInstalar } from "../../features/recorrido/InvitacionInstalar";
@@ -28,16 +28,17 @@ import {
   cvDelCandidato,
   encabezadosPrivados,
   entrarComoCandidato,
+  entrevistasDelCandidato,
   guardadasDelCandidato,
   invitacionesDelCandidato,
-  postulacionesDelCandidato,
+  mensajesDelCandidato,
   vacanteDelCandidato,
 } from "./acceso.server";
 
 // Inicio del candidato (Parte A, D-036). Enseña solo lo que sirve para decidir qué sigue:
 // - Primera vez (CV en 0%): carrusel de bienvenida con el zorro; al final, "Empezar mi CV".
 // - CV a medias: lo que le falta, con un solo botón para seguir, y abajo vacantes de su sector.
-// - CV listo: buscar, el mensaje o la invitación de una empresa si hay (RF-116), la vacante que más le queda y unas cuantas
+// - CV listo: buscar, la entrevista por confirmar (RF-43), el mensaje sin leer o la invitación si hay (RF-116), la vacante que más le queda y unas cuantas
 //   más hacia abajo, de 40 % o más (D-131). La lista completa está en la pestaña Vacantes.
 
 export function meta(_: Route.MetaArgs) {
@@ -56,18 +57,30 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     busqueda.resumen(),
     busqueda.paraInicio(cv),
     guardadasDelCandidato(env, acceso).ids(),
-    progreso.completo ? postulacionesDelCandidato(env, acceso).conMensajes() : [],
+    progreso.completo ? mensajesDelCandidato(env, acceso).conMensajes() : [],
     invitacionesDelCandidato(env, acceso).vigentes(),
   ]);
   const [principal, ...siguientes] = recomendadas.vacantes;
-  const mensajes = postulaciones.filter((p) => p.mensaje && pasoDelProceso(p.estado) < 3);
-  const [conRazones, conMensaje] = await Promise.all([
+  const enProceso = postulaciones.filter((p) => pasoDelProceso(p.estado) < 3);
+  const conNuevo = enProceso.find((p) => p.mensaje?.nuevo);
+  const [conRazones, porConfirmar] = await Promise.all([
     // De la principal se dice en qué coincide.
     principal && progreso.completo
       ? vacanteDelCandidato(request, env, acceso, principal.id)
       : undefined,
-    busqueda.porId(mensajes.map((p) => p.vacanteId)),
+    entrevistasDelCandidato(env, acceso).porConfirmar(
+      enProceso.filter((p) => p.estado === "entrevista").map((p) => p.id),
+    ),
   ]);
+  const conEntrevista = postulaciones.find((p) => p.id === porConfirmar?.postulacionId);
+  const logos = await busqueda.porId(
+    [conNuevo, conEntrevista].flatMap((p) => (p ? [p.vacanteId] : [])),
+  );
+  const empresaDe = (p: (typeof postulaciones)[number]) => ({
+    postulacionId: p.id,
+    empresaNombre: p.empresaNombre,
+    logoUrl: urlDeLogo(p.vacanteId, logos.get(p.vacanteId)?.empresaTieneLogo ?? false),
+  });
   const resumen = (
     v: (typeof recomendadas.vacantes)[number],
   ): ResumenParaTi & { guardada: boolean } => ({
@@ -102,40 +115,35 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       guardadas: guardadas.length,
       invitacion: invitaciones[0] ? aResumenInvitacion(invitaciones[0]) : null,
       invitaciones: invitaciones.length,
-      mensajes: mensajes.flatMap((p) =>
-        p.mensaje
-          ? [
-              {
-                postulacionId: p.id,
-                fecha: p.mensaje.fecha,
-                nota: p.mensaje.nota,
-                empresaNombre: p.empresaNombre,
-                logoUrl: urlDeLogo(
-                  p.vacanteId,
-                  conMensaje.get(p.vacanteId)?.empresaTieneLogo ?? false,
-                ),
-              },
-            ]
-          : [],
-      ),
+      entrevista:
+        porConfirmar && conEntrevista
+          ? { ...empresaDe(conEntrevista), iniciaEn: porConfirmar.iniciaEn }
+          : null,
+      mensaje: conNuevo?.mensaje ? { ...empresaDe(conNuevo), nota: conNuevo.mensaje.nota } : null,
     },
     { headers: acceso.encabezados },
   );
 }
 
-type Mensaje = Route.ComponentProps["loaderData"]["mensajes"][number];
-
-/** Lo más urgente de la pantalla: una empresa le escribió. Se lee sin tener que abrirlo. */
-function AvisoMensaje({ m }: { m: Mensaje }) {
+/** Lo más urgente de la pantalla: una entrevista por confirmar o un mensaje sin leer. */
+function AvisoDeEmpresa({
+  de,
+  titulo,
+  children,
+}: {
+  de: { postulacionId: string; empresaNombre: string; logoUrl: string | null };
+  titulo: string;
+  children: string;
+}) {
   return (
     <Link
-      to={`/candidato/postulaciones/${m.postulacionId}`}
+      to={`/candidato/postulaciones/${de.postulacionId}`}
       className="presionable flex items-center gap-3 rounded-tarjeta bg-orange-200 p-4 text-navy"
     >
-      <LogoEmpresa empresa={m.empresaNombre} logoUrl={m.logoUrl} />
+      <LogoEmpresa empresa={de.empresaNombre} logoUrl={de.logoUrl} />
       <span className="min-w-0 flex-1">
-        <span className="block leading-snug font-semibold">{m.empresaNombre} te escribió</span>
-        <span className="line-clamp-2 text-sm">{m.nota}</span>
+        <span className="block leading-snug font-semibold">{titulo}</span>
+        <span className="line-clamp-2 text-sm">{children}</span>
       </span>
     </Link>
   );
@@ -146,13 +154,11 @@ const OTRAS = "/candidato/vacantes?otras=1";
 
 export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
   const { nombre, tieneFoto, progreso, principal, siguientes, total } = loaderData;
-  const { sinRecomendadas, hayOtras, atajos, guardadas, mensajes } = loaderData;
+  const { sinRecomendadas, hayOtras, atajos, guardadas, entrevista, mensaje } = loaderData;
   const { invitacion, invitaciones } = loaderData;
   const primerNombre = nombre?.split(" ")[0] ?? null;
   const saludo = primerNombre ? `Hola, ${primerNombre}.` : "Hola.";
   const siguiente = PASOS.find((p) => p.clave === progreso.siguiente) ?? PASOS[0];
-  const nuevos = useMensajesNuevos(mensajes);
-  const aviso = mensajes.find((m) => nuevos.has(m.postulacionId));
 
   if (progreso.porcentaje === 0) {
     return (
@@ -235,7 +241,19 @@ export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
         </CabeceraInicio>
       }
     >
-      {aviso && <AvisoMensaje m={aviso} />}
+      {entrevista && (
+        <AvisoDeEmpresa
+          de={entrevista}
+          titulo={`Confirma tu entrevista con ${entrevista.empresaNombre}`}
+        >
+          {cuandoEs(entrevista.iniciaEn)}
+        </AvisoDeEmpresa>
+      )}
+      {mensaje && (
+        <AvisoDeEmpresa de={mensaje} titulo={`${mensaje.empresaNombre} te escribió`}>
+          {mensaje.nota}
+        </AvisoDeEmpresa>
+      )}
       {invitacion && <AvisoInvitacion i={invitacion} cuantas={invitaciones} />}
 
       {principal ? (

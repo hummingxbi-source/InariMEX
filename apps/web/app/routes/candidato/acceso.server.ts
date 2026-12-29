@@ -10,6 +10,7 @@ import {
   servicioDeEmpresaDeVacante,
   servicioDeEntrevistasDelCandidato,
   servicioDeInvitaciones,
+  servicioDeMensajesDelCandidato,
   servicioDePostulaciones,
   vacanteAbiertaPor,
   vacantePorId,
@@ -132,6 +133,12 @@ export function postulacionesDelCandidato(
 export function entrevistasDelCandidato(env: object, acceso: Acceso) {
   autorizar(acceso.sesion, reglasCandidato.misPostulaciones);
   return servicioDeEntrevistasDelCandidato(acceso.sesion, env);
+}
+
+/** RF-115 · Sus mensajes con las empresas, con la misma regla que las postulaciones. */
+export function mensajesDelCandidato(env: object, acceso: Acceso) {
+  autorizar(acceso.sesion, reglasCandidato.misPostulaciones);
+  return servicioDeMensajesDelCandidato(acceso.sesion, env);
 }
 
 /** RF-116 · Las invitaciones a postularse, con la misma regla que las postulaciones. */

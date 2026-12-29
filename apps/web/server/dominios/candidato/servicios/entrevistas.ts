@@ -57,24 +57,43 @@ export function crearServicioEntrevistasDelCandidato({
 }: {
   repo: RepositorioEntrevistasDelCandidato;
 }) {
+  /** Primero las que vienen, de la más próxima a la más lejana; abajo, las que ya terminaron. */
+  async function deLaPostulacion(
+    postulacionId: string,
+    ahora = Date.now(),
+  ): Promise<EntrevistaDelCandidato[]> {
+    const todas = (await repo.deLaPostulacion(postulacionId)).map(({ estado, enPausa, ...e }) => ({
+      ...e,
+      momento: momentoDe({ ...e, estado, enPausa }, ahora),
+    }));
+    const terminada = (e: EntrevistaDelCandidato) =>
+      e.momento === "cancelada" || e.momento === "paso";
+    return todas.sort(
+      (a, b) =>
+        Number(terminada(a)) - Number(terminada(b)) ||
+        Date.parse(a.iniciaEn) - Date.parse(b.iniciaEn),
+    );
+  }
+
   return {
-    /** Primero las que vienen, de la más próxima a la más lejana; abajo, las que ya terminaron. */
-    async deLaPostulacion(
-      postulacionId: string,
+    deLaPostulacion,
+
+    /** La próxima por confirmar entre esas postulaciones, para el Inicio. Se revisan tres. */
+    async porConfirmar(
+      postulacionIds: string[],
       ahora = Date.now(),
-    ): Promise<EntrevistaDelCandidato[]> {
-      const todas = (await repo.deLaPostulacion(postulacionId)).map(
-        ({ estado, enPausa, ...e }) => ({
-          ...e,
-          momento: momentoDe({ ...e, estado, enPausa }, ahora),
-        }),
+    ): Promise<{ postulacionId: string; iniciaEn: string } | null> {
+      const listas = await Promise.all(
+        postulacionIds
+          .slice(0, 3)
+          .map(async (postulacionId) =>
+            (await deLaPostulacion(postulacionId, ahora))
+              .filter((e) => e.momento === "por_confirmar")
+              .map((e) => ({ postulacionId, iniciaEn: e.iniciaEn })),
+          ),
       );
-      const terminada = (e: EntrevistaDelCandidato) =>
-        e.momento === "cancelada" || e.momento === "paso";
-      return todas.sort(
-        (a, b) =>
-          Number(terminada(a)) - Number(terminada(b)) ||
-          Date.parse(a.iniciaEn) - Date.parse(b.iniciaEn),
+      return (
+        listas.flat().sort((a, b) => Date.parse(a.iniciaEn) - Date.parse(b.iniciaEn))[0] ?? null
       );
     },
 

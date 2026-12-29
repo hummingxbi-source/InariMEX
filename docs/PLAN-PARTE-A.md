@@ -124,7 +124,7 @@ También dijo: los cursos del CV se escriben libres (ya es así) y el RFC es obl
 - ✅ (28 dic, D-182) **Entrevistas:** todas las de la postulación, con empresa, domicilio o enlace, hora del centro de México y quién recibe. `responder_entrevista` con `confirmada`, `cambio_pedido` o `cancelada`. Pista `empresa_pausada`: no acudir.
 - ✅ (28 dic, `AVISO_AL_CONFIRMAR` en `features/postulaciones/entrevista-textos.ts`) **Aviso del contacto** junto al botón, en una sola constante: "Al confirmar, la empresa podrá ver tu celular y tu correo". Cambia si se decide lo de la sección 4.
 - ✅ (28 dic, D-182) **Entrevista segura (RF-99):** compartir con alguien de confianza (`navigator.share`, con copiar como respaldo), "Nadie te puede cobrar por una entrevista", reportar y la Línea Nacional contra la Trata, 800 5533 000.
-- **Mensajes (RF-115):** lee `mensajes`, escribe con `enviar_mensaje` y marca con `marcar_mensajes_leidos`. Si el texto parece traer un contacto, avisa y no bloquea. Pista: `hilo_cerrado`. Sustituye el "Mensaje nuevo" que hoy vive en `localStorage` (`features/postulaciones/vistos.ts`).
+- ✅ (28 dic, D-183) **Mensajes (RF-115):** lee `mensajes`, escribe con `enviar_mensaje` y marca con `marcar_mensajes_leidos`. Si el texto parece traer un contacto, avisa y no bloquea. Pista: `hilo_cerrado`. Sustituye el "Mensaje nuevo" que hoy vive en `localStorage` (`features/postulaciones/vistos.ts`).
 - **De punta a punta (D-109):** `e2e/candidato/` con CV y postulación, según `e2e/LEEME.md`.
 
 **Lista cuando** corre completo: Ana se postula, Laura la invita, Ana confirma y se escriben.
