@@ -2,6 +2,7 @@
 import type { Sesion } from "../../nucleo";
 import { crearRepositorioCv } from "./repositorios/cv";
 import { crearRepositorioEmpresaDeVacante } from "./repositorios/empresa-de-vacante";
+import { crearRepositorioEntrevistasDelCandidato } from "./repositorios/entrevistas";
 import { crearRepositorioFoto } from "./repositorios/foto";
 import { crearRepositorioGuardadas } from "./repositorios/guardadas";
 import { crearRepositorioInvitaciones } from "./repositorios/invitaciones";
@@ -13,6 +14,7 @@ import { crearRepositorioVacantesDelCandidato } from "./repositorios/vacantes";
 import { crearServicioBusqueda } from "./servicios/busqueda";
 import { crearServicioCv } from "./servicios/cv";
 import { crearServicioEmpresaDeVacante } from "./servicios/empresa-de-vacante";
+import { crearServicioEntrevistasDelCandidato } from "./servicios/entrevistas";
 import { crearServicioFoto } from "./servicios/foto";
 import { crearServicioInvitaciones } from "./servicios/invitaciones";
 import { crearServicioPostulaciones } from "./servicios/postulaciones";
@@ -36,6 +38,11 @@ export {
   type ServicioCv,
 } from "./servicios/cv";
 export type { EmpresaDeVacante, PerfilDeEmpresa } from "./servicios/empresa-de-vacante";
+export {
+  type EntrevistaDelCandidato,
+  esquemaRespuestaEntrevista,
+  type MomentoDeEntrevista,
+} from "./servicios/entrevistas";
 export { TAMANO_MAXIMO_FOTO } from "./servicios/foto";
 export type { Invitacion } from "./servicios/invitaciones";
 export { aDatosPlantilla } from "./servicios/plantilla";
@@ -74,6 +81,13 @@ export function servicioDeFoto(sesion: Sesion, env: object) {
 /** Postulaciones del candidato con su token: las funciones de C y RLS aplican (D-026, D-027). */
 export function servicioDePostulaciones(sesion: Sesion, env: object) {
   return crearServicioPostulaciones({ repo: crearRepositorioPostulaciones(sesion, env) });
+}
+
+/** Entrevistas del candidato con su token: verlas y contestar (RF-43, D-182). */
+export function servicioDeEntrevistasDelCandidato(sesion: Sesion, env: object) {
+  return crearServicioEntrevistasDelCandidato({
+    repo: crearRepositorioEntrevistasDelCandidato(sesion, env),
+  });
 }
 
 /** Invitaciones a postularse del candidato con su token: RLS aplica (RF-116, D-139). */

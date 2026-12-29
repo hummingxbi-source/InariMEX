@@ -349,6 +349,36 @@ describe("postularme y retirar (RF-33, RF-36)", () => {
   });
 });
 
+describe("contestar una entrevista (RF-43)", () => {
+  const ID = "e5000000-0000-4000-8000-000000000001";
+  it.each([
+    ["una acción que no existe", { intent: "contratarme" }, null],
+    [
+      "un id de entrevista que no es válido",
+      { intent: "entrevista", entrevistaId: "1", respuesta: "confirmada" },
+      "entrevistaId",
+    ],
+    [
+      "una respuesta que solo da la empresa",
+      { intent: "entrevista", entrevistaId: ID, respuesta: "realizada" },
+      "respuesta",
+    ],
+  ])("rechaza %s sin llegar a la base", async (_nombre, datos, campo) => {
+    const cookie = await cookieDe("candidato");
+    const args = argumentos(`/candidato/postulaciones/${ID}`, {
+      cookie,
+      cuerpo: formulario(datos as Record<string, string>),
+    });
+    args.params = { id: ID };
+    const r = (await correr(() => accionRetirar(args))) as {
+      data: { campos: Record<string, string> };
+      init: ResponseInit;
+    };
+    expect(r.init.status).toBe(400);
+    expect(Object.keys(r.data.campos)).toEqual(campo ? [campo] : []);
+  });
+});
+
 describe("guardar vacantes (RF-37)", () => {
   const ID = "e2000000-0000-4000-8000-000000000001";
   const conId = (r: ReturnType<typeof argumentos>, id: string) => ({ ...r, params: { id } });

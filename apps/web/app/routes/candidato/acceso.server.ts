@@ -8,6 +8,7 @@ import {
   servicioDeBusqueda,
   servicioDeCv,
   servicioDeEmpresaDeVacante,
+  servicioDeEntrevistasDelCandidato,
   servicioDeInvitaciones,
   servicioDePostulaciones,
   vacanteAbiertaPor,
@@ -125,6 +126,12 @@ export function postulacionesDelCandidato(
 ) {
   autorizar(acceso.sesion, reglasCandidato.misPostulaciones);
   return servicioDePostulaciones(acceso.sesion, env);
+}
+
+/** RF-43 · Sus entrevistas, con la misma regla que las postulaciones. */
+export function entrevistasDelCandidato(env: object, acceso: Acceso) {
+  autorizar(acceso.sesion, reglasCandidato.misPostulaciones);
+  return servicioDeEntrevistasDelCandidato(acceso.sesion, env);
 }
 
 /** RF-116 · Las invitaciones a postularse, con la misma regla que las postulaciones. */
