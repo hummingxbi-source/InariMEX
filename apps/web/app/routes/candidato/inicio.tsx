@@ -3,9 +3,7 @@ import { data, Link } from "react-router";
 import {
   atajosDeBusqueda,
   calcularProgreso,
-  elegirParaInicio,
   pasoDelProceso,
-  separarPorMinimo,
 } from "../../../server/dominios/candidato";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PASOS } from "../../features/cv/textos";
@@ -26,12 +24,14 @@ import {
 } from "../../features/vacantes/ParaTi";
 import type { Route } from "./+types/inicio";
 import {
+  busquedaDelCandidato,
+  cvDelCandidato,
   encabezadosPrivados,
   entrarComoCandidato,
   guardadasDelCandidato,
   invitacionesDelCandidato,
   postulacionesDelCandidato,
-  vacantesParaTi,
+  vacanteDelCandidato,
 } from "./acceso.server";
 
 // Inicio del candidato (Parte A, D-036). Enseña solo lo que sirve para decidir qué sigue:
@@ -49,20 +49,28 @@ export const headers = encabezadosPrivados;
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const acceso = await entrarComoCandidato(request, env);
-  const { cv, vacantes, publicadas } = await vacantesParaTi(request, env, acceso);
+  const cv = await cvDelCandidato(request, env, acceso);
   const progreso = calcularProgreso(cv);
-  // De 40 % para arriba (D-131). Con el CV a medias no hay mínimo: se enseñan las de su sector.
-  const recomendadas = progreso.completo ? separarPorMinimo(vacantes).paraTi : vacantes;
-  const [guardadas, postulaciones, invitaciones] = await Promise.all([
+  const busqueda = busquedaDelCandidato(env, acceso);
+  const [conteo, recomendadas, guardadas, postulaciones, invitaciones] = await Promise.all([
+    busqueda.resumen(),
+    busqueda.paraInicio(cv),
     guardadasDelCandidato(env, acceso).ids(),
     progreso.completo ? postulacionesDelCandidato(env, acceso).conMensajes() : [],
     invitacionesDelCandidato(env, acceso).vigentes(),
   ]);
-  const { principal, siguientes, total } = elegirParaInicio(
-    recomendadas,
-    new Set(postulaciones.map((p) => p.vacanteId)),
-  );
-  const resumen = (v: (typeof vacantes)[number]): ResumenParaTi & { guardada: boolean } => ({
+  const [principal, ...siguientes] = recomendadas.vacantes;
+  const mensajes = postulaciones.filter((p) => p.mensaje && pasoDelProceso(p.estado) < 3);
+  const [conRazones, conMensaje] = await Promise.all([
+    // De la principal se dice en qué coincide.
+    principal && progreso.completo
+      ? vacanteDelCandidato(request, env, acceso, principal.id)
+      : undefined,
+    busqueda.porId(mensajes.map((p) => p.vacanteId)),
+  ]);
+  const resumen = (
+    v: (typeof recomendadas.vacantes)[number],
+  ): ResumenParaTi & { guardada: boolean } => ({
     id: v.id,
     titulo: v.titulo,
     empresaNombre: v.empresaNombre,
@@ -71,39 +79,41 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     sueldoMax: v.sueldoMax,
     turno: v.turno,
     // Con el CV a medias el porcentaje todavía no dice nada.
-    porcentaje: progreso.completo ? v.coincidencia.porcentaje : null,
+    porcentaje: progreso.completo ? v.porcentaje : null,
     logoUrl: urlDeLogo(v.id, v.empresaTieneLogo),
     guardada: guardadas.includes(v.id),
   });
-  const logoPorVacante = new Map(
-    vacantes.map((v) => [v.id, urlDeLogo(v.id, v.empresaTieneLogo)] as const),
-  );
   return data(
     {
       nombre: cv.nombre,
       tieneFoto: cv.tieneFoto,
       progreso,
-      principal: principal && {
-        vacante: resumen(principal),
-        coincideEn: enQueCoincides(principal.coincidencia.razones),
-      },
+      principal: principal
+        ? {
+            vacante: resumen(principal),
+            coincideEn: enQueCoincides(conRazones?.vacante?.coincidencia?.razones ?? []),
+          }
+        : null,
       siguientes: siguientes.map(resumen),
-      total,
-      sinRecomendadas: recomendadas.length === 0,
-      hayOtras: publicadas > recomendadas.length,
-      atajos: atajosDeBusqueda(cv, vacantes),
+      total: recomendadas.total,
+      sinRecomendadas: conteo.paraTi === 0,
+      hayOtras: conteo.publicadas > conteo.paraTi,
+      atajos: atajosDeBusqueda(cv, conteo),
       guardadas: guardadas.length,
       invitacion: invitaciones[0] ? aResumenInvitacion(invitaciones[0]) : null,
       invitaciones: invitaciones.length,
-      mensajes: postulaciones.flatMap((p) =>
-        p.mensaje && pasoDelProceso(p.estado) < 3
+      mensajes: mensajes.flatMap((p) =>
+        p.mensaje
           ? [
               {
                 postulacionId: p.id,
                 fecha: p.mensaje.fecha,
                 nota: p.mensaje.nota,
                 empresaNombre: p.empresaNombre,
-                logoUrl: logoPorVacante.get(p.vacanteId) ?? null,
+                logoUrl: urlDeLogo(
+                  p.vacanteId,
+                  conMensaje.get(p.vacanteId)?.empresaTieneLogo ?? false,
+                ),
               },
             ]
           : [],

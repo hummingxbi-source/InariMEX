@@ -1,32 +1,29 @@
-import {
-  esquemaFiltrosVacantes,
-  type FiltrosVacantes,
-  type PesosCoincidencia,
-} from "@inarimex/esquemas";
-import { describe, expect, it } from "vitest";
+import { esquemaFiltrosVacantes, type FiltrosVacantes } from "@inarimex/esquemas";
+import { describe, expect, it, vi } from "vitest";
+import type {
+  ConsultaDeVacantes,
+  ResumenDeVacantes,
+  VacanteDeLista,
+} from "../repositorios/vacantes";
 import type { Cv } from "../tipos";
 import {
-  buscarVacantes,
+  atajosDeBusqueda,
+  crearServicioBusqueda,
+  escribirCursor,
   hayFiltros,
-  listarVacantes,
-  municipiosConVacantes,
-  type VacanteBuscable,
+  leerCursor,
+  POR_PAGINA,
 } from "./busqueda";
 
-const HOY = new Date("2026-12-09T12:00:00Z");
+// Qué se le pide a la base en cada caso. Los filtros y el orden: 110_vacantes_del_candidato (pgTAP).
 
-/** Los de inicio (D-108): suman 100. */
-const PESOS: PesosCoincidencia = {
-  zona: 25,
-  turno: 20,
-  sueldo: 20,
-  habilidades: 20,
-  experiencia: 10,
-  escolaridad: 5,
-};
-
-const ana = (cambios: Partial<Cv> = {}) =>
+const completa = (cambios: Partial<Cv> = {}) =>
   ({
+    nombre: "Ana",
+    celular: "5512345678",
+    puestoDeseado: "Enfermera",
+    disponibilidad: "inmediata",
+    trasladoMin: 30,
     municipio: "Metepec",
     sector: "salud",
     sinExperiencia: true,
@@ -35,30 +32,41 @@ const ana = (cambios: Partial<Cv> = {}) =>
     turnos: ["matutino"],
     habilidades: ["Curaciones"],
     experiencias: [],
-    formaciones: [],
+    formaciones: [{ id: "f", grado: "tecnico", escuela: "Escuela Ficticia" }],
     certificaciones: [],
     ...cambios,
   }) as unknown as Cv;
 
-let n = 0;
-const vacante = (cambios: Partial<VacanteBuscable & { id: string }> = {}) => ({
-  id: `v${++n}`,
-  titulo: "Auxiliar de enfermería",
+const vacante = (n: number, porcentaje: number | null = 80): VacanteDeLista => ({
+  id: `e2000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+  titulo: `Vacante ${n}`,
   empresaNombre: "Clínica Ficticia",
-  area: "Hospitalización",
-  descripcion: "Apoyo en curaciones y signos vitales",
-  contrato: "planta" as const,
-  publicadaEn: "2026-12-08T10:00:00Z",
-  sector: "salud" as const,
+  empresaTieneLogo: false,
   municipio: "Metepec",
-  turno: "matutino" as const,
   sueldoMin: 12000,
   sueldoMax: 15000,
-  habilidades: ["Curaciones"],
-  experienciaMinMeses: 0,
-  escolaridadMin: null,
-  ...cambios,
+  turno: "matutino",
+  porcentaje,
+  publicadaEn: "2026-12-08T10:00:00.123456+00:00",
 });
+
+const RESUMEN: ResumenDeVacantes = {
+  publicadas: 10,
+  deTuSector: 8,
+  paraTi: 5,
+  muyBien: 1,
+  municipios: ["Toluca", "Álvaro Obregón", "Metepec"],
+  municipiosDeTuSector: ["Coyoacán", "Metepec"],
+  turnosDeTuSector: ["mixto"],
+};
+
+function servicioCon(vacantes: VacanteDeLista[] = [vacante(1)], resumen = RESUMEN) {
+  const buscar = vi.fn(async (_c: ConsultaDeVacantes) => ({ vacantes, total: 31 }));
+  return {
+    buscar,
+    servicio: crearServicioBusqueda({ repo: { buscar, resumen: async () => resumen } }),
+  };
+}
 
 const filtros = (datos: Record<string, string> = {}): FiltrosVacantes =>
   esquemaFiltrosVacantes.parse(datos);
@@ -88,154 +96,135 @@ describe("filtros en la URL (RF-31)", () => {
   });
 });
 
-describe("buscar vacantes (RF-31)", () => {
-  it("sin sector elegido, busca en el sector del candidato", () => {
-    const r = buscarVacantes(
-      ana(),
-      [vacante(), vacante({ sector: "restaurantes", titulo: "Cocinero" })],
-      filtros(),
-      PESOS,
-      HOY,
-    );
-    expect(r.map((v) => v.titulo)).toEqual(["Auxiliar de enfermería"]);
+describe("la pestaña Vacantes (D-131, D-181)", () => {
+  const pedido = async (cv: Cv, datos: Record<string, string> = {}) => {
+    const { servicio, buscar } = servicioCon();
+    const lista = await servicio.lista(cv, filtros(datos), null);
+    return { lista, consulta: buscar.mock.calls[0]?.[0] };
+  };
+
+  it("sin filtros pide las de 40 % o más y dice que hay otras", async () => {
+    const { lista, consulta } = await pedido(completa());
+    expect(consulta).toMatchObject({ desde: 40 });
+    expect(lista).toMatchObject({ modo: "para_ti", hayOtras: true, total: 31 });
   });
 
-  it("en 'todos', las de otro sector salen al final y sin porcentaje", () => {
-    const r = buscarVacantes(
-      ana(),
-      [vacante({ sector: "restaurantes", titulo: "Cocinero" }), vacante()],
-      filtros({ sector: "todos" }),
-      PESOS,
-      HOY,
-    );
-    expect(r.map((v) => v.titulo)).toEqual(["Auxiliar de enfermería", "Cocinero"]);
-    expect(r[1]?.coincidencia).toBeNull();
-    expect(r[0]?.coincidencia?.porcentaje).toBeGreaterThan(0);
+  it("'otras' pide las de menos de 40 %, de todos los sectores", async () => {
+    const { lista, consulta } = await pedido(completa(), { otras: "1" });
+    expect(consulta).toMatchObject({ menosDe: 40 });
+    expect(consulta?.sector).toBeUndefined();
+    expect(lista.modo).toBe("otras");
   });
 
-  it("la palabra clave ignora acentos y mayúsculas y busca en habilidades y empresa", () => {
-    const lista = [
-      vacante({ titulo: "Camillero", habilidades: ["Traslado de pacientes"] }),
-      vacante(),
-    ];
-    expect(buscarVacantes(ana(), lista, filtros({ q: "ENFERMERIA" }), PESOS, HOY)).toHaveLength(1);
-    expect(buscarVacantes(ana(), lista, filtros({ q: "traslado" }), PESOS, HOY)).toHaveLength(1);
-    expect(
-      buscarVacantes(ana(), lista, filtros({ q: "clínica ficticia" }), PESOS, HOY),
-    ).toHaveLength(2);
-    expect(buscarVacantes(ana(), lista, filtros({ q: "plomero" }), PESOS, HOY)).toHaveLength(0);
+  it("si buscó o filtró no hay mínimo, y busca en su sector", async () => {
+    const { lista, consulta } = await pedido(completa(), { q: "enfermería", otras: "1" });
+    expect(consulta).toMatchObject({ texto: "enfermería", sector: "salud" });
+    expect(consulta?.desde ?? consulta?.menosDe).toBeUndefined();
+    expect(lista).toMatchObject({ modo: "busqueda", hayOtras: false });
   });
 
-  it("municipio, turno y contrato", () => {
-    const lista = [
-      vacante({ municipio: "Toluca" }),
-      vacante({ turno: "nocturno" }),
-      vacante({ contrato: "temporal" }),
-    ];
-    expect(buscarVacantes(ana(), lista, filtros({ municipio: "toluca" }), PESOS, HOY)).toHaveLength(
-      1,
-    );
-    expect(buscarVacantes(ana(), lista, filtros({ turno: "nocturno" }), PESOS, HOY)).toHaveLength(
-      1,
-    );
-    expect(
-      buscarVacantes(ana(), lista, filtros({ contrato: "temporal" }), PESOS, HOY),
-    ).toHaveLength(1);
+  it("puede buscar en otro sector o en todos", async () => {
+    expect((await pedido(completa(), { sector: "escuelas" })).consulta?.sector).toBe("escuelas");
+    expect((await pedido(completa(), { sector: "todos" })).consulta?.sector).toBeUndefined();
   });
 
-  it("'que pague al menos' usa el sueldo máximo y deja fuera las que no dicen sueldo", () => {
-    const lista = [
-      vacante({ sueldoMin: 9000, sueldoMax: 12000 }),
-      vacante({ sueldoMin: 18000, sueldoMax: null }),
-      vacante({ sueldoMin: null, sueldoMax: null }),
-    ];
-    const r = buscarVacantes(ana(), lista, filtros({ sueldo: "15000" }), PESOS, HOY);
-    expect(r.map((v) => v.sueldoMin)).toEqual([18000]);
+  it("con el CV incompleto tampoco hay mínimo: todas las de su sector", async () => {
+    const { lista, consulta } = await pedido(completa({ turnos: [] }));
+    expect(consulta).toMatchObject({ sector: "salud" });
+    expect(consulta?.desde).toBeUndefined();
+    expect(lista.modo).toBe("sector");
   });
 
-  it("'publicadas esta semana' deja solo las de los últimos 7 días", () => {
-    const lista = [vacante(), vacante({ publicadaEn: "2026-11-20T10:00:00Z" })];
-    expect(buscarVacantes(ana(), lista, filtros({ semana: "1" }), PESOS, HOY)).toHaveLength(1);
+  it("sin sector en el CV y sin elegir uno, no pregunta nada", async () => {
+    const { lista, consulta } = await pedido(completa({ sector: null }), { q: "cocina" });
+    expect(consulta).toBeUndefined();
+    expect(lista).toMatchObject({ vacantes: [], total: 0, siguiente: null });
   });
 
-  it("sin sector en el CV y sin elegir uno, no hay resultados", () => {
-    expect(buscarVacantes(ana({ sector: null }), [vacante()], filtros(), PESOS, HOY)).toHaveLength(
-      0,
-    );
+  it("sin vacantes no ofrece otras", async () => {
+    const { servicio } = servicioCon([], { ...RESUMEN, publicadas: 5, paraTi: 5 });
+    expect((await servicio.lista(completa(), filtros(), null)).hayOtras).toBe(false);
   });
 
-  it("los municipios del filtro salen sin repetir y en orden", () => {
-    const lista = [vacante({ municipio: "Toluca" }), vacante({ municipio: "metepec" }), vacante()];
-    expect(municipiosConVacantes(lista)).toEqual(["metepec", "Toluca"]);
+  it("los municipios del filtro salen en orden, con los acentos en su lugar", async () => {
+    expect((await pedido(completa())).lista.municipios).toEqual([
+      "Álvaro Obregón",
+      "Metepec",
+      "Toluca",
+    ]);
   });
 });
 
-describe("la pestaña Vacantes y el mínimo de 40 % (D-131)", () => {
-  const completa = (cambios: Partial<Cv> = {}) =>
-    ana({
-      nombre: "Ana",
-      celular: "5512345678",
-      puestoDeseado: "Enfermera",
-      disponibilidad: "inmediata",
-      trasladoMin: 30,
-      formaciones: [{ id: "f", grado: "tecnico", escuela: "Escuela Ficticia" }] as never,
-      ...cambios,
-    });
-  // Otro municipio (12.5), otro turno, sueldo muy bajo, sin habilidades ni experiencia: 13 %.
-  const lejana = {
-    municipio: "Toluca",
-    turno: "nocturno" as const,
-    sueldoMin: 5000,
-    sueldoMax: 6000,
-    habilidades: ["Rayos X"],
-    experienciaMinMeses: 24,
-    escolaridadMin: "maestria" as const,
-  };
-  const todas = [
-    vacante({ id: "cocina", sector: "restaurantes" }),
-    vacante({ id: "lejana", ...lejana }),
-    vacante({ id: "buena" }),
-  ];
-  const lista = (cv: Cv, datos: Record<string, string> = {}, vacantes = todas) => {
-    const r = listarVacantes(cv, vacantes, filtros(datos), PESOS, HOY);
-    return { ...r, vacantes: r.vacantes.map((v) => v.id) };
-  };
+describe("páginas (D-181)", () => {
+  const llena = Array.from({ length: POR_PAGINA + 1 }, (_, i) => vacante(i));
 
-  it("sin filtros enseña solo las de 40 % o más y dice que hay otras", () => {
-    expect(lista(completa())).toEqual({ modo: "para_ti", vacantes: ["buena"], hayOtras: true });
+  it("si hay más, enseña una página y dice desde dónde sigue", async () => {
+    const { servicio, buscar } = servicioCon(llena);
+    const lista = await servicio.lista(completa(), filtros(), null);
+    expect(lista.vacantes).toHaveLength(POR_PAGINA);
+    const cursor = leerCursor(lista.siguiente);
+    expect(cursor?.id).toBe(llena[POR_PAGINA - 1]?.id);
+    await servicio.lista(completa(), filtros(), cursor);
+    expect(buscar.mock.calls[1]?.[0].despues).toEqual(cursor);
   });
 
-  it("'otras' enseña las de su sector con menos de 40 % y luego las de otros", () => {
-    expect(lista(completa(), { otras: "1" })).toMatchObject({
-      modo: "otras",
-      vacantes: ["lejana", "cocina"],
-    });
+  it("si caben justo, no ofrece otra página", async () => {
+    const { servicio } = servicioCon(llena.slice(1));
+    expect((await servicio.lista(completa(), filtros(), null)).siguiente).toBeNull();
   });
 
-  it("si buscó o filtró no hay mínimo, aunque la dirección traiga 'otras'", () => {
-    expect(lista(completa(), { q: "enfermería", otras: "1" })).toEqual({
-      modo: "busqueda",
-      vacantes: ["buena", "lejana"],
-      hayOtras: false,
-    });
+  it("el cursor va y regresa completo, también el de otro sector", () => {
+    for (const v of [vacante(1, 85), vacante(2, null)]) {
+      const { porcentaje, publicadaEn, id } = v;
+      expect(leerCursor(escribirCursor(v))).toEqual({ porcentaje, publicadaEn, id });
+    }
   });
 
-  it("con el CV incompleto tampoco hay mínimo: todas las de su sector", () => {
-    const incompleta = completa({ turnos: [] });
-    expect(lista(incompleta).modo).toBe("sector");
-    expect([...lista(incompleta).vacantes].sort()).toEqual(["buena", "lejana"]);
+  it.each([null, "", "85", "x_ayer_1", "85_2026-12-08T10:00:00Z_no-es-un-id", "a".repeat(500)])(
+    "un cursor que no sirve enseña la primera página: %s",
+    (texto) => expect(leerCursor(texto)).toBeNull(),
+  );
+});
+
+describe("el Inicio (D-036)", () => {
+  it("con el CV listo, de 40 % para arriba y sin las que ya se postuló", async () => {
+    const { servicio, buscar } = servicioCon();
+    expect((await servicio.paraInicio(completa())).total).toBe(31);
+    expect(buscar).toHaveBeenCalledWith({ desde: 40, sinPostular: true, limite: 6 });
   });
 
-  it("si ninguna llega a 40 %, la lista va vacía pero hay otras", () => {
-    const pocas = todas.filter((v) => v.id !== "buena");
-    expect(lista(completa(), {}, pocas)).toEqual({
-      modo: "para_ti",
+  it("con el CV a medias, las de su sector; sin sector, ninguna", async () => {
+    const { servicio, buscar } = servicioCon();
+    await servicio.paraInicio(completa({ turnos: [] }));
+    expect(buscar).toHaveBeenCalledWith({ sector: "salud", limite: 6 });
+    expect(await servicio.paraInicio(completa({ sector: null }))).toEqual({
       vacantes: [],
-      hayOtras: true,
+      total: 0,
     });
+    expect(buscar).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("por id", () => {
+  it("las que cerraron no salen, y sin ids no pregunta", async () => {
+    const { servicio, buscar } = servicioCon([vacante(1)]);
+    expect((await servicio.porId([])).size).toBe(0);
+    expect(buscar).not.toHaveBeenCalled();
+    const r = await servicio.porId([vacante(1).id, vacante(2).id]);
+    expect([...r.keys()]).toEqual([vacante(1).id]);
+  });
+});
+
+describe("atajosDeBusqueda (D-036)", () => {
+  it("usa su municipio (sin importar acentos) y el primer turno con vacantes", () => {
+    expect(
+      atajosDeBusqueda({ municipio: "coyoacan", turnos: ["nocturno", "mixto"] }, RESUMEN),
+    ).toEqual({ municipio: "Coyoacán", turno: "mixto" });
   });
 
-  it("sin vacantes no ofrece otras", () => {
-    expect(lista(completa(), {}, [])).toEqual({ modo: "para_ti", vacantes: [], hayOtras: false });
+  it("no ofrece un atajo que no da resultados", () => {
+    const nada = { municipio: null, turno: null };
+    expect(atajosDeBusqueda({ municipio: "Toluca", turnos: ["nocturno"] }, RESUMEN)).toEqual(nada);
+    expect(atajosDeBusqueda({ municipio: null, turnos: [] }, RESUMEN)).toEqual(nada);
   });
 });

@@ -1,4 +1,4 @@
-import { esquemaFiltrosVacantes, esquemaIdVacante } from "@inarimex/esquemas";
+import { esquemaIdVacante } from "@inarimex/esquemas";
 import { IconoListo } from "@inarimex/ui";
 import { data, Link } from "react-router";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
@@ -8,7 +8,7 @@ import { LogoEmpresa, urlDeLogo } from "../../features/vacantes/Marca";
 import { TarjetaParaTi } from "../../features/vacantes/ParaTi";
 import type { Route } from "./+types/vacante-empresa";
 import {
-  buscarVacantesDelCandidato,
+  busquedaDelCandidato,
   empresasDelCandidato,
   encabezadosPrivados,
   entrarComoCandidato,
@@ -34,12 +34,12 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
     return data({ id: params.id, empresa: null }, { status: 404, headers: acceso.encabezados });
   }
   // El porcentaje es el mismo que en las listas.
-  const todos = esquemaFiltrosVacantes.parse({ sector: "todos" });
-  const [{ vacantes }, guardadas] = await Promise.all([
-    buscarVacantesDelCandidato(request, env, acceso, todos),
+  const [enLista, guardadas] = await Promise.all([
+    busquedaDelCandidato(env, acceso).porId(
+      perfil.sucursales.flatMap((s) => s.vacantes.map((v) => v.id)),
+    ),
     guardadasDelCandidato(env, acceso).ids(),
   ]);
-  const coincidencias = new Map(vacantes.map((v) => [v.id, v.coincidencia]));
   return data(
     {
       id: params.id,
@@ -58,8 +58,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
             // La sucursal ya va en el título: así el color y las iniciales son los de las listas.
             empresaNombre: perfil.nombre,
             logoUrl: urlDeLogo(v.id, perfil.tieneLogo),
-            porcentaje: coincidencias.get(v.id)?.porcentaje ?? null,
-            otroSector: coincidencias.get(v.id) === null,
+            porcentaje: enLista.get(v.id)?.porcentaje ?? null,
+            otroSector: enLista.get(v.id)?.porcentaje === null,
             guardada: guardadas.includes(v.id),
           })),
         })),

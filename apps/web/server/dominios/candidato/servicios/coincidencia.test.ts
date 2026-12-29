@@ -1,13 +1,7 @@
 import type { PesosCoincidencia } from "@inarimex/esquemas";
 import { describe, expect, it } from "vitest";
 import type { Cv } from "../tipos";
-import {
-  calcularCoincidencia,
-  MINIMO_PARA_TI,
-  ordenarParaTi,
-  separarPorMinimo,
-  type VacanteComparable,
-} from "./coincidencia";
+import { calcularCoincidencia, type VacanteComparable } from "./coincidencia";
 
 const HOY = new Date("2026-12-09T12:00:00Z");
 
@@ -159,20 +153,6 @@ describe("coincidencia (RF-34)", () => {
     expect(c?.porcentaje).toBe(95);
   });
 
-  it("ordena de la que más te queda a la que menos y quita otros sectores", () => {
-    const lista = ordenarParaTi(
-      ana(),
-      [
-        { id: "b", ...vacante({ turno: "nocturno" }) },
-        { id: "x", ...vacante({ sector: "escuelas" }) },
-        { id: "a", ...vacante() },
-      ],
-      PESOS,
-      HOY,
-    );
-    expect(lista.map((v) => v.id)).toEqual(["a", "b"]);
-  });
-
   it("cuenta con los pesos que recibe, no con unos fijos (D-108)", () => {
     const deNoche = vacante({ turno: "nocturno" });
     const soloMatutino = ana({ turnos: ["matutino"] });
@@ -181,28 +161,5 @@ describe("coincidencia (RF-34)", () => {
     expect(calcularCoincidencia(soloMatutino, deNoche, otros, HOY)?.porcentaje).toBe(60);
     const sinTurno = { ...PESOS, zona: 45, turno: 0 };
     expect(calcularCoincidencia(soloMatutino, deNoche, sinTurno, HOY)?.porcentaje).toBe(100);
-  });
-});
-
-describe("mínimo de 40 % (Luis, 15 dic; D-131)", () => {
-  const con = (id: string, porcentaje: number | null) => ({
-    id,
-    coincidencia: porcentaje === null ? null : { porcentaje, razones: [] },
-  });
-
-  it("40 entra, 39 no, y las de otro sector tampoco", () => {
-    expect(MINIMO_PARA_TI).toBe(40);
-    const { paraTi, otras } = separarPorMinimo([
-      con("a", 85),
-      con("b", 40),
-      con("c", 39),
-      con("d", null),
-    ]);
-    expect(paraTi.map((v) => v.id)).toEqual(["a", "b"]);
-    expect(otras.map((v) => v.id)).toEqual(["c", "d"]);
-  });
-
-  it("sin vacantes, las dos listas van vacías", () => {
-    expect(separarPorMinimo([])).toEqual({ paraTi: [], otras: [] });
   });
 });

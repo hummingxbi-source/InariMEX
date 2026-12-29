@@ -11,8 +11,8 @@ import type { Cv } from "../tipos";
  * RF-34 · Coincidencia entre el CV y una vacante, de 0 a 100, con los pesos que configura el admin
  * (D-108). El sector es obligatorio: si no coincide, la vacante no sale en "Para ti".
  *
- * Es la misma cuenta que `privado.calcular_coincidencia` hace al postularse: si cambia una, cambia
- * la otra. PENDIENTE (D-024): como aún no hay catálogo de municipios con coordenadas (C), la
+ * Es la misma cuenta que hacen `privado.calcular_coincidencia` al postularse y `privado.mis_vacantes`
+ * en las listas (D-181): si cambia una, cambian las otras. Aquí se usa donde hacen falta las razones. PENDIENTE (D-024): como aún no hay catálogo de municipios con coordenadas (C), la
  * distancia se aproxima: mismo municipio = cerca; otro municipio = a medias.
  */
 
@@ -171,28 +171,8 @@ export function calcularCoincidencia(
   return { porcentaje, razones: razones.map(({ puntos: _p, ...r }) => r) };
 }
 
-/** "Vacantes para ti": solo las de tu sector, de la que más te queda a la que menos. */
-export function ordenarParaTi<V extends VacanteComparable>(
-  cv: Cv,
-  vacantes: V[],
-  pesos: PesosCoincidencia,
-  hoy = new Date(),
-): Array<V & { coincidencia: Coincidencia }> {
-  return vacantes
-    .flatMap((v) => {
-      const coincidencia = calcularCoincidencia(cv, v, pesos, hoy);
-      return coincidencia ? [{ ...v, coincidencia }] : [];
-    })
-    .sort((a, b) => b.coincidencia.porcentaje - a.coincidencia.porcentaje);
-}
-
 /** Luis, 15 dic: de 40 % para arriba; lo demás va detrás de "Otras" (D-131). */
 export const MINIMO_PARA_TI = 40;
 
-export function separarPorMinimo<V extends { coincidencia: Coincidencia | null }>(vacantes: V[]) {
-  const paraTi: V[] = [];
-  const otras: V[] = [];
-  for (const v of vacantes)
-    (v.coincidencia && v.coincidencia.porcentaje >= MINIMO_PARA_TI ? paraTi : otras).push(v);
-  return { paraTi, otras };
-}
+/** Desde aquí se le dice que "le queda muy bien". */
+export const MUY_BIEN = 85;
