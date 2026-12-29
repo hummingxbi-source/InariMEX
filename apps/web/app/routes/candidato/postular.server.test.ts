@@ -8,6 +8,7 @@ import { enviarPostulacion } from "./postular.server";
 const base = vi.hoisted(() => ({
   vacantes: [{ id: "v1", pideVideo: false }],
   preguntas: [] as { id: string; texto: string }[],
+  hayVideo: true,
   postular: vi.fn(),
 }));
 
@@ -17,6 +18,7 @@ vi.mock("./acceso.server", () => ({
     vacante: base.vacantes.find((v) => v.id === id) ?? null,
   }),
   postulacionesDelCandidato: () => ({
+    hayVideo: base.hayVideo,
     preguntas: async () => base.preguntas,
     postular: base.postular,
   }),
@@ -39,6 +41,8 @@ function enviar(datos: Record<string, string>, vacanteId = "v1") {
 
 beforeEach(() => {
   base.preguntas = [];
+  base.hayVideo = true;
+  base.vacantes = [{ id: "v1", pideVideo: false }];
   base.postular.mockReset().mockResolvedValue({ tipo: "enviada", id: "p9" });
 });
 
@@ -79,6 +83,32 @@ describe("enviarPostulacion", () => {
     base.postular.mockResolvedValue({ tipo: "faltan_respuestas" });
     const r = (await enviar({ revision: "1" })) as Response;
     expect(r.headers.get("Location")).toBe("/candidato/vacantes/v1/postularme");
+  });
+
+  it("si pide video, desde el detalle lleva a grabarlo; donde no hay servicio, lo explica", async () => {
+    base.vacantes = [{ id: "v1", pideVideo: true }];
+    const r = (await enviar({})) as Response;
+    expect(r.headers.get("Location")).toBe("/candidato/vacantes/v1/postularme");
+    base.hayVideo = false;
+    base.postular.mockResolvedValue({ tipo: "pide_video" });
+    expect(((await enviar({})) as { data: unknown }).data).toEqual({
+      rechazo: "pide_video",
+      espera: null,
+    });
+  });
+
+  it("con el video arriba se envía, y el navegador no dice cuál es (D-129)", async () => {
+    base.vacantes = [{ id: "v1", pideVideo: true }];
+    await enviar({ revision: "1", video: "a".repeat(32) });
+    expect(base.postular).toHaveBeenCalledExactlyOnceWith({}, base.vacantes[0], []);
+  });
+
+  it("si la base no encuentra el video, lo explica sin salir de la revisión", async () => {
+    base.vacantes = [{ id: "v1", pideVideo: true }];
+    base.postular.mockResolvedValue({ tipo: "falta_video" });
+    const r = (await enviar({ revision: "1" })) as { data: unknown; init: ResponseInit };
+    expect(r.init.status).toBe(409);
+    expect(r.data).toEqual({ rechazo: "falta_video", espera: null });
   });
 
   it("una vacante que ya no se ve no se manda a la base", async () => {

@@ -30,6 +30,15 @@ describe("postularme: rechazos de la base", () => {
     await expect(repo.postularme("v1", [])).rejects.toThrow();
   });
 
+  it("falta_video es un rechazo esperado, y saber si hay video no enseña cuál (D-129)", async () => {
+    const falta = repoQueResponde({ data: null, error: { hint: "falta_video" } });
+    expect(await falta.postularme("v1", [])).toEqual({ ok: false, motivo: "falta_video" });
+    expect(await repoQueResponde({ data: "a".repeat(32), error: null }).tieneVideo("p1")).toBe(
+      true,
+    );
+    expect(await repoQueResponde({ data: null, error: null }).tieneVideo("p1")).toBe(false);
+  });
+
   it("las demás pistas van solas y una desconocida se lanza", async () => {
     const callar = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(

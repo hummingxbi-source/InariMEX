@@ -86,6 +86,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
         vacanteAbierta: p.vacanteAbierta,
         enPausa,
         sePuedeRetirar: sePuedeRetirar(p.estado),
+        tieneVideo: p.tieneVideo,
         historial: p.historial.map((e) => ({
           estado: e.estado,
           nota: e.nota,
@@ -231,6 +232,15 @@ export default function Postulacion({ loaderData, actionData }: Route.ComponentP
         <h2 className="text-lg font-semibold text-navy">Tu proceso</h2>
         <LineaDeTiempo pasos={p.historial} />
       </Tarjeta>
+
+      {p.tieneVideo && (
+        <Link
+          to={`/video/${p.id}`}
+          className="inline-flex min-h-11 items-center self-start font-semibold text-sky-600 hover:underline"
+        >
+          Ver mi video
+        </Link>
+      )}
 
       {p.enPausa && (
         <p className="text-ink-soft">
