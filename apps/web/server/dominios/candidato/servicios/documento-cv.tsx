@@ -1,10 +1,19 @@
-import { type DatosPlantilla, type DisenoCv, PlantillaCv } from "@inarimex/cv-plantillas";
+import {
+  ALTO_A4,
+  ANCHO_A4,
+  type DatosPlantilla,
+  type DisenoCv,
+  PlantillaCv,
+} from "@inarimex/cv-plantillas";
 import estilos from "@inarimex/cv-plantillas/plantillas.css?raw";
 import { renderToStaticMarkup } from "react-dom/server";
 
-/** Hoja A4 sin márgenes (la plantilla trae los suyos), con sus colores y sin partir un renglón. */
+/**
+ * Hoja A4 sin márgenes (la plantilla trae los suyos), con sus colores y sin partir un renglón. Va en
+ * píxeles, como la plantilla: en milímetros la hoja mide medio píxel menos y sale otra en blanco.
+ */
 const ESTILOS_DE_HOJA = `
-@page { size: 210mm 297mm; margin: 0; }
+@page { size: ${ANCHO_A4}px ${ALTO_A4}px; margin: 0; }
 html, body { margin: 0; padding: 0; background: #fff; }
 .cv-marco, .cv-hoja { overflow: visible; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .cv-renglon, .cv-cert, .cv-seccion > h2 { break-inside: avoid; }

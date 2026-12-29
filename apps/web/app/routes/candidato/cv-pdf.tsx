@@ -1,10 +1,6 @@
 import { Aviso, Boton, Tarjeta } from "@inarimex/ui";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
-import {
-  aDatosPlantilla,
-  calcularProgreso,
-  rutaDeCompra,
-} from "../../../server/dominios/candidato";
+import { calcularProgreso, rutaDeCompra } from "../../../server/dominios/candidato";
 import { crearLimite, verificarOrigen } from "../../../server/nucleo";
 import { nombreDeCompra, precio } from "../../features/cv/descarga-textos";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";

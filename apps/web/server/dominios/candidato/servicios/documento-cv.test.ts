@@ -14,7 +14,7 @@ describe("el CV como documento (RF-13)", () => {
   it.each(["clasico", "moderno", "compacto"] as const)("%s: completo y sin pedir nada", (d) => {
     const html = documentoDelCv(datos, d);
     expect(html).toMatch(/^<!doctype html><html lang="es-MX">/);
-    expect(html).toContain("@page");
+    expect(html).toContain("@page { size: 794px 1123px; margin: 0; }");
     expect(html).toContain(".cv-hoja");
     expect(html).toContain(`data-diseno="${d}"`);
     expect(html).not.toContain("data-marca-de-agua");
