@@ -88,6 +88,15 @@ test("las pantallas del candidato son accesibles", async ({ page, cuentas }) => 
       respuesta_esperada: true,
     });
     await completarCv(ana.id);
+    // Una entrevista de hace dos días, para la encuesta.
+    await guardar("entrevistas", {
+      postulacion_id: postulacion,
+      organizacion_id: empresa,
+      numero: 1,
+      modalidad: "llamada",
+      inicia_en: new Date(Date.now() - 48 * 3_600_000).toISOString(),
+      estado: "confirmada",
+    });
     await entrar(page, deAna, "/cuenta");
     await expect(page).toHaveURL("/cuenta");
     // Una compra de su CV, para las pantallas de pago y de comprobante.
@@ -110,6 +119,7 @@ test("las pantallas del candidato son accesibles", async ({ page, cuentas }) => 
       "/candidato/vacantes/:id/postularme": `/candidato/vacantes/${conPreguntas}/postularme`,
       "/candidato/postulaciones": "/candidato/postulaciones",
       "/candidato/postulaciones/:id": `/candidato/postulaciones/${postulacion}`,
+      "/candidato/postulaciones/:id/encuesta": `/candidato/postulaciones/${postulacion}/encuesta`,
       "/candidato/cv/datos": "/candidato/cv/datos",
       "/candidato/cv/experiencia": "/candidato/cv/experiencia",
       "/candidato/cv/formacion": "/candidato/cv/formacion",

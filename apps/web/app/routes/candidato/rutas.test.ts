@@ -20,6 +20,7 @@ import { action as accionRechazar } from "./invitacion-rechazar";
 import { loader as contarSinLeer } from "./mensajes-sin-leer";
 import { loader as cargarMiCv } from "./mi-cv";
 import { action as accionRetirar, loader as cargarPostulacion } from "./postulacion";
+import { action as accionEncuesta, loader as cargarEncuesta } from "./postulacion-encuesta";
 import { loader as cargarPostulaciones } from "./postulaciones";
 import { action as accionPostular, loader as cargarVacante } from "./vacante";
 import { loader as cargarEmpresa } from "./vacante-empresa";
@@ -259,6 +260,7 @@ describe("recorrido del candidato", () => {
     ["/candidato/vacantes/abc/postularme", cargarRevision],
     ["/candidato/postulaciones", cargarPostulaciones],
     ["/candidato/postulaciones/abc", cargarPostulacion],
+    ["/candidato/postulaciones/abc/encuesta", cargarEncuesta],
     ["/candidato/vacantes/guardadas", cargarGuardadas],
   ] as const)("%s sin sesión manda a /entrar", async (ruta, cargar) => {
     const r = (await correr(() => cargar(argumentos(ruta, {})))) as Response;
@@ -275,6 +277,7 @@ describe("recorrido del candidato", () => {
     ["/candidato/vacantes/abc/postularme", cargarRevision],
     ["/candidato/postulaciones", cargarPostulaciones],
     ["/candidato/postulaciones/abc", cargarPostulacion],
+    ["/candidato/postulaciones/abc/encuesta", cargarEncuesta],
   ] as const)("%s con rol de empresa manda a /empresa", async (ruta, cargar) => {
     const cookie = await cookieDe("empresa");
     const r = (await correr(() => cargar(argumentos(ruta, { cookie })))) as Response;
@@ -304,6 +307,7 @@ describe("postularme y retirar (RF-33, RF-36)", () => {
     ["/candidato/vacantes/abc", accionPostular],
     ["/candidato/vacantes/abc/postularme", accionEnviarRevision],
     ["/candidato/postulaciones/abc", accionRetirar],
+    ["/candidato/postulaciones/abc/encuesta", accionEncuesta],
   ] as const)("%s rechaza desde otro origen (CSRF)", async (ruta, accion) => {
     const cookie = await cookieDe("candidato");
     const r = (await correr(() =>
@@ -318,6 +322,7 @@ describe("postularme y retirar (RF-33, RF-36)", () => {
     ["/candidato/vacantes/abc", accionPostular],
     ["/candidato/vacantes/abc/postularme", accionEnviarRevision],
     ["/candidato/postulaciones/abc", accionRetirar],
+    ["/candidato/postulaciones/abc/encuesta", accionEncuesta],
   ] as const)("%s con rol de empresa manda a /empresa", async (ruta, accion) => {
     const cookie = await cookieDe("empresa");
     const r = (await correr(() =>
@@ -652,5 +657,42 @@ describe("la clave del borrador en el dispositivo (D-192)", () => {
     expect(ID_ANA.replaceAll("-", "")).not.toContain(ana);
     expect(await de(ID_ANA)).toBe(ana);
     expect(await de("otra")).not.toBe(ana);
+  });
+});
+
+describe("la encuesta después de la entrevista (RF-101, D-193)", () => {
+  const ruta = (id: string) => `/candidato/postulaciones/${id}/encuesta`;
+  const ID = "e5000000-0000-4000-8000-000000000031";
+  const args = async (id: string, datos?: Record<string, string>, origen?: string) => ({
+    ...argumentos(ruta(id), {
+      cookie: await cookieDe("candidato"),
+      ...(datos ? { cuerpo: formulario(datos) } : {}),
+      ...(origen ? { origen } : {}),
+    }),
+    params: { id },
+  });
+
+  it("con un id que no existe regresa a la postulación, que ya explica qué pasó", async () => {
+    const r = (await correr(async () => cargarEncuesta(await args("abc")))) as Response;
+    expect(r.headers.get("Location")).toBe("/candidato/postulaciones/abc");
+  });
+
+  it("rechaza otro origen y dice qué falta contestar, sin llegar a la base", async () => {
+    const mandar = async (datos: Record<string, string>, origen?: string) =>
+      (await accionEncuesta(await args(ID, datos, origen))) as {
+        data: { campos?: Record<string, string> };
+        init: ResponseInit;
+      };
+    expect((await mandar({ seHizo: "no_fui" }, "https://malo.test")).init.status).toBe(403);
+    const vacia = await mandar({});
+    expect(vacia.init.status).toBe(400);
+    expect(Object.keys(vacia.data.campos ?? {})).toEqual(["seHizo"]);
+    const aMedias = await mandar({ seHizo: "si", comoSeAcordo: "si", conRespeto: "si" });
+    expect(Object.keys(aMedias.data.campos ?? {})).toEqual([
+      "comoSeAnuncio",
+      "pidieronDinero",
+      "seSintioSeguro",
+    ]);
+    expect((await mandar({ cual: "respuesta" })).init.status).toBe(400);
   });
 });

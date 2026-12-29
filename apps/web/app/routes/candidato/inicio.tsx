@@ -7,6 +7,7 @@ import {
 } from "../../../server/dominios/candidato";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PASOS } from "../../features/cv/textos";
+import { AvisoEncuesta } from "../../features/postulaciones/Encuesta";
 import { cuandoEs } from "../../features/postulaciones/entrevista-textos";
 import { AvisoInvitacion, aResumenInvitacion } from "../../features/postulaciones/Invitaciones";
 import { CabeceraInicio } from "../../features/recorrido/CabeceraInicio";
@@ -29,6 +30,7 @@ import {
   busquedaDelCandidato,
   cvDelCandidato,
   encabezadosPrivados,
+  encuestaDelCandidato,
   entrarComoCandidato,
   entrevistasDelCandidato,
   guardadasDelCandidato,
@@ -42,7 +44,8 @@ import {
 // - Primera vez (CV en 0%): carrusel de bienvenida con el zorro; al final, "Empezar mi CV".
 // - CV a medias: lo que le falta, con un solo botón para seguir, y abajo vacantes de su sector.
 // - Si llevaba mucho sin entrar, arriba le pregunta si sigue buscando (D-048).
-// - CV listo: buscar, la entrevista por confirmar (RF-43), el mensaje sin leer o la invitación si hay (RF-116), la vacante que más le queda y unas cuantas
+// - CV listo: buscar, la entrevista por confirmar (RF-43), el mensaje sin leer, la encuesta después de la
+//   entrevista (RF-101) o la invitación si hay (RF-116), la vacante que más le queda y unas cuantas
 //   más hacia abajo, de 40 % o más (D-131). La lista completa está en la pestaña Vacantes.
 
 export function meta(_: Route.MetaArgs) {
@@ -57,7 +60,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const cv = await cvDelCandidato(request, env, acceso);
   const progreso = calcularProgreso(cv);
   const busqueda = busquedaDelCandidato(env, acceso);
-  const [conteo, recomendadas, guardadas, postulaciones, invitaciones, pregunta] =
+  const [conteo, recomendadas, guardadas, postulaciones, invitaciones, pregunta, encuestas] =
     await Promise.all([
       busqueda.resumen(),
       busqueda.paraInicio(cv),
@@ -65,6 +68,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       progreso.completo ? mensajesDelCandidato(env, acceso).conMensajes() : [],
       invitacionesDelCandidato(env, acceso).vigentes(),
       privacidadDelCandidato(env, acceso).pregunta(),
+      encuestaDelCandidato(env, acceso).pendientes(),
     ]);
   const [principal, ...siguientes] = recomendadas.vacantes;
   const enProceso = postulaciones.filter((p) => pasoDelProceso(p.estado) < 3);
@@ -122,6 +126,13 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       invitacion: invitaciones[0] ? aResumenInvitacion(invitaciones[0]) : null,
       invitaciones: invitaciones.length,
       pregunta,
+      encuesta: encuestas[0]
+        ? {
+            postulacionId: encuestas[0].postulacionId,
+            empresa: encuestas[0].empresaNombre,
+            cual: encuestas[0].cual,
+          }
+        : null,
       entrevista:
         porConfirmar && conEntrevista
           ? { ...empresaDe(conEntrevista), iniciaEn: porConfirmar.iniciaEn }
@@ -162,7 +173,7 @@ const OTRAS = "/candidato/vacantes?otras=1";
 export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
   const { nombre, tieneFoto, progreso, principal, siguientes, total } = loaderData;
   const { sinRecomendadas, hayOtras, atajos, guardadas, entrevista, mensaje } = loaderData;
-  const { invitacion, invitaciones, pregunta } = loaderData;
+  const { invitacion, invitaciones, pregunta, encuesta } = loaderData;
   const primerNombre = nombre?.split(" ")[0] ?? null;
   const saludo = primerNombre ? `Hola, ${primerNombre}.` : "Hola.";
   const siguiente = PASOS.find((p) => p.clave === progreso.siguiente) ?? PASOS[0];
@@ -265,6 +276,7 @@ export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
           {mensaje.nota}
         </AvisoDeEmpresa>
       )}
+      {encuesta && <AvisoEncuesta {...encuesta} />}
       {invitacion && <AvisoInvitacion i={invitacion} cuantas={invitaciones} />}
 
       {principal ? (

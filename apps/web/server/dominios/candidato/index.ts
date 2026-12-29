@@ -3,6 +3,7 @@ import type { Sesion } from "../../nucleo";
 import { crearRepositorioComprasCv } from "./repositorios/compras-cv";
 import { crearRepositorioCv } from "./repositorios/cv";
 import { crearRepositorioEmpresaDeVacante } from "./repositorios/empresa-de-vacante";
+import { crearRepositorioEncuesta } from "./repositorios/encuesta";
 import { crearRepositorioEntrevistasDelCandidato } from "./repositorios/entrevistas";
 import { crearRepositorioFoto } from "./repositorios/foto";
 import { crearRepositorioGuardadas } from "./repositorios/guardadas";
@@ -28,6 +29,7 @@ import { crearServicioPrivacidad } from "./servicios/privacidad";
 
 export { reglasCandidato } from "./permisos";
 export { busquedaDelToken } from "./repositorios/cv";
+export type { EncuestaPendiente } from "./repositorios/encuesta";
 export type { EmpresaParaOcultar, PreguntaDeBusqueda } from "./repositorios/privacidad";
 export { atajosDeBusqueda, type ListaDeVacantes, leerCursor } from "./servicios/busqueda";
 export {
@@ -113,6 +115,11 @@ export function servicioDeEntrevistasDelCandidato(sesion: Sesion, env: object) {
   return crearServicioEntrevistasDelCandidato({
     repo: crearRepositorioEntrevistasDelCandidato(sesion, env),
   });
+}
+
+/** La encuesta después de la entrevista con su token; la base decide cuándo toca (RF-101, D-193). */
+export function encuestaDe(sesion: Sesion, env: object) {
+  return crearRepositorioEncuesta(sesion, env);
 }
 
 /** Mensajes del candidato con las empresas, con su token (RF-115, D-183). */
