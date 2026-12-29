@@ -79,7 +79,7 @@ export default function EmpresaDeVacante({ loaderData }: Route.ComponentProps) {
         </ZorroDice>
         <Link
           to="/candidato/vacantes"
-          className="self-start font-semibold text-sky-600 hover:underline"
+          className="inline-flex min-h-11 items-center self-start font-semibold text-sky-600 hover:underline"
         >
           Ver vacantes para ti
         </Link>
@@ -88,7 +88,10 @@ export default function EmpresaDeVacante({ loaderData }: Route.ComponentProps) {
   }
   return (
     <MarcoCandidato pestana="vacantes" amplio>
-      <Link to={`/candidato/vacantes/${id}`} className="self-start text-sky-600 hover:underline">
+      <Link
+        to={`/candidato/vacantes/${id}`}
+        className="inline-flex min-h-11 items-center self-start text-sky-600 hover:underline"
+      >
         ← La vacante
       </Link>
 

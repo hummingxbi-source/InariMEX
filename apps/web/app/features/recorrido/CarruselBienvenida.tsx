@@ -54,6 +54,7 @@ export function CarruselBienvenida({ primerNombre }: { primerNombre: string | un
       aria-label="Bienvenida"
       className="flex flex-col gap-5"
     >
+      <h1 className="sr-only">Te damos la bienvenida a InariMex</h1>
       <div
         className="flex min-h-[max(26rem,calc(100dvh_-_16.5rem))] touch-pan-y flex-col items-center justify-between gap-6 rounded-tarjeta bg-navy-900 px-6 pt-8 pb-6 text-center select-none"
         onPointerDown={(e) => {
@@ -139,7 +140,7 @@ export function CarruselBienvenida({ primerNombre }: { primerNombre: string | un
       ) : (
         <Link
           to="/candidato/cv/datos"
-          className="self-center py-2 text-sky-600 underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center self-center text-sky-600 underline-offset-4 hover:underline"
         >
           Saltar y empezar mi CV
         </Link>

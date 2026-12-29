@@ -156,7 +156,7 @@ export default function Postulacion({ loaderData, actionData }: Route.ComponentP
         <ZorroDice>No encontré esa postulación. Aquí están todas las tuyas.</ZorroDice>
         <Link
           to="/candidato/postulaciones"
-          className="self-start font-semibold text-sky-600 hover:underline"
+          className="inline-flex min-h-11 items-center self-start font-semibold text-sky-600 hover:underline"
         >
           Ver mis postulaciones
         </Link>
@@ -165,7 +165,10 @@ export default function Postulacion({ loaderData, actionData }: Route.ComponentP
   }
   return (
     <MarcoCandidato pestana="postulaciones">
-      <Link to="/candidato/postulaciones" className="self-start text-sky-600 hover:underline">
+      <Link
+        to="/candidato/postulaciones"
+        className="inline-flex min-h-11 items-center self-start text-sky-600 hover:underline"
+      >
         ← Mis postulaciones
       </Link>
 
@@ -239,7 +242,7 @@ export default function Postulacion({ loaderData, actionData }: Route.ComponentP
       {p.vacanteAbierta && (
         <Link
           to={`/candidato/vacantes/${p.vacanteId}`}
-          className="self-start font-semibold text-sky-600 hover:underline"
+          className="inline-flex min-h-11 items-center self-start font-semibold text-sky-600 hover:underline"
         >
           Ver la vacante
         </Link>

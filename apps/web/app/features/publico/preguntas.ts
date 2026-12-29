@@ -31,7 +31,7 @@ export const PARA_CANDIDATOS: Pregunta[] = [
     id: "quien-ve-mis-datos",
     pregunta: "¿Quién puede ver mi celular y mi correo?",
     respuesta:
-      'Solo las empresas a las que te postulas. Las demás pueden encontrar tu perfil e invitarte, pero sin ver tus datos de contacto. Si no quieres que te encuentren, quita la opción "Que las empresas me encuentren" en el último paso de tu CV.',
+      'Solo la empresa con la que confirmas una entrevista. Antes de eso, ninguna: ni a la que te postulas ni las que te encuentran y te invitan. Si no quieres que te encuentren, quita la opción "Que las empresas me encuentren" en el último paso de tu CV.',
   },
   {
     id: "retirar",

@@ -80,7 +80,10 @@ export default function Postularme({ loaderData, actionData }: Route.ComponentPr
   const muySeguido = actionData && "rechazo" in actionData && actionData.rechazo === "muy_seguido";
   return (
     <MarcoCandidato>
-      <Link to={`/candidato/vacantes/${id}`} className="self-start text-sky-600 hover:underline">
+      <Link
+        to={`/candidato/vacantes/${id}`}
+        className="inline-flex min-h-11 items-center self-start text-sky-600 hover:underline"
+      >
         ← Regresar a la vacante
       </Link>
       <header className="flex flex-col gap-1">

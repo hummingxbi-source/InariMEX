@@ -40,7 +40,8 @@ export function CabeceraInicio({
             <Campana fondo="oscuro" />
             <Link
               to="/candidato/cv"
-              aria-label="Mi CV"
+              // La letra que se ve va en el nombre: así también se puede pedir con la voz (WCAG 2.5.3).
+              aria-label={nombre ? `Mi CV, ${nombre}` : "Yo, mi CV"}
               className="-mr-0.5 flex size-11 items-center justify-center rounded-full border-2 border-sky-500 bg-navy-700 font-semibold text-paper-2"
             >
               {tieneFoto ? (

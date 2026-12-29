@@ -210,7 +210,7 @@ export default function CvDatos({ loaderData, actionData }: Route.ComponentProps
               placeholder="Ej. 55 1234 5678"
               value={celular}
               onChange={(e) => setCelular(e.currentTarget.value)}
-              ayuda="A 10 dígitos. Solo lo ven las empresas a las que te postules."
+              ayuda="A 10 dígitos. Solo lo ve la empresa con la que confirmas una entrevista."
               error={campos.celular}
             />
             <p className="text-sm text-ink-muted">

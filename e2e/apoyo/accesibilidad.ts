@@ -13,10 +13,6 @@ const TURNSTILE = 'iframe[src*="challenges.cloudflare.com"]';
  */
 export const PENDIENTES = [
   // Parte A
-  /difícil de tocar: a "(Ir a mi inicio|← |Ver la vacante)/,
-  /^\/candidato\S* difícil de tocar: a "Inicio"/,
-  /^\/candidato\/vacantes\/:id difícil de tocar: a "E2E Clínica/,
-  /^\/candidato label-content-name-mismatch/,
   /^\/candidato\/cv(\/diseno|\/listo)? color-contrast/,
   // Parte B
   /^\/empresa\S* difícil de tocar: \S+ ".+" mide 216×40/,

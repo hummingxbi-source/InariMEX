@@ -264,7 +264,7 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
         </ZorroDice>
         <Link
           to={postulacion ? `/candidato/postulaciones/${postulacion.id}` : "/candidato/vacantes"}
-          className="self-start font-semibold text-sky-600 hover:underline"
+          className="inline-flex min-h-11 items-center self-start font-semibold text-sky-600 hover:underline"
         >
           {postulacion ? "Ver mi postulación" : "Ver vacantes para ti"}
         </Link>
@@ -301,7 +301,7 @@ export default function Vacante({ loaderData, actionData }: Route.ComponentProps
           <p className="flex min-w-0 flex-col leading-snug">
             <Link
               to={`/candidato/vacantes/${loaderData.id}/empresa`}
-              className="font-medium break-words underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center self-start font-medium break-words underline-offset-4 hover:underline"
             >
               {v.empresaNombre}
             </Link>

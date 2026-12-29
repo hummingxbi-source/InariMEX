@@ -11,6 +11,7 @@ import { cuandoEs } from "../../features/postulaciones/entrevista-textos";
 import { AvisoInvitacion, aResumenInvitacion } from "../../features/postulaciones/Invitaciones";
 import { CabeceraInicio } from "../../features/recorrido/CabeceraInicio";
 import { CarruselBienvenida } from "../../features/recorrido/CarruselBienvenida";
+import { EnlacesDeCuenta } from "../../features/recorrido/EnlacesDeCuenta";
 import { InvitacionInstalar } from "../../features/recorrido/InvitacionInstalar";
 import { SIN_VACANTES_PARA_TI } from "../../features/recorrido/textos";
 import { ZorroDice } from "../../features/recorrido/Zorro";
@@ -164,6 +165,7 @@ export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
     return (
       <MarcoCandidato pestana="inicio">
         <CarruselBienvenida primerNombre={primerNombre ?? undefined} />
+        <EnlacesDeCuenta />
       </MarcoCandidato>
     );
   }
@@ -216,6 +218,7 @@ export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
           </section>
         )}
         <InvitacionInstalar modo="siempre" />
+        <EnlacesDeCuenta />
       </MarcoCandidato>
     );
   }
@@ -312,6 +315,7 @@ export default function InicioCandidato({ loaderData }: Route.ComponentProps) {
 
       {/* RF-91: siempre disponible aquí mientras no esté instalada, aunque antes dijera "Ahora no". */}
       <InvitacionInstalar modo="siempre" />
+      <EnlacesDeCuenta />
     </MarcoCandidato>
   );
 }
