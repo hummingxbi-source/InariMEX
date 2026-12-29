@@ -1,4 +1,3 @@
-import { esquemaFiltrosVacantes } from "@inarimex/esquemas";
 import { clasesBoton } from "@inarimex/ui";
 import { data, Link } from "react-router";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
@@ -7,7 +6,7 @@ import { urlDeLogo } from "../../features/vacantes/Marca";
 import { TarjetaParaTi } from "../../features/vacantes/ParaTi";
 import type { Route } from "./+types/guardadas";
 import {
-  buscarVacantesDelCandidato,
+  busquedaDelCandidato,
   encabezadosPrivados,
   entrarComoCandidato,
   guardadasDelCandidato,
@@ -26,9 +25,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const acceso = await entrarComoCandidato(request, env);
   const ids = await guardadasDelCandidato(env, acceso).ids();
-  const todos = esquemaFiltrosVacantes.parse({ sector: "todos" });
-  const { vacantes } = await buscarVacantesDelCandidato(request, env, acceso, todos);
-  const porId = new Map(vacantes.map((v) => [v.id, v]));
+  const porId = await busquedaDelCandidato(env, acceso).porId(ids);
   const abiertas = ids.flatMap((id) => {
     const v = porId.get(id);
     return v
@@ -42,8 +39,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
             sueldoMax: v.sueldoMax,
             turno: v.turno,
             logoUrl: urlDeLogo(v.id, v.empresaTieneLogo),
-            porcentaje: v.coincidencia?.porcentaje ?? null,
-            otroSector: v.coincidencia === null,
+            porcentaje: v.porcentaje,
+            otroSector: v.porcentaje === null,
           },
         ]
       : [];

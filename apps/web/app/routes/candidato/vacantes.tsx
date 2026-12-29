@@ -7,8 +7,13 @@ import {
   TURNOS,
 } from "@inarimex/esquemas";
 import { Campo, clasesBoton } from "@inarimex/ui";
-import { data, Form, Link, useNavigation, useSubmit } from "react-router";
-import { calcularProgreso, type ListaDeVacantes } from "../../../server/dominios/candidato";
+import { data, Form, Link, useLocation, useNavigation, useSubmit } from "react-router";
+import {
+  calcularProgreso,
+  type ListaDeVacantes,
+  leerCursor,
+} from "../../../server/dominios/candidato";
+import { ListaConMas } from "../../features/busqueda/ListaConMas";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { Seleccion } from "../../features/cv/Seleccion";
 import { conComasDeMiles, ejemplosDe, NOMBRE_SECTOR, NOMBRE_TURNO } from "../../features/cv/textos";
@@ -16,20 +21,20 @@ import { EsperaColita } from "../../features/recorrido/Esperas";
 import { SIN_VACANTES_PARA_TI } from "../../features/recorrido/textos";
 import { ZorroDice } from "../../features/recorrido/Zorro";
 import { urlDeLogo } from "../../features/vacantes/Marca";
-import { TarjetaParaTi } from "../../features/vacantes/ParaTi";
 import { NOMBRE_CONTRATO } from "../../features/vacantes/textos";
 import type { Route } from "./+types/vacantes";
 import {
+  busquedaDelCandidato,
+  cvDelCandidato,
   encabezadosPrivados,
   entrarComoCandidato,
   guardadasDelCandidato,
-  listaDelCandidato,
 } from "./acceso.server";
 
 // RF-30 · Vacantes para ti (de 40 % o más; el resto en "Ver otras vacantes", D-131), y RF-31 ·
 // Buscar y filtrar. Los filtros viven en la URL (formulario GET) para poder compartir la búsqueda.
-// PENDIENTE: filtro por distancia (espera el catálogo de municipios con coordenadas de C) y
-// desplazamiento infinito; hoy hay pocas vacantes.
+// Llegan de 20 en 20 y la base busca en todas (D-181).
+// PENDIENTE: filtro por distancia (espera el catálogo de municipios con coordenadas de C).
 
 export function meta() {
   return [{ title: "Vacantes para ti · InariMex" }];
@@ -40,19 +45,25 @@ export const headers = encabezadosPrivados;
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const acceso = await entrarComoCandidato(request, env);
-  const filtros = esquemaFiltrosVacantes.parse(
-    Object.fromEntries(new URL(request.url).searchParams),
-  );
-  const { cv, lista, municipios } = await listaDelCandidato(request, env, acceso, filtros);
-  const guardadas = await guardadasDelCandidato(env, acceso).ids();
+  const enLaUrl = new URL(request.url).searchParams;
+  const filtros = esquemaFiltrosVacantes.parse(Object.fromEntries(enLaUrl));
+  const despues = leerCursor(enLaUrl.get("despues"));
+  const [cv, guardadas] = await Promise.all([
+    cvDelCandidato(request, env, acceso),
+    guardadasDelCandidato(env, acceso).ids(),
+  ]);
+  const lista = await busquedaDelCandidato(env, acceso).lista(cv, filtros, despues);
   return data(
     {
       guardadas,
       filtros,
       modo: lista.modo,
       hayOtras: lista.hayOtras,
+      total: lista.total,
+      pagina: despues && enLaUrl.get("despues"),
+      siguiente: lista.siguiente,
       tuSector: cv.sector,
-      municipios,
+      municipios: lista.municipios,
       completo: calcularProgreso(cv).completo,
       vacantes: lista.vacantes.map((v) => ({
         id: v.id,
@@ -63,8 +74,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         sueldoMax: v.sueldoMax,
         turno: v.turno,
         logoUrl: urlDeLogo(v.id, v.empresaTieneLogo),
-        porcentaje: v.coincidencia?.porcentaje ?? null,
-        otroSector: v.coincidencia === null,
+        porcentaje: v.porcentaje,
+        otroSector: v.porcentaje === null,
       })),
     },
     { headers: acceso.encabezados },
@@ -197,14 +208,14 @@ function Buscador({
   );
 }
 
-const TITULO: Record<ListaDeVacantes<unknown>["modo"], string> = {
+const TITULO: Record<ListaDeVacantes["modo"], string> = {
   busqueda: "Buscar vacantes",
   sector: "Vacantes para ti",
   para_ti: "Vacantes para ti",
   otras: "Otras vacantes",
 };
 
-const VACIA: Record<ListaDeVacantes<unknown>["modo"], string> = {
+const VACIA: Record<ListaDeVacantes["modo"], string> = {
   busqueda:
     "No encontré vacantes con esos filtros. Prueba quitando alguno o buscando en todos los sectores.",
   sector:
@@ -217,6 +228,8 @@ const VACIA: Record<ListaDeVacantes<unknown>["modo"], string> = {
 export default function Vacantes({ loaderData }: Route.ComponentProps) {
   const { filtros, modo, hayOtras, tuSector, municipios, completo, vacantes, guardadas } =
     loaderData;
+  const { total, pagina, siguiente } = loaderData;
+  const { search } = useLocation();
   const buscando = modo === "busqueda";
   // Ninguna llega a 40 %: "Ver otras vacantes" es lo que sigue.
   const soloOtras = modo === "para_ti" && vacantes.length === 0 && hayOtras;
@@ -270,7 +283,7 @@ export default function Vacantes({ loaderData }: Route.ComponentProps) {
             {buscando && (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="font-semibold text-navy" aria-live="polite">
-                  {vacantes.length === 1 ? "1 vacante" : `${vacantes.length} vacantes`}
+                  {total === 1 ? "1 vacante" : `${total} vacantes`}
                 </p>
                 <Link
                   to="/candidato/vacantes"
@@ -290,13 +303,11 @@ export default function Vacantes({ loaderData }: Route.ComponentProps) {
                     Termina tu CV y te muestro mejor qué tanto te queda cada vacante.
                   </ZorroDice>
                 )}
-                <ul className="grid gap-3 xl:grid-cols-2">
-                  {vacantes.map((v) => (
-                    <li key={v.id}>
-                      <TarjetaParaTi v={v} guardada={guardada.has(v.id)} />
-                    </li>
-                  ))}
-                </ul>
+                <ListaConMas
+                  key={search}
+                  primera={{ pagina, vacantes, siguiente }}
+                  guardadas={guardada}
+                />
               </>
             )}
 

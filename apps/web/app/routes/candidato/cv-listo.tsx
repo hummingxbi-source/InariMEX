@@ -6,7 +6,12 @@ import { VistaPreviaCv } from "../../features/cv/VistaPreviaCv";
 import { InvitacionInstalar } from "../../features/recorrido/InvitacionInstalar";
 import { Zorro } from "../../features/recorrido/Zorro";
 import type { Route } from "./+types/cv-listo";
-import { encabezadosPrivados, entrarComoCandidato, vacantesParaTi } from "./acceso.server";
+import {
+  busquedaDelCandidato,
+  cvDelCandidato,
+  encabezadosPrivados,
+  entrarComoCandidato,
+} from "./acceso.server";
 
 // "¡Tu CV está listo!" (RF-10 + RF-91): se llega al guardar el paso 5 con el CV completo.
 // Es EL momento de festejo del recorrido (regla del pico y el final): el zorro brinca y mueve la
@@ -23,17 +28,18 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const acceso = await entrarComoCandidato(request, env);
   const { encabezados } = acceso;
-  const { cv, vacantes } = await vacantesParaTi(request, env, acceso);
+  const cv = await cvDelCandidato(request, env, acceso);
   const progreso = calcularProgreso(cv);
   // Si todavía falta algo, no hay nada que festejar: al paso que falta.
   if (!progreso.completo)
     throw redirect(`/candidato/cv/${progreso.siguiente}`, { headers: encabezados });
+  const resumen = await busquedaDelCandidato(env, acceso).resumen();
   return data(
     {
       primerNombre: cv.nombre?.split(" ")[0] ?? null,
       /** Vacantes reales de su sector y cuántas le quedan muy bien (85 % o más, como el inicio). */
-      vacantes: vacantes.length,
-      muyBien: vacantes.filter((v) => (v.coincidencia.porcentaje ?? 0) >= 85).length,
+      vacantes: resumen.deTuSector,
+      muyBien: resumen.muyBien,
       diseno: cv.diseno,
       plantilla: aDatosPlantilla(cv, cv.tieneFoto ? `/candidato/cv/foto?v=${Date.now()}` : null),
     },

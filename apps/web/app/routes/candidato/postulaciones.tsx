@@ -9,11 +9,12 @@ import { ZorroDice } from "../../features/recorrido/Zorro";
 import { urlDeLogo } from "../../features/vacantes/Marca";
 import type { Route } from "./+types/postulaciones";
 import {
+  busquedaDelCandidato,
+  cvDelCandidato,
   encabezadosPrivados,
   entrarComoCandidato,
   invitacionesDelCandidato,
   postulacionesDelCandidato,
-  vacantesParaTi,
 } from "./acceso.server";
 
 // RF-36 · Mis postulaciones: arriba, las invitaciones sin contestar (RF-116); luego las que siguen en proceso arriba (primero las que tienen un mensaje
@@ -28,13 +29,15 @@ export const headers = encabezadosPrivados;
 export async function loader({ request, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const acceso = await entrarComoCandidato(request, env);
-  // Las vacantes abiertas dan el logo de cada empresa; una cerrada sale con sus iniciales.
-  const { cv, vacantes } = await vacantesParaTi(request, env, acceso);
-  const logos = new Map(vacantes.map((v) => [v.id, urlDeLogo(v.id, v.empresaTieneLogo)]));
-  const [todas, invitaciones] = await Promise.all([
+  const [cv, todas, invitaciones] = await Promise.all([
+    cvDelCandidato(request, env, acceso),
     postulacionesDelCandidato(env, acceso).conMensajes(),
     invitacionesDelCandidato(env, acceso).vigentes(),
   ]);
+  // Las vacantes abiertas dan el logo de cada empresa; una cerrada sale con sus iniciales.
+  const abiertas = await busquedaDelCandidato(env, acceso).porId(
+    todas.filter((p) => p.vacanteAbierta).map((p) => p.vacanteId),
+  );
   const resumen = todas.map((p) => ({
     id: p.id,
     estado: p.estado,
@@ -47,7 +50,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     actualizadaEn: p.actualizadaEn,
     paso: pasoDelProceso(p.estado),
     mensaje: p.mensaje,
-    logoUrl: logos.get(p.vacanteId) ?? null,
+    logoUrl: urlDeLogo(p.vacanteId, abiertas.get(p.vacanteId)?.empresaTieneLogo ?? false),
   }));
   return data(
     {

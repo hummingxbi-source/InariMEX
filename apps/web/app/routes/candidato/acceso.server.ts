@@ -1,14 +1,11 @@
-import { esquemaIdVacante, type FiltrosVacantes } from "@inarimex/esquemas";
+import { esquemaIdVacante } from "@inarimex/esquemas";
 import { data, redirect } from "react-router";
 import {
-  buscarVacantes,
   calcularCoincidencia,
   guardadasDe,
-  listarVacantes,
-  municipiosConVacantes,
-  ordenarParaTi,
   pesosDeCoincidencia,
   reglasCandidato,
+  servicioDeBusqueda,
   servicioDeCv,
   servicioDeEmpresaDeVacante,
   servicioDeInvitaciones,
@@ -16,7 +13,7 @@ import {
   vacanteAbiertaPor,
   vacantePorId,
 } from "../../../server/dominios/candidato";
-import { reglasEmpresa, servicioDeVacantesPublicadas } from "../../../server/dominios/empresa";
+import { reglasEmpresa } from "../../../server/dominios/empresa";
 import { destinoTrasEntrar } from "../../../server/dominios/plataforma";
 import {
   autorizar,
@@ -90,45 +87,12 @@ export async function cvDelCandidato(
 }
 
 /**
- * Lo que hace falta para comparar: el CV (A), las vacantes publicadas (B) y los pesos que valen hoy
- * (C, D-108), leídos una sola vez por petición. La lectura de vacantes pasa por la regla de B y por
- * RLS con el token del candidato.
+ * RF-30, RF-31 y RF-34 · Vacantes para ti, buscar y filtrar, después de `autorizar` con la regla de B.
+ * La base las filtra, ordena y cuenta todas, con el token del candidato (D-181).
  */
-async function leerParaComparar(request: Request, env: object, acceso: Acceso) {
-  const cv = await cvDelCandidato(request, env, acceso);
+export function busquedaDelCandidato(env: object, acceso: Acceso) {
   autorizar(acceso.sesion, reglasEmpresa.verVacantesPublicadas);
-  const [publicadas, pesos] = await Promise.all([
-    servicioDeVacantesPublicadas(acceso.sesion, env).listar(100),
-    pesosDeCoincidencia(acceso.sesion, env),
-  ]);
-  return { cv, publicadas, pesos };
-}
-
-/**
- * RF-30 · Todas las vacantes de tu sector ordenadas por coincidencia con el CV, sin el mínimo de
- * D-131. `publicadas` cuenta también las de otros sectores.
- */
-export async function vacantesParaTi(request: Request, env: object, acceso: Acceso) {
-  const { cv, publicadas, pesos } = await leerParaComparar(request, env, acceso);
-  return {
-    cv,
-    vacantes: ordenarParaTi(cv, publicadas, pesos),
-    publicadas: publicadas.length,
-  };
-}
-
-/**
- * RF-31 · Buscar y filtrar, sin mínimo. Los filtros ya vienen validados con
- * `esquemaFiltrosVacantes`.
- */
-export async function buscarVacantesDelCandidato(
-  request: Request,
-  env: object,
-  acceso: Acceso,
-  filtros: FiltrosVacantes,
-) {
-  const { cv, publicadas, pesos } = await leerParaComparar(request, env, acceso);
-  return { cv, vacantes: buscarVacantes(cv, publicadas, filtros, pesos) };
+  return servicioDeBusqueda(acceso.sesion, env);
 }
 
 /**
@@ -149,24 +113,6 @@ export async function vacanteDelCandidato(
     pesosDeCoincidencia(acceso.sesion, env),
   ]);
   return { cv, vacante: v && { ...v, coincidencia: calcularCoincidencia(cv, v, pesos) } };
-}
-
-/**
- * La pestaña Vacantes: "para ti", "otras" o una búsqueda, según los filtros y el CV (D-131).
- * También da los municipios con vacantes para el filtro.
- */
-export async function listaDelCandidato(
-  request: Request,
-  env: object,
-  acceso: Acceso,
-  filtros: FiltrosVacantes,
-) {
-  const { cv, publicadas, pesos } = await leerParaComparar(request, env, acceso);
-  return {
-    cv,
-    lista: listarVacantes(cv, publicadas, filtros, pesos),
-    municipios: municipiosConVacantes(publicadas),
-  };
 }
 
 /**

@@ -9,6 +9,8 @@ import { crearRepositorioPesos } from "./repositorios/pesos";
 import { crearRepositorioPostulaciones } from "./repositorios/postulaciones";
 import { crearRepositorioVacanteAbierta } from "./repositorios/vacante-abierta";
 import { crearRepositorioVacantePorId } from "./repositorios/vacante-por-id";
+import { crearRepositorioVacantesDelCandidato } from "./repositorios/vacantes";
+import { crearServicioBusqueda } from "./servicios/busqueda";
 import { crearServicioCv } from "./servicios/cv";
 import { crearServicioEmpresaDeVacante } from "./servicios/empresa-de-vacante";
 import { crearServicioFoto } from "./servicios/foto";
@@ -17,23 +19,12 @@ import { crearServicioPostulaciones } from "./servicios/postulaciones";
 
 export { reglasCandidato } from "./permisos";
 export { busquedaDelToken } from "./repositorios/cv";
-export {
-  buscarVacantes,
-  hayFiltros,
-  type ListaDeVacantes,
-  listarVacantes,
-  municipiosConVacantes,
-  type Resultado,
-  sectorDeBusqueda,
-  type VacanteBuscable,
-} from "./servicios/busqueda";
+export { atajosDeBusqueda, type ListaDeVacantes, leerCursor } from "./servicios/busqueda";
 export {
   type ClaveRazon,
   type Coincidencia,
   calcularCoincidencia,
-  ordenarParaTi,
   type Razon,
-  separarPorMinimo,
   type VacanteComparable,
 } from "./servicios/coincidencia";
 export {
@@ -46,7 +37,6 @@ export {
 } from "./servicios/cv";
 export type { EmpresaDeVacante, PerfilDeEmpresa } from "./servicios/empresa-de-vacante";
 export { TAMANO_MAXIMO_FOTO } from "./servicios/foto";
-export { atajosDeBusqueda, elegirParaInicio } from "./servicios/inicio";
 export type { Invitacion } from "./servicios/invitaciones";
 export { aDatosPlantilla } from "./servicios/plantilla";
 export {
@@ -104,6 +94,11 @@ export function servicioDeEmpresaDeVacante(sesion: Sesion, env: object) {
 /** Al abrir una vacante: contar la vista y saber si está en pausa, con el token del candidato (D-136). */
 export function vacanteAbiertaPor(sesion: Sesion, env: object) {
   return crearRepositorioVacanteAbierta(sesion, env);
+}
+
+/** Vacantes para ti, buscar y filtrar, con el token del candidato (RF-30, RF-31, D-181). */
+export function servicioDeBusqueda(sesion: Sesion, env: object) {
+  return crearServicioBusqueda({ repo: crearRepositorioVacantesDelCandidato(sesion, env) });
 }
 
 /** Una vacante publicada por su id, con el token del candidato: RLS aplica (D-180). */
