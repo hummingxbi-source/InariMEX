@@ -121,6 +121,34 @@ export type EventoPostulacion = {
   fecha: string;
 };
 
+/** Una entrevista del candidato, tal como la entrega la base (RF-43, D-182). */
+export type DatosDeLaEntrevista = {
+  id: string;
+  modalidad: "presencial" | "llamada" | "videollamada";
+  iniciaEn: string;
+  duracionMin: number;
+  /** "Neza", si la empresa tiene varias. */
+  sucursal: string | null;
+  /** null si no es en persona o si está en pausa. */
+  domicilio: string | null;
+  /** Luis ya revisó ese domicilio (RN-28). */
+  domicilioVerificado: boolean;
+  enlace: string | null;
+  quienRecibe: string | null;
+  indicaciones: string | null;
+  estado:
+    | "propuesta"
+    | "confirmada"
+    | "cambio_pedido"
+    | "cancelada"
+    | "realizada"
+    | "no_se_presento";
+  /** Falso después de dos cambios de hora: la empresa ya no la puede mover. */
+  puedePedirCambio: boolean;
+  /** En pausa por seguridad: no hay que ir. */
+  enPausa: boolean;
+};
+
 /** Una invitación a postularse, sin contestar y sin vencer, tal como la guarda B (RF-116). */
 export type DatosDeLaInvitacion = Pick<
   DatosDeLaEmpresa,

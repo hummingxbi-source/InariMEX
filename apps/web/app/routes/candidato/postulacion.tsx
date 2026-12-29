@@ -1,11 +1,18 @@
-import { clasesBoton, Tarjeta } from "@inarimex/ui";
+import { Aviso, clasesBoton, Tarjeta } from "@inarimex/ui";
 import { useEffect } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { z } from "zod";
-import { sePuedeRetirar } from "../../../server/dominios/candidato";
-import { NoEncontrado, verificarOrigen } from "../../../server/nucleo";
+import { esquemaRespuestaEntrevista, sePuedeRetirar } from "../../../server/dominios/candidato";
+import {
+  datosDeFormulario,
+  EntradaInvalida,
+  NoEncontrado,
+  validar,
+  verificarOrigen,
+} from "../../../server/nucleo";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { NOMBRE_TURNO } from "../../features/cv/textos";
+import { Entrevistas } from "../../features/postulaciones/Entrevistas";
 import {
   ESTADO_PARA_TI,
   EstadoChip,
@@ -21,13 +28,14 @@ import {
   alAbrirVacante,
   encabezadosPrivados,
   entrarComoCandidato,
+  entrevistasDelCandidato,
   errorConEncabezados,
   postulacionesDelCandidato,
   vacanteDelCandidato,
 } from "./acceso.server";
 
 // RF-36 · Una postulación: en qué va, su línea de tiempo y retirarla (RN-17).
-// PENDIENTE: entrevista agendada (confirmar u otro horario) y aviso por correo de cada cambio (C).
+// RF-43 · Sus entrevistas: confirmar, pedir otra hora o cancelar.
 
 const idValido = z.uuid();
 
@@ -50,14 +58,16 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   // Ajena o inexistente: el mismo aviso, con 404 y sin decir cuál de las dos.
   if (!p)
     return data({ nueva: false, postulacion: null }, { status: 404, headers: acceso.encabezados });
-  const abierta = p.vacanteAbierta
-    ? (await vacanteDelCandidato(request, env, acceso, p.vacanteId)).vacante
-    : null;
-  // Con el proceso vivo, se dice si la vacante está en pausa (D-136).
-  const enPausa =
+  const [abierta, enPausa, entrevistas] = await Promise.all([
+    p.vacanteAbierta
+      ? vacanteDelCandidato(request, env, acceso, p.vacanteId).then((r) => r.vacante)
+      : null,
+    // Con el proceso vivo, se dice si la vacante está en pausa (D-136).
     !p.vacanteAbierta &&
-    sePuedeRetirar(p.estado) &&
-    (await alAbrirVacante(env, acceso).enPausa(p.vacanteId));
+      sePuedeRetirar(p.estado) &&
+      alAbrirVacante(env, acceso).enPausa(p.vacanteId),
+    entrevistasDelCandidato(env, acceso).deLaPostulacion(p.id),
+  ]);
   return data(
     {
       nueva: new URL(request.url).searchParams.get("nueva") === "1",
@@ -80,6 +90,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
           porEmpresa: e.porEmpresa,
           fecha: e.fecha,
         })),
+        entrevistas,
       },
     },
     { headers: acceso.encabezados },
@@ -94,9 +105,17 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     const acceso = await entrarComoCandidato(request, env);
     encabezados = acceso.encabezados;
     if (!idValido.safeParse(params.id).success) throw new NoEncontrado();
-    const hecho = await postulacionesDelCandidato(env, acceso).retirar(params.id);
-    if (!hecho) {
-      return data({ yaNoSePuede: true }, { status: 409, headers: encabezados });
+    const formulario = await request.formData();
+    const intent = formulario.get("intent");
+    if (intent === "entrevista") {
+      const respuesta = validar(esquemaRespuestaEntrevista, datosDeFormulario(formulario));
+      const r = await entrevistasDelCandidato(env, acceso).responder(respuesta);
+      if (r !== "hecho") return data({ entrevista: r }, { status: 409, headers: encabezados });
+    } else if (intent === "retirar") {
+      const hecho = await postulacionesDelCandidato(env, acceso).retirar(params.id);
+      if (!hecho) return data({ yaNoSePuede: true }, { status: 409, headers: encabezados });
+    } else {
+      throw new EntradaInvalida({ formulario: "No reconocemos esa acción" });
     }
     return redirect(`/candidato/postulaciones/${params.id}`, { headers: encabezados });
   } catch (error) {
@@ -106,8 +125,12 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
 export default function Postulacion({ loaderData, actionData }: Route.ComponentProps) {
   const { nueva, postulacion: p } = loaderData;
-  const enviando = useNavigation().state === "submitting";
+  const navegacion = useNavigation();
+  const enviando = navegacion.state !== "idle" && navegacion.formData?.get("intent") === "retirar";
   const yaNoSePuede = Boolean(actionData && "yaNoSePuede" in actionData);
+  const avisoEntrevista =
+    actionData && "entrevista" in actionData ? (actionData.entrevista ?? null) : null;
+  const fallo = actionData && "error" in actionData ? actionData.error : null;
   // El último mensaje de la empresa: se muestra arriba y, al abrirlo, deja de ser "nuevo".
   const mensaje = p?.historial.filter((e) => e.porEmpresa && e.nota).at(-1) ?? null;
   const id = p?.id;
@@ -166,6 +189,16 @@ export default function Postulacion({ loaderData, actionData }: Route.ComponentP
         </div>
       )}
 
+      {fallo && <Aviso tono="error">{fallo}</Aviso>}
+
+      <Entrevistas
+        entrevistas={p.entrevistas}
+        puesto={p.titulo}
+        empresa={p.empresaNombre}
+        vacanteId={p.vacanteId}
+        aviso={avisoEntrevista}
+      />
+
       <Tarjeta className="flex flex-col gap-4">
         <h2 className="text-lg font-semibold text-navy">Tu proceso</h2>
         <LineaDeTiempo pasos={p.historial} />
@@ -197,6 +230,7 @@ export default function Postulacion({ loaderData, actionData }: Route.ComponentP
             Retirar mi postulación
           </summary>
           <Form method="post" className="flex flex-col gap-3 px-4">
+            <input type="hidden" name="intent" value="retirar" />
             <p className="text-ink-soft">
               Si la retiras, la empresa ya no te va a considerar para este puesto. Si te
               arrepientes, podrás volver a postularte en 2 días.
