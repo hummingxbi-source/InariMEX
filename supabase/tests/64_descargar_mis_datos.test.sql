@@ -2,7 +2,7 @@
 begin;
 \ir _apoyo.psql
 \ir _organizacion.psql
-select plan(20);
+select plan(23);
 update public.perfiles set nombre = 'Ana Descarga' where id = :'ana';
 update public.perfiles set nombre = 'Bety Secreta' where id = :'bety';
 insert into public.notas_internas (postulacion_id, autor_id, texto) values (:'p_ana', :'encargada', 'NOTA INTERNA');
@@ -16,6 +16,8 @@ insert into public.mensajes (postulacion_id, organizacion_id, autor_id, autor_ro
 values (:'p_ana', :org, :'encargada', 'empresa', 'Hola desde la empresa'), (:'p_ana', :org, :'ana', 'candidato', 'Hola desde Ana');
 insert into public.cv_versiones (candidato_id, huella, diseno, contenido) values (:'ana', repeat('a', 64), 'moderno', '{}'), (:'bety', repeat('b', 64), 'compacto', '{}');
 insert into public.cv_compras (candidato_id, version_id, monto_centavos) select candidato_id, id, 4900 from public.cv_versiones where candidato_id in (:'ana', :'bety');
+insert into public.candidato_empresas_ocultas (candidato_id, organizacion_id) values (:'ana', :org);
+insert into public.candidato_sigue_buscando (candidato_id, preguntado_en) values (:'ana', '2026-01-15 18:00+00');
 
 select ok(not has_function_privilege('anon', 'public.mis_datos()', 'execute'), 'el visitante no la llama');
 select ok(not has_function_privilege('service_role', 'public.mis_datos()', 'execute'), 'ni la llave de servicio');
@@ -32,6 +34,8 @@ select ok(:'de_ana' like '%Hospital Jardín Pgtap%', 'sus postulaciones');
 select ok(:'de_ana' like '%57000%' and :'de_ana' like '%Colonia de Ana%' and :'de_ana' like '%terapia intensiva%', 'dónde vive y lo propio de su sector');
 select ok(:'de_ana' like '%Hola desde Ana%' and :'de_ana' like '%Hola desde la empresa%', 'sus mensajes, los dos lados');
 select ok(:'de_ana' like '%CV en PDF, diseño Moderno%' and :'de_ana' like '%49.00%' and :'de_ana' not like '%diseño Compacto%', 'lo que compró, y solo lo suyo');
+select ok(:'de_ana' ~ 'ocultaste tu CV[^]]*Hospital Jardín Pgtap', 'a qué empresas les ocultó su CV');
+select ok(:'de_ana' like '%2026-01-15%', 'cuándo le preguntamos si sigue buscando');
 select ok(:'de_ana' like '%Mi relato%', 'los reportes que hizo');
 select ok(:'de_ana' not like '%Bety Secreta%' and :'de_ana' not like '%5587654321%' and :'de_ana' not like '%COLONIA DE BETY%', 'nada de otra candidata');
 select ok(:'de_ana' not like '%NOTA INTERNA%', 'ni las notas de la empresa');
@@ -44,6 +48,7 @@ select public.mis_datos()::text as de_encargada \gset
 select pruebas.salir();
 select ok(:'de_encargada' like '%5500000002%' and :'de_encargada' like '%Tu lugar en la empresa%', 'la empresa ve su lugar');
 select ok(:'de_encargada' like '%Hola desde la empresa%' and :'de_encargada' not like '%Hola desde Ana%', 'y solo los mensajes que escribió');
+select ok(:'de_encargada' not like '%ocultaste tu CV%' and :'de_encargada' not like '%2026-01-15%', 'la empresa no se entera de que la ocultaron');
 select ok(:'de_encargada' not like '%Tu CV%', 'y no secciones de candidato');
 select ok(:'de_encargada' not like '%Ana Descarga%' and :'de_encargada' not like '%5500000001%', 'ni datos de candidatos o de su equipo');
 
