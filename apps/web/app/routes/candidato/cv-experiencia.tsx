@@ -1,16 +1,21 @@
 import { esquemaExperiencia } from "@inarimex/esquemas";
 import { Aviso, Boton, Campo, Casilla, clasesBoton, Tarjeta } from "@inarimex/ui";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { calcularProgreso, servicioDeCv } from "../../../server/dominios/candidato";
 import { validar, verificarOrigen } from "../../../server/nucleo";
+import { AvisoBorrador } from "../../features/cv/AvisoBorrador";
 import { tieneDatos, useAgregado } from "../../features/cv/agregados";
+import { leerBorrador } from "../../features/cv/borrador";
+import { guardarConBorrador } from "../../features/cv/guardarConBorrador";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PasoCv, rutaSiguiente } from "../../features/cv/PasoCv";
 import { mesCorto } from "../../features/cv/textos";
+import { useBorrador } from "../../features/cv/useBorrador";
 import { AvisoZorro } from "../../features/recorrido/Zorro";
 import type { Route } from "./+types/cv-experiencia";
 import {
+  cuentaDelBorrador,
   cvDelCandidato,
   encabezadosPrivados,
   entrarComoCandidato,
@@ -32,6 +37,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const cv = await cvDelCandidato(request, env, { usuario, sesion, encabezados });
   return data(
     {
+      cuenta: await cuentaDelBorrador({ usuario }),
       porcentaje: calcularProgreso(cv).porcentaje,
       pasosHechos: calcularProgreso(cv).pasos,
       experiencias: cv.experiencias,
@@ -62,6 +68,10 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
 }
 
+export function clientAction({ request, serverAction }: Route.ClientActionArgs) {
+  return guardarConBorrador(request, serverAction);
+}
+
 export default function CvExperiencia({ loaderData, actionData }: Route.ComponentProps) {
   const navegacion = useNavigation();
   const enviando = navegacion.state === "submitting";
@@ -70,7 +80,12 @@ export default function CvExperiencia({ loaderData, actionData }: Route.Componen
   const [formularioAbierto, setFormularioAbierto] = useState(experiencias.length === 0);
   const [actual, setActual] = useState(false);
   const [pendiente, setPendiente] = useState(false);
-  const formulario = useRef<HTMLFormElement>(null);
+  const clave = `${loaderData.cuenta}:experiencia`;
+  const borrador = useBorrador(clave, actionData);
+  // Con un trabajo a medio escribir, el formulario sale abierto.
+  useEffect(() => {
+    if (leerBorrador(clave)) setFormularioAbierto(true);
+  }, [clave]);
   const agregado = useAgregado(
     experiencias,
     useCallback((e: (typeof experiencias)[number]) => `${e.puesto} en ${e.empresa}`, []),
@@ -132,11 +147,14 @@ export default function CvExperiencia({ loaderData, actionData }: Route.Componen
             <Tarjeta>
               <Form
                 key={experiencias.length}
-                ref={formulario}
+                {...borrador.props}
                 method="post"
                 noValidate
                 preventScrollReset
-                onInput={() => setPendiente(false)}
+                onInput={() => {
+                  setPendiente(false);
+                  borrador.props.onInput();
+                }}
                 className="flex flex-col gap-4"
               >
                 {agregado && (
@@ -150,6 +168,7 @@ export default function CvExperiencia({ loaderData, actionData }: Route.Componen
                 </h2>
                 <input type="hidden" name="intencion" value="agregar" />
                 <input type="hidden" name="tipo" value="experiencias" />
+                <AvisoBorrador clave={clave} borrador={borrador} />
                 <Campo
                   etiqueta="Puesto"
                   name="puesto"
@@ -213,10 +232,10 @@ export default function CvExperiencia({ loaderData, actionData }: Route.Componen
           className={clasesBoton("principal", true)}
           onClick={(evento) => {
             // Que no se pierda lo que escribió en "Agregar" sin guardarlo.
-            if (tieneDatos(formulario.current)) {
+            if (tieneDatos(borrador.formulario)) {
               evento.preventDefault();
               setPendiente(true);
-              formulario.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+              borrador.formulario?.scrollIntoView({ behavior: "smooth", block: "center" });
             }
           }}
         >

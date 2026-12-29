@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cookieDeSesion, sesionDesdeTokens } from "../../../server/nucleo";
 import { entornoDePrueba, ID_ANA, tokensDe } from "../../../server/nucleo/pruebas/apoyo";
 import { loader as cargarBienvenida } from "../inicio";
+import { cuentaDelBorrador } from "./acceso.server";
 import { action as accionCompra } from "./cv-compra";
 import { loader as cargarArchivo } from "./cv-compra-archivo";
 import { loader as cargarCompras } from "./cv-compras";
@@ -639,5 +640,17 @@ describe("quién ve mi CV (D-190)", () => {
       const r = (await mandar(datos as Record<string, string>)) as { init: ResponseInit };
       expect(r.init.status, JSON.stringify(datos)).toBe(400);
     }
+  });
+});
+
+describe("la clave del borrador en el dispositivo (D-192)", () => {
+  it("cambia con la cuenta y no deja ver su id", async () => {
+    type Acceso = Parameters<typeof cuentaDelBorrador>[0];
+    const de = (id: string) => cuentaDelBorrador({ usuario: { id } } as Acceso);
+    const ana = await de(ID_ANA);
+    expect(ana).toMatch(/^[0-9a-f]{16}$/);
+    expect(ID_ANA.replaceAll("-", "")).not.toContain(ana);
+    expect(await de(ID_ANA)).toBe(ana);
+    expect(await de("otra")).not.toBe(ana);
   });
 });
