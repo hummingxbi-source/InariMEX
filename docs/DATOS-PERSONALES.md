@@ -44,10 +44,12 @@ La limpieza corre todos los días a las 3:00 del centro de México. Los plazos c
 | Mensajes | `mensajes` | La persona y la empresa |
 | Lo que la empresa anota | `notas_internas`, `postulacion_descartes` | Solo la empresa. El candidato puede pedirlas |
 | Invitaciones y personas guardadas | `invitaciones`, `listas_guardadas` | La empresa; la invitación, también el candidato |
-| Quién abrió su CV | `vistas_perfil` | La empresa que lo abrió |
+| Quién abrió su CV | `vistas_perfil` | La empresa que lo abrió. La persona solo ve cuántas empresas fueron |
 | Vacantes que vio o guardó | `vacante_vistas`, `vacantes_guardadas` | La empresa solo ve cuántas personas la vieron |
 | Hasta cuándo se le avisó de vacantes | `resumen_vacantes` | Nadie |
 | Lo que compró para descargar: la copia de su CV con su foto, cuánto pagó y cuándo | `cv_versiones`, `cv_compras` | La persona y un administrador. Nunca una empresa |
+| A qué empresas les ocultó su CV | `candidato_empresas_ocultas` | Solo la persona. Ninguna empresa se entera |
+| Cuándo le preguntamos si sigue buscando y si contestó | `candidato_sigue_buscando` | Solo la persona |
 
 ## 3. Empresas
 
@@ -76,6 +78,7 @@ La limpieza corre todos los días a las 3:00 del centro de México. Los plazos c
 | Avisos y preferencias | `avisos`, `preferencias_aviso` | La persona | 180 días; las preferencias, con la cuenta |
 | Dispositivos y sesiones | `dispositivos`, Supabase Auth | La persona | 1 año sin usarse, o con la cuenta |
 | Cada entrada, con correo y hora | Supabase Auth (`audit_log_entries`) | Quien entra al panel de Supabase | 90 días |
+| Lo que escribe en su CV y todavía no guarda | Solo en su celular o computadora, no en la base (D-192) | Quien use ese dispositivo con su sesión abierta | Al guardar, al salir o a los 7 días |
 | Correos por enviar y enviados | `correo_outbox` | Nadie desde la app | 30 días, o con la cuenta |
 | Direcciones que rebotan, sin poder leerlas | `correos_bloqueados` | Nadie | 1 año, o con la cuenta |
 | Códigos para entrar | `codigos_de_acceso` | Nadie | 1 hora |

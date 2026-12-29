@@ -8,16 +8,20 @@ import {
   servicioDeCv,
 } from "../../../server/dominios/candidato";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
+import { AvisoBorrador } from "../../features/cv/AvisoBorrador";
 import { FotoCv } from "../../features/cv/FotoCv";
+import { guardarConBorrador } from "../../features/cv/guardarConBorrador";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PasoCv, rutaSiguiente } from "../../features/cv/PasoCv";
 import { ejemplosDe, iniciales } from "../../features/cv/textos";
+import { useBorrador } from "../../features/cv/useBorrador";
 import { ChipsPuesto } from "../../features/primeros-pasos/ChipsPuesto";
 import { PuntosMiniPaso } from "../../features/primeros-pasos/PuntosMiniPaso";
 import { TarjetasSector } from "../../features/primeros-pasos/TarjetasSector";
 import { Zorro } from "../../features/recorrido/Zorro";
 import type { Route } from "./+types/cv-datos";
 import {
+  cuentaDelBorrador,
   cvDelCandidato,
   encabezadosPrivados,
   entrarComoCandidato,
@@ -40,6 +44,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const previa = busquedaDelToken(sesion.tokenAcceso);
   return data(
     {
+      cuenta: await cuentaDelBorrador({ usuario }),
       porcentaje: calcularProgreso(cv).porcentaje,
       pasosHechos: calcularProgreso(cv).pasos,
       fotoUrl: cv.tieneFoto ? `/candidato/cv/foto?v=${Date.now()}` : null,
@@ -73,6 +78,10 @@ export async function action({ request, context }: Route.ActionArgs) {
   } catch (error) {
     return errorConEncabezados(error, encabezados);
   }
+}
+
+export function clientAction({ request, serverAction }: Route.ClientActionArgs) {
+  return guardarConBorrador(request, serverAction);
 }
 
 /** Las 3 preguntas internas del paso 1: datos de contacto, dónde vives y qué buscas. */
@@ -127,6 +136,8 @@ export default function CvDatos({ loaderData, actionData }: Route.ComponentProps
   const [sector, setSector] = useState<string>(valores.sector ?? "");
   const [puesto, setPuesto] = useState(valores.puestoDeseado);
   const [faltaLocal, setFaltaLocal] = useState<{ campo: string; texto: string } | null>(null);
+  const clave = `${loaderData.cuenta}:datos`;
+  const borrador = useBorrador(clave, actionData, mini === MINI.length - 1);
   const ejemplos = ejemplosDe(SECTORES.includes(sector as Sector) ? (sector as Sector) : null);
 
   // Si el servidor rechazó algo, te lleva a la pregunta donde está.
@@ -173,6 +184,7 @@ export default function CvDatos({ loaderData, actionData }: Route.ComponentProps
           <FotoCv fotoUrl={loaderData.fotoUrl} iniciales={iniciales(nombre)} />
         </div>
         <Form
+          {...borrador.props}
           method="post"
           noValidate
           className="flex flex-col gap-5"
@@ -185,6 +197,7 @@ export default function CvDatos({ loaderData, actionData }: Route.ComponentProps
           }}
         >
           {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
+          <AvisoBorrador clave={clave} borrador={borrador} />
 
           <div
             key="mini-0"
