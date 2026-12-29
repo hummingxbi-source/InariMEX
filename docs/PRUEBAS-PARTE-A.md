@@ -1,6 +1,6 @@
 # Revisar la parte A paso a paso
 
-Para Emmanuel. Dice cómo abrir la app en tu Mac y en tu celular, y qué probar en cada fase, de la A0 a la A6.
+Para Emmanuel. Dice cómo abrir la app en tu Mac y en tu celular, y qué probar en cada fase, de la A0 a la A7. Al final están el orden para fusionar los PR, lo que espera a Curiel y a Juan Pablo, y lo que sigue por decidir.
 
 **¿Necesito tener el proyecto corriendo en mi Mac? Sí.** La parte A todavía no está publicada en ningún lado. Corre en tu computadora con una base de datos de prueba, así que nada de lo que hagas aquí llega a inarimex.com ni a personas reales. Puedes equivocarte y empezar de cero las veces que quieras.
 
@@ -120,6 +120,7 @@ La contraseña de todas es `prueba-inarimex-local`.
 | `diego@prueba.test` | Diego, mesero, primer empleo |
 | `nueva@prueba.test` | Sofía, cuenta recién creada, sin CV |
 | `empresa@prueba.test` | **Laura**, de la Clínica Ficticia Santa Lucía. Es la empresa que recibe a Ana |
+| `admin@prueba.test` | El panel de Luis. Solo para A7.8; pide una app de códigos en tu celular, como Google Authenticator |
 
 Para tener a Ana y a Laura abiertas a la vez, abre una en Chrome normal y la otra en una ventana de incógnito.
 
@@ -165,7 +166,7 @@ Las pruebas automáticas ya abren la app en un navegador, a 360 px y en escritor
 ## A3. Postularse, invitaciones y video
 
 - [ ] **A3.1** Con Ana, abre "Enfermera de urgencias pediátricas" → "Postularme". Contesta Sí, No y Sí, mira lo que va a recibir la empresa y envía. A Ana nadie le dice que no cumplió.
-- [ ] **A3.2** Con Laura, abre esa vacante → Postulantes. Quita el filtro "Solo quienes cumplen" y abre a Ana: están sus 3 respuestas y dice "No cumple".
+- [ ] **A3.2** Con Laura, abre esa vacante → Postulantes. Dice "Ocultamos 1 persona que no cumple los requisitos". Toca "Ver a todos" y abre a Ana: están sus 3 respuestas y dice "No cumple".
 - [ ] **A3.3** Con Ana, en el Inicio sale una invitación y "Ver tus 2 invitaciones". En la de hospitalización toca "No me interesa": desaparece.
 - [ ] **A3.4** Abre la otra, "Jefa o jefe de piso de enfermería", y postúlate con un toque. La invitación ya no sale.
 
@@ -301,6 +302,49 @@ La app pregunta a los 60 días sin entrar. La tarea que lo revisa cada día es d
 
 Todavía no se guardan sin conexión la foto ni el diseño, ni la vacante que escribe una empresa (esa es de Juan Pablo).
 
+## A7. La encuesta después de la entrevista
+
+Corre `supabase db reset` antes de empezar.
+
+La app pregunta un día después de la entrevista y otra vez a los 15 días. Para no esperar, aquí mueves la fecha de la entrevista de Ana.
+
+- [ ] **A7.1** Corre esto en SQL Editor y abre el Inicio con Ana. Dice "¿Cómo te fue en tu entrevista con Clínica Ficticia Santa Lucía?". También sale al abrir esa postulación.
+
+  ```sql
+  update public.entrevistas set estado = 'confirmada', confirmada_en = now(), inicia_en = now() - interval '2 days'
+  where postulacion_id in (select id from public.postulaciones where candidato_id = '11111111-1111-4111-8111-111111111111');
+  ```
+
+- [ ] **A7.2** Tócalo. Arriba dice que solo la ve el equipo de InariMex y que la empresa nunca sabe qué contestó. Con "Yo no fui" no pregunta más. Toca "Sí": salen otras cinco.
+- [ ] **A7.3** Toca "Enviar" sin contestar todas: no se manda y te lleva a la que falta.
+- [ ] **A7.4** Contesta que todo salió bien y envía. Dice "¡Gracias por contarnos!" y el aviso ya no sale en el Inicio. No se puede contestar dos veces.
+- [ ] **A7.5** Corre esto para que hayan pasado 16 días y recarga el Inicio. Dice "¿Clínica Ficticia Santa Lucía te dio una respuesta?". Es una sola pregunta: contesta "No" y envía.
+
+  ```sql
+  update public.entrevistas set inicia_en = now() - interval '16 days'
+  where postulacion_id in (select id from public.postulaciones where candidato_id = '11111111-1111-4111-8111-111111111111');
+  ```
+
+- [ ] **A7.6** Ahora con algo grave. Corre esto, abre otra vez la encuesta y contesta "Sí" a si le pidieron dinero y "No" a si se sintió segura. Al enviar dice que el equipo lo va a revisar, que la empresa no sabe que fue ella, y da el 911 y la Línea Nacional contra la Trata.
+
+  ```sql
+  delete from public.encuestas_entrevista;
+  update public.entrevistas set inicia_en = now() - interval '2 days'
+  where postulacion_id in (select id from public.postulaciones where candidato_id = '11111111-1111-4111-8111-111111111111');
+  ```
+
+- [ ] **A7.7** Con Laura, abre a Ana en "Enfermera o enfermero general" y entra a Seguridad: en ningún lado sale lo que Ana contestó.
+- [ ] **A7.8** Entra con `admin@prueba.test`. En "Por revisar" está arriba "Reporte de peligro". Ábrelo: dice lo que Ana contestó en la encuesta. Nada se pausó solo; eso lo decide Luis.
+- [ ] **A7.9** Los resultados por empresa todavía no tienen pantalla: es del panel de Curiel. Para verlos, corre esto en SQL Editor. Son cantidades, sin decir quién contestó:
+
+  ```sql
+  select * from privado.resultados_de_encuesta();
+  ```
+
+- [ ] **A7.10** Con Ana → Mi cuenta → "Descargar mis datos": al final viene "Lo que contestaste después de tus entrevistas".
+
+Todavía no llega un correo que invite a contestarla; es de Curiel. Hoy la ve quien abre la app.
+
 ## Lo que sigue por decidir
 
 Hoy la app hace lo de la izquierda. Si quieres otra cosa, dilo antes del lanzamiento.
@@ -308,13 +352,87 @@ Hoy la app hace lo de la izquierda. Si quieres otra cosa, dilo antes del lanzami
 | Hoy | Lo que falta decidir | Con quién |
 |---|---|---|
 | La empresa ve el celular y el correo cuando el candidato confirma la entrevista | Luis pidió que sea desde que la empresa invita (plan, sección 4) | Tú y Juan Pablo; luego avisarle a Luis |
-| Los campos por sector (guardias, área, materias) se guardan, pero no cuentan en el porcentaje | Cuánto deben pesar | Curiel |
-| La nota que la empresa deja al mover el proceso se ve, pero no dice "Mensaje nuevo"; de cada cambio avisa la campana | Si así te gusta | Tú |
+| El CV lleva foto | Si se quita (D-050) | Luis |
 | Descargar el CV cuesta $49 desde la primera vez | Si la primera descarga es gratis (P-01) y qué pasa con quien se pre-registró (RN-12) | Luis |
 | Quien fue contratado también paga. La opción de regalarle una descarga ya está, apagada | Si se la regalamos | Luis |
 | Un pago hecho no se devuelve desde la app | Reembolsos (P-15) | Luis |
+| Si en la encuesta dicen que pidieron dinero o que no sintieron seguridad, a Luis le llega como reporte de peligro. No pausa nada | Si ese nivel está bien, por si algún día la pausa es automática | Luis y Curiel |
+| La encuesta se puede contestar durante 30 días | Si ese tiempo está bien | Tú |
 | A quien no contesta "¿Sigues buscando?" no se le oculta: está apagado hasta que exista el correo | Si se le oculta y a los cuántos días; la propuesta es 14 | Tú y Curiel |
+| Los campos por sector (guardias, área, materias) se guardan, pero no cuentan en el porcentaje | Cuánto deben pesar | Tú y Curiel |
+| Las escuelas publican sueldo al mes | Si también habrá pago por hora clase, en la vacante y en el CV | Tú y Juan Pablo |
+| El domicilio de la vacante siempre se ve, aunque la empresa no marque "Mostrar la dirección" | Si se quita esa casilla o se respeta | Juan Pablo |
+| Buscar talento por palabra es lento con muchos perfiles: hasta 6 segundos con 50,000 (D-157) | Si le das el visto bueno al arreglo de Curiel, que agrega una columna a tu tabla del CV | Tú y Juan Pablo |
+| La nota que la empresa deja al mover el proceso se ve, pero no dice "Mensaje nuevo"; de cada cambio avisa la campana | Si así te gusta | Tú |
+
+## En qué orden se fusionan los PR
+
+Van uno encima de otro, así que **el orden importa: del 148 al 164, de menor a mayor**. El 117 (video) va aparte y conviene al final.
+
+1. Abre el PR y revisa que arriba diga que va hacia `main`. Si dice otra rama, no lo fusiones todavía.
+2. Si está en borrador, toca "Ready for review".
+3. Espera el CI en verde y la aprobación de la tabla.
+4. Usa **"Create a merge commit"**, como han hecho hasta ahora. Con "Squash and merge" todos los que siguen chocarían.
+5. Toca "Delete branch". GitHub cambia el siguiente PR hacia `main` él solo.
+
+Lo comprobé el 28 de diciembre: en ese orden, con `main` como está, ninguno choca. Si Curiel fusiona antes sus PR 144 a 147, chocan solo en `DECISIONES.md`. El 117 choca al final en un renglón de `candidato/index.ts`; ya está resuelto en `a/revision-parte-a`. En cualquiera de los dos casos, pídele a Claude que lo ponga al día.
+
+| PR | Qué trae | Quién aprueba, además del CI |
+|---|---|---|
+| 148 | A4 · Abrir una vacante por su id | Uno de los otros dos |
+| 149 | A4 · Todas las vacantes, con páginas | Curiel y Juan Pablo (base de datos) |
+| 150 | A4 · Entrevistas | Curiel y Juan Pablo (base de datos) |
+| 151 | A4 · Mensajes | Uno de los otros dos |
+| 152 | A4 · Accesibilidad y Mi cuenta | Curiel (preguntas frecuentes) |
+| 153 | A5 · La base para comprar el CV | Curiel y Juan Pablo (base de datos) |
+| 154 | A5 · Pagar y descargar el CV | Uno de los otros dos |
+| 155 | A5 · Tus compras en "Descargar mis datos" | Curiel (es su función) y Juan Pablo |
+| 156 | A6 · La base para la privacidad | Curiel y Juan Pablo (base de datos) |
+| 157 | A6 · La base de talentos respeta a quien se oculta | Juan Pablo (son sus funciones) y Curiel |
+| 158 | A6 · Quién ve mi CV | Curiel (esquemas) |
+| 159 | A6 · Privacidad en "Descargar mis datos" | Curiel (es su función) y Juan Pablo |
+| 160 | A6 · CV sin conexión | Uno de los otros dos |
+| 161 | A7 · La base para la encuesta | Curiel y Juan Pablo (base de datos; escribe en los reportes de Curiel) |
+| 162 | A7 · La encuesta | Curiel (esquemas) |
+| 163 | A7 · La encuesta en "Descargar mis datos" | Curiel (es su función) y Juan Pablo |
+| 164 | Esta guía y el plan al día | Uno de los otros dos |
+| 117 | A3 · Video de la postulación | Curiel. Antes, grabar uno en iPhone y otro en Android |
+
+`a/revision-parte-a` nunca se fusiona: es solo para que revises todo junto.
+
+## Lo que espera a Curiel y a Juan Pablo
+
+El detalle está en `DECISIONES.md`, sección 4.
+
+**Curiel**
+
+- La pasarela y el servicio que hace el PDF. Primero Luis abre la cuenta (P-13). Mientras, en internet Mi CV dice "Muy pronto".
+- Contratar el servicio de video. Mientras, en internet la vacante que pide video dice "muy pronto".
+- La tarea diaria y el correo de "¿Sigues buscando?".
+- En el panel, la pantalla con los resultados de la encuesta; y el correo que invita a contestarla.
+- Que se puedan agregar detalles y fotos a un reporte que abrió la encuesta.
+- El catálogo de códigos postales, para calcular la distancia en kilómetros.
+
+**Juan Pablo**
+
+- Invitar directo a entrevista y las 3 plantillas al descartar (plan, sección 5).
+- El borrador de la vacante sin conexión.
+- La función para enseñarle al candidato si la empresa suele responder.
+- Avisar a las empresas, desde el registro, que después de cada entrevista le preguntamos al candidato cómo le fue.
+
+## Lo que no se programó de la parte A
+
+| Qué | Por qué |
+|---|---|
+| Distancia en kilómetros | Espera el catálogo de Curiel; hoy se compara por municipio |
+| "Responde a la mayoría de las postulaciones" en el perfil de la empresa | Espera la función de Juan Pablo |
+| Que los campos por sector cuenten en el porcentaje | Falta decidir cuánto pesan |
+| Pago por hora clase | Falta decidirlo con Juan Pablo |
+| Que la empresa y los candidatos vean los resultados de la encuesta | Es para después de febrero, con 5 y 10 respuestas |
+| Limitar cuántas invitaciones recibe un candidato, y guardar el CV en el servidor al salir de cada campo | Están en los requerimientos, pero no en el plan de la parte A |
+| Apartado para personas con discapacidad | Luis lo dejó para después del lanzamiento |
+| Los errores que salgan en la beta | La beta empieza el 1 de febrero |
 
 ---
 
-**Para quien programe A7:** agrega tu sección con el mismo formato (`A6.1`, `A6.2`…) antes de "Lo que sigue por decidir", y junta tu rama en `a/revision-parte-a`. Comprueba cada paso con los datos de `supabase db reset`.
+**Para quien programe los cambios:** cada fase se corrige en su propia rama y después se juntan hacia arriba, hasta `a/revision-parte-a`. Comprueba cada paso con los datos de `supabase db reset` y actualiza esta guía si cambia lo que se ve.
