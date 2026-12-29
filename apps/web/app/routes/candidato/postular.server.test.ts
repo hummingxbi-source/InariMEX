@@ -12,7 +12,10 @@ const base = vi.hoisted(() => ({
 }));
 
 vi.mock("./acceso.server", () => ({
-  buscarVacantesDelCandidato: async () => ({ cv: {}, vacantes: base.vacantes }),
+  vacanteDelCandidato: async (_r: Request, _e: object, _a: object, id: string) => ({
+    cv: {},
+    vacante: base.vacantes.find((v) => v.id === id) ?? null,
+  }),
   postulacionesDelCandidato: () => ({
     preguntas: async () => base.preguntas,
     postular: base.postular,

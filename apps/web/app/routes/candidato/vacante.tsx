@@ -1,4 +1,4 @@
-import { esquemaFiltrosVacantes, esquemaIdVacante } from "@inarimex/esquemas";
+import { esquemaIdVacante } from "@inarimex/esquemas";
 import { clasesBoton, IconoListo, Tarjeta, unir } from "@inarimex/ui";
 import { useEffect } from "react";
 import { data, Form, Link, useNavigation } from "react-router";
@@ -24,13 +24,13 @@ import { enQueCoincides, PorQueVaContigo } from "../../features/vacantes/ParaTi"
 import type { Route } from "./+types/vacante";
 import {
   alAbrirVacante,
-  buscarVacantesDelCandidato,
   empresasDelCandidato,
   encabezadosPrivados,
   entrarComoCandidato,
   guardadasDelCandidato,
   invitacionesDelCandidato,
   postulacionesDelCandidato,
+  vacanteDelCandidato,
 } from "./acceso.server";
 import { enviarPostulacion, errorAlPostular } from "./postular.server";
 
@@ -49,10 +49,8 @@ export const headers = encabezadosPrivados;
 export async function loader({ request, params, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const acceso = await entrarComoCandidato(request, env);
-  // Se busca en los tres sectores: una vacante de otro sector se puede abrir desde la búsqueda.
-  const todos = esquemaFiltrosVacantes.parse({ sector: "todos" });
-  const { cv, vacantes } = await buscarVacantesDelCandidato(request, env, acceso, todos);
-  const v = vacantes.find((x) => x.id === params.id);
+  // Por id, aunque sea de otro sector o ya no esté entre las más nuevas (D-180).
+  const { cv, vacante: v } = await vacanteDelCandidato(request, env, acceso, params.id);
   const servicio = postulacionesDelCandidato(env, acceso);
   const tuya = await servicio.deVacante(params.id);
   const vuelveDesde = tuya && (await servicio.vuelveDesde(tuya));
