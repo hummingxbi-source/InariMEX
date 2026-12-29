@@ -13,6 +13,7 @@ import {
   servicioDeInvitaciones,
   servicioDeMensajesDelCandidato,
   servicioDePostulaciones,
+  servicioDePrivacidad,
   vacanteAbiertaPor,
   vacantePorId,
 } from "../../../server/dominios/candidato";
@@ -87,6 +88,12 @@ export async function cvDelCandidato(
     }
     throw error;
   }
+}
+
+/** Quién ve su CV (D-190), con la misma regla que el CV. */
+export function privacidadDelCandidato(env: object, acceso: Acceso) {
+  autorizar(acceso.sesion, reglasCandidato.miCv);
+  return servicioDePrivacidad(acceso.sesion, env);
 }
 
 /** RF-13 · Comprar y descargar su CV en PDF, con la misma regla que el CV (D-186). */

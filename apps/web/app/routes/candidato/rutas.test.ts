@@ -11,6 +11,7 @@ import { action as accionFoto, loader as cargarFoto } from "./cv-foto";
 import { loader as cargarListo } from "./cv-listo";
 import { action as accionPagoDePrueba, loader as cargarPagoDePrueba } from "./cv-pago-de-prueba";
 import { action as accionComprar, loader as cargarDescarga } from "./cv-pdf";
+import { action as accionPrivacidad, loader as cargarPrivacidad } from "./cv-privacidad";
 import { action as accionPuesto } from "./cv-puesto";
 import { loader as cargarGuardadas } from "./guardadas";
 import { loader as cargarInicio } from "./inicio";
@@ -250,6 +251,7 @@ describe("recorrido del candidato", () => {
   it.each([
     ["/candidato/cv", cargarMiCv],
     ["/candidato/cv/listo", cargarListo],
+    ["/candidato/cv/privacidad", cargarPrivacidad],
     ["/candidato/vacantes", cargarVacantes],
     ["/candidato/vacantes/abc", cargarVacante],
     ["/candidato/vacantes/abc/empresa", cargarEmpresa],
@@ -600,5 +602,42 @@ describe("comprar y descargar el CV (RF-13, D-186)", () => {
     const cuerpo = formulario({ resultado: "pagada" });
     const pagar = con(argumentos("/x", { cookie, cuerpo }), ID, ambiente);
     expect(estado(await correr(() => accionPagoDePrueba(pagar)))).toBe(404);
+  });
+});
+
+describe("quién ve mi CV (D-190)", () => {
+  const RUTA = "/candidato/cv/privacidad";
+  const mandar = async (
+    datos: Record<string, string>,
+    rol: "candidato" | "empresa" = "candidato",
+    origen?: string,
+  ) => {
+    const cookie = await cookieDe(rol);
+    return correr(() =>
+      accionPrivacidad(
+        argumentos(RUTA, { cookie, cuerpo: formulario(datos), ...(origen ? { origen } : {}) }),
+      ),
+    );
+  };
+
+  it("una empresa no entra ni cambia nada", async () => {
+    const cookie = await cookieDe("empresa");
+    const r = (await correr(() => cargarPrivacidad(argumentos(RUTA, { cookie })))) as Response;
+    expect(r.headers.get("Location")).toBe("/empresa");
+    const a = (await mandar({ intencion: "ya_no_busco" }, "empresa")) as Response;
+    expect(a.headers.get("Location")).toBe("/empresa");
+  });
+
+  it("rechaza otro origen, una acción inventada y una empresa que no es un id", async () => {
+    const fuera = await mandar({ intencion: "sigo_buscando" }, "candidato", "https://malo.test");
+    expect((fuera as { init: ResponseInit }).init.status).toBe(403);
+    for (const datos of [
+      { intencion: "borrar_todo" },
+      { intencion: "ocultar", empresa: "1 or 1=1" },
+      { intencion: "mostrar" },
+    ]) {
+      const r = (await mandar(datos as Record<string, string>)) as { init: ResponseInit };
+      expect(r.init.status, JSON.stringify(datos)).toBe(400);
+    }
   });
 });

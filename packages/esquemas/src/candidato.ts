@@ -206,6 +206,26 @@ export const esquemaCvDiseno = z.object({
 
 export const esquemaVisibilidad = z.object({ visible: casilla });
 
+// ------------------------------------------------------------------------------------------------
+// Quién ve mi CV (D-048)
+// ------------------------------------------------------------------------------------------------
+/** Lo que se busca llega en la dirección: si trae algo raro, se busca nada en vez de fallar. */
+export const esquemaEmpresaBuscada = z.object({ empresa: z.string().trim().max(60).catch("") });
+
+const empresaElegida = z.uuid({ error: "No encontramos esa empresa" });
+
+export const esquemaPrivacidad = z.discriminatedUnion(
+  "intencion",
+  [
+    esquemaVisibilidad.extend({ intencion: z.literal("visibilidad") }),
+    z.object({ intencion: z.literal("ocultar"), empresa: empresaElegida }),
+    z.object({ intencion: z.literal("mostrar"), empresa: empresaElegida }),
+    z.object({ intencion: z.literal("sigo_buscando") }),
+    z.object({ intencion: z.literal("ya_no_busco") }),
+  ],
+  { error: "Acción desconocida" },
+);
+
 /** Id de un renglón propio (experiencia, formación, certificación) que llega de un formulario. */
 export const esquemaIdRenglon = z.object({
   id: z.uuid({ error: "No encontramos ese dato" }),

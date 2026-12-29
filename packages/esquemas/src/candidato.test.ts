@@ -3,8 +3,10 @@ import {
   esquemaCertificacion,
   esquemaCvDatos,
   esquemaCvPuesto,
+  esquemaEmpresaBuscada,
   esquemaExperiencia,
   esquemaFormacion,
+  esquemaPrivacidad,
 } from "./candidato";
 
 const mensaje = (r: { success: boolean; error?: { issues: { message: string }[] } }) =>
@@ -165,5 +167,29 @@ describe("esquemaCvPuesto", () => {
   it("limita a 20 habilidades", () => {
     const muchas = Array.from({ length: 21 }, (_, i) => `h${i}`).join(",");
     expect(esquemaCvPuesto.safeParse({ ...base, habilidades: muchas }).success).toBe(false);
+  });
+});
+
+describe("quién ve mi CV", () => {
+  const id = "e1000000-0000-4000-8000-000000000001";
+
+  it("la casilla sin marcar es que no me encuentren", () => {
+    expect(esquemaPrivacidad.parse({ intencion: "visibilidad" })).toMatchObject({ visible: false });
+    expect(esquemaPrivacidad.parse({ intencion: "visibilidad", visible: "on" })).toMatchObject({
+      visible: true,
+    });
+  });
+
+  it("ocultar y mostrar piden una empresa; lo demás no", () => {
+    expect(esquemaPrivacidad.safeParse({ intencion: "ocultar", empresa: id }).success).toBe(true);
+    expect(esquemaPrivacidad.safeParse({ intencion: "mostrar", empresa: "x" }).success).toBe(false);
+    expect(esquemaPrivacidad.safeParse({ intencion: "ya_no_busco" }).success).toBe(true);
+    expect(mensaje(esquemaPrivacidad.safeParse({ intencion: "otra" }))).toBe("Acción desconocida");
+  });
+
+  it("una búsqueda rara no falla: se busca nada", () => {
+    expect(esquemaEmpresaBuscada.parse({ empresa: "  Jardín " }).empresa).toBe("Jardín");
+    expect(esquemaEmpresaBuscada.parse({}).empresa).toBe("");
+    expect(esquemaEmpresaBuscada.parse({ empresa: "x".repeat(61) }).empresa).toBe("");
   });
 });

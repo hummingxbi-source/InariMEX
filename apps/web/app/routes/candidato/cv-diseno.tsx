@@ -114,7 +114,8 @@ export default function CvDiseno({ loaderData, actionData }: Route.ComponentProp
             />
             <p className="text-sm text-ink-muted">
               Ven tu perfil sin tu correo ni tu celular. Esos solo los ve la empresa con la que
-              confirmas una entrevista.
+              confirmas una entrevista. Para ocultarte solo de una empresa, entra a Mi CV y toca
+              “Quién ve mi CV”.
             </p>
           </div>
 
