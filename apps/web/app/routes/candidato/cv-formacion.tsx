@@ -1,17 +1,21 @@
 import { esquemaCertificacion, esquemaFormacion, GRADOS } from "@inarimex/esquemas";
 import { Aviso, Boton, Campo, Casilla, clasesBoton, Tarjeta } from "@inarimex/ui";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { calcularProgreso, servicioDeCv } from "../../../server/dominios/candidato";
 import { validar, verificarOrigen } from "../../../server/nucleo";
+import { AvisoBorrador } from "../../features/cv/AvisoBorrador";
 import { tieneDatos, useAgregado } from "../../features/cv/agregados";
+import { guardarConBorrador } from "../../features/cv/guardarConBorrador";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PasoCv, rutaSiguiente } from "../../features/cv/PasoCv";
 import { Seleccion } from "../../features/cv/Seleccion";
 import { CERTIFICACIONES_SUGERIDAS, ejemplosDe, NOMBRE_GRADO } from "../../features/cv/textos";
+import { useBorrador } from "../../features/cv/useBorrador";
 import { AvisoZorro } from "../../features/recorrido/Zorro";
 import type { Route } from "./+types/cv-formacion";
 import {
+  cuentaDelBorrador,
   cvDelCandidato,
   encabezadosPrivados,
   entrarComoCandidato,
@@ -33,6 +37,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const cv = await cvDelCandidato(request, env, { usuario, sesion, encabezados });
   return data(
     {
+      cuenta: await cuentaDelBorrador({ usuario }),
       porcentaje: calcularProgreso(cv).porcentaje,
       pasosHechos: calcularProgreso(cv).pasos,
       formaciones: cv.formaciones,
@@ -69,6 +74,10 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
 }
 
+export function clientAction({ request, serverAction }: Route.ClientActionArgs) {
+  return guardarConBorrador(request, serverAction);
+}
+
 function BotonBorrar({ tipo, id, nombre }: { tipo: string; id: string; nombre: string }) {
   return (
     <Form method="post" preventScrollReset>
@@ -92,8 +101,10 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
   const [nombreCert, setNombreCert] = useState("");
   const yaTiene = new Set(certificaciones.map((c) => c.nombre.toLowerCase()));
   const [pendiente, setPendiente] = useState(false);
-  const formEstudios = useRef<HTMLFormElement>(null);
-  const formCursos = useRef<HTMLFormElement>(null);
+  const claveEstudios = `${loaderData.cuenta}:estudios`;
+  const claveCursos = `${loaderData.cuenta}:cursos`;
+  const estudios = useBorrador(claveEstudios, actionData);
+  const cursos = useBorrador(claveCursos, actionData);
   const estudioAgregado = useAgregado(
     formaciones,
     useCallback(
@@ -146,11 +157,14 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
           <Tarjeta>
             <Form
               key={formaciones.length}
-              ref={formEstudios}
+              {...estudios.props}
               method="post"
               noValidate
               preventScrollReset
-              onInput={() => setPendiente(false)}
+              onInput={() => {
+                setPendiente(false);
+                estudios.props.onInput();
+              }}
               className="flex flex-col gap-4"
             >
               {estudioAgregado && (
@@ -161,6 +175,7 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
               )}
               <input type="hidden" name="intencion" value="agregar" />
               <input type="hidden" name="tipo" value="formaciones" />
+              <AvisoBorrador clave={claveEstudios} borrador={estudios} />
               <Seleccion
                 etiqueta="Grado de estudios"
                 name="grado"
@@ -244,11 +259,14 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
           <Tarjeta>
             <Form
               key={certificaciones.length}
-              ref={formCursos}
+              {...cursos.props}
               method="post"
               noValidate
               preventScrollReset
-              onInput={() => setPendiente(false)}
+              onInput={() => {
+                setPendiente(false);
+                cursos.props.onInput();
+              }}
               className="flex flex-col gap-4"
             >
               {cursoAgregado && (
@@ -259,6 +277,7 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
               )}
               <input type="hidden" name="intencion" value="agregar" />
               <input type="hidden" name="tipo" value="certificaciones" />
+              <AvisoBorrador clave={claveCursos} borrador={cursos} />
               {sugeridas.some((s) => !yaTiene.has(s.toLowerCase())) && (
                 <div className="flex flex-wrap gap-2">
                   {sugeridas
@@ -321,7 +340,7 @@ export default function CvFormacion({ loaderData, actionData }: Route.ComponentP
           className={clasesBoton("principal", true)}
           onClick={(evento) => {
             // Que no se pierda lo que escribió sin tocar "Agregar".
-            const conDatos = [formEstudios.current, formCursos.current].find((f) => tieneDatos(f));
+            const conDatos = [estudios.formulario, cursos.formulario].find((f) => tieneDatos(f));
             if (conDatos) {
               evento.preventDefault();
               setPendiente(true);

@@ -90,6 +90,18 @@ export async function cvDelCandidato(
   }
 }
 
+/**
+ * De qué cuenta es un borrador guardado en el dispositivo (D-008, D-192), sin exponer su id: así otra
+ * persona que entre en el mismo celular no ve el de la anterior.
+ */
+export async function cuentaDelBorrador({ usuario }: { usuario: Usuario }): Promise<string> {
+  const huella = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(`borrador:${usuario.id}`),
+  );
+  return Array.from(new Uint8Array(huella, 0, 8), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 /** Quién ve su CV (D-190), con la misma regla que el CV. */
 export function privacidadDelCandidato(env: object, acceso: Acceso) {
   autorizar(acceso.sesion, reglasCandidato.miCv);

@@ -7,6 +7,7 @@ import { Form, Link } from "react-router";
 import { EsperaNavegacion } from "../recorrido/Esperas";
 import { IconoSalir } from "../recorrido/iconos";
 import { PantallaDeCarga, seMuestraPantallaDeCarga } from "../recorrido/PantallaDeCarga";
+import { limpiarBorradores } from "./borrador";
 
 /**
  * Marco de las pantallas del candidato: barra superior y contenido angosto, pensado para 360 px.
@@ -47,7 +48,7 @@ export function MarcoCandidato({
             {pestana && <MenuCandidato actual={pestana} />}
             <div className="flex items-center">
               {pestana && <Campana />}
-              <Form method="post" action="/salir">
+              <Form method="post" action="/salir" onSubmit={() => limpiarBorradores(null)}>
                 <button
                   type="submit"
                   aria-label="Salir"

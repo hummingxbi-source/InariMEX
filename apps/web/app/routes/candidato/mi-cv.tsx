@@ -2,6 +2,7 @@ import { clasesBoton, IconoListo, Tarjeta } from "@inarimex/ui";
 import { data, Link } from "react-router";
 import { aDatosPlantilla, calcularProgreso } from "../../../server/dominios/candidato";
 import { BarraAvance } from "../../features/cv/BarraAvance";
+import { BorradorPendiente } from "../../features/cv/BorradorPendiente";
 import { DescargarCv } from "../../features/cv/DescargarCv";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { cuantasVieronTuCv } from "../../features/cv/privacidad-textos";
@@ -9,6 +10,7 @@ import { NOMBRE_DISENO, PASOS } from "../../features/cv/textos";
 import { VistaPreviaCv } from "../../features/cv/VistaPreviaCv";
 import type { Route } from "./+types/mi-cv";
 import {
+  cuentaDelBorrador,
   cvDelCandidato,
   descargaDelCandidato,
   encabezadosPrivados,
@@ -36,6 +38,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   ]);
   return data(
     {
+      cuenta: await cuentaDelBorrador(acceso),
       progreso,
       descarga,
       vieron,
@@ -69,6 +72,8 @@ export default function MiCv({ loaderData }: Route.ComponentProps) {
           Quién ve mi CV
         </Link>
       </header>
+
+      <BorradorPendiente cuenta={loaderData.cuenta} />
 
       {!progreso.completo && (
         <Link

@@ -10,7 +10,9 @@ import { useState } from "react";
 import { data, Form, redirect, useNavigation } from "react-router";
 import { calcularProgreso, servicioDeCv } from "../../../server/dominios/candidato";
 import { datosDeFormulario, validar, verificarOrigen } from "../../../server/nucleo";
+import { AvisoBorrador } from "../../features/cv/AvisoBorrador";
 import { CamposSectorCv } from "../../features/cv/CamposSectorCv";
+import { guardarConBorrador } from "../../features/cv/guardarConBorrador";
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { PasoCv, rutaSiguiente } from "../../features/cv/PasoCv";
 import { Chips } from "../../features/cv/Seleccion";
@@ -20,8 +22,10 @@ import {
   NOMBRE_DISPONIBILIDAD,
   NOMBRE_TURNO,
 } from "../../features/cv/textos";
+import { useBorrador } from "../../features/cv/useBorrador";
 import type { Route } from "./+types/cv-puesto";
 import {
+  cuentaDelBorrador,
   cvDelCandidato,
   encabezadosPrivados,
   entrarComoCandidato,
@@ -42,6 +46,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const cv = await cvDelCandidato(request, env, { usuario, sesion, encabezados });
   return data(
     {
+      cuenta: await cuentaDelBorrador({ usuario }),
       porcentaje: calcularProgreso(cv).porcentaje,
       pasosHechos: calcularProgreso(cv).pasos,
       sector: cv.sector,
@@ -92,11 +97,17 @@ export async function action({ request, context }: Route.ActionArgs) {
   }
 }
 
+export function clientAction({ request, serverAction }: Route.ClientActionArgs) {
+  return guardarConBorrador(request, serverAction);
+}
+
 export default function CvPuesto({ loaderData, actionData }: Route.ComponentProps) {
   const enviando = useNavigation().state === "submitting";
   const { valores } = loaderData;
   const campos = actionData?.campos ?? {};
   const [resumen, setResumen] = useState(valores.resumen);
+  const clave = `${loaderData.cuenta}:puesto`;
+  const borrador = useBorrador(clave, actionData);
   const ejemplos = ejemplosDe(loaderData.sector);
   // Mientras escribes el sueldo, se ponen las comas de miles (9,000). El servidor las quita.
   const ponerComas = (evento: React.FormEvent<HTMLInputElement>) => {
@@ -112,8 +123,9 @@ export default function CvPuesto({ loaderData, actionData }: Route.ComponentProp
         pasosHechos={loaderData.pasosHechos}
         descripcion="Con esto te muestro las vacantes que más te convienen."
       >
-        <Form method="post" noValidate className="flex flex-col gap-6">
+        <Form {...borrador.props} method="post" noValidate className="flex flex-col gap-6">
           {actionData?.error && <Aviso tono="error">{actionData.error}</Aviso>}
+          <AvisoBorrador clave={clave} borrador={borrador} />
 
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm font-medium text-ink-soft">
