@@ -2,6 +2,7 @@ import { esquemaIdVacante } from "@inarimex/esquemas";
 import { data, redirect } from "react-router";
 import {
   calcularCoincidencia,
+  encuestaDe,
   guardadasDe,
   pesosDeCoincidencia,
   reglasCandidato,
@@ -159,6 +160,12 @@ export function postulacionesDelCandidato(
 export function entrevistasDelCandidato(env: object, acceso: Acceso) {
   autorizar(acceso.sesion, reglasCandidato.misPostulaciones);
   return servicioDeEntrevistasDelCandidato(acceso.sesion, env);
+}
+
+/** RF-101 · La encuesta después de la entrevista, con la misma regla que las postulaciones. */
+export function encuestaDelCandidato(env: object, acceso: Acceso) {
+  autorizar(acceso.sesion, reglasCandidato.misPostulaciones);
+  return encuestaDe(acceso.sesion, env);
 }
 
 /** RF-115 · Sus mensajes con las empresas, con la misma regla que las postulaciones. */

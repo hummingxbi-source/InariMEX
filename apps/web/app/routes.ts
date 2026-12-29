@@ -59,6 +59,7 @@ export default [
     route("mensajes/sin-leer", "routes/candidato/mensajes-sin-leer.ts"),
     route("postulaciones", "routes/candidato/postulaciones.tsx"),
     route("postulaciones/:id", "routes/candidato/postulacion.tsx"),
+    route("postulaciones/:id/encuesta", "routes/candidato/postulacion-encuesta.tsx"),
     route("invitaciones/:id/rechazar", "routes/candidato/invitacion-rechazar.ts"),
     route("cv/datos", "routes/candidato/cv-datos.tsx"),
     route("cv/experiencia", "routes/candidato/cv-experiencia.tsx"),
