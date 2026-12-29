@@ -1,6 +1,6 @@
 # Revisar la parte A paso a paso
 
-Para Emmanuel. Dice cómo abrir la app en tu Mac y en tu celular, y qué probar en cada fase, de la A0 a la A4.
+Para Emmanuel. Dice cómo abrir la app en tu Mac y en tu celular, y qué probar en cada fase, de la A0 a la A5.
 
 **¿Necesito tener el proyecto corriendo en mi Mac? Sí.** La parte A todavía no está publicada en ningún lado. Corre en tu computadora con una base de datos de prueba, así que nada de lo que hagas aquí llega a inarimex.com ni a personas reales. Puedes equivocarte y empezar de cero las veces que quieras.
 
@@ -218,6 +218,39 @@ Corre `supabase db reset` antes de empezar.
 
 - [ ] **A4.14** Al final del Inicio y de Mi CV está "Mi cuenta": contraseña, correos, descargar tus datos y borrar la cuenta. En el Inicio también está "Preguntas frecuentes".
 
+## A5. Pagar y descargar el CV
+
+Corre `supabase db reset` antes de empezar.
+
+La pasarela y el servicio que hace el PDF todavía no existen: son de Curiel y esperan la cuenta de Luis. En tu Mac, una página de prueba hace de pasarela y **nadie cobra nada**. El PDF de prueba trae solo el texto de tu CV, sin diseño ni foto; el de verdad saldrá como la vista previa.
+
+- [ ] **A5.1** Entra con Ana → Mi CV. El botón naranja dice "Descargar PDF · $49" y la vista previa lleva la marca de agua. Con Sofía (`nueva@`), que no tiene CV, ese botón no sale.
+- [ ] **A5.2** Con Ana, toca el botón. Dice qué compra, que son 30 días, que si cambia su CV se paga otra vez y que postularse sigue siendo gratis.
+- [ ] **A5.3** Toca "Pagar $49". En la página de prueba elige "La tarjeta no pasó": dice "El pago no pasó" y que no se hizo el cobro.
+- [ ] **A5.4** Toca "Intentar otra vez" → "Pagar $49" → "Pagar en tienda: queda en proceso". Sale la colita con "Tu pago está en proceso" y no hay botón para descargar.
+- [ ] **A5.5** Regresa a Mi CV: el botón dice "Ver mi pago en proceso". Tócalo, luego "Todavía no pago, regresar a pagar" y elige "El pago pasó". Dice "¡Listo!" y sale "Descargar PDF".
+- [ ] **A5.6** Descárgalo y ábrelo. Se llama "CV Ana Prueba Lopez.pdf" y su texto se puede seleccionar.
+- [ ] **A5.7** En esa pantalla está el comprobante, con folio, fecha y total. Toca "Guardar o imprimir comprobante": en la hoja sale solo el comprobante, sin menús.
+- [ ] **A5.8** Ve a Mi CV: la vista previa ya no tiene marca de agua y dice hasta qué día puede descargar.
+- [ ] **A5.9** En Editar → Diseño, elige Compacto y guarda. En Mi CV vuelve a costar $49 y regresa la marca de agua. Pon otra vez Moderno: sale pagado de nuevo.
+- [ ] **A5.10** Al final de Mi CV, toca "Mis compras": están las dos, cada una con lo que pasó. La pagada se puede descargar aunque hayas cambiado tu CV.
+- [ ] **A5.11** Para ver una vencida sin esperar 30 días, corre esto en SQL Editor y recarga la compra pagada. Dice hasta cuándo se podía y ya no deja descargar:
+
+  ```sql
+  update public.cv_compras
+  set pagada_en = now() - interval '31 days', vigente_hasta = now() - interval '1 day'
+  where estado = 'pagada';
+  ```
+
+- [ ] **A5.12** El precio no está en el código. Corre esto y recarga Mi CV: dice $59.
+
+  ```sql
+  insert into public.config (clave, valor, descripcion) values ('cv.precio_centavos', '5900', 'Prueba')
+  on conflict (clave) do update set valor = excluded.valor;
+  ```
+
+- [ ] **A5.13** Con Ana → Mi cuenta → "Descargar mis datos": al final viene "Lo que compraste".
+
 ## Lo que sigue por decidir
 
 Hoy la app hace lo de la izquierda. Si quieres otra cosa, dilo antes del lanzamiento.
@@ -227,7 +260,10 @@ Hoy la app hace lo de la izquierda. Si quieres otra cosa, dilo antes del lanzami
 | La empresa ve el celular y el correo cuando el candidato confirma la entrevista | Luis pidió que sea desde que la empresa invita (plan, sección 4) | Tú y Juan Pablo; luego avisarle a Luis |
 | Los campos por sector (guardias, área, materias) se guardan, pero no cuentan en el porcentaje | Cuánto deben pesar | Curiel |
 | La nota que la empresa deja al mover el proceso se ve, pero no dice "Mensaje nuevo"; de cada cambio avisa la campana | Si así te gusta | Tú |
+| Descargar el CV cuesta $49 desde la primera vez | Si la primera descarga es gratis (P-01) y qué pasa con quien se pre-registró (RN-12) | Luis |
+| Quien fue contratado también paga. La opción de regalarle una descarga ya está, apagada | Si se la regalamos | Luis |
+| Un pago hecho no se devuelve desde la app | Reembolsos (P-15) | Luis |
 
 ---
 
-**Para quien programe A5, A6 y A7:** agrega tu sección con el mismo formato (`A5.1`, `A5.2`…) antes de "Lo que sigue por decidir", y junta tu rama en `a/revision-parte-a`. Comprueba cada paso con los datos de `supabase db reset`.
+**Para quien programe A6 y A7:** agrega tu sección con el mismo formato (`A5.1`, `A5.2`…) antes de "Lo que sigue por decidir", y junta tu rama en `a/revision-parte-a`. Comprueba cada paso con los datos de `supabase db reset`.
