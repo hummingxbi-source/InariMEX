@@ -93,7 +93,7 @@ test("se postula, confirma su entrevista y se escribe con la empresa", async ({
 
     // A Bety le sale como nuevo hasta que lo abre.
     await page.goto("/candidato/postulaciones");
-    await expect(page.getByRole("link", { name: /Postulaciones, 1 mensaje nuevo/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Postulaciones.*1 mensaje nuevo/ })).toBeVisible();
     await page.getByRole("link", { name: /Mensaje nuevo/ }).click();
     await expect(page.getByText("Sí, original y copia.")).toBeVisible();
     await expect(page.getByRole("link", { name: "Postulaciones", exact: true })).toBeVisible();
