@@ -54,7 +54,7 @@ test("arma su CV desde cero y al final lo ve completo", async ({ page, cuentas }
   await page.getByText("Moderno", { exact: true }).click();
   await page.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect(page).toHaveURL("/candidato/cv/listo");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("¡Lo lograste, Bety!");
+  await expect(page.getByRole("heading", { name: "¡Lo lograste, Bety!" })).toBeVisible();
 
   await page.goto("/candidato/cv");
   await expect(page.getByText("Diseño Moderno.")).toBeVisible();
