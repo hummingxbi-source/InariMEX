@@ -129,7 +129,7 @@ Para tener a Ana y a Laura abiertas a la vez, abre una en Chrome normal y la otr
 - Hay un solo botón naranja por pantalla.
 - Los textos se entienden y suenan a México.
 
-**Nadie ha visto estas pantallas en un navegador con calma.** Las pruebas automáticas revisan que funcionen; cómo se ven te toca a ti.
+Las pruebas automáticas ya abren la app en un navegador, a 360 px y en escritorio, y revisan que los botones funcionen. **Ninguna persona ha visto con calma cómo se ven las pantallas nuevas:** eso te toca a ti.
 
 ## A0. Reglas de Luis
 
