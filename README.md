@@ -37,6 +37,7 @@ El CI corre los primeros cinco en cada PR (`.github/workflows/ci.yml`) y `pnpm e
 | [`docs/REQUERIMIENTOS.md`](docs/REQUERIMIENTOS.md) | Qué se construye: reglas de negocio, requerimientos funcionales y no funcionales, avisos por correo, identidad visual, pendientes con Luis |
 | [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md) | Cómo se construye y quién: diagrama, decisiones (ADR), capas, división en tres partes, escala por etapas, seguridad, hitos de cada día 11. **v1.0 aceptada; manda en lo técnico** |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Reglas de trabajo: ramas, PR, quién revisa qué, pruebas, seguridad por PR, base de datos, agentes de IA |
+| [`docs/PRUEBAS-PARTE-A.md`](docs/PRUEBAS-PARTE-A.md) | Revisar la parte A (Candidato) paso a paso, desde cero, en Mac y celular |
 | [`docs/pantallas/`](docs/pantallas/) | Prospecto visual: 5 pantallas de escritorio y 2 tableros de la PWA en celular |
 | [`docs/reunion-equipo-2026-11-27.pdf`](docs/reunion-equipo-2026-11-27.pdf) | Guía de la llamada del equipo: puntos a decidir uno por uno |
 
