@@ -2,7 +2,7 @@
 begin;
 \ir _apoyo.psql
 \ir _organizacion.psql
-select plan(19);
+select plan(20);
 update public.perfiles set nombre = 'Ana Descarga' where id = :'ana';
 update public.perfiles set nombre = 'Bety Secreta' where id = :'bety';
 insert into public.notas_internas (postulacion_id, autor_id, texto) values (:'p_ana', :'encargada', 'NOTA INTERNA');
@@ -14,6 +14,8 @@ insert into public.candidato_ubicacion (candidato_id, codigo_postal, colonia) va
 update public.candidatos set campos_sector = '{"guardias": true, "esquemaGuardia": ["12x36"], "area": ["terapia_intensiva"]}' where perfil_id = :'ana';
 insert into public.mensajes (postulacion_id, organizacion_id, autor_id, autor_rol, texto)
 values (:'p_ana', :org, :'encargada', 'empresa', 'Hola desde la empresa'), (:'p_ana', :org, :'ana', 'candidato', 'Hola desde Ana');
+insert into public.cv_versiones (candidato_id, huella, diseno, contenido) values (:'ana', repeat('a', 64), 'moderno', '{}'), (:'bety', repeat('b', 64), 'compacto', '{}');
+insert into public.cv_compras (candidato_id, version_id, monto_centavos) select candidato_id, id, 4900 from public.cv_versiones where candidato_id in (:'ana', :'bety');
 
 select ok(not has_function_privilege('anon', 'public.mis_datos()', 'execute'), 'el visitante no la llama');
 select ok(not has_function_privilege('service_role', 'public.mis_datos()', 'execute'), 'ni la llave de servicio');
@@ -29,6 +31,7 @@ select ok(:'de_ana' like '%5512345678%' and :'de_ana' like '%Hospital Ficticio%'
 select ok(:'de_ana' like '%Hospital Jardín Pgtap%', 'sus postulaciones');
 select ok(:'de_ana' like '%57000%' and :'de_ana' like '%Colonia de Ana%' and :'de_ana' like '%terapia intensiva%', 'dónde vive y lo propio de su sector');
 select ok(:'de_ana' like '%Hola desde Ana%' and :'de_ana' like '%Hola desde la empresa%', 'sus mensajes, los dos lados');
+select ok(:'de_ana' like '%CV en PDF, diseño Moderno%' and :'de_ana' like '%49.00%' and :'de_ana' not like '%diseño Compacto%', 'lo que compró, y solo lo suyo');
 select ok(:'de_ana' like '%Mi relato%', 'los reportes que hizo');
 select ok(:'de_ana' not like '%Bety Secreta%' and :'de_ana' not like '%5587654321%' and :'de_ana' not like '%COLONIA DE BETY%', 'nada de otra candidata');
 select ok(:'de_ana' not like '%NOTA INTERNA%', 'ni las notas de la empresa');
