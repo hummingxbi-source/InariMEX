@@ -1,6 +1,6 @@
 import { unir } from "@inarimex/ui";
 import { Link } from "react-router";
-import { useCuantosMensajesNuevos } from "../postulaciones/vistos";
+import { useMensajesSinLeer } from "../postulaciones/sin-leer";
 import { IconoCasa, IconoCv, IconoLista, IconoMaletin } from "./iconos";
 
 export type Pestana = "inicio" | "vacantes" | "postulaciones" | "cv";
@@ -45,7 +45,7 @@ function MensajesNuevos({ cuantos, className }: { cuantos: number; className?: s
  * dentro del asistente de CV: ahí la persona solo ve el paso y su botón principal.
  */
 export function BarraCandidato({ actual }: { actual: Pestana }) {
-  const nuevos = useCuantosMensajesNuevos();
+  const nuevos = useMensajesSinLeer();
   return (
     <nav
       aria-label="Secciones"
@@ -90,7 +90,7 @@ export function MenuCandidato({
   /** "oscuro" sobre la cabecera de noche del Inicio. */
   fondo?: "claro" | "oscuro";
 }) {
-  const nuevos = useCuantosMensajesNuevos();
+  const nuevos = useMensajesSinLeer();
   const oscuro = fondo === "oscuro";
   return (
     <nav aria-label="Secciones" className="hidden lg:block print:hidden">

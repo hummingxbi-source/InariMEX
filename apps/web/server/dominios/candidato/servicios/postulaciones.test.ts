@@ -222,16 +222,6 @@ describe("volver a postularse (RN-17, D-130)", () => {
     const { repo } = repoFalso({ lista: [retirada, otra] });
     expect((await crearServicioPostulaciones({ repo }).deVacante("v1"))?.id).toBe("reciente");
   });
-
-  it("la lista enseña las dos, cada una con su estado", async () => {
-    const nueva = resumen({ id: "nueva", creadaEn: "2027-01-05T10:00:00Z" });
-    const { repo } = repoFalso({ lista: [nueva, retirada], eventos: [] });
-    const lista = await crearServicioPostulaciones({ repo }).conMensajes();
-    expect(lista.map((p) => [p.id, p.estado])).toEqual([
-      ["nueva", "enviada"],
-      ["vieja", "retirada"],
-    ]);
-  });
 });
 
 describe("mis postulaciones (RF-36)", () => {
@@ -273,24 +263,7 @@ describe("mis postulaciones (RF-36)", () => {
   });
 });
 
-describe("mis postulaciones con el mensaje de la empresa", () => {
-  it("toma el último mensaje con texto de la empresa y la pone primero", async () => {
-    const { repo } = repoFalso();
-    const lista = await crearServicioPostulaciones({ repo }).conMensajes();
-    expect(lista.map((p) => p.id)).toEqual(["p2", "p1"]);
-    expect(lista[0]?.mensaje).toEqual({
-      nota: "Te esperamos el jueves a las 10:00.",
-      fecha: "2026-12-10",
-    });
-    expect(lista[1]?.mensaje).toBeNull();
-  });
-
-  it("un cambio sin mensaje o del propio candidato no cuenta como mensaje", async () => {
-    const { repo } = repoFalso();
-    const [, p1] = await crearServicioPostulaciones({ repo }).conMensajes();
-    expect(p1?.mensaje).toBeNull();
-  });
-
+describe("la barra de pasos", () => {
   it("cada estado cae en su paso de la barra", () => {
     expect(pasoDelProceso("enviada")).toBe(0);
     expect(pasoDelProceso("vista")).toBe(1);

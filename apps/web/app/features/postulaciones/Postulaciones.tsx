@@ -98,7 +98,7 @@ export type ResumenPostulacion = {
   /** Paso de la barra: Enviada (0), En revisión (1), Entrevista (2), Resultado (3). */
   paso: 0 | 1 | 2 | 3;
   /** Último mensaje que le escribió la empresa. */
-  mensaje: { nota: string; fecha: string } | null;
+  mensaje: { nota: string; fecha: string; nuevo: boolean } | null;
   logoUrl: string | null;
 };
 
@@ -196,13 +196,7 @@ function IconoGlobo() {
  * Una postulación en "Mis postulaciones". Si la empresa le escribió y sigue en proceso, la tarjeta
  * va en azul marino con el mensaje a la vista: es lo que no se le puede pasar (una entrevista).
  */
-export function TarjetaPostulacion({
-  p,
-  nuevo = false,
-}: {
-  p: ResumenPostulacion;
-  nuevo?: boolean;
-}) {
+export function TarjetaPostulacion({ p }: { p: ResumenPostulacion }) {
   const destacada = p.mensaje !== null && p.paso < 3;
   const lugar = [p.empresaNombre, p.municipio].filter(Boolean).join(" · ");
   if (destacada && p.mensaje) {
@@ -212,7 +206,7 @@ export function TarjetaPostulacion({
         className="flex flex-col gap-3.5 rounded-[20px] bg-navy-900 p-4 text-paper"
       >
         <div className="flex min-h-7 items-center justify-between gap-2">
-          {nuevo ? (
+          {p.mensaje.nuevo ? (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-no-cumple py-1 pr-2.5 pl-2 text-[13px] font-semibold text-paper-2">
               <span aria-hidden="true" className="size-1.5 rounded-full bg-paper-2" />
               Mensaje nuevo

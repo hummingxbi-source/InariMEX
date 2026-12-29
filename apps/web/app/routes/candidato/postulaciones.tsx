@@ -4,7 +4,6 @@ import { calcularProgreso, esFinal, pasoDelProceso } from "../../../server/domin
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { aResumenInvitacion, TarjetaInvitacion } from "../../features/postulaciones/Invitaciones";
 import { TarjetaPostulacion } from "../../features/postulaciones/Postulaciones";
-import { useMensajesNuevos } from "../../features/postulaciones/vistos";
 import { ZorroDice } from "../../features/recorrido/Zorro";
 import { urlDeLogo } from "../../features/vacantes/Marca";
 import type { Route } from "./+types/postulaciones";
@@ -14,7 +13,7 @@ import {
   encabezadosPrivados,
   entrarComoCandidato,
   invitacionesDelCandidato,
-  postulacionesDelCandidato,
+  mensajesDelCandidato,
 } from "./acceso.server";
 
 // RF-36 · Mis postulaciones: arriba, las invitaciones sin contestar (RF-116); luego las que siguen en proceso arriba (primero las que tienen un mensaje
@@ -31,7 +30,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const acceso = await entrarComoCandidato(request, env);
   const [cv, todas, invitaciones] = await Promise.all([
     cvDelCandidato(request, env, acceso),
-    postulacionesDelCandidato(env, acceso).conMensajes(),
+    mensajesDelCandidato(env, acceso).conMensajes(),
     invitacionesDelCandidato(env, acceso).vigentes(),
   ]);
   // Las vacantes abiertas dan el logo de cada empresa; una cerrada sale con sus iniciales.
@@ -67,11 +66,6 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 export default function Postulaciones({ loaderData }: Route.ComponentProps) {
   const { invitaciones, invitacion, enProceso, terminadas, cvCompleto } = loaderData;
-  const nuevos = useMensajesNuevos(
-    [...enProceso, ...terminadas].flatMap((p) =>
-      p.mensaje ? [{ postulacionId: p.id, fecha: p.mensaje.fecha }] : [],
-    ),
-  );
   const ninguna = enProceso.length === 0 && terminadas.length === 0;
   return (
     <MarcoCandidato pestana="postulaciones">
@@ -132,7 +126,7 @@ export default function Postulaciones({ loaderData }: Route.ComponentProps) {
               <ul className="flex flex-col gap-3">
                 {enProceso.map((p) => (
                   <li key={p.id}>
-                    <TarjetaPostulacion p={p} nuevo={nuevos.has(p.id)} />
+                    <TarjetaPostulacion p={p} />
                   </li>
                 ))}
               </ul>
@@ -144,7 +138,7 @@ export default function Postulaciones({ loaderData }: Route.ComponentProps) {
               <ul className="flex flex-col gap-3">
                 {terminadas.map((p) => (
                   <li key={p.id}>
-                    <TarjetaPostulacion p={p} nuevo={nuevos.has(p.id)} />
+                    <TarjetaPostulacion p={p} />
                   </li>
                 ))}
               </ul>

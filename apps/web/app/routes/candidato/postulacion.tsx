@@ -1,5 +1,5 @@
+import { esquemaEnviarMensaje } from "@inarimex/esquemas";
 import { Aviso, clasesBoton, Tarjeta } from "@inarimex/ui";
-import { useEffect } from "react";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { z } from "zod";
 import { esquemaRespuestaEntrevista, sePuedeRetirar } from "../../../server/dominios/candidato";
@@ -13,12 +13,12 @@ import {
 import { MarcoCandidato } from "../../features/cv/MarcoCandidato";
 import { NOMBRE_TURNO } from "../../features/cv/textos";
 import { Entrevistas } from "../../features/postulaciones/Entrevistas";
+import { Mensajes } from "../../features/postulaciones/Mensajes";
 import {
   ESTADO_PARA_TI,
   EstadoChip,
   LineaDeTiempo,
 } from "../../features/postulaciones/Postulaciones";
-import { marcarVisto } from "../../features/postulaciones/vistos";
 import { EsperaColita } from "../../features/recorrido/Esperas";
 import { ZorroDice } from "../../features/recorrido/Zorro";
 import { LogoEmpresa, urlDeLogo } from "../../features/vacantes/Marca";
@@ -30,12 +30,13 @@ import {
   entrarComoCandidato,
   entrevistasDelCandidato,
   errorConEncabezados,
+  mensajesDelCandidato,
   postulacionesDelCandidato,
   vacanteDelCandidato,
 } from "./acceso.server";
 
 // RF-36 · Una postulación: en qué va, su línea de tiempo y retirarla (RN-17).
-// RF-43 · Sus entrevistas: confirmar, pedir otra hora o cancelar.
+// RF-43 · Sus entrevistas: confirmar, pedir otra hora o cancelar. RF-115 · Sus mensajes con la empresa.
 
 const idValido = z.uuid();
 
@@ -58,7 +59,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   // Ajena o inexistente: el mismo aviso, con 404 y sin decir cuál de las dos.
   if (!p)
     return data({ nueva: false, postulacion: null }, { status: 404, headers: acceso.encabezados });
-  const [abierta, enPausa, entrevistas] = await Promise.all([
+  const [abierta, enPausa, entrevistas, mensajes] = await Promise.all([
     p.vacanteAbierta
       ? vacanteDelCandidato(request, env, acceso, p.vacanteId).then((r) => r.vacante)
       : null,
@@ -67,6 +68,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
       sePuedeRetirar(p.estado) &&
       alAbrirVacante(env, acceso).enPausa(p.vacanteId),
     entrevistasDelCandidato(env, acceso).deLaPostulacion(p.id),
+    mensajesDelCandidato(env, acceso).abrir(p.id),
   ]);
   return data(
     {
@@ -91,6 +93,13 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
           fecha: e.fecha,
         })),
         entrevistas,
+        mensajes: mensajes.map((m) => ({
+          id: m.id,
+          mio: m.mio,
+          texto: m.texto,
+          alertaContacto: m.alertaContacto,
+          fecha: m.fecha,
+        })),
       },
     },
     { headers: acceso.encabezados },
@@ -111,6 +120,11 @@ export async function action({ request, params, context }: Route.ActionArgs) {
       const respuesta = validar(esquemaRespuestaEntrevista, datosDeFormulario(formulario));
       const r = await entrevistasDelCandidato(env, acceso).responder(respuesta);
       if (r !== "hecho") return data({ entrevista: r }, { status: 409, headers: encabezados });
+    } else if (intent === "mensaje") {
+      const { texto } = validar(esquemaEnviarMensaje, datosDeFormulario(formulario));
+      const r = await mensajesDelCandidato(env, acceso).enviar(params.id, texto);
+      if (r === "cerrado")
+        return data({ hiloCerrado: true }, { status: 409, headers: encabezados });
     } else if (intent === "retirar") {
       const hecho = await postulacionesDelCandidato(env, acceso).retirar(params.id);
       if (!hecho) return data({ yaNoSePuede: true }, { status: 409, headers: encabezados });
@@ -131,13 +145,11 @@ export default function Postulacion({ loaderData, actionData }: Route.ComponentP
   const avisoEntrevista =
     actionData && "entrevista" in actionData ? (actionData.entrevista ?? null) : null;
   const fallo = actionData && "error" in actionData ? actionData.error : null;
-  // El último mensaje de la empresa: se muestra arriba y, al abrirlo, deja de ser "nuevo".
-  const mensaje = p?.historial.filter((e) => e.porEmpresa && e.nota).at(-1) ?? null;
-  const id = p?.id;
-  const fechaMensaje = mensaje?.fecha;
-  useEffect(() => {
-    if (id && fechaMensaje) marcarVisto(id, fechaMensaje);
-  }, [id, fechaMensaje]);
+  const errorDelMensaje =
+    (actionData && "campos" in actionData && actionData.campos?.texto) || null;
+  const hiloCerrado = Boolean(actionData && "hiloCerrado" in actionData);
+  // Lo último que la empresa escribió al mover su proceso; los mensajes van abajo, en su hilo.
+  const nota = p?.historial.filter((e) => e.porEmpresa && e.nota).at(-1)?.nota;
   if (!p) {
     return (
       <MarcoCandidato pestana="postulaciones">
@@ -173,10 +185,10 @@ export default function Postulacion({ loaderData, actionData }: Route.ComponentP
         </div>
       </header>
 
-      {mensaje?.nota && (
+      {nota && (
         <section className="flex flex-col gap-1.5 rounded-[20px] bg-navy-900 p-4 text-paper">
           <h2 className="text-sm font-semibold text-orange">{p.empresaNombre} te escribió</h2>
-          <p className="text-lg leading-snug">{mensaje.nota}</p>
+          <p className="text-lg leading-snug">{nota}</p>
         </section>
       )}
 
@@ -189,7 +201,7 @@ export default function Postulacion({ loaderData, actionData }: Route.ComponentP
         </div>
       )}
 
-      {fallo && <Aviso tono="error">{fallo}</Aviso>}
+      {fallo && !errorDelMensaje && <Aviso tono="error">{fallo}</Aviso>}
 
       <Entrevistas
         entrevistas={p.entrevistas}
@@ -197,6 +209,19 @@ export default function Postulacion({ loaderData, actionData }: Route.ComponentP
         empresa={p.empresaNombre}
         vacanteId={p.vacanteId}
         aviso={avisoEntrevista}
+      />
+
+      <Mensajes
+        mensajes={p.mensajes}
+        empresa={p.empresaNombre}
+        error={errorDelMensaje}
+        cerrado={
+          p.estado === "retirada"
+            ? "Retiraste tu postulación, así que aquí ya no se puede escribir."
+            : hiloCerrado
+              ? "Por ahora no se puede escribir en esta conversación. Tu mensaje no se envió."
+              : null
+        }
       />
 
       <Tarjeta className="flex flex-col gap-4">

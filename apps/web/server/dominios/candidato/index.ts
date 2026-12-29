@@ -6,6 +6,7 @@ import { crearRepositorioEntrevistasDelCandidato } from "./repositorios/entrevis
 import { crearRepositorioFoto } from "./repositorios/foto";
 import { crearRepositorioGuardadas } from "./repositorios/guardadas";
 import { crearRepositorioInvitaciones } from "./repositorios/invitaciones";
+import { crearRepositorioMensajesDelCandidato } from "./repositorios/mensajes";
 import { crearRepositorioPesos } from "./repositorios/pesos";
 import { crearRepositorioPostulaciones } from "./repositorios/postulaciones";
 import { crearRepositorioVacanteAbierta } from "./repositorios/vacante-abierta";
@@ -17,6 +18,7 @@ import { crearServicioEmpresaDeVacante } from "./servicios/empresa-de-vacante";
 import { crearServicioEntrevistasDelCandidato } from "./servicios/entrevistas";
 import { crearServicioFoto } from "./servicios/foto";
 import { crearServicioInvitaciones } from "./servicios/invitaciones";
+import { crearServicioMensajesDelCandidato } from "./servicios/mensajes";
 import { crearServicioPostulaciones } from "./servicios/postulaciones";
 
 export { reglasCandidato } from "./permisos";
@@ -45,12 +47,11 @@ export {
 } from "./servicios/entrevistas";
 export { TAMANO_MAXIMO_FOTO } from "./servicios/foto";
 export type { Invitacion } from "./servicios/invitaciones";
+export type { MensajeDeEmpresa, PostulacionConMensaje } from "./servicios/mensajes";
 export { aDatosPlantilla } from "./servicios/plantilla";
 export {
   esFinal,
-  type MensajeDeEmpresa,
   type PostulacionConHistorial,
-  type PostulacionConMensaje,
   pasoDelProceso,
   type ResultadoPostular,
   type ServicioPostulaciones,
@@ -87,6 +88,14 @@ export function servicioDePostulaciones(sesion: Sesion, env: object) {
 export function servicioDeEntrevistasDelCandidato(sesion: Sesion, env: object) {
   return crearServicioEntrevistasDelCandidato({
     repo: crearRepositorioEntrevistasDelCandidato(sesion, env),
+  });
+}
+
+/** Mensajes del candidato con las empresas, con su token (RF-115, D-183). */
+export function servicioDeMensajesDelCandidato(sesion: Sesion, env: object) {
+  return crearServicioMensajesDelCandidato({
+    repo: crearRepositorioMensajesDelCandidato(sesion, env),
+    postulaciones: crearRepositorioPostulaciones(sesion, env),
   });
 }
 

@@ -72,6 +72,23 @@ describe("en qué va una entrevista (RF-43)", () => {
   });
 });
 
+describe("la que falta confirmar, para el Inicio", () => {
+  it("da la más próxima y no la confirmada, la que está en pausa ni la que ya pasó", async () => {
+    const { servicio } = servicioCon([
+      entrevista({ iniciaEn: "2027-01-12T16:00:00Z" }),
+      entrevista({ iniciaEn: "2027-01-10T16:00:00Z" }),
+      entrevista({ estado: "confirmada" }),
+      entrevista({ enPausa: true }),
+      entrevista({ iniciaEn: "2027-01-02T16:00:00Z" }),
+    ]);
+    expect(await servicio.porConfirmar(["p"], AHORA)).toEqual({
+      postulacionId: "p",
+      iniciaEn: "2027-01-10T16:00:00Z",
+    });
+    expect(await servicio.porConfirmar([], AHORA)).toBeNull();
+  });
+});
+
 describe("contestar una entrevista", () => {
   const datos = { entrevistaId: ID, respuesta: "confirmada", nota: null } as const;
 

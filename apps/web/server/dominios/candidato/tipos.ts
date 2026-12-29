@@ -121,6 +121,19 @@ export type EventoPostulacion = {
   fecha: string;
 };
 
+/** Un mensaje entre el candidato y la empresa (RF-115). */
+export type MensajeDelHilo = {
+  id: string;
+  /** Lo escribió el candidato. */
+  mio: boolean;
+  texto: string;
+  /** La base vio algo que parece un teléfono, un correo o un enlace. Avisa, no bloquea. */
+  alertaContacto: boolean;
+  /** De la empresa, y todavía no lo abría. */
+  sinLeer: boolean;
+  fecha: string;
+};
+
 /** Una entrevista del candidato, tal como la entrega la base (RF-43, D-182). */
 export type DatosDeLaEntrevista = {
   id: string;
