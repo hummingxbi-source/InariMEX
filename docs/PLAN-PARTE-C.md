@@ -28,10 +28,10 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 18 | Sesión de administrador más corta (V7.1) | `c/sesion-de-administrador` | D-171 | Ninguna | — | **Hecho**, [#139](https://github.com/hummingxbi-source/InariMEX/pull/139) |
 | 19 | Comprobar un ambiente publicado (RNF-30, RNF-35) | `c/comprobar-ambiente` | D-172 | Ninguna | — | **Hecho**, [#140](https://github.com/hummingxbi-source/InariMEX/pull/140) |
 | 20 | Intentos fallidos de entrar (V16.3, RNF-53) | `c/intentos-de-entrar` | D-173 | `20261228150000` | `96` | **Hecho**, [#141](https://github.com/hummingxbi-source/InariMEX/pull/141) |
-| 21 | Tareas programadas que dejan de correr (RNF-20, RNF-53) | `c/tareas-que-se-detienen` | D-174 | `20261228160000` | `97` | **Hecho**, commit local |
-| 22 | Ajustes de Supabase en cada ambiente (V4.3, V6) | `c/ajustes-de-supabase` | D-175 | `20261228170000` | `98` | **Hecho**, commit local |
-| 23 | Que el límite de acceso sea por persona y no de toda la app (RNF-21) | `c/conexion-de-la-persona` | D-176 | Ninguna | — | **Hecho**, commit local |
-| 24 | Dependencias que Dependabot dejó en rojo (RNF-37) | `c/dependencias-menores` | D-177 | Ninguna | — | Pendiente |
+| 21 | Tareas programadas que dejan de correr (RNF-20, RNF-53) | `c/tareas-que-se-detienen` | D-174 | `20261228160000` | `97` | **Hecho**, [#144](https://github.com/hummingxbi-source/InariMEX/pull/144) |
+| 22 | Ajustes de Supabase en cada ambiente (V4.3, V6) | `c/ajustes-de-supabase` | D-175 | `20261228170000` | `98` | **Hecho**, [#145](https://github.com/hummingxbi-source/InariMEX/pull/145) |
+| 23 | Que el límite de acceso sea por persona y no de toda la app (RNF-21) | `c/conexion-de-la-persona` | D-176 | Ninguna | — | **Hecho**, [#146](https://github.com/hummingxbi-source/InariMEX/pull/146) |
+| 24 | Dependencias que Dependabot dejó en rojo (RNF-37) | `c/dependencias-menores` | D-177 | Ninguna | — | **Hecho**, [#147](https://github.com/hummingxbi-source/InariMEX/pull/147) |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
 
@@ -451,9 +451,9 @@ Pasos:
 
 Pasos:
 
-- [ ] Subir las menores y corregir lo que rompan
-- [ ] Decidir cada mayor (React Router 8, TypeScript 7, plugin de Cloudflare 2)
-- [ ] Serie completa en navegador, nota D-177 y commit
+- [x] Subir las menores y corregir lo que rompan
+- [x] Decidir cada mayor (React Router 8, TypeScript 7, plugin de Cloudflare 2)
+- [x] Serie completa en navegador, nota D-177 y commit
 
 ## 28. Lo que sigue
 
@@ -462,7 +462,7 @@ Pasos:
 - [x] Subir las ramas de los módulos 9 a 12 y abrir sus PR
 - [x] Subir las ramas de los módulos 13 a 16 y abrir sus PR
 - [x] Subir las ramas de los módulos 17 a 20 y abrir sus PR
-- [ ] Subir las ramas de los módulos 21 a 24 y abrir sus PR
+- [x] Subir las ramas de los módulos 21 a 24 y abrir sus PR
 - [ ] Con el visto bueno de Juan Pablo: que `/empresa/headhunting` guarde solicitudes (sin eso, los módulos 1 y 2 no reciben nada)
 - [ ] Con el visto bueno de Emmanuel y Juan Pablo: `texto_busqueda` (D-157)
 - [ ] Elegir los módulos siguientes y anotarlos aquí antes de empezar.
