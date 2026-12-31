@@ -8,6 +8,7 @@ import { crearRepositorioInvitaciones } from "./repositorios/invitaciones";
 import { crearRepositorioPesos } from "./repositorios/pesos";
 import { crearRepositorioPostulaciones } from "./repositorios/postulaciones";
 import { crearRepositorioVacanteAbierta } from "./repositorios/vacante-abierta";
+import { crearRepositorioVacantePorId } from "./repositorios/vacante-por-id";
 import { crearServicioCv } from "./servicios/cv";
 import { crearServicioEmpresaDeVacante } from "./servicios/empresa-de-vacante";
 import { crearServicioFoto } from "./servicios/foto";
@@ -103,6 +104,11 @@ export function servicioDeEmpresaDeVacante(sesion: Sesion, env: object) {
 /** Al abrir una vacante: contar la vista y saber si está en pausa, con el token del candidato (D-136). */
 export function vacanteAbiertaPor(sesion: Sesion, env: object) {
   return crearRepositorioVacanteAbierta(sesion, env);
+}
+
+/** Una vacante publicada por su id, con el token del candidato: RLS aplica (D-180). */
+export function vacantePorId(sesion: Sesion, env: object, id: string) {
+  return crearRepositorioVacantePorId(sesion, env).leer(id);
 }
 
 /** Vacantes guardadas del candidato (RF-37) con su token: RLS aplica (D-030). */

@@ -1,7 +1,8 @@
-import type { FiltrosVacantes } from "@inarimex/esquemas";
+import { esquemaIdVacante, type FiltrosVacantes } from "@inarimex/esquemas";
 import { data, redirect } from "react-router";
 import {
   buscarVacantes,
+  calcularCoincidencia,
   guardadasDe,
   listarVacantes,
   municipiosConVacantes,
@@ -13,6 +14,7 @@ import {
   servicioDeInvitaciones,
   servicioDePostulaciones,
   vacanteAbiertaPor,
+  vacantePorId,
 } from "../../../server/dominios/candidato";
 import { reglasEmpresa, servicioDeVacantesPublicadas } from "../../../server/dominios/empresa";
 import { destinoTrasEntrar } from "../../../server/dominios/plataforma";
@@ -127,6 +129,26 @@ export async function buscarVacantesDelCandidato(
 ) {
   const { cv, publicadas, pesos } = await leerParaComparar(request, env, acceso);
   return { cv, vacantes: buscarVacantes(cv, publicadas, filtros, pesos) };
+}
+
+/**
+ * RF-32 y RF-33 · Una vacante por su id, con su coincidencia (D-180). Es la que usan el detalle y la
+ * postulación: no depende de que esté entre las 100 más nuevas. null si ya no se puede ver.
+ */
+export async function vacanteDelCandidato(
+  request: Request,
+  env: object,
+  acceso: Acceso,
+  id: string,
+) {
+  const cv = await cvDelCandidato(request, env, acceso);
+  autorizar(acceso.sesion, reglasEmpresa.verVacantesPublicadas);
+  if (!esquemaIdVacante.safeParse(id).success) return { cv, vacante: null };
+  const [v, pesos] = await Promise.all([
+    vacantePorId(acceso.sesion, env, id),
+    pesosDeCoincidencia(acceso.sesion, env),
+  ]);
+  return { cv, vacante: v && { ...v, coincidencia: calcularCoincidencia(cv, v, pesos) } };
 }
 
 /**

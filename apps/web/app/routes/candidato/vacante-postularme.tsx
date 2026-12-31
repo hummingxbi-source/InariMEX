@@ -1,4 +1,4 @@
-import { campoDeRespuesta, esquemaFiltrosVacantes } from "@inarimex/esquemas";
+import { campoDeRespuesta } from "@inarimex/esquemas";
 import { Aviso, clasesBoton } from "@inarimex/ui";
 import { data, Form, Link, redirect, useNavigation } from "react-router";
 import { calcularProgreso } from "../../../server/dominios/candidato";
@@ -8,11 +8,11 @@ import { LoQueRecibe, PreguntaSiNo } from "../../features/postulaciones/Revision
 import { EsperaColita } from "../../features/recorrido/Esperas";
 import type { Route } from "./+types/vacante-postularme";
 import {
-  buscarVacantesDelCandidato,
   empresasDelCandidato,
   encabezadosPrivados,
   entrarComoCandidato,
   postulacionesDelCandidato,
+  vacanteDelCandidato,
 } from "./acceso.server";
 import { enviarPostulacion, errorAlPostular } from "./postular.server";
 
@@ -31,9 +31,7 @@ export const shouldRevalidate = () => true;
 export async function loader({ request, params, context }: Route.LoaderArgs) {
   const env = context.cloudflare.env;
   const acceso = await entrarComoCandidato(request, env);
-  const todos = esquemaFiltrosVacantes.parse({ sector: "todos" });
-  const { cv, vacantes } = await buscarVacantesDelCandidato(request, env, acceso, todos);
-  const v = vacantes.find((x) => x.id === params.id);
+  const { cv, vacante: v } = await vacanteDelCandidato(request, env, acceso, params.id);
   const servicio = postulacionesDelCandidato(env, acceso);
   const tuya = v && (await servicio.deVacante(v.id));
   const vuelveDesde = tuya && (await servicio.vuelveDesde(tuya));

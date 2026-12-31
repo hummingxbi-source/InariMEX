@@ -1,4 +1,4 @@
-import { esquemaFiltrosVacantes, esquemaRespuestasDescarte } from "@inarimex/esquemas";
+import { esquemaRespuestasDescarte } from "@inarimex/esquemas";
 import { data, redirect } from "react-router";
 import type { ResultadoPostular } from "../../../server/dominios/candidato";
 import {
@@ -9,10 +9,10 @@ import {
 } from "../../../server/nucleo";
 import { textoDeEspera } from "../../features/postulaciones/Postulaciones";
 import {
-  buscarVacantesDelCandidato,
   type entrarComoCandidato,
   errorConEncabezados,
   postulacionesDelCandidato,
+  vacanteDelCandidato,
 } from "./acceso.server";
 
 /**
@@ -30,9 +30,7 @@ export async function enviarPostulacion(
   // Un freno contra programas automáticos, no un tope de postulaciones (ADR-016, D-090).
   await crearLimite(env.LIMITE_POSTULAR, "postular")(acceso.usuario.id);
   const formulario = datosDeFormulario(await request.formData());
-  const todos = esquemaFiltrosVacantes.parse({ sector: "todos" });
-  const { cv, vacantes } = await buscarVacantesDelCandidato(request, env, acceso, todos);
-  const v = vacantes.find((x) => x.id === vacanteId);
+  const { cv, vacante: v } = await vacanteDelCandidato(request, env, acceso, vacanteId);
   const servicio = postulacionesDelCandidato(env, acceso);
 
   let resultado: ResultadoPostular = { tipo: "no_disponible" };

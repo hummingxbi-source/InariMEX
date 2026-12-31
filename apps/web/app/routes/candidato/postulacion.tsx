@@ -23,7 +23,7 @@ import {
   entrarComoCandidato,
   errorConEncabezados,
   postulacionesDelCandidato,
-  vacantesParaTi,
+  vacanteDelCandidato,
 } from "./acceso.server";
 
 // RF-36 · Una postulación: en qué va, su línea de tiempo y retirarla (RN-17).
@@ -51,8 +51,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
   if (!p)
     return data({ nueva: false, postulacion: null }, { status: 404, headers: acceso.encabezados });
   const abierta = p.vacanteAbierta
-    ? (await vacantesParaTi(request, env, acceso)).vacantes.find((v) => v.id === p.vacanteId)
-    : undefined;
+    ? (await vacanteDelCandidato(request, env, acceso, p.vacanteId)).vacante
+    : null;
   // Con el proceso vivo, se dice si la vacante está en pausa (D-136).
   const enPausa =
     !p.vacanteAbierta &&
