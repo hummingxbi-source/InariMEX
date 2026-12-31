@@ -317,6 +317,18 @@ Solo pide páginas, sin entrar ni mandar nada: el ambiente, HTTPS, encabezados d
 
 **No alcanza a ver:** que salgan los correos, los Cron, los videos, los pagos ni que se pueda entrar con una cuenta. Eso se prueba a mano.
 
+**Los ajustes de Supabase** no se publican solos: el panel no toma `supabase/config.jsonc`. Para ver qué cambia, crea un [token personal](https://supabase.com/dashboard/account/tokens), ponlo en la terminal y bórralo en Supabase al terminar:
+
+```powershell
+$env:SUPABASE_ACCESS_TOKEN = Read-Host "Token"
+```
+
+```powershell
+pnpm comprobar:supabase <proyecto>
+```
+
+`<proyecto>` son las 20 letras de su dirección. Solo lee: contraseñas, sesiones, segundo factor, límites, enlaces, plantillas de correo, lo que enseña la base, archivos públicos y el respaldo. Lo que salga **MAL** se corrige en el panel.
+
 ## 12. Falta antes de lanzar
 
 - [ ] Ensayar en staging la restauración y el regreso de versión, y medir cuánto tardan
