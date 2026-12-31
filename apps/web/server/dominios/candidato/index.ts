@@ -1,5 +1,6 @@
 // Dominio candidato (Parte A). Lo que las rutas y otros dominios pueden usar.
 import type { Sesion } from "../../nucleo";
+import { crearVideos } from "../../nucleo/video";
 import { crearRepositorioCv } from "./repositorios/cv";
 import { crearRepositorioEmpresaDeVacante } from "./repositorios/empresa-de-vacante";
 import { crearRepositorioFoto } from "./repositorios/foto";
@@ -82,7 +83,11 @@ export function servicioDeFoto(sesion: Sesion, env: object) {
 
 /** Postulaciones del candidato con su token: las funciones de C y RLS aplican (D-026, D-027). */
 export function servicioDePostulaciones(sesion: Sesion, env: object) {
-  return crearServicioPostulaciones({ repo: crearRepositorioPostulaciones(sesion, env) });
+  return crearServicioPostulaciones({
+    repo: crearRepositorioPostulaciones(sesion, env),
+    // Subirlo, verlo y borrarlo es de C (D-129): aquí solo importa si este ambiente recibe videos.
+    hayVideo: crearVideos(env) !== null,
+  });
 }
 
 /** Invitaciones a postularse del candidato con su token: RLS aplica (RF-116, D-139). */

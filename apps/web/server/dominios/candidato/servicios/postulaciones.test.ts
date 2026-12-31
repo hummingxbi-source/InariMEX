@@ -91,6 +91,9 @@ function repoFalso(
     async eventos(ids) {
       return eventos.filter((e) => ids.includes(e.postulacionId));
     },
+    async tieneVideo(id) {
+      return id === "p2";
+    },
     async retirar(id) {
       llamadas.push(`retirar:${id}`);
       return opciones.retirar ? { ok: false, motivo: opciones.retirar } : { ok: true };
@@ -134,14 +137,33 @@ describe("postularme (RF-33)", () => {
     expect(llamadas).toEqual([]);
   });
 
-  it("si la vacante pide video, todavía no se envía (RN-16 pendiente)", async () => {
-    const { repo, llamadas } = repoFalso();
-    const r = await crearServicioPostulaciones({ repo }).postular(completo, {
-      id: "v1",
-      pideVideo: true,
+  describe("si la vacante pide video (RN-16)", () => {
+    const VACANTE = { id: "v1", pideVideo: true };
+
+    it("donde no se reciben videos, no se envía", async () => {
+      const { repo, llamadas } = repoFalso();
+      const s = crearServicioPostulaciones({ repo });
+      expect(s.hayVideo).toBe(false);
+      expect(await s.postular(completo, VACANTE)).toEqual({ tipo: "pide_video" });
+      expect(llamadas).toEqual([]);
     });
-    expect(r).toEqual({ tipo: "pide_video" });
-    expect(llamadas).toEqual([]);
+
+    it("la base decide si ya llegó", async () => {
+      const con = repoFalso();
+      expect(
+        await crearServicioPostulaciones({ repo: con.repo, hayVideo: true }).postular(
+          completo,
+          VACANTE,
+        ),
+      ).toEqual({ tipo: "enviada", id: "p9" });
+      const sin = repoFalso({ postular: "falta_video" });
+      expect(
+        await crearServicioPostulaciones({ repo: sin.repo, hayVideo: true }).postular(
+          completo,
+          VACANTE,
+        ),
+      ).toEqual({ tipo: "falta_video" });
+    });
   });
 
   it("traduce los rechazos de la base", async () => {
@@ -240,6 +262,7 @@ describe("mis postulaciones (RF-36)", () => {
     const d = await crearServicioPostulaciones({ repo }).detalle("p1");
     expect(d.titulo).toBe("Auxiliar de enfermería");
     expect(d.historial.map((e) => e.estado)).toEqual(["enviada", "vista"]);
+    expect(d.tieneVideo).toBe(false);
   });
 
   it("una postulación ajena o que no existe da 404", async () => {

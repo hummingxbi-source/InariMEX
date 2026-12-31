@@ -12,22 +12,30 @@ import { calcularProgreso } from "./cv";
 
 /**
  * RF-33 · Postularme y RF-36 · Mis postulaciones (Parte A), sobre las funciones de C (D-026).
- * La base ya valida quién, la vacante, "una sola activa", la espera para volver y que se contesten
- * todas las preguntas; aquí van las reglas que la base todavía no tiene: el CV completo (RN-14) y el
- * video que pide la vacante (RN-16, aún no se puede grabar).
+ * La base ya valida quién, la vacante, "una sola activa", la espera para volver, que se contesten
+ * todas las preguntas y que haya video si la vacante lo pide (D-129); aquí va la regla que la base
+ * todavía no tiene: el CV completo (RN-14).
  */
-export type DependenciasPostulaciones = { repo: RepositorioPostulaciones };
+export type DependenciasPostulaciones = {
+  repo: RepositorioPostulaciones;
+  /** Falso donde todavía no se contrata Stream (D-129): esas vacantes explican que falta poco. */
+  hayVideo?: boolean;
+};
 
 export type ResultadoPostular =
   | { tipo: "enviada"; id: string }
   | { tipo: "cv_incompleto" }
   | { tipo: "pide_video" }
+  | { tipo: "falta_video" }
   | { tipo: "no_disponible" }
   | { tipo: "ya_postulado" }
   | { tipo: "faltan_respuestas" }
   | { tipo: "espera"; desde: string };
 
-export type PostulacionConHistorial = PostulacionResumen & { historial: EventoPostulacion[] };
+export type PostulacionConHistorial = PostulacionResumen & {
+  historial: EventoPostulacion[];
+  tieneVideo: boolean;
+};
 
 /** El último mensaje que la empresa le escribió al candidato en esa postulación, si hay. */
 export type MensajeDeEmpresa = { nota: string; fecha: string };
@@ -59,18 +67,20 @@ export const ESPERA_PARA_VOLVER_MS = 2 * 24 * 60 * 60 * 1000;
 /** Se puede retirar mientras no esté en un estado final (RN-17). */
 export const sePuedeRetirar = (estado: EstadoPostulacion) => !esFinal(estado);
 
-export function crearServicioPostulaciones({ repo }: DependenciasPostulaciones) {
+export function crearServicioPostulaciones({ repo, hayVideo = false }: DependenciasPostulaciones) {
   return {
+    /** Se puede mandar el video que pide una vacante. */
+    hayVideo,
+
     async postular(
       cv: Cv,
       vacante: { id: string; pideVideo: boolean },
       respuestas: RespuestaDescarte[] = [],
     ): Promise<ResultadoPostular> {
       if (!calcularProgreso(cv).completo) return { tipo: "cv_incompleto" };
-      // PENDIENTE (RN-16): grabar el video con Cloudflare Stream (C). Mientras, no se envía una
-      // postulación a la que le faltaría lo que la empresa pidió.
-      if (vacante.pideVideo) return { tipo: "pide_video" };
+      if (vacante.pideVideo && !hayVideo) return { tipo: "pide_video" };
 
+      // El video no viaja aquí: la base toma el último que esta persona subió para esta vacante.
       const r = await repo.postularme(vacante.id, respuestas);
       if (r.ok) return { tipo: "enviada", id: r.id };
       switch (r.motivo) {
@@ -82,6 +92,8 @@ export function crearServicioPostulaciones({ repo }: DependenciasPostulaciones) 
           return { tipo: "no_disponible" };
         case "faltan_respuestas":
           return { tipo: "faltan_respuestas" };
+        case "falta_video":
+          return { tipo: "falta_video" };
         case "espera_para_volver":
           return { tipo: "espera", desde: r.desde };
         default:
@@ -141,7 +153,11 @@ export function crearServicioPostulaciones({ repo }: DependenciasPostulaciones) 
     async detalle(postulacionId: string): Promise<PostulacionConHistorial> {
       const p = (await repo.listar()).find((x) => x.id === postulacionId);
       if (!p) throw new NoEncontrado();
-      return { ...p, historial: await repo.eventos([p.id]) };
+      const [historial, tieneVideo] = await Promise.all([
+        repo.eventos([p.id]),
+        repo.tieneVideo(p.id),
+      ]);
+      return { ...p, historial, tieneVideo };
     },
 
     /** Retirar (RN-17). Devuelve false si ya no se puede (llegó a un estado final). */

@@ -5,6 +5,7 @@ import {
   crearLimite,
   DemasiadasPeticiones,
   datosDeFormulario,
+  PERMISOS_POR_DEFECTO,
   validar,
 } from "../../../server/nucleo";
 import { textoDeEspera } from "../../features/postulaciones/Postulaciones";
@@ -15,10 +16,16 @@ import {
   postulacionesDelCandidato,
 } from "./acceso.server";
 
+/** Permissions-Policy de la pantalla que graba el video: cámara y micrófono solo para nuestro sitio. */
+export const CON_CAMARA = PERMISOS_POR_DEFECTO.replace("camera=()", "camera=(self)").replace(
+  "microphone=()",
+  "microphone=(self)",
+);
+
 /**
  * RF-33 · Enviar una postulación, ya con el origen y el permiso revisados por la ruta. La usan el
- * detalle (un solo botón) y la revisión, que manda `revision` y las respuestas. Si la empresa
- * pregunta algo y todavía no se contesta, lleva a la revisión.
+ * detalle (un solo botón) y la revisión, que manda `revision` y las respuestas, ya con el
+ * video arriba (D-129). Si la empresa pide algo de eso y todavía no va, lleva a la revisión.
  */
 export async function enviarPostulacion(
   request: Request,
@@ -38,7 +45,8 @@ export async function enviarPostulacion(
   let resultado: ResultadoPostular = { tipo: "no_disponible" };
   if (v) {
     const preguntas = await servicio.preguntas(v.id);
-    if (preguntas.length > 0 && !("revision" in formulario)) {
+    const pideAlgo = preguntas.length > 0 || (v.pideVideo && servicio.hayVideo);
+    if (pideAlgo && !("revision" in formulario)) {
       resultado = { tipo: "faltan_respuestas" };
     } else {
       const esquema = esquemaRespuestasDescarte(preguntas.map((p) => p.id));

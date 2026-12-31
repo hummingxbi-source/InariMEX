@@ -21,6 +21,7 @@ export type MotivoRechazo =
   | "ya_postulado"
   | "transicion_invalida"
   | "faltan_respuestas"
+  | "falta_video"
   | "espera_para_volver";
 
 /** `desde` solo viene con `espera_para_volver`: cuándo puede volver a postularse (ISO en UTC). */
@@ -37,6 +38,8 @@ export type RepositorioPostulaciones = {
   preguntas(vacanteId: string): Promise<PreguntaDeVacante[]>;
   listar(): Promise<PostulacionResumen[]>;
   eventos(postulacionIds: string[]): Promise<EventoPostulacion[]>;
+  /** Si mandó un video y todavía existe (RN-16). */
+  tieneVideo(postulacionId: string): Promise<boolean>;
   retirar(postulacionId: string): Promise<{ ok: true } | { ok: false; motivo: MotivoRechazo }>;
 };
 
@@ -47,6 +50,7 @@ const MOTIVOS: readonly MotivoRechazo[] = [
   "ya_postulado",
   "transicion_invalida",
   "faltan_respuestas",
+  "falta_video",
   "espera_para_volver",
 ];
 
@@ -164,6 +168,18 @@ export function crearRepositorioPostulaciones(
         porEmpresa: f.actor_rol === "empresa" || f.actor_rol === "admin",
         fecha: f.creado_en as string,
       }));
+    },
+
+    async tieneVideo(postulacionId) {
+      // La base decide quién puede saberlo (D-129).
+      const { data, error } = await cliente.rpc("video_de_postulacion", {
+        p_postulacion_id: postulacionId,
+      });
+      if (error) {
+        console.error("candidato_postulacion_fallo", { operacion: "video", codigo: error.code });
+        throw new Error("Falló leer si hay video");
+      }
+      return data !== null;
     },
 
     async retirar(postulacionId) {

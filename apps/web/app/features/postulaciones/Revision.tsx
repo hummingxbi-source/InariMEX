@@ -48,10 +48,12 @@ export function PreguntaSiNo({
 export function LoQueRecibe({
   empresaNombre,
   preguntas,
+  conVideo,
   cuentaGeneral,
 }: {
   empresaNombre: string;
   preguntas: number;
+  conVideo: boolean;
   cuentaGeneral: string | null;
 }) {
   return (
@@ -69,6 +71,7 @@ export function LoQueRecibe({
             {preguntas === 1 ? "Tu respuesta a su pregunta." : `Tus ${preguntas} respuestas.`}
           </li>
         )}
+        {conVideo && <li>Tu video. Lo ve hasta que pase tu postulación a revisión.</li>}
       </ul>
       <p className="text-sm text-ink-soft">
         Tu celular y tu correo no: los ve hasta que confirmes una entrevista.
