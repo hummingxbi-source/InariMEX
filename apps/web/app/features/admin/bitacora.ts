@@ -134,7 +134,8 @@ export const ACCIONES: Record<Tema, Record<string, Texto>> = {
     "preregistros.vaciar": (d) =>
       `Vació la lista de pre-registros: ${Number(d.registros).toLocaleString("es-MX")}`,
     "config.crear": "Agregó un ajuste",
-    "config.editar": "Cambió un ajuste",
+    "config.editar": (d) =>
+      d.a === undefined ? "Cambió un ajuste" : `Cambió un ajuste de ${d.de} a ${d.a}`,
     "config.borrar": "Borró un ajuste",
     "lista_69b.cargar": (d) =>
       `Actualizó la lista 69-B: ${Number(d.registros).toLocaleString("es-MX")} RFC`,

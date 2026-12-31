@@ -33,7 +33,7 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 23 | Que el límite de acceso sea por persona y no de toda la app (RNF-21) | `c/conexion-de-la-persona` | D-176 | Ninguna | — | **Hecho**, [#146](https://github.com/hummingxbi-source/InariMEX/pull/146) |
 | 24 | Dependencias que Dependabot dejó en rojo (RNF-37) | `c/dependencias-menores` | D-177 | Ninguna | — | **Hecho**, [#147](https://github.com/hummingxbi-source/InariMEX/pull/147) |
 | 25 | No aceptar contraseñas filtradas (RNF-32, V6.2) | `c/contrasenas-filtradas` | D-178 | Ninguna | — | **Hecho**, commit local |
-| 26 | Cambiar los ajustes desde el panel (RF-55, RF-80) | `c/ajustes-del-panel` | D-179 | `20261229100000` | `99` | Pendiente |
+| 26 | Cambiar los ajustes desde el panel (RF-55, RF-80) | `c/ajustes-del-panel` | D-179 | `20261229090000` | `99` | **Hecho**, commit local |
 | 27 | Comprobar que el dominio pueda mandar correos (sección 6) | `c/comprobar-correo` | D-180 | Ninguna | — | Pendiente |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
@@ -482,13 +482,13 @@ Pasos:
 **Resultado:** `/admin/ajustes` enseña cada número con su explicación y deja cambiarlo dentro de un rango. Queda en la bitácora.
 
 - El rango lo revisa la base, no solo la pantalla.
-- Los plazos de borrado de datos se ven pero no se cambian: esperan al abogado (P-09).
+- No entran los plazos de borrado de datos (esperan al abogado, P-09), los avisos de seguridad ni los números que algún texto de Juan Pablo repite.
 
 Pasos:
 
-- [ ] Migración y pgTAP
-- [ ] Pantalla, bitácora y prueba en navegador
-- [ ] Nota D-179 y commit
+- [x] Migración y pgTAP
+- [x] Pantalla, bitácora y prueba en navegador
+- [x] Nota D-179 y commit
 
 ## 30. Módulo 27 · Comprobar que el dominio pueda mandar correos
 
