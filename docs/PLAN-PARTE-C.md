@@ -32,6 +32,9 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 22 | Ajustes de Supabase en cada ambiente (V4.3, V6) | `c/ajustes-de-supabase` | D-175 | `20261228170000` | `98` | **Hecho**, [#145](https://github.com/hummingxbi-source/InariMEX/pull/145) |
 | 23 | Que el límite de acceso sea por persona y no de toda la app (RNF-21) | `c/conexion-de-la-persona` | D-176 | Ninguna | — | **Hecho**, [#146](https://github.com/hummingxbi-source/InariMEX/pull/146) |
 | 24 | Dependencias que Dependabot dejó en rojo (RNF-37) | `c/dependencias-menores` | D-177 | Ninguna | — | **Hecho**, [#147](https://github.com/hummingxbi-source/InariMEX/pull/147) |
+| 25 | No aceptar contraseñas filtradas (RNF-32, V6.2) | `c/contrasenas-filtradas` | D-178 | Ninguna | — | **Hecho**, commit local |
+| 26 | Cambiar los ajustes desde el panel (RF-55, RF-80) | `c/ajustes-del-panel` | D-179 | `20261229100000` | `99` | Pendiente |
+| 27 | Comprobar que el dominio pueda mandar correos (sección 6) | `c/comprobar-correo` | D-180 | Ninguna | — | Pendiente |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
 
@@ -75,6 +78,12 @@ Los módulos 21 a 24 (elegidos el 28 de diciembre):
 - **Ajustes de Supabase:** la revisión de seguridad pide repetir a mano en producción lo de `supabase/config.jsonc`. A mano se olvida algo.
 - **Límite de acceso:** Supabase cuenta las entradas por conexión, y todas las nuestras salen del Worker: 150 cada 5 minutos entre todos. Salió al hacer el módulo 22. El día del lanzamiento sacaría a la gente de su sesión.
 - **Dependencias:** los PR de Dependabot llevan semanas en rojo. Conviene ponerlas al día antes de lanzar, no después.
+
+Los módulos 25 a 27 (elegidos el 28 de diciembre):
+
+- **Contraseñas filtradas:** RNF-32 lo pide y la revisión de Supabase cuesta el plan Pro. Se puede hacer desde el Worker, gratis, y queda igual en todos los ambientes.
+- **Ajustes desde el panel:** hay 29 números en `config` (días de prueba, límites, metas del piloto) que solo se cambian con SQL. RF-55 pide que Luis los cambie sin programar.
+- **Dominio de correo:** SPF, DKIM y DMARC son obligatorios antes de mandar en producción. Sin ellos, los correos se van a spam y nadie puede confirmar su cuenta.
 
 ### Lo que no entra, y a quién espera
 
@@ -455,7 +464,42 @@ Pasos:
 - [x] Decidir cada mayor (React Router 8, TypeScript 7, plugin de Cloudflare 2)
 - [x] Serie completa en navegador, nota D-177 y commit
 
-## 28. Lo que sigue
+## 28. Módulo 25 · No aceptar contraseñas filtradas
+
+**Resultado:** al crear la cuenta, restablecer o cambiar la contraseña, no se acepta una que ya apareció en un robo de datos.
+
+- Se pregunta a Have I Been Pwned con 5 letras de la huella. Nunca sale la contraseña ni de quién es.
+- Si el servicio no contesta en 2 segundos, se acepta: nadie se queda sin entrar por eso.
+
+Pasos:
+
+- [x] Revisión en `server/nucleo` y en los tres lugares
+- [x] Prueba en vivo
+- [x] Nota D-178 y commit
+
+## 29. Módulo 26 · Cambiar los ajustes desde el panel
+
+**Resultado:** `/admin/ajustes` enseña cada número con su explicación y deja cambiarlo dentro de un rango. Queda en la bitácora.
+
+- El rango lo revisa la base, no solo la pantalla.
+- Los plazos de borrado de datos se ven pero no se cambian: esperan al abogado (P-09).
+
+Pasos:
+
+- [ ] Migración y pgTAP
+- [ ] Pantalla, bitácora y prueba en navegador
+- [ ] Nota D-179 y commit
+
+## 30. Módulo 27 · Comprobar que el dominio pueda mandar correos
+
+**Resultado:** `pnpm comprobar:correo <dominio>` dice si SPF, DKIM y DMARC están bien puestos.
+
+Pasos:
+
+- [ ] Comando y prueba con dominios reales y simulados
+- [ ] Pasos en `operacion.md`, nota D-180 y commit
+
+## 31. Lo que sigue
 
 - [x] Subir las ramas de los módulos 1 a 4 y abrir sus PR
 - [x] Subir las ramas de los módulos 5 a 8 y abrir sus PR
@@ -463,6 +507,7 @@ Pasos:
 - [x] Subir las ramas de los módulos 13 a 16 y abrir sus PR
 - [x] Subir las ramas de los módulos 17 a 20 y abrir sus PR
 - [x] Subir las ramas de los módulos 21 a 24 y abrir sus PR
+- [ ] Subir las ramas de los módulos 25 a 27 y abrir sus PR
 - [ ] Con el visto bueno de Juan Pablo: que `/empresa/headhunting` guarde solicitudes (sin eso, los módulos 1 y 2 no reciben nada)
 - [ ] Con el visto bueno de Emmanuel y Juan Pablo: `texto_busqueda` (D-157)
 - [ ] Elegir los módulos siguientes y anotarlos aquí antes de empezar.
