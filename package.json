@@ -27,7 +27,7 @@
     "ensayo:respuesta": "pnpm --filter @inarimex/e2e exec playwright test -c ensayo.config.ts"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.12",
     "supabase": "3.8.0",
     "typescript": "6.0.3"
   }
