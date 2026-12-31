@@ -168,7 +168,7 @@ No prueba el botón de restaurar de Supabase: eso se ensaya en staging **antes d
 
 1. Abre `https://app.inarimex.com/api/salud`.
    - **No responde:** revisa [Cloudflare](https://www.cloudflarestatus.com) y el último despliegue.
-   - **Responde `ok` pero las pantallas fallan:** revisa [Supabase](https://status.supabase.com) y los registros del Worker. `/api/salud` no revisa la base.
+   - **Responde `ok` pero las pantallas fallan:** revisa [Supabase](https://status.supabase.com) y los registros del Worker. `/api/salud` no revisa la base; `/api/salud/completa` sí: `base` en `false` es Supabase, y `tareas` en `false` es que las tareas programadas se detuvieron (D-174).
 2. **Si empezó con un despliegue, regresa a la versión anterior** 🔶:
 
    ```powershell
@@ -323,6 +323,7 @@ Solo pide páginas, sin entrar ni mandar nada: el ambiente, HTTPS, encabezados d
 - [ ] Correr el ensayo de carga en staging (sección 9)
 - [ ] Publicar en staging con `pnpm publicar staging` y que la revisión salga limpia (sección 11)
 - [ ] Comprobar en staging si regresar de versión cambia los secretos
+- [ ] Vigilar `/api/salud/completa` cada 5 minutos con un servicio de fuera que avise si no contesta 200 (Luis elige cuál). Es lo único que avisa si se detienen todas las tareas, porque los correos también son una (D-174)
 - [ ] Decidir dónde vive la copia de los archivos y programarla una vez al día (Luis). Propuesta: un bucket privado de Cloudflare R2, sin guardar versiones viejas
 - [ ] Decidir si se contrata la recuperación a un punto en el tiempo (Luis)
 - [ ] Revisión legal del aviso de la sección 3 y de cuándo se manda (Luis)

@@ -85,7 +85,7 @@ La limpieza corre todos los días a las 3:00 del centro de México. Los plazos c
 
 ## 5. Sin datos personales
 
-`avisos_admin`, `config`, `errores_app`, `intentos_fallidos`, `lista_69b_estado`, `medidas_web`, `planes`, `reporte_motivos`.
+`avisos_admin`, `config`, `errores_app`, `intentos_fallidos`, `lista_69b_estado`, `medidas_web`, `planes`, `reporte_motivos`, `tareas_programadas`.
 
 `lista_69b` guarda los RFC que publica el SAT. Es información pública y se actualiza cada semana.
 

@@ -28,6 +28,9 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 18 | Sesión de administrador más corta (V7.1) | `c/sesion-de-administrador` | D-171 | Ninguna | — | **Hecho**, [#139](https://github.com/hummingxbi-source/InariMEX/pull/139) |
 | 19 | Comprobar un ambiente publicado (RNF-30, RNF-35) | `c/comprobar-ambiente` | D-172 | Ninguna | — | **Hecho**, [#140](https://github.com/hummingxbi-source/InariMEX/pull/140) |
 | 20 | Intentos fallidos de entrar (V16.3, RNF-53) | `c/intentos-de-entrar` | D-173 | `20261228150000` | `96` | **Hecho**, [#141](https://github.com/hummingxbi-source/InariMEX/pull/141) |
+| 21 | Tareas programadas que dejan de correr (RNF-20, RNF-53) | `c/tareas-que-se-detienen` | D-174 | `20261228160000` | `97` | **Hecho**, commit local |
+| 22 | Ajustes de Supabase en cada ambiente (V4.3, V6) | `c/ajustes-de-supabase` | D-175 | `20261228170000` | `98` | Pendiente |
+| 23 | Dependencias que Dependabot dejó en rojo (RNF-37) | `c/dependencias-menores` | D-176 | Ninguna | — | Pendiente |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
 
@@ -64,6 +67,12 @@ Los módulos 17 a 20 (elegidos el 28 de diciembre, de lo que sigue en 🔶 en la
 - **Sesión de administrador:** un administrador ve los datos de todos y hoy su sesión dura 30 días, como la de cualquiera.
 - **Comprobar un ambiente:** la lista de antes de firmar pide revisar varias cosas a mano en staging. Con un comando se repite igual en cada publicación.
 - **Intentos fallidos:** si alguien prueba contraseñas de muchas cuentas, hoy nadie se entera.
+
+Los módulos 21 a 23 (elegidos el 28 de diciembre):
+
+- **Tareas que se detienen:** avisamos cuando una tarea falla (D-151), pero si deja de correr nadie se entera: ni correos, ni vencimientos, ni limpieza. Además, quien avisa es otra tarea.
+- **Ajustes de Supabase:** la revisión de seguridad pide repetir a mano en producción lo de `supabase/config.jsonc`. A mano se olvida algo.
+- **Dependencias:** los PR de Dependabot llevan semanas en rojo. Conviene ponerlas al día antes de lanzar, no después.
 
 ### Lo que no entra, y a quién espera
 
@@ -396,13 +405,49 @@ Pasos:
 - [x] Pantalla y aviso
 - [x] Nota D-173 y commit
 
-## 24. Lo que sigue
+## 24. Módulo 21 · Tareas programadas que dejan de correr
+
+**Resultado:** si una tarea deja de terminar bien, se ve en `/admin/salud` y llega un correo. Si se detienen todas, lo dice una dirección que puede vigilar un servicio de fuera.
+
+- Cada tarea anota cuándo terminó bien y tiene su propia tolerancia: 15 minutos los correos, 25 horas las diarias, 8 días la semanal.
+- `/api/salud/completa` contesta 503 si la base no responde o los correos se detuvieron. `/api/salud` sigue igual.
+
+Pasos:
+
+- [x] Migración, pgTAP y anotar cada tarea
+- [x] Pantalla, correo y `/api/salud/completa`
+- [x] Nota D-174 y commit
+
+## 25. Módulo 22 · Ajustes de Supabase en cada ambiente
+
+**Resultado:** GraphQL queda apagado en todos lados, y un comando dice qué ajustes de producción no son como los del repositorio.
+
+- Solo lee. Usa un token de quien lo corre, por variable de entorno, y no lo guarda ni lo enseña.
+
+Pasos:
+
+- [ ] Quitar GraphQL, con su pgTAP
+- [ ] Comando y prueba contra un servidor simulado
+- [ ] Pasos en `operacion.md`, nota D-175 y commit
+
+## 26. Módulo 23 · Dependencias que Dependabot dejó en rojo
+
+**Resultado:** las menores quedan al día y las mayores, decididas: se suben o se dice por qué no todavía.
+
+Pasos:
+
+- [ ] Subir las menores y corregir lo que rompan
+- [ ] Decidir cada mayor (React Router 8, TypeScript 7, plugin de Cloudflare 2)
+- [ ] Serie completa en navegador, nota D-176 y commit
+
+## 27. Lo que sigue
 
 - [x] Subir las ramas de los módulos 1 a 4 y abrir sus PR
 - [x] Subir las ramas de los módulos 5 a 8 y abrir sus PR
 - [x] Subir las ramas de los módulos 9 a 12 y abrir sus PR
 - [x] Subir las ramas de los módulos 13 a 16 y abrir sus PR
 - [x] Subir las ramas de los módulos 17 a 20 y abrir sus PR
+- [ ] Subir las ramas de los módulos 21 a 23 y abrir sus PR
 - [ ] Con el visto bueno de Juan Pablo: que `/empresa/headhunting` guarde solicitudes (sin eso, los módulos 1 y 2 no reciben nada)
 - [ ] Con el visto bueno de Emmanuel y Juan Pablo: `texto_busqueda` (D-157)
 - [ ] Elegir los módulos siguientes y anotarlos aquí antes de empezar.

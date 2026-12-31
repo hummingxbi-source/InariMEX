@@ -664,6 +664,27 @@ const intentos = z
       pie: "Te escribimos porque eres administrador de InariMex.",
     }),
   );
+// Una tarea programada dejó de terminar bien (D-174). Vienen los nombres de workers/tareas.ts.
+const TAREA: Record<string, string> = {
+  correos: "Mandar los correos",
+  vacantes: "Vencer vacantes y mandar los resúmenes",
+  limpieza: "Borrar los datos vencidos",
+  "lista 69-B": "Actualizar la lista 69-B del SAT",
+  administradores: "Avisar a los administradores",
+};
+const detenidas = z.object({ detenidas: z.array(nombre).min(1) }).transform(
+  (d): Contenido => ({
+    asunto:
+      d.detenidas.length === 1
+        ? "Una tarea automática se detuvo en InariMex"
+        : `${d.detenidas.length} tareas automáticas se detuvieron en InariMex`,
+    titulo: "Algo dejó de correr",
+    parrafos: ["Ya pasó más tiempo del normal desde la última vez que terminó bien."],
+    lista: enLista(d.detenidas, (t) => TAREA[t] ?? t),
+    boton: { texto: "Ver la salud de la app", ruta: "/admin/salud" },
+    pie: "Te escribimos porque eres administrador de InariMex.",
+  }),
+);
 const fallas = z
   .object({
     fallas: z
@@ -1054,7 +1075,7 @@ export const AVISOS = {
   postulantes_nuevos: postulantes,
   seguridad_cambiada: seguridad,
   pendientes_admin: pendientes,
-  falla_servidor: z.union([fallas, intentos]),
+  falla_servidor: z.union([fallas, intentos, detenidas]),
   revision_resuelta: revision,
   cuenta_cambiada: cuenta,
   reporte_resuelto: reporte,
