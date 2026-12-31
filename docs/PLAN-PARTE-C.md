@@ -30,7 +30,7 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 20 | Intentos fallidos de entrar (V16.3, RNF-53) | `c/intentos-de-entrar` | D-173 | `20261228150000` | `96` | **Hecho**, [#141](https://github.com/hummingxbi-source/InariMEX/pull/141) |
 | 21 | Tareas programadas que dejan de correr (RNF-20, RNF-53) | `c/tareas-que-se-detienen` | D-174 | `20261228160000` | `97` | **Hecho**, commit local |
 | 22 | Ajustes de Supabase en cada ambiente (V4.3, V6) | `c/ajustes-de-supabase` | D-175 | `20261228170000` | `98` | **Hecho**, commit local |
-| 23 | Que el límite de acceso sea por persona y no de toda la app (RNF-21) | `c/conexion-de-la-persona` | D-176 | Ninguna | — | Pendiente |
+| 23 | Que el límite de acceso sea por persona y no de toda la app (RNF-21) | `c/conexion-de-la-persona` | D-176 | Ninguna | — | **Hecho**, commit local |
 | 24 | Dependencias que Dependabot dejó en rojo (RNF-37) | `c/dependencias-menores` | D-177 | Ninguna | — | Pendiente |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
@@ -441,9 +441,9 @@ Pasos:
 
 Pasos:
 
-- [ ] Mandar la conexión en las llamadas a Supabase Auth
-- [ ] Comprobar contra Supabase local que el límite se separa
-- [ ] Revisarlo en `comprobar:supabase`, nota D-176 y commit
+- [x] Mandar la conexión en las llamadas a Supabase Auth
+- [x] Comprobar contra Supabase local que el límite se separa
+- [x] Revisarlo en `comprobar:supabase`, nota D-176 y commit
 
 ## 27. Módulo 24 · Dependencias que Dependabot dejó en rojo
 

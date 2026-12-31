@@ -1,5 +1,6 @@
 import { createRequestHandler } from "react-router";
 import { anotarFallaDelServidor } from "../server/dominios/plataforma";
+import { conConexion } from "../server/nucleo/conexion";
 import { conEncabezadosDeSeguridad, generarNonce } from "../server/nucleo/encabezados";
 import { conFallas, lugarDe } from "../server/nucleo/fallas";
 import { frenarSiSePasa } from "../server/nucleo/limite-persona";
@@ -33,12 +34,16 @@ export default {
       lugarDe(request.url),
       anotarFallaDelServidor(env),
       (promesa) => ctx.waitUntil(promesa),
-      async () =>
-        (await frenarSiSePasa(request, env)) ??
-        cerrarSiEstaSuspendida(
+      () =>
+        conConexion(
           request,
-          await manejador(request, { cloudflare: { env, ctx }, nonce }),
-          env,
+          async () =>
+            (await frenarSiSePasa(request, env)) ??
+            cerrarSiEstaSuspendida(
+              request,
+              await manejador(request, { cloudflare: { env, ctx }, nonce }),
+              env,
+            ),
         ),
     );
     return conEncabezadosDeSeguridad(respuesta, { nonce, ambiente: env.AMBIENTE });

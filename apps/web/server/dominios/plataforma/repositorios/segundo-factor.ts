@@ -1,4 +1,4 @@
-import { isAuthSessionMissingError, type SupabaseClient } from "@supabase/supabase-js";
+import { isAuthSessionMissingError } from "@supabase/supabase-js";
 import { NoAutenticado, type Sesion } from "../../../nucleo";
 import { clienteDeAuth, clienteDeUsuario } from "../../../nucleo/supabase/usuario";
 import type { ResultadoConTokens } from "./auth";
@@ -34,7 +34,7 @@ export function crearRepositorioSegundoFactor(
   env: object,
 ): RepositorioSegundoFactor {
   async function conSesion() {
-    const cliente: SupabaseClient = clienteDeAuth(env);
+    const cliente = clienteDeAuth(env);
     const { data, error } = await cliente.auth.setSession({
       access_token: sesion.tokenAcceso,
       refresh_token: sesion.tokenRenovacion,

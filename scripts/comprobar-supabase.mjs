@@ -117,9 +117,14 @@ const REVISIONES = {
       // El del repositorio (2 por hora) es para pruebas: publicado, casi nadie podría registrarse.
       rate_limit_email_sent: 100,
     };
-    return Object.entries(minimos)
+    // Sin esto, toda la app comparte los límites de una sola conexión (D-176).
+    const porPersona = real.security_sb_forwarded_for_enabled
+      ? []
+      : ["security_sb_forwarded_for_enabled está apagado: los límites son de toda la app"];
+    const bajos = Object.entries(minimos)
       .filter(([campo, minimo]) => !(real[campo] >= minimo))
       .map(([campo, minimo]) => `${campo} es ${real[campo]} y debe ser ${minimo} o más`);
+    return [...porPersona, ...bajos];
   },
   "Direcciones de los enlaces": async () => {
     if (!URL.canParse(urlApp)) return [`falta URL_APP de ${ambiente} en wrangler.jsonc`];

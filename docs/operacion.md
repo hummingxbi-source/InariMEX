@@ -336,6 +336,7 @@ pnpm comprobar:supabase <proyecto>
 - [ ] Publicar en staging con `pnpm publicar staging` y que la revisión salga limpia (sección 11)
 - [ ] Comprobar en staging si regresar de versión cambia los secretos
 - [ ] Vigilar `/api/salud/completa` cada 5 minutos con un servicio de fuera que avise si no contesta 200 (Luis elige cuál). Es lo único que avisa si se detienen todas las tareas, porque los correos también son una (D-174)
+- [ ] **Antes de abrir la app:** usar en Cloudflare una llave de servicio nueva de Supabase (`sb_secret_…`) y prender *Authentication > Rate Limits > Enable IP address forwarding*. Sin las dos cosas, toda la app comparte 150 entradas y renovaciones de sesión cada 5 minutos (D-176)
 - [ ] Decidir dónde vive la copia de los archivos y programarla una vez al día (Luis). Propuesta: un bucket privado de Cloudflare R2, sin guardar versiones viejas
 - [ ] Decidir si se contrata la recuperación a un punto en el tiempo (Luis)
 - [ ] Revisión legal del aviso de la sección 3 y de cuándo se manda (Luis)
