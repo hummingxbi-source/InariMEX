@@ -32,9 +32,9 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 22 | Ajustes de Supabase en cada ambiente (V4.3, V6) | `c/ajustes-de-supabase` | D-175 | `20261228170000` | `98` | **Hecho**, [#145](https://github.com/hummingxbi-source/InariMEX/pull/145) |
 | 23 | Que el límite de acceso sea por persona y no de toda la app (RNF-21) | `c/conexion-de-la-persona` | D-176 | Ninguna | — | **Hecho**, [#146](https://github.com/hummingxbi-source/InariMEX/pull/146) |
 | 24 | Dependencias que Dependabot dejó en rojo (RNF-37) | `c/dependencias-menores` | D-177 | Ninguna | — | **Hecho**, [#147](https://github.com/hummingxbi-source/InariMEX/pull/147) |
-| 25 | No aceptar contraseñas filtradas (RNF-32, V6.2) | `c/contrasenas-filtradas` | D-178 | Ninguna | — | **Hecho**, commit local |
-| 26 | Cambiar los ajustes desde el panel (RF-55, RF-80) | `c/ajustes-del-panel` | D-179 | `20261229090000` | `99` | **Hecho**, commit local |
-| 27 | Comprobar que el dominio pueda mandar correos (sección 6) | `c/comprobar-correo` | D-196 | Ninguna | — | **Hecho**, commit local |
+| 25 | No aceptar contraseñas filtradas (RNF-32, V6.2) | `c/contrasenas-filtradas` | D-178 | Ninguna | — | **Hecho**, [#165](https://github.com/hummingxbi-source/InariMEX/pull/165) |
+| 26 | Cambiar los ajustes desde el panel (RF-55, RF-80) | `c/ajustes-del-panel` | D-179 | `20261229090000` | `99` | **Hecho**, [#166](https://github.com/hummingxbi-source/InariMEX/pull/166) |
+| 27 | Comprobar que el dominio pueda mandar correos (sección 6) | `c/comprobar-correo` | D-196 | Ninguna | — | **Hecho**, [#167](https://github.com/hummingxbi-source/InariMEX/pull/167) |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
 
@@ -507,7 +507,7 @@ Pasos:
 - [x] Subir las ramas de los módulos 13 a 16 y abrir sus PR
 - [x] Subir las ramas de los módulos 17 a 20 y abrir sus PR
 - [x] Subir las ramas de los módulos 21 a 24 y abrir sus PR
-- [ ] Subir las ramas de los módulos 25 a 27 y abrir sus PR
+- [x] Subir las ramas de los módulos 25 a 27 y abrir sus PR
 - [ ] Con el visto bueno de Juan Pablo: que `/empresa/headhunting` guarde solicitudes (sin eso, los módulos 1 y 2 no reciben nada)
 - [ ] Con el visto bueno de Emmanuel y Juan Pablo: `texto_busqueda` (D-157)
 - [ ] Elegir los módulos siguientes y anotarlos aquí antes de empezar.
