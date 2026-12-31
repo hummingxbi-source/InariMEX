@@ -13,3 +13,8 @@ allowBuilds:
   workerd: true
   sharp: false
   supabase: true
+
+# Miniflare pide ws 8.23.1, con fallas de seguridad (GHSA-8862-65x6-997w y otras). Se quita cuando
+# Miniflare pida 8.23.4 o más.
+overrides:
+  ws@8: ^8.23.4

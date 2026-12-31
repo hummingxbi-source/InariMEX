@@ -4,6 +4,7 @@ begin;
 \ir _organizacion.psql
 select plan(12);
 delete from public.errores_app where true;
+update public.tareas_programadas set ultima_vez = now(), avisado_en = null;
 delete from public.correo_outbox where true;
 
 create function pruebas.fallas_avisadas(p_id uuid) returns text language plpgsql as $$

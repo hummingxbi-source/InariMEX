@@ -1,4 +1,5 @@
 import { leerEntorno, type TokensDeSupabase } from "../../../nucleo";
+import { estaFiltrada } from "../../../nucleo/contrasenas";
 import { clienteDeAuth } from "../../../nucleo/supabase/usuario";
 
 /**
@@ -105,6 +106,8 @@ export function crearRepositorioAuth(env: object): RepositorioAuth {
     },
 
     async restablecerContrasena(tokenHash, contrasena) {
+      // Antes de usar el enlace, que sirve una sola vez.
+      if (await estaFiltrada(contrasena)) return { ok: false, motivo: "contrasena_debil" };
       const cliente = clienteDeAuth(env);
       const verificado = await cliente.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" });
       if (verificado.error || !verificado.data.session) {
@@ -125,6 +128,7 @@ export function crearRepositorioAuth(env: object): RepositorioAuth {
     },
 
     async cambiarContrasena(correo, actual, nueva) {
+      if (await estaFiltrada(nueva)) return { ok: false, motivo: "contrasena_debil" };
       const cliente = clienteDeAuth(env);
       // Entrar otra vez comprueba la contraseña y da la sesión reciente que Supabase pide para cambiarla.
       const { data, error } = await cliente.auth.signInWithPassword({
@@ -189,6 +193,7 @@ export function crearRepositorioAuth(env: object): RepositorioAuth {
     },
 
     async registrarCuenta(cuenta) {
+      if (await estaFiltrada(cuenta.contrasena)) return { ok: false, motivo: "contrasena_debil" };
       const { error } = await clienteDeAuth(env).auth.signUp({
         email: cuenta.correo,
         password: cuenta.contrasena,

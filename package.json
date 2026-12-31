@@ -21,12 +21,14 @@
     "ensayo:carga": "node scripts/ensayo-de-carga.mjs",
     "publicar": "node scripts/publicar.mjs",
     "comprobar:ambiente": "node scripts/comprobar-ambiente.mjs",
+    "comprobar:correo": "node scripts/comprobar-correo.mjs",
+    "comprobar:supabase": "node scripts/comprobar-supabase.mjs",
     "respaldo:archivos": "node scripts/respaldo-de-archivos.mjs",
     "ensayo:respuesta": "pnpm --filter @inarimex/e2e exec playwright test -c ensayo.config.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
-    "supabase": "3.5.0",
+    "supabase": "3.8.0",
     "typescript": "6.0.3"
   }
 }

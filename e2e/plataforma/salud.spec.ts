@@ -28,3 +28,18 @@ test("un error del servidor aparece en Salud de la app", async ({ page, request,
   await expect(page.getByText("ana@correo.test")).toHaveCount(0);
   expect(await problemasDeAccesibilidad(page)).toEqual([]);
 });
+
+test("una tarea que termina bien queda al corriente", async ({ page, request, cuentas }) => {
+  await request.get("/cdn-cgi/handler/scheduled?cron=*+*+*+*+*");
+  await expect(async () => {
+    const revision = await request.get("/api/salud/completa");
+    expect(revision.status()).toBe(200);
+    expect(await revision.json()).toEqual({ ok: true, base: true, tareas: true });
+  }).toPass({ timeout: 10_000 });
+
+  await entrarAlPanel(page, await cuentas.crear("admin"));
+  await page.goto("/admin/salud");
+  const correos = page.getByRole("listitem").filter({ hasText: "Mandar los correos" });
+  await expect(correos.getByText("Al corriente")).toBeVisible();
+  expect(await problemasDeAccesibilidad(page)).toEqual([]);
+});

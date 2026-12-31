@@ -28,6 +28,13 @@ Es la guía de quien programa la parte C. **Antes de cada sesión, lee la secci�
 | 18 | Sesión de administrador más corta (V7.1) | `c/sesion-de-administrador` | D-171 | Ninguna | — | **Hecho**, [#139](https://github.com/hummingxbi-source/InariMEX/pull/139) |
 | 19 | Comprobar un ambiente publicado (RNF-30, RNF-35) | `c/comprobar-ambiente` | D-172 | Ninguna | — | **Hecho**, [#140](https://github.com/hummingxbi-source/InariMEX/pull/140) |
 | 20 | Intentos fallidos de entrar (V16.3, RNF-53) | `c/intentos-de-entrar` | D-173 | `20261228150000` | `96` | **Hecho**, [#141](https://github.com/hummingxbi-source/InariMEX/pull/141) |
+| 21 | Tareas programadas que dejan de correr (RNF-20, RNF-53) | `c/tareas-que-se-detienen` | D-174 | `20261228160000` | `97` | **Hecho**, [#144](https://github.com/hummingxbi-source/InariMEX/pull/144) |
+| 22 | Ajustes de Supabase en cada ambiente (V4.3, V6) | `c/ajustes-de-supabase` | D-175 | `20261228170000` | `98` | **Hecho**, [#145](https://github.com/hummingxbi-source/InariMEX/pull/145) |
+| 23 | Que el límite de acceso sea por persona y no de toda la app (RNF-21) | `c/conexion-de-la-persona` | D-176 | Ninguna | — | **Hecho**, [#146](https://github.com/hummingxbi-source/InariMEX/pull/146) |
+| 24 | Dependencias que Dependabot dejó en rojo (RNF-37) | `c/dependencias-menores` | D-177 | Ninguna | — | **Hecho**, [#147](https://github.com/hummingxbi-source/InariMEX/pull/147) |
+| 25 | No aceptar contraseñas filtradas (RNF-32, V6.2) | `c/contrasenas-filtradas` | D-178 | Ninguna | — | **Hecho**, [#165](https://github.com/hummingxbi-source/InariMEX/pull/165) |
+| 26 | Cambiar los ajustes desde el panel (RF-55, RF-80) | `c/ajustes-del-panel` | D-179 | `20261229090000` | `99` | **Hecho**, [#166](https://github.com/hummingxbi-source/InariMEX/pull/166) |
+| 27 | Comprobar que el dominio pueda mandar correos (sección 6) | `c/comprobar-correo` | D-196 | Ninguna | — | **Hecho**, [#167](https://github.com/hummingxbi-source/InariMEX/pull/167) |
 
 Cada rama sale de la anterior; la primera, de `c/evidencia-en-reportes`. PR abiertos antes de este plan: #118 a #121 (D-150 a D-153), en cadena sobre `main`.
 
@@ -64,6 +71,19 @@ Los módulos 17 a 20 (elegidos el 28 de diciembre, de lo que sigue en 🔶 en la
 - **Sesión de administrador:** un administrador ve los datos de todos y hoy su sesión dura 30 días, como la de cualquiera.
 - **Comprobar un ambiente:** la lista de antes de firmar pide revisar varias cosas a mano en staging. Con un comando se repite igual en cada publicación.
 - **Intentos fallidos:** si alguien prueba contraseñas de muchas cuentas, hoy nadie se entera.
+
+Los módulos 21 a 24 (elegidos el 28 de diciembre):
+
+- **Tareas que se detienen:** avisamos cuando una tarea falla (D-151), pero si deja de correr nadie se entera: ni correos, ni vencimientos, ni limpieza. Además, quien avisa es otra tarea.
+- **Ajustes de Supabase:** la revisión de seguridad pide repetir a mano en producción lo de `supabase/config.jsonc`. A mano se olvida algo.
+- **Límite de acceso:** Supabase cuenta las entradas por conexión, y todas las nuestras salen del Worker: 150 cada 5 minutos entre todos. Salió al hacer el módulo 22. El día del lanzamiento sacaría a la gente de su sesión.
+- **Dependencias:** los PR de Dependabot llevan semanas en rojo. Conviene ponerlas al día antes de lanzar, no después.
+
+Los módulos 25 a 27 (elegidos el 28 de diciembre):
+
+- **Contraseñas filtradas:** RNF-32 lo pide y la revisión de Supabase cuesta el plan Pro. Se puede hacer desde el Worker, gratis, y queda igual en todos los ambientes.
+- **Ajustes desde el panel:** hay 29 números en `config` (días de prueba, límites, metas del piloto) que solo se cambian con SQL. RF-55 pide que Luis los cambie sin programar.
+- **Dominio de correo:** SPF, DKIM y DMARC son obligatorios antes de mandar en producción. Sin ellos, los correos se van a spam y nadie puede confirmar su cuenta.
 
 ### Lo que no entra, y a quién espera
 
@@ -396,13 +416,98 @@ Pasos:
 - [x] Pantalla y aviso
 - [x] Nota D-173 y commit
 
-## 24. Lo que sigue
+## 24. Módulo 21 · Tareas programadas que dejan de correr
+
+**Resultado:** si una tarea deja de terminar bien, se ve en `/admin/salud` y llega un correo. Si se detienen todas, lo dice una dirección que puede vigilar un servicio de fuera.
+
+- Cada tarea anota cuándo terminó bien y tiene su propia tolerancia: 15 minutos los correos, 25 horas las diarias, 8 días la semanal.
+- `/api/salud/completa` contesta 503 si la base no responde o los correos se detuvieron. `/api/salud` sigue igual.
+
+Pasos:
+
+- [x] Migración, pgTAP y anotar cada tarea
+- [x] Pantalla, correo y `/api/salud/completa`
+- [x] Nota D-174 y commit
+
+## 25. Módulo 22 · Ajustes de Supabase en cada ambiente
+
+**Resultado:** GraphQL queda apagado en todos lados, y un comando dice qué ajustes de producción no son como los del repositorio.
+
+- Solo lee. Usa un token de quien lo corre, por variable de entorno, y no lo guarda ni lo enseña.
+
+Pasos:
+
+- [x] Quitar GraphQL, con su pgTAP
+- [x] Comando y prueba contra un servidor simulado
+- [x] Pasos en `operacion.md`, nota D-175 y commit
+
+## 26. Módulo 23 · Que el límite de acceso sea por persona
+
+**Resultado:** Supabase Auth recibe la conexión de cada persona y le cuenta a ella sus intentos, no al Worker.
+
+- Va en `server/nucleo`: nadie cambia sus llamadas. Pide una llave secreta nueva (`sb_secret_…`) y prender el ajuste en Supabase.
+- El cliente que lleva esa llave no deja leer tablas.
+
+Pasos:
+
+- [x] Mandar la conexión en las llamadas a Supabase Auth
+- [x] Comprobar contra Supabase local que el límite se separa
+- [x] Revisarlo en `comprobar:supabase`, nota D-176 y commit
+
+## 27. Módulo 24 · Dependencias que Dependabot dejó en rojo
+
+**Resultado:** las menores quedan al día y las mayores, decididas: se suben o se dice por qué no todavía.
+
+Pasos:
+
+- [x] Subir las menores y corregir lo que rompan
+- [x] Decidir cada mayor (React Router 8, TypeScript 7, plugin de Cloudflare 2)
+- [x] Serie completa en navegador, nota D-177 y commit
+
+## 28. Módulo 25 · No aceptar contraseñas filtradas
+
+**Resultado:** al crear la cuenta, restablecer o cambiar la contraseña, no se acepta una que ya apareció en un robo de datos.
+
+- Se pregunta a Have I Been Pwned con 5 letras de la huella. Nunca sale la contraseña ni de quién es.
+- Si el servicio no contesta en 2 segundos, se acepta: nadie se queda sin entrar por eso.
+
+Pasos:
+
+- [x] Revisión en `server/nucleo` y en los tres lugares
+- [x] Prueba en vivo
+- [x] Nota D-178 y commit
+
+## 29. Módulo 26 · Cambiar los ajustes desde el panel
+
+**Resultado:** `/admin/ajustes` enseña cada número con su explicación y deja cambiarlo dentro de un rango. Queda en la bitácora.
+
+- El rango lo revisa la base, no solo la pantalla.
+- No entran los plazos de borrado de datos (esperan al abogado, P-09), los avisos de seguridad ni los números que algún texto de Juan Pablo repite.
+
+Pasos:
+
+- [x] Migración y pgTAP
+- [x] Pantalla, bitácora y prueba en navegador
+- [x] Nota D-179 y commit
+
+## 30. Módulo 27 · Comprobar que el dominio pueda mandar correos
+
+**Resultado:** `pnpm comprobar:correo <dominio>` dice si SPF, DKIM y DMARC están bien puestos.
+
+Pasos:
+
+- [x] Comando y prueba con dominios reales y simulados
+- [x] Pasos en `operacion.md`, nota D-196 y commit
+
+## 31. Lo que sigue
 
 - [x] Subir las ramas de los módulos 1 a 4 y abrir sus PR
 - [x] Subir las ramas de los módulos 5 a 8 y abrir sus PR
 - [x] Subir las ramas de los módulos 9 a 12 y abrir sus PR
 - [x] Subir las ramas de los módulos 13 a 16 y abrir sus PR
 - [x] Subir las ramas de los módulos 17 a 20 y abrir sus PR
+- [x] Subir las ramas de los módulos 21 a 24 y abrir sus PR
+- [x] Subir las ramas de los módulos 25 a 27 y abrir sus PR
 - [ ] Con el visto bueno de Juan Pablo: que `/empresa/headhunting` guarde solicitudes (sin eso, los módulos 1 y 2 no reciben nada)
 - [ ] Con el visto bueno de Emmanuel y Juan Pablo: `texto_busqueda` (D-157)
 - [ ] Elegir los módulos siguientes y anotarlos aquí antes de empezar.

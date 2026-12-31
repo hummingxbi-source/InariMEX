@@ -168,7 +168,7 @@ No prueba el botón de restaurar de Supabase: eso se ensaya en staging **antes d
 
 1. Abre `https://app.inarimex.com/api/salud`.
    - **No responde:** revisa [Cloudflare](https://www.cloudflarestatus.com) y el último despliegue.
-   - **Responde `ok` pero las pantallas fallan:** revisa [Supabase](https://status.supabase.com) y los registros del Worker. `/api/salud` no revisa la base.
+   - **Responde `ok` pero las pantallas fallan:** revisa [Supabase](https://status.supabase.com) y los registros del Worker. `/api/salud` no revisa la base; `/api/salud/completa` sí: `base` en `false` es Supabase, y `tareas` en `false` es que las tareas programadas se detuvieron (D-174).
 2. **Si empezó con un despliegue, regresa a la versión anterior** 🔶:
 
    ```powershell
@@ -317,12 +317,40 @@ Solo pide páginas, sin entrar ni mandar nada: el ambiente, HTTPS, encabezados d
 
 **No alcanza a ver:** que salgan los correos, los Cron, los videos, los pagos ni que se pueda entrar con una cuenta. Eso se prueba a mano.
 
+**Los ajustes de Supabase** no se publican solos: el panel no toma `supabase/config.jsonc`. Para ver qué cambia, crea un [token personal](https://supabase.com/dashboard/account/tokens), ponlo en la terminal y bórralo en Supabase al terminar:
+
+```powershell
+$env:SUPABASE_ACCESS_TOKEN = Read-Host "Token"
+```
+
+```powershell
+pnpm comprobar:supabase <proyecto>
+```
+
+`<proyecto>` son las 20 letras de su dirección. Solo lee: contraseñas, sesiones, segundo factor, límites, enlaces, plantillas de correo, lo que enseña la base, archivos públicos y el respaldo. Lo que salga **MAL** se corrige en el panel.
+
+**El dominio de los correos.** Sin SPF, DKIM y DMARC, los correos se van a spam y nadie puede confirmar su cuenta:
+
+1. En Resend, *Domains > Add Domain* con el dominio de `REMITENTE` (`server/nucleo/correo.ts`).
+2. Copia en Cloudflare DNS los registros que da, tal cual. **No borres los que ya están:** el MX del dominio principal es de otro buzón.
+3. Agrega `_dmarc` (TXT): `v=DMARC1; p=none; rua=mailto:<correo que reciba los reportes>`.
+4. Revisa. Un cambio puede tardar unas horas en verse:
+
+```powershell
+pnpm comprobar:correo
+```
+
+Solo consulta registros públicos. Lo que salga **MAL** se corrige antes de mandar; **ojo** puede esperar. No sabe si la llave es la de nuestra cuenta: en Resend el dominio debe decir *Verified*. Después de la beta, si los reportes salen limpios, cambia `p=none` por `p=quarantine`.
+
 ## 12. Falta antes de lanzar
 
+- [ ] Dar de alta el dominio en Resend y que `pnpm comprobar:correo` salga limpio (sección 11, D-196)
 - [ ] Ensayar en staging la restauración y el regreso de versión, y medir cuánto tardan
 - [ ] Correr el ensayo de carga en staging (sección 9)
 - [ ] Publicar en staging con `pnpm publicar staging` y que la revisión salga limpia (sección 11)
 - [ ] Comprobar en staging si regresar de versión cambia los secretos
+- [ ] Vigilar `/api/salud/completa` cada 5 minutos con un servicio de fuera que avise si no contesta 200 (Luis elige cuál). Es lo único que avisa si se detienen todas las tareas, porque los correos también son una (D-174)
+- [ ] **Antes de abrir la app:** usar en Cloudflare una llave de servicio nueva de Supabase (`sb_secret_…`) y prender *Authentication > Rate Limits > Enable IP address forwarding*. Sin las dos cosas, toda la app comparte 150 entradas y renovaciones de sesión cada 5 minutos (D-176)
 - [ ] Decidir dónde vive la copia de los archivos y programarla una vez al día (Luis). Propuesta: un bucket privado de Cloudflare R2, sin guardar versiones viejas
 - [ ] Decidir si se contrata la recuperación a un punto en el tiempo (Luis)
 - [ ] Revisión legal del aviso de la sección 3 y de cuándo se manda (Luis)

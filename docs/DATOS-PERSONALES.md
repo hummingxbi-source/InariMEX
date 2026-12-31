@@ -85,7 +85,7 @@ La limpieza corre todos los días a las 3:00 del centro de México. Los plazos c
 
 ## 5. Sin datos personales
 
-`avisos_admin`, `config`, `errores_app`, `intentos_fallidos`, `lista_69b_estado`, `medidas_web`, `planes`, `reporte_motivos`.
+`avisos_admin`, `config`, `errores_app`, `intentos_fallidos`, `lista_69b_estado`, `medidas_web`, `planes`, `reporte_motivos`, `tareas_programadas`.
 
 `lista_69b` guarda los RFC que publica el SAT. Es información pública y se actualiza cada semana.
 
@@ -104,4 +104,5 @@ La limpieza corre todos los días a las 3:00 del centro de México. Los plazos c
 | Respaldo de Supabase | Toda la base | 7 días con el plan Pro (RNF-22) |
 | Copia de los archivos | Fotos, logos, constancias, facturas y evidencias; nunca identificaciones | Lo borrado sale en la primera copia después de 7 días (D-164) |
 | Registros de Cloudflare | Errores, sin datos personales (RNF-38) | Lo que marque el plan contratado |
+| Have I Been Pwned | Nada de la persona: 5 letras de la huella de la contraseña que escribe (D-178) | No aplica |
 | Resend y Cloudflare Stream | Los correos enviados y los videos | Por confirmar al abrir las cuentas (Luis) |

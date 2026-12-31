@@ -7,6 +7,7 @@ const tareas = vi.hoisted(() => ({
   tareaLimpieza: vi.fn(),
   tareaLista69b: vi.fn(),
   tareaVacantes: vi.fn(),
+  terminoTarea: vi.fn(),
 }));
 vi.mock("../server/dominios/plataforma", () => tareas);
 
@@ -25,6 +26,18 @@ describe("correrTarea", () => {
     expect(tareas.tareaVacantes).toHaveBeenCalledTimes(1);
     expect(tareas.tareaLista69b).toHaveBeenCalledTimes(1);
     expect(tareas.tareaLimpieza).toHaveBeenCalledTimes(1);
+
+    // Cada una avisa que terminó, con el nombre que le puso la migración (D-174).
+    const sql = readFileSync(
+      new URL(
+        "../../../supabase/migrations/20261228160000_tareas_programadas.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    const registradas = [...sql.matchAll(/^ {2}\('([^']+)', '[^']+'\)[,;]$/gm)].map((m) => m[1]);
+    const terminadas = tareas.terminoTarea.mock.calls.map(([, nombre]) => nombre);
+    expect(terminadas.toSorted()).toEqual(registradas.toSorted());
   });
 
   it("un horario desconocido queda en el registro", async () => {
@@ -39,6 +52,7 @@ describe("correrTarea", () => {
     tareas.tareaVacantes.mockRejectedValueOnce(falla);
     await expect(correrTarea("0 13 * * *", {} as Env)).rejects.toBe(falla);
     expect(registro).toHaveBeenCalledWith("tarea_fallo", falla);
+    expect(tareas.terminoTarea).not.toHaveBeenCalled();
     expect(nombreDeTarea("0 13 * * *")).toBe("vacantes");
   });
 });

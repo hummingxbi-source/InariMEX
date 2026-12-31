@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { entrarAlPanel } from "../apoyo/escenario";
-import { entrar, expect, test } from "../apoyo/prueba";
+import { entrar, expect, otraVentana, test } from "../apoyo/prueba";
 import { codigoTotp } from "../apoyo/segundoFactor";
 import { envejecerSesion } from "../apoyo/sesion";
 
@@ -107,7 +107,7 @@ test("sin usarla, la sesión de un administrador se cierra y las demás no", asy
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/entrar/);
 
-  const otra = await (await browser.newContext()).newPage();
+  const otra = await otraVentana(browser);
   await entrar(otra, await cuentas.crear("candidato"), "/cuenta");
   await expect(otra).toHaveURL("/cuenta");
   await envejecerSesion(otra, sinUsar);
@@ -130,7 +130,7 @@ test("los intentos de entrar que fallan se cuentan, sin decir de quién", async 
   const antes = await cuantos();
 
   const persona = await cuentas.crear("candidato");
-  const otra = await (await browser.newContext()).newPage();
+  const otra = await otraVentana(browser);
   await entrar(otra, { ...persona, contrasena: "no-es-esta-12345" });
   await expect(otra.getByText("El correo o la contraseña no coinciden.")).toBeVisible();
   await otra.context().close();

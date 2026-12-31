@@ -4,6 +4,7 @@ import {
   tareaLimpieza,
   tareaLista69b,
   tareaVacantes,
+  terminoTarea,
 } from "../server/dominios/plataforma";
 
 type Tarea = { nombre: string; correr: (env: Env) => Promise<void> };
@@ -32,4 +33,5 @@ export async function correrTarea(cron: string, env: Env): Promise<void> {
     console.error("tarea_fallo", error);
     throw error;
   }
+  await terminoTarea(env, tarea.nombre);
 }

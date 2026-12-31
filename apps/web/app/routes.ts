@@ -125,6 +125,7 @@ export default [
     route("tablero", "routes/admin/tablero.tsx"),
     route("salud", "routes/admin/salud.tsx"),
     route("coincidencia", "routes/admin/coincidencia.tsx"),
+    route("ajustes", "routes/admin/ajustes.tsx"),
     route("pre-registros", "routes/admin/pre-registros.tsx"),
     route("exportar", "routes/admin/exportar.tsx"),
     route("exportar/:lista", "routes/admin/exportar-lista.ts"),
@@ -143,5 +144,6 @@ export default [
   route("api/correos", "routes/api/correos.ts"),
   route("api/medicion", "routes/api/medicion.ts"),
   route("api/salud", "routes/api/salud.ts"),
+  route("api/salud/completa", "routes/api/salud-completa.ts"),
   route("dev/ui", "routes/dev/ui.tsx"),
 ] satisfies RouteConfig;

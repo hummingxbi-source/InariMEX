@@ -54,6 +54,14 @@ const NO_SALIO: Record<string, string> = {
   sin_respuesta: "El servicio de correo no contestó",
 };
 
+const TAREA: Record<string, string> = {
+  correos: "Mandar los correos",
+  vacantes: "Vencer vacantes y mandar los resúmenes",
+  limpieza: "Borrar los datos vencidos",
+  "lista 69-B": "Actualizar la lista 69-B del SAT",
+  administradores: "Avisar a los administradores",
+};
+
 const INTENTO = {
   contrasena: "Contraseña equivocada",
   codigo: "Código del correo equivocado",
@@ -68,6 +76,7 @@ export default function Salud({ loaderData }: Route.ComponentProps) {
     lentas,
     errores,
     errores_servidor: erroresServidor,
+    tareas,
     intentos,
     correos,
   } = loaderData;
@@ -126,6 +135,26 @@ export default function Salud({ loaderData }: Route.ComponentProps) {
 
       <Errores titulo="Errores en el servidor" errores={erroresServidor} />
       <Errores titulo="Errores en el navegador" errores={errores} />
+
+      <section className="flex flex-col gap-3">
+        <div>
+          <h2 className="text-xl font-semibold">Tareas automáticas</h2>
+          <p className="text-ink-soft">Cuándo terminó bien cada una por última vez.</p>
+        </div>
+        <ul className="flex flex-col divide-y divide-mist border-y border-mist">
+          {tareas.map((t) => (
+            <li key={t.nombre} className="flex items-start justify-between gap-4 py-3">
+              <div className="flex min-w-0 flex-col">
+                <span className="text-navy">{TAREA[t.nombre] ?? t.nombre}</span>
+                <span className="text-sm text-ink-muted">{fechaHora(t.ultima_vez)}</span>
+              </div>
+              <span className={`shrink-0 ${t.atrasada ? "text-orange-texto" : "text-ink-soft"}`}>
+                {t.atrasada ? "Detenida" : "Al corriente"}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section className="flex flex-col gap-3">
         <div>

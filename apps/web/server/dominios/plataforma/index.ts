@@ -9,6 +9,7 @@ import {
 import { crearCorreo, secretoDeRebotes } from "../../nucleo/correo";
 import { firmaValida } from "../../nucleo/firma";
 import { crearVideos } from "../../nucleo/video";
+import { crearRepositorioAjustes } from "./repositorios/ajustes";
 import { crearRepositorioAuth } from "./repositorios/auth";
 import { crearRepositorioAvisos } from "./repositorios/avisos";
 import { avisarAdministradores, avisarFallas, recordarAtrasos } from "./repositorios/avisos-admin";
@@ -28,6 +29,8 @@ import {
   anotarEnLaBase,
   anotarErrorDelServidor,
   anotarIntentoFallido,
+  anotarTarea,
+  correosCorriendo,
   type IntentoFallido,
   leerSalud,
 } from "./repositorios/medicion";
@@ -43,6 +46,7 @@ import { crearRepositorioVerificaciones } from "./repositorios/verificacion";
 import { crearRepositorioVideo, crearRepositorioVideosVencidos } from "./repositorios/video";
 import { crearRepositorioVistaPrevia } from "./repositorios/vista-previa";
 import { crearServicioAcceso } from "./servicios/acceso";
+import { crearServicioAjustes } from "./servicios/ajustes";
 import { crearServicioAvisos } from "./servicios/avisos";
 import { vaciarCorreos } from "./servicios/correos";
 import { crearServicioCuenta } from "./servicios/cuenta";
@@ -126,6 +130,11 @@ export function servicioDeVerificaciones(sesion: Sesion, env: object) {
 /** Cómo va el piloto contra sus metas. Solo cantidades. */
 export function repositorioDeTablero(sesion: Sesion, env: object) {
   return crearRepositorioTablero(sesion, env);
+}
+
+/** Límites y plazos que se cambian desde el panel (RF-55). */
+export function servicioDeAjustes(sesion: Sesion, env: object) {
+  return crearServicioAjustes(crearRepositorioAjustes(sesion, env));
 }
 
 /** Cuánto cuenta cada cosa en la coincidencia (RF-34). */
@@ -269,7 +278,26 @@ export function anotarFallaDelServidor(env: object) {
   return (donde: string, texto: string) => anotarErrorDelServidor(env, donde, texto);
 }
 
-/** Cómo va la app: velocidad, errores y correos. Solo administradores. */
+/** Anota que una tarea programada terminó bien (D-174). Si no se puede anotar, la tarea ya hizo lo suyo. */
+export const terminoTarea = (env: object, nombre: string) =>
+  anotarTarea(env, nombre).catch((error) => console.error("tarea_sin_anotar", error));
+
+/** Para vigilar la app desde fuera: ¿contesta la base y corren las tareas? (D-174) */
+export async function revisionCompleta(
+  env: object & { LIMITE_MEDICION?: Limitador },
+  ip: string | null,
+) {
+  await crearLimite(env.LIMITE_MEDICION, "salud")(`ip:${ip ?? "sin-ip"}`);
+  try {
+    const tareas = await correosCorriendo(env);
+    return { ok: tareas, base: true, tareas };
+  } catch (error) {
+    console.error("revision_completa", error);
+    return { ok: false, base: false, tareas: null };
+  }
+}
+
+/** Cómo va la app: velocidad, errores, tareas y correos. Solo administradores. */
 export const saludDeLaApp = leerSalud;
 
 /**

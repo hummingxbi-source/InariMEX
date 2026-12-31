@@ -1,5 +1,11 @@
 import { randomInt } from "node:crypto";
-import { type BrowserContext, test as base, expect, type Page } from "@playwright/test";
+import {
+  type Browser,
+  type BrowserContext,
+  test as base,
+  expect,
+  type Page,
+} from "@playwright/test";
 import { borrarCuenta, type Cuenta, crearCuenta, personaNueva } from "./base";
 import { borrarCorreos } from "./correo";
 
@@ -24,6 +30,22 @@ export async function desdeOtraConexion(
   await context.route(`${baseURL}/**`, (ruta) =>
     ruta.continue({ headers: { ...ruta.request().headers(), "CF-Connecting-IP": ip } }),
   );
+}
+
+/** Otra persona en otro navegador, con su propia conexión. Ciérrala con `page.context().close()`. */
+export async function otraVentana(browser: Browser): Promise<Page> {
+  const contexto = await browser.newContext();
+  await desdeOtraConexion(contexto);
+  return contexto.newPage();
+}
+
+/**
+ * Los límites de peticiones se cuentan por minuto de reloj. Si a este minuto le queda menos de lo que
+ * tarda la prueba, espera al siguiente: si no, la cuenta empezaría de cero a la mitad.
+ */
+export async function conMinutoPorDelante(segundos: number): Promise<void> {
+  const falta = 60_000 - (Date.now() % 60_000);
+  if (falta < segundos * 1000) await new Promise((listo) => setTimeout(listo, falta + 250));
 }
 
 export const test = base.extend<Apoyos>({
